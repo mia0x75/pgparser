@@ -2478,92 +2478,118 @@ PathOpt:
 CreateTableStmt:
 	CREATE OptTemp TABLE QualifiedName '(' OptTableElementList ')' OptInherit OptPartitionSpec OptAccessMethod OptWith OnCommitOption OptTablespace
 		{
-		table := syntaxTableName(syntaxName(syntaxIdents(yylex, $4)...))
-		table.Relpersistence = relpersistenceForTemp($2)
-		cols, constraints, likes := tableElements($6)
-		$$ = &ast.CreateTableStmt{
-			Temporary:    $2 == 1,
-			Table:        table,
-			Cols:         cols,
-			Constraints:  constraints,
-			LikeClauses:  likes,
-			Inherits:     inheritTableNames($8),
-			PartitionBy:  $9,
-			AccessMethod: $10,
-			WithOptions:  $11,
-			OnCommit:     ast.OnCommitAction($12),
-			Tablespace:   $13,
-		}
+		stmt := &ast.CreateTableStmt{}
+		stmt.Table = syntaxTableName(syntaxName(syntaxIdents(yylex, $4)...))
+		stmt.Temporary = $2 == 1
+		stmt.Cols, stmt.Constraints, stmt.LikeClauses = tableElements($6)
+		stmt.Table.Relpersistence = relpersistenceForTemp($2)
+		stmt.Inherits = inheritTableNames($8)
+		stmt.PartitionBy = $9
+		stmt.AccessMethod = $10
+		stmt.WithOptions = $11
+		stmt.OnCommit = ast.OnCommitAction($12)
+		stmt.Tablespace = $13
+		$$ = stmt
 		}
 	| CREATE OptTemp TABLE IF_P NOT EXISTS QualifiedName '(' OptTableElementList ')' OptInherit OptPartitionSpec OptAccessMethod OptWith OnCommitOption OptTablespace
 		{
-		table := syntaxTableName(syntaxName(syntaxIdents(yylex, $7)...))
-		table.Relpersistence = relpersistenceForTemp($2)
-		cols, constraints, likes := tableElements($9)
-		$$ = &ast.CreateTableStmt{
-			Temporary:    $2 == 1,
-			IfNotExists:  true,
-			Table:        table,
-			Cols:         cols,
-			Constraints:  constraints,
-			LikeClauses:  likes,
-			Inherits:     inheritTableNames($11),
-			PartitionBy:  $12,
-			AccessMethod: $13,
-			WithOptions:  $14,
-			OnCommit:     ast.OnCommitAction($15),
-			Tablespace:   $16,
-		}
+		stmt := &ast.CreateTableStmt{}
+		stmt.Table = syntaxTableName(syntaxName(syntaxIdents(yylex, $7)...))
+		stmt.Temporary = $2 == 1
+		stmt.IfNotExists = true
+		stmt.Cols, stmt.Constraints, stmt.LikeClauses = tableElements($9)
+		stmt.Table.Relpersistence = relpersistenceForTemp($2)
+		stmt.Inherits = inheritTableNames($11)
+		stmt.PartitionBy = $12
+		stmt.AccessMethod = $13
+		stmt.WithOptions = $14
+		stmt.OnCommit = ast.OnCommitAction($15)
+		stmt.Tablespace = $16
+		$$ = stmt
 		}
 	| CREATE OptTemp TABLE QualifiedName OF AnyName OptTypedTableElementList OptPartitionSpec
 		{
-		table := syntaxTableName(syntaxName(syntaxIdents(yylex, $4)...))
-		table.Relpersistence = relpersistenceForTemp($2)
-		cols, constraints, likes := tableElements($7)
-		$$ = &ast.CreateTableStmt{
-			Temporary:   $2 == 1,
-			Table:       table,
-			ReferTable:  syntaxTableName(syntaxName(syntaxIdents(yylex, $6)...)),
-			Cols:        cols,
-			Constraints: constraints,
-			LikeClauses: likes,
-			PartitionBy: $8,
-		}
+		stmt := &ast.CreateTableStmt{}
+		stmt.Table = syntaxTableName(syntaxName(syntaxIdents(yylex, $4)...))
+		stmt.Temporary = $2 == 1
+		stmt.Cols, stmt.Constraints, stmt.LikeClauses = tableElements($7)
+		stmt.Table.Relpersistence = relpersistenceForTemp($2)
+		stmt.ReferTable = syntaxTableName(syntaxName(syntaxIdents(yylex, $6)...))
+		stmt.PartitionBy = $8
+		$$ = stmt
 		}
 	| CREATE OptTemp TABLE IF_P NOT EXISTS QualifiedName OF AnyName OptTypedTableElementList OptPartitionSpec
 		{
-		table := syntaxTableName(syntaxName(syntaxIdents(yylex, $7)...))
-		table.Relpersistence = relpersistenceForTemp($2)
-		cols, constraints, likes := tableElements($10)
-		$$ = &ast.CreateTableStmt{
-			Temporary:   $2 == 1,
-			IfNotExists: true,
-			Table:       table,
-			ReferTable:  syntaxTableName(syntaxName(syntaxIdents(yylex, $9)...)),
-			Cols:        cols,
-			Constraints: constraints,
-			LikeClauses: likes,
-			PartitionBy: $11,
-		}
+		stmt := &ast.CreateTableStmt{}
+		stmt.Table = syntaxTableName(syntaxName(syntaxIdents(yylex, $7)...))
+		stmt.Temporary = $2 == 1
+		stmt.IfNotExists = true
+		stmt.Cols, stmt.Constraints, stmt.LikeClauses = tableElements($10)
+		stmt.Table.Relpersistence = relpersistenceForTemp($2)
+		stmt.ReferTable = syntaxTableName(syntaxName(syntaxIdents(yylex, $9)...))
+		stmt.PartitionBy = $11
+		$$ = stmt
 		}
 	| CREATE OptTemp TABLE QualifiedName PARTITION OF QualifiedName OptTypedTableElementList PartitionBoundSpecClause OptPartitionSpec OptAccessMethod OptWith OnCommitOption OptTablespace
 		{
-		table := syntaxTableName(syntaxName(syntaxIdents(yylex, $4)...))
-		table.Relpersistence = relpersistenceForTemp($2)
-		cols, constraints, likes := tableElements($8)
-		$$ = &ast.CreateTableStmt{
-			Temporary:      $2 == 1,
-			Table:          table,
-			ReferTable:     syntaxTableName(syntaxName(syntaxIdents(yylex, $7)...)),
-			Cols:           cols,
-			Constraints:    constraints,
-			LikeClauses:    likes,
-			PartitionBound: $9.(*ast.PartitionBoundSpec),
-			PartitionBy:    $10,
-			AccessMethod:   $11,
-			WithOptions:    $12,
-			OnCommit:       ast.OnCommitAction($13),
-			Tablespace:     $14,
+		stmt := &ast.CreateTableStmt{}
+		stmt.Table = syntaxTableName(syntaxName(syntaxIdents(yylex, $4)...))
+		stmt.Temporary = $2 == 1
+		stmt.Cols, stmt.Constraints, stmt.LikeClauses = tableElements($8)
+		stmt.Table.Relpersistence = relpersistenceForTemp($2)
+		stmt.ReferTable = syntaxTableName(syntaxName(syntaxIdents(yylex, $7)...))
+		stmt.PartitionBound = $9.(*ast.PartitionBoundSpec)
+		stmt.PartitionBy = $10
+		stmt.AccessMethod = $11
+		stmt.WithOptions = $12
+		stmt.OnCommit = ast.OnCommitAction($13)
+		stmt.Tablespace = $14
+		$$ = stmt
+		}
+	;
+
+CreateAsStmt:
+	CREATE OptTemp TABLE CreateAsTarget AS SelectStmt OptWithData
+		{
+		into := $4.(*ast.IntoClause)
+		$$ = buildCreateTable(createTableHead{
+			table: relationName(into.Rel), persistence: relpersistenceForTemp($2), temporary: $2 != 0,
+		}, createTableParts{query: $6.(ast.ResultSetNode)})
+		}
+	| CREATE OptTemp TABLE IF_P NOT EXISTS CreateAsTarget AS SelectStmt OptWithData
+		{
+		into := $7.(*ast.IntoClause)
+		$$ = buildCreateTable(createTableHead{
+			table: relationName(into.Rel), persistence: relpersistenceForTemp($2), temporary: $2 != 0, ifNotExists: true,
+		}, createTableParts{query: $9.(ast.ResultSetNode)})
+		}
+	| CREATE OptTemp TABLE CreateAsTarget AS EXECUTE Name ExecuteParamClause OptWithData
+		{
+		into := $4.(*ast.IntoClause)
+		$$ = buildCreateTable(createTableHead{
+			table: relationName(into.Rel), persistence: relpersistenceForTemp($2), temporary: $2 != 0,
+		}, createTableParts{execute: $6})
+		}
+	| CREATE OptTemp TABLE IF_P NOT EXISTS CreateAsTarget AS EXECUTE Name ExecuteParamClause OptWithData
+		{
+		into := $7.(*ast.IntoClause)
+		$$ = buildCreateTable(createTableHead{
+			table: relationName(into.Rel), persistence: relpersistenceForTemp($2), temporary: $2 != 0, ifNotExists: true,
+		}, createTableParts{execute: $9})
+		}
+	;
+
+CreateAsTarget:
+	QualifiedName OptColumnList OptAccessMethod OptWith OnCommitOption OptTablespace
+		{
+		rv := makeRangeVarFromAnyName($1)
+		$$ = &ast.IntoClause{
+			Rel:            relationName(rv),
+			ColNames:       $2,
+			AccessMethod:   $3,
+			Options:        $4,
+			OnCommit:       ast.OnCommitAction($5),
+			TableSpaceName: $6,
 		}
 		}
 	;
@@ -17819,66 +17845,6 @@ ReassignOwnedStmt:
 	;
 
 // CREATE TABLE AS / CREATE MATERIALIZED VIEW
-CreateAsStmt:
-	CREATE OptTemp TABLE CreateAsTarget AS SelectStmt OptWithData
-		{
-		into := $4.(*ast.IntoClause)
-		into.Rel.Relpersistence = relpersistenceForTemp($2)
-		$$ = &ast.CreateTableStmt{
-			Temporary: $2 != 0,
-			Table:     relationName(into.Rel),
-			Select:    $6.(ast.ResultSetNode),
-		}
-		}
-	| CREATE OptTemp TABLE IF_P NOT EXISTS CreateAsTarget AS SelectStmt OptWithData
-		{
-		into := $7.(*ast.IntoClause)
-		into.Rel.Relpersistence = relpersistenceForTemp($2)
-		$$ = &ast.CreateTableStmt{
-			Temporary:   $2 != 0,
-			IfNotExists: true,
-			Table:       relationName(into.Rel),
-			Select:      $9.(ast.ResultSetNode),
-		}
-		}
-	| CREATE OptTemp TABLE CreateAsTarget AS EXECUTE Name ExecuteParamClause OptWithData
-		{
-		into := $4.(*ast.IntoClause)
-		into.Rel.Relpersistence = relpersistenceForTemp($2)
-		$$ = &ast.CreateTableStmt{
-			Temporary: $2 != 0,
-			Table:     relationName(into.Rel),
-			Execute:   $6,
-		}
-		}
-	| CREATE OptTemp TABLE IF_P NOT EXISTS CreateAsTarget AS EXECUTE Name ExecuteParamClause OptWithData
-		{
-		into := $7.(*ast.IntoClause)
-		into.Rel.Relpersistence = relpersistenceForTemp($2)
-		$$ = &ast.CreateTableStmt{
-			Temporary:   $2 != 0,
-			IfNotExists: true,
-			Table:       relationName(into.Rel),
-			Execute:     $9,
-		}
-		}
-	;
-
-CreateAsTarget:
-	QualifiedName OptColumnList OptAccessMethod OptWith OnCommitOption OptTablespace
-		{
-		rv := makeRangeVarFromAnyName($1)
-		$$ = &ast.IntoClause{
-			Rel:            relationName(rv),
-			ColNames:       $2,
-			AccessMethod:   $3,
-			Options:        $4,
-			OnCommit:       ast.OnCommitAction($5),
-			TableSpaceName: $6,
-		}
-		}
-	;
-
 OptWithData:
 	WITH DATA_P
 		{
