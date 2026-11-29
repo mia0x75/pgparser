@@ -14,7 +14,7 @@ func TestInjectParserSpans(t *testing.T) {
 package parser
 
 // semantic carries grammar values.
-type semantic struct { node Node; bound *FrameBound }
+type semantic struct { node Node; windowFrameBound *FrameBound }
 
 func reduce(yynt int) {
 switch yynt {
@@ -27,9 +27,11 @@ case 2:
         if enabled { yyVAL.list = makeList() }
     }
 case 3:
-    yyVAL.str = "name"
+    yyVAL.text = "name"
 case 4:
-    yyVAL.bound = makeBound()
+    yyVAL.windowFrameBound = makeBound()
+case 5:
+    yyVAL.expression = makeExpression()
 }
 }
 `
@@ -50,7 +52,8 @@ case 4:
 	for _, call := range []string{
 		"setSyntaxSpan(yyVAL.node, yyVAL.span)",
 		"setSyntaxSpan(yyVAL.list, yyVAL.span)",
-		"setSyntaxSpan(yyVAL.bound, yyVAL.span)",
+		"setSyntaxSpan(yyVAL.windowFrameBound, yyVAL.span)",
+		"setSyntaxSpan(yyVAL.expression, yyVAL.span)",
 	} {
 		if strings.Count(string(first), call) != 1 {
 			t.Fatalf("missing or duplicate call %s", call)

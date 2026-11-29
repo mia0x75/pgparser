@@ -8,6 +8,7 @@ build:
 	go build ./...
 
 generate:
+	go run ./internal/keywordgen
 	go run ./internal/astgen
 	@set -eu; \
 	output=$$(mktemp); \
@@ -31,9 +32,9 @@ generate-check:
 	@set -eu; \
 	before=$$(mktemp); after=$$(mktemp); \
 	trap 'rm -f "$$before" "$$after"' EXIT HUP INT TERM; \
-	sha256sum parser/parser_generated.go ast/*.go >"$$before"; \
+	sha256sum parser/parser_generated.go parser/keywords.go parser/token_compat.go ast/*.go >"$$before"; \
 	$(MAKE) generate; \
-	sha256sum parser/parser_generated.go ast/*.go >"$$after"; \
+	sha256sum parser/parser_generated.go parser/keywords.go parser/token_compat.go ast/*.go >"$$after"; \
 	cmp "$$before" "$$after"
 
 test:

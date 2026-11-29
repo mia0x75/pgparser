@@ -85,17 +85,17 @@ func (s *Scanner) Lex(lval *yySymType) int {
 		tokType = s.applyLookahead(tokType, nextTokType)
 	}
 	switch tokType {
-	case IDENT:
-		lval.str = tok.Str
-	case ICONST, PARAM:
-		lval.ival = tok.Ival
-	case FCONST, SCONST, BCONST, XCONST:
-		lval.str = tok.Str
-	case Op:
-		lval.str = tok.Str
+	case identifierToken:
+		lval.text = tok.Str
+	case integerLiteralToken, parameterToken:
+		lval.integerValue = tok.Ival
+	case floatLiteralToken, stringLiteralToken, bitLiteralToken, hexLiteralToken:
+		lval.text = tok.Str
+	case operatorToken:
+		lval.text = tok.Str
 	default:
 		if tok.Str != "" {
-			lval.str = tok.Str
+			lval.text = tok.Str
 		}
 	}
 	return tokType
@@ -103,7 +103,7 @@ func (s *Scanner) Lex(lval *yySymType) int {
 
 func (s *Scanner) needsLookahead(tokType int) bool {
 	switch tokType {
-	case NOT, WITH, NULLS_P, WITHOUT, FORMAT:
+	case notKeyword, withKeyword, nullsKeyword, withoutKeyword, formatKeyword:
 		return true
 	}
 	return false
@@ -111,28 +111,28 @@ func (s *Scanner) needsLookahead(tokType int) bool {
 
 func (s *Scanner) applyLookahead(curToken, nextToken int) int {
 	switch curToken {
-	case NOT:
+	case notKeyword:
 		switch nextToken {
-		case BETWEEN, IN_P, LIKE, ILIKE, SIMILAR:
-			return NOT_LA
+		case betweenKeyword, inKeyword, likeKeyword, ilikeKeyword, similarKeyword:
+			return notLookaheadToken
 		}
-	case WITH:
+	case withKeyword:
 		switch nextToken {
-		case TIME, ORDINALITY:
-			return WITH_LA
+		case timeKeyword, ordinalityKeyword:
+			return withLookaheadToken
 		}
-	case NULLS_P:
+	case nullsKeyword:
 		switch nextToken {
-		case FIRST_P, LAST_P, DISTINCT, NOT:
-			return NULLS_LA
+		case firstKeyword, lastKeyword, distinctKeyword, notKeyword:
+			return nullsLookaheadToken
 		}
-	case FORMAT:
-		if nextToken == JSON {
-			return FORMAT_LA
+	case formatKeyword:
+		if nextToken == jsonKeyword {
+			return formatLookaheadToken
 		}
-	case WITHOUT:
-		if nextToken == TIME {
-			return WITHOUT_LA
+	case withoutKeyword:
+		if nextToken == timeKeyword {
+			return withoutLookaheadToken
 		}
 	}
 	return curToken
@@ -173,39 +173,39 @@ func (s *Scanner) mapTokenType(tok Token) int {
 	if tok.Type >= nonKeywordTokenBase && tok.Type < nonKeywordTokenBase+100 {
 		switch tok.Type - nonKeywordTokenBase {
 		case 0:
-			return ICONST
+			return integerLiteralToken
 		case 1:
-			return FCONST
+			return floatLiteralToken
 		case 2:
-			return SCONST
+			return stringLiteralToken
 		case 3:
-			return BCONST
+			return bitLiteralToken
 		case 4:
-			return XCONST
+			return hexLiteralToken
 		case 5:
-			return SCONST
+			return stringLiteralToken
 		case 6:
-			return IDENT
+			return identifierToken
 		case 7:
-			return IDENT
+			return identifierToken
 		case 8:
-			return TYPECAST
+			return typeCastToken
 		case 9:
-			return DOT_DOT
+			return rangeDotsToken
 		case 10:
-			return COLON_EQUALS
+			return assignmentToken
 		case 11:
-			return EQUALS_GREATER
+			return namedArgumentArrowToken
 		case 12:
-			return LESS_EQUALS
+			return lessEqualToken
 		case 13:
-			return GREATER_EQUALS
+			return greaterEqualToken
 		case 14:
-			return NOT_EQUALS
+			return notEqualToken
 		case 15:
-			return PARAM
+			return parameterToken
 		case 16:
-			return Op
+			return operatorToken
 		}
 		return 0
 	}

@@ -10,7 +10,7 @@ import (
 	"slices"
 )
 
-var spanTargets = []string{"node", "expr", "list", "bound"}
+var spanTargets = []string{"node", "expression", "list", "windowFrameBound"}
 
 func generateParserSpans() error {
 	const path = "parser/parser_generated.go"

@@ -186,8 +186,8 @@ func fromClauseOfNodes(list []ast.ResultSetNode) *ast.FromClause {
 	return syntaxFromClause(table)
 }
 
-// joinQual holds the join condition of a joined table.
-type joinQual struct {
+// joinQualification holds the join condition of a joined table.
+type joinQualification struct {
 	on    ast.ExprNode
 	using []ast.QualifiedName
 	alias lex.Ident

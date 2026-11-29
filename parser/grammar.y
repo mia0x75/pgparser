@@ -24,1745 +24,1283 @@ import (
 )
 %}
 
-// Union type for semantic values
+// Semantic values
 %union {
-	span        loc.Span
-	node        ast.Node
-	statements  []ast.StmtNode
-	expr        ast.ExprNode
-	exprs       []ast.ExprNode
-	fields      []*ast.SelectItem
-	froms       []ast.ResultSetNode
-	list        *ast.List
-	str         string
-	ident       lex.Ident
-	strp        *string
-	ival        int64
-	boolean     bool
-	jtype       pkast.JoinType // for join types
-	joinqual    *joinQual
-	slimit      *SelectLimit     // for LIMIT/OFFSET
-	tp          *types.FieldType // for Typename values
-	partspec    *ast.PartitionSpec
-	partbound   *ast.PartitionBoundSpec
-	grpclause   *GroupClause // for GROUP BY clause
-	keyaction   *KeyAction   // for FK key_action
-	keyactions  *KeyActions  // for FK key_actions
-	iqual       *importQualification
-	frame       ast.FrameExtent
-	bound       *ast.FrameBound
-	exclusion   pkast.WindowFrameExclusion
-	ctes        []ast.CTENode
-	alias       *sourceAlias
-	colopts     []*ast.ColumnOption
-	assignments []*ast.Assignment
-	tps         []*types.FieldType
+	// Shared values.
+	span                     loc.Span
+	text                     string
+	expression               ast.ExprNode
+	expressions              []ast.ExprNode
+	selectItems              []*ast.SelectItem
+	statements               []ast.StmtNode
+
+	// Dialect-specific values.
+	assignments              []*ast.Assignment
+	columnOptions            []*ast.ColumnOption
+	commonTableExpressions   []ast.CTENode
+	fieldType                *types.FieldType
+	fieldTypes               []*types.FieldType
+	groupClause              *GroupClause
+	identifier               lex.Ident
+	importQualification      *importQualification
+	integerValue             int64
+	joinQualification        *joinQualification
+	// Keep byte-sized join flags adjacent to preserve parser stack size.
+	boolean                  bool
+	joinType                 pkast.JoinType
+	keyAction                *KeyAction
+	keyActions               *KeyActions
+	list                     *ast.List
+	node                     ast.Node
+	optionalText             *string
+	partitionBound           *ast.PartitionBoundSpec
+	partitionSpecification   *ast.PartitionSpec
+	selectLimit              *SelectLimit
+	sourceAlias              *sourceAlias
+	tableSources             []ast.ResultSetNode
+	windowFrame              ast.FrameExtent
+	windowFrameBound         *ast.FrameBound
+	windowFrameExclusion     pkast.WindowFrameExclusion
 }
 
-// Token types from the lexer
-// Non-keyword tokens must be listed first
-%token <str>
-	IDENT
-	FCONST
-	SCONST
-	BCONST
-	XCONST
-	Op
-%token <ival>
-	ICONST
-	PARAM
+// Literal and operator tokens
 %token
-	TYPECAST
-	DOT_DOT
-	COLON_EQUALS
-	EQUALS_GREATER
-%token
-	LESS_EQUALS
-	GREATER_EQUALS
-	NOT_EQUALS
-%token
-	NOT_LA    /* lookahead token for NOT LIKE etc */
-%token
-	WITH_LA   /* lookahead token for WITH TIME ZONE */
-%token
-	NULLS_LA  /* lookahead token for NULLS FIRST/LAST */
-%token
-	FORMAT_LA /* lookahead token for FORMAT JSON */
-%token
-	WITHOUT_LA /* lookahead token for WITHOUT TIME ZONE */
+	assignmentToken                            57356
+	greaterEqualToken                          57359
+	lessEqualToken                             57358
+	namedArgumentArrowToken                    57357
+	notEqualToken                              57360
+	rangeDotsToken                             57355
+	typeCastToken                              57354
+%token <integerValue>
+	integerLiteralToken                        57352
+	parameterToken                             57353
+%token <text>
+	bitLiteralToken                            57349
+	floatLiteralToken                          57347
+	hexLiteralToken                            57350
+	identifierToken                            57346
+	operatorToken                              57351
+	stringLiteralToken                         57348
 
-// Keyword tokens (must match keywords.go)
-%token <str>
-	ABORT_P
-	ABSENT
-	ABSOLUTE_P
-	ACCESS
-	ACTION
-	ADD_P
-	ADMIN
-	AFTER
-	RESOURCE
-	VCPU_P
-	THREAD_PRIORITY_P
-%token <str>
-	AGGREGATE
-	ALL
-	ALSO
-	ALTER
-	ALWAYS
-	ANALYSE
-	ANALYZE
-	AND
-	ANY
-	ARRAY
-	AS
-	ASC
-%token <str>
-	ASENSITIVE
-	ASSERTION
-	ASSIGNMENT
-	ASYMMETRIC
-	ATOMIC
-	AT
-	ATTACH
-	ATTRIBUTE
-	AUTHORIZATION
-%token <str>
-	BACKWARD
-	BEFORE
-	BEGIN_P
-	BETWEEN
-	BIGINT
-	BINARY
-	BIT
-%token <str>
-	BOOLEAN_P
-	BOTH
-	BREADTH
-	BY
-%token <str>
-	CACHE
-	CALL
-	CALLED
-	CASCADE
-	CASCADED
-	CASE
-	CAST
-	CATALOG_P
-	CHAIN
-	CHAR_P
-%token <str>
-	CHARACTER
-	CHARACTERISTICS
-	CHECK
-	CHECKPOINT
-	CLASS
-	CLOSE
-%token <str>
-	CLUSTER
-	COALESCE
-	COLLATE
-	COLLATION
-	COLUMN
-	COLUMNS
-	COMMENT
-	COMMENTS
-	COMMIT
-%token <str>
-	COMMITTED
-	COMPRESSION
-	CONCURRENTLY
-	CONDITIONAL
-	CONFIGURATION
-	CONFLICT
-%token <str>
-	CONNECTION
-	CONSTRAINT
-	CONSTRAINTS
-	CONTENT_P
-	CONTINUE_P
-	CONVERSION_P
-	COPY
-%token <str>
-	COST
-	CREATE
-	CROSS
-	CSV
-	CUBE
-	CURRENT_P
-%token <str>
-	CURRENT_CATALOG
-	CURRENT_DATE
-	CURRENT_ROLE
-	CURRENT_SCHEMA
-%token <str>
-	CURRENT_TIME
-	CURRENT_TIMESTAMP
-	CURRENT_USER
-	CURSOR
-	CYCLE
-%token <str>
-	DATA_P
-	DATABASE
-	DAY_P
-	DEALLOCATE
-	DEC
-	DECIMAL_P
-	DECLARE
-	DEFAULT
-	DEFAULTS
-%token <str>
-	DEFERRABLE
-	DEFERRED
-	DEFINER
-	DELETE_P
-	DELIMITER
-	DELIMITERS
-	DEPENDS
-	DEPTH
-	DESC
-%token <str>
-	DETACH
-	DICTIONARY
-	DISABLE_P
-	DISCARD
-	DISTINCT
-	DO
-	DOCUMENT_P
-	DOMAIN_P
-%token <str>
-	DOUBLE_P
-	DROP
-%token <str>
-	EACH
-	ELSE
-	EMPTY_P
-	ENABLE_P
-	ENCODING
-	ENCRYPTED
-	END_P
-	ENUM_P
-	ERROR_P
-	ESCAPE
-%token <str>
-	EVENT
-	EXCEPT
-	EXCLUDE
-	EXCLUDING
-	EXCLUSIVE
-	EXECUTE
-	EXISTS
-	EXPLAIN
-	EXPRESSION
-%token <str>
-	EXTENSION
-	EXTERNAL
-	EXTRACT
-%token <str>
-	FALSE_P
-	FAMILY
-	FETCH
-	FILTER
-	FINALIZE
-	FIRST_P
-	FLOAT_P
-	FOLLOWING
-	FOR
-%token <str>
-	FORCE
-	FOREIGN
-	FORMAT
-	FORWARD
-	FREEZE
-	FROM
-	FULL
-	FUNCTION
-	FUNCTIONS
-%token <str>
-	GENERATED
-	GLOBAL
-	GRANT
-	GRANTED
-	GREATEST
-	GROUP_P
-	GROUPING
-	GROUPS
-%token <str>
-	HANDLER
-	HAVING
-	HEADER_P
-	HOLD
-	HOUR_P
-%token <str>
-	IDENTITY_P
-	IF_P
-	ILIKE
-	IMMEDIATE
-	IMMUTABLE
-	IMPLICIT_P
-	IMPORT_P
-	IN_P
-	INCLUDE
-%token <str>
-	INCLUDING
-	INCREMENT
-	INDENT
-	INDEX
-	INDEXES
-	INHERIT
-	INHERITS
-	INITIALLY
-	INLINE_P
-%token <str>
-	INNER_P
-	INOUT
-	INPUT_P
-	INSENSITIVE
-	INSERT
-	INSTEAD
-	INT_P
-	INTEGER
-%token <str>
-	INTERSECT
-	INTERVAL
-	INTO
-	INVOKER
-	IS
-	ISNULL
-	ISOLATION
-%token <str>
-	JOIN
-	JSON
-	JSON_ARRAY
-	JSON_ARRAYAGG
-	JSON_EXISTS
-	JSON_OBJECT
-	JSON_OBJECTAGG
-%token <str>
-	JSON_QUERY
-	JSON_SCALAR
-	JSON_SERIALIZE
-	JSON_TABLE
-	JSON_VALUE
-%token <str>
-	KEEP
-	KEY
-	KEYS
-%token <str>
-	LABEL
-	LANGUAGE
-	LARGE_P
-	LAST_P
-	LATERAL_P
-%token <str>
-	LEADING
-	LEAKPROOF
-	LEAST
-	LEFT
-	LEVEL
-	LIKE
-	LIMIT
-	LISTEN
-	LOAD
-	LOCAL
-%token <str>
-	LOCALTIME
-	LOCALTIMESTAMP
-	LOCATION
-	LOCK_P
-	LOCKED
-	LOGGED
-%token <str>
-	MAPPING
-	MATCH
-	MATCHED
-	MATERIALIZED
-	MAXVALUE
-	MERGE
-	MERGE_ACTION
-	METHOD
-%token <str>
-	MINUTE_P
-	MINVALUE
-	MODE
-	MONTH_P
-	MOVE
-%token <str>
-	NAME_P
-	NAMES
-	NATIONAL
-	NATURAL
-	NCHAR
-	NESTED
-	NEW
-	NEXT
-	NFC
-	NFD
-	NFKC
-	NFKD
-	NO
-%token <str>
-	NONE
-	NORMALIZE
-	NORMALIZED
-%token <str>
-	NOT
-	NOTHING
-	NOTIFY
-	NOTNULL
-	NOWAIT
-	NULL_P
-	NULLIF
-%token <str>
-	NULLS_P
-	NUMERIC
-%token <str>
-	OBJECT_P
-	OF
-	OFF
-	OFFSET
-	OIDS
-	OLD
-	OMIT
-	ON
-	ONLY
-	OPERATOR
-	OPTION
-	OPTIONS
-	OR
-%token <str>
-	ORDER
-	ORDINALITY
-	OTHERS
-	OUT_P
-	OUTER_P
-%token <str>
-	OVER
-	OVERLAPS
-	OVERLAY
-	OVERRIDING
-	OWNED
-	OWNER
-%token <str>
-	PARALLEL
-	PARAMETER
-	PARSER
-	PARTIAL
-	PARTITION
-	PASSING
-	PASSWORD
-	PATH
-%token <str>
-	PLACING
-	PLAN
-	PLANS
-	POLICY
-%token <str>
-	POSITION
-	PRECEDING
-	PRECISION
-	PRESERVE
-	PREPARE
-	PREPARED
-	PRIMARY
-%token <str>
-	PRIOR
-	PRIVILEGES
-	PROCEDURAL
-	PROCEDURE
-	PROCEDURES
-	PROGRAM
-	PUBLICATION
-%token <str>
-	QUOTE
-	QUOTES
-%token <str>
-	RANGE
-	READ
-	REAL
-	REASSIGN
-	RECHECK
-	RECURSIVE
-	REF_P
-	REFERENCES
-	REFERENCING
-%token <str>
-	REFRESH
-	REINDEX
-	RELATIVE_P
-	RELEASE
-	RENAME
-	REPEATABLE
-	REPLACE
-	REPLICA
-%token <str>
-	RESET
-	RESTART
-	RESTRICT
-	RETURN
-	RETURNING
-	RETURNS
-	REVOKE
-	RIGHT
-	ROLE
-	ROLLBACK
-	ROLLUP
-%token <str>
-	ROUTINE
-	ROUTINES
-	ROW
-	ROWS
-	RULE
-%token <str>
-	SAVEPOINT
-	SCALAR
-	SCHEMA
-	SCHEMAS
-	SCROLL
-	SEARCH
-	SECOND_P
-	SECURITY
-	SELECT
-%token <str>
-	SEQUENCE
-	SEQUENCES
-%token <str>
-	SERIALIZABLE
-	SERVER
-	SESSION
-	SESSION_USER
-	SET
-	SETS
-	SETOF
-	SHARE
-	SHOW
-%token <str>
-	SIMILAR
-	SIMPLE
-	SKIP
-	SMALLINT
-	SNAPSHOT
-	SOME
-	SOURCE
-	SQL_P
-	STABLE
-	STANDALONE_P
-%token <str>
-	START
-	STATEMENT
-	STATISTICS
-	STDIN
-	STDOUT
-	STORAGE
-	STORED
-	STRICT_P
-	STRING_P
-	STRIP_P
-%token <str>
-	SUBSCRIPTION
-	SUBSTRING
-	SUPPORT
-	SYMMETRIC
-	SYSID
-	SYSTEM_P
-	SYSTEM_USER
-%token <str>
-	TABLE
-	TABLES
-	TABLESAMPLE
-	TABLESPACE
-	TARGET
-	TEMP
-	TEMPLATE
-	TEMPORARY
-	TEXT_P
-	THEN
-%token <str>
-	TIES
-	TIME
-	TIMESTAMP
-	TO
-	TRAILING
-	TRANSACTION
-	TRANSFORM
-%token <str>
-	TREAT
-	TRIGGER
-	TRIM
-	TRUE_P
-%token <str>
-	TRUNCATE
-	TRUSTED
-	TYPE_P
-	TYPES_P
-%token <str>
-	UESCAPE
-	UNBOUNDED
-	UNCONDITIONAL
-	UNCOMMITTED
-	UNENCRYPTED
-	UNION
-	UNIQUE
-	UNKNOWN
-%token <str>
-	UNLISTEN
-	UNLOGGED
-	UNTIL
-	UPDATE
-	USER
-	USING
-%token <str>
-	VACUUM
-	VALID
-	VALIDATE
-	VALIDATOR
-	VALUE_P
-	VALUES
-	VARCHAR
-	VARIADIC
-	VARYING
-%token <str>
-	VERBOSE
-	VERSION_P
-	VIEW
-	VIEWS
-	VOLATILE
-%token <str>
-	WHEN
-	WHERE
-	WHITESPACE_P
-	WINDOW
-	WITH
-	WITHIN
-	WITHOUT
-	WORK
-	WRAPPER
-	WRITE
-%token <str>
-	XML_P
-	XMLATTRIBUTES
-	XMLCONCAT
-	XMLELEMENT
-	XMLEXISTS
-	XMLFOREST
-	XMLNAMESPACES
-%token <str>
-	XMLPARSE
-	XMLPI
-	XMLROOT
-	XMLSERIALIZE
-	XMLTABLE
-%token <str>
-	YEAR_P
-	YES_P
-%token <str>
-	ZONE
+// Keyword tokens
+%token <text>
+	abortKeyword                               57366 /* "ABORT" */
+	absentKeyword                              57367 /* "ABSENT" */
+	absoluteKeyword                            57368 /* "ABSOLUTE" */
+	accessKeyword                              57369 /* "ACCESS" */
+	actionKeyword                              57370 /* "ACTION" */
+	addKeyword                                 57371 /* "ADD" */
+	adminKeyword                               57372 /* "ADMIN" */
+	afterKeyword                               57373 /* "AFTER" */
+	aggregateKeyword                           57377 /* "AGGREGATE" */
+	allKeyword                                 57378 /* "ALL" */
+	alsoKeyword                                57379 /* "ALSO" */
+	alterKeyword                               57380 /* "ALTER" */
+	alwaysKeyword                              57381 /* "ALWAYS" */
+	analyseKeyword                             57382 /* "ANALYSE" */
+	analyzeKeyword                             57383 /* "ANALYZE" */
+	andKeyword                                 57384 /* "AND" */
+	anyKeyword                                 57385 /* "ANY" */
+	arrayKeyword                               57386 /* "ARRAY" */
+	asKeyword                                  57387 /* "AS" */
+	ascKeyword                                 57388 /* "ASC" */
+	asensitiveKeyword                          57389 /* "ASENSITIVE" */
+	assertionKeyword                           57390 /* "ASSERTION" */
+	assignmentKeyword                          57391 /* "ASSIGNMENT" */
+	asymmetricKeyword                          57392 /* "ASYMMETRIC" */
+	atKeyword                                  57394 /* "AT" */
+	atomicKeyword                              57393 /* "ATOMIC" */
+	attachKeyword                              57395 /* "ATTACH" */
+	attributeKeyword                           57396 /* "ATTRIBUTE" */
+	authorizationKeyword                       57397 /* "AUTHORIZATION" */
+	backwardKeyword                            57398 /* "BACKWARD" */
+	beforeKeyword                              57399 /* "BEFORE" */
+	beginKeyword                               57400 /* "BEGIN" */
+	betweenKeyword                             57401 /* "BETWEEN" */
+	bigintKeyword                              57402 /* "BIGINT" */
+	binaryKeyword                              57403 /* "BINARY" */
+	bitKeyword                                 57404 /* "BIT" */
+	booleanKeyword                             57405 /* "BOOLEAN" */
+	bothKeyword                                57406 /* "BOTH" */
+	breadthKeyword                             57407 /* "BREADTH" */
+	byKeyword                                  57408 /* "BY" */
+	cacheKeyword                               57409 /* "CACHE" */
+	callKeyword                                57410 /* "CALL" */
+	calledKeyword                              57411 /* "CALLED" */
+	cascadeKeyword                             57412 /* "CASCADE" */
+	cascadedKeyword                            57413 /* "CASCADED" */
+	caseKeyword                                57414 /* "CASE" */
+	castKeyword                                57415 /* "CAST" */
+	catalogKeyword                             57416 /* "CATALOG" */
+	chainKeyword                               57417 /* "CHAIN" */
+	charKeyword                                57418 /* "CHAR" */
+	characterKeyword                           57419 /* "CHARACTER" */
+	characteristicsKeyword                     57420 /* "CHARACTERISTICS" */
+	checkKeyword                               57421 /* "CHECK" */
+	checkpointKeyword                          57422 /* "CHECKPOINT" */
+	classKeyword                               57423 /* "CLASS" */
+	closeKeyword                               57424 /* "CLOSE" */
+	clusterKeyword                             57425 /* "CLUSTER" */
+	coalesceKeyword                            57426 /* "COALESCE" */
+	collateKeyword                             57427 /* "COLLATE" */
+	collationKeyword                           57428 /* "COLLATION" */
+	columnKeyword                              57429 /* "COLUMN" */
+	columnsKeyword                             57430 /* "COLUMNS" */
+	commentKeyword                             57431 /* "COMMENT" */
+	commentsKeyword                            57432 /* "COMMENTS" */
+	commitKeyword                              57433 /* "COMMIT" */
+	committedKeyword                           57434 /* "COMMITTED" */
+	compressionKeyword                         57435 /* "COMPRESSION" */
+	concurrentlyKeyword                        57436 /* "CONCURRENTLY" */
+	conditionalKeyword                         57437 /* "CONDITIONAL" */
+	configurationKeyword                       57438 /* "CONFIGURATION" */
+	conflictKeyword                            57439 /* "CONFLICT" */
+	connectionKeyword                          57440 /* "CONNECTION" */
+	constraintKeyword                          57441 /* "CONSTRAINT" */
+	constraintsKeyword                         57442 /* "CONSTRAINTS" */
+	contentKeyword                             57443 /* "CONTENT" */
+	continueKeyword                            57444 /* "CONTINUE" */
+	conversionKeyword                          57445 /* "CONVERSION" */
+	copyKeyword                                57446 /* "COPY" */
+	costKeyword                                57447 /* "COST" */
+	createKeyword                              57448 /* "CREATE" */
+	crossKeyword                               57449 /* "CROSS" */
+	csvKeyword                                 57450 /* "CSV" */
+	cubeKeyword                                57451 /* "CUBE" */
+	currentCatalogKeyword                      57453 /* "CURRENT_CATALOG" */
+	currentDateKeyword                         57454 /* "CURRENT_DATE" */
+	currentKeyword                             57452 /* "CURRENT" */
+	currentRoleKeyword                         57455 /* "CURRENT_ROLE" */
+	currentSchemaKeyword                       57456 /* "CURRENT_SCHEMA" */
+	currentTimeKeyword                         57457 /* "CURRENT_TIME" */
+	currentTimestampKeyword                    57458 /* "CURRENT_TIMESTAMP" */
+	currentUserKeyword                         57459 /* "CURRENT_USER" */
+	cursorKeyword                              57460 /* "CURSOR" */
+	cycleKeyword                               57461 /* "CYCLE" */
+	dataKeyword                                57462 /* "DATA" */
+	databaseKeyword                            57463 /* "DATABASE" */
+	dayKeyword                                 57464 /* "DAY" */
+	deallocateKeyword                          57465 /* "DEALLOCATE" */
+	decKeyword                                 57466 /* "DEC" */
+	decimalKeyword                             57467 /* "DECIMAL" */
+	declareKeyword                             57468 /* "DECLARE" */
+	defaultKeyword                             57469 /* "DEFAULT" */
+	defaultsKeyword                            57470 /* "DEFAULTS" */
+	deferrableKeyword                          57471 /* "DEFERRABLE" */
+	deferredKeyword                            57472 /* "DEFERRED" */
+	definerKeyword                             57473 /* "DEFINER" */
+	deleteKeyword                              57474 /* "DELETE" */
+	delimiterKeyword                           57475 /* "DELIMITER" */
+	delimitersKeyword                          57476 /* "DELIMITERS" */
+	dependsKeyword                             57477 /* "DEPENDS" */
+	depthKeyword                               57478 /* "DEPTH" */
+	descKeyword                                57479 /* "DESC" */
+	detachKeyword                              57480 /* "DETACH" */
+	dictionaryKeyword                          57481 /* "DICTIONARY" */
+	disableKeyword                             57482 /* "DISABLE" */
+	discardKeyword                             57483 /* "DISCARD" */
+	distinctKeyword                            57484 /* "DISTINCT" */
+	doKeyword                                  57485 /* "DO" */
+	documentKeyword                            57486 /* "DOCUMENT" */
+	domainKeyword                              57487 /* "DOMAIN" */
+	doubleKeyword                              57488 /* "DOUBLE" */
+	dropKeyword                                57489 /* "DROP" */
+	eachKeyword                                57490 /* "EACH" */
+	elseKeyword                                57491 /* "ELSE" */
+	emptyKeyword                               57492 /* "EMPTY" */
+	enableKeyword                              57493 /* "ENABLE" */
+	encodingKeyword                            57494 /* "ENCODING" */
+	encryptedKeyword                           57495 /* "ENCRYPTED" */
+	endKeyword                                 57496 /* "END" */
+	enumKeyword                                57497 /* "ENUM" */
+	errorKeyword                               57498 /* "ERROR" */
+	escapeKeyword                              57499 /* "ESCAPE" */
+	eventKeyword                               57500 /* "EVENT" */
+	exceptKeyword                              57501 /* "EXCEPT" */
+	excludeKeyword                             57502 /* "EXCLUDE" */
+	excludingKeyword                           57503 /* "EXCLUDING" */
+	exclusiveKeyword                           57504 /* "EXCLUSIVE" */
+	executeKeyword                             57505 /* "EXECUTE" */
+	existsKeyword                              57506 /* "EXISTS" */
+	explainKeyword                             57507 /* "EXPLAIN" */
+	expressionKeyword                          57508 /* "EXPRESSION" */
+	extensionKeyword                           57509 /* "EXTENSION" */
+	externalKeyword                            57510 /* "EXTERNAL" */
+	extractKeyword                             57511 /* "EXTRACT" */
+	falseKeyword                               57512 /* "FALSE" */
+	familyKeyword                              57513 /* "FAMILY" */
+	fetchKeyword                               57514 /* "FETCH" */
+	filterKeyword                              57515 /* "FILTER" */
+	finalizeKeyword                            57516 /* "FINALIZE" */
+	firstKeyword                               57517 /* "FIRST" */
+	floatKeyword                               57518 /* "FLOAT" */
+	followingKeyword                           57519 /* "FOLLOWING" */
+	forKeyword                                 57520 /* "FOR" */
+	forceKeyword                               57521 /* "FORCE" */
+	foreignKeyword                             57522 /* "FOREIGN" */
+	formatKeyword                              57523 /* "FORMAT" */
+	forwardKeyword                             57524 /* "FORWARD" */
+	freezeKeyword                              57525 /* "FREEZE" */
+	fromKeyword                                57526 /* "FROM" */
+	fullKeyword                                57527 /* "FULL" */
+	functionKeyword                            57528 /* "FUNCTION" */
+	functionsKeyword                           57529 /* "FUNCTIONS" */
+	generatedKeyword                           57530 /* "GENERATED" */
+	globalKeyword                              57531 /* "GLOBAL" */
+	grantKeyword                               57532 /* "GRANT" */
+	grantedKeyword                             57533 /* "GRANTED" */
+	greatestKeyword                            57534 /* "GREATEST" */
+	groupKeyword                               57535 /* "GROUP" */
+	groupingKeyword                            57536 /* "GROUPING" */
+	groupsKeyword                              57537 /* "GROUPS" */
+	handlerKeyword                             57538 /* "HANDLER" */
+	havingKeyword                              57539 /* "HAVING" */
+	headerKeyword                              57540 /* "HEADER" */
+	holdKeyword                                57541 /* "HOLD" */
+	hourKeyword                                57542 /* "HOUR" */
+	identityKeyword                            57543 /* "IDENTITY" */
+	ifKeyword                                  57544 /* "IF" */
+	ilikeKeyword                               57545 /* "ILIKE" */
+	immediateKeyword                           57546 /* "IMMEDIATE" */
+	immutableKeyword                           57547 /* "IMMUTABLE" */
+	implicitKeyword                            57548 /* "IMPLICIT" */
+	importKeyword                              57549 /* "IMPORT" */
+	inKeyword                                  57550 /* "IN" */
+	includeKeyword                             57551 /* "INCLUDE" */
+	includingKeyword                           57552 /* "INCLUDING" */
+	incrementKeyword                           57553 /* "INCREMENT" */
+	indentKeyword                              57554 /* "INDENT" */
+	indexKeyword                               57555 /* "INDEX" */
+	indexesKeyword                             57556 /* "INDEXES" */
+	inheritKeyword                             57557 /* "INHERIT" */
+	inheritsKeyword                            57558 /* "INHERITS" */
+	initiallyKeyword                           57559 /* "INITIALLY" */
+	inlineKeyword                              57560 /* "INLINE" */
+	innerKeyword                               57561 /* "INNER" */
+	inoutKeyword                               57562 /* "INOUT" */
+	inputKeyword                               57563 /* "INPUT" */
+	insensitiveKeyword                         57564 /* "INSENSITIVE" */
+	insertKeyword                              57565 /* "INSERT" */
+	insteadKeyword                             57566 /* "INSTEAD" */
+	intKeyword                                 57567 /* "INT" */
+	integerKeyword                             57568 /* "INTEGER" */
+	intersectKeyword                           57569 /* "INTERSECT" */
+	intervalKeyword                            57570 /* "INTERVAL" */
+	intoKeyword                                57571 /* "INTO" */
+	invokerKeyword                             57572 /* "INVOKER" */
+	isKeyword                                  57573 /* "IS" */
+	isnullKeyword                              57574 /* "ISNULL" */
+	isolationKeyword                           57575 /* "ISOLATION" */
+	joinKeyword                                57576 /* "JOIN" */
+	jsonArrayAggregateKeyword                  57579 /* "JSON_ARRAYAGG" */
+	jsonArrayKeyword                           57578 /* "JSON_ARRAY" */
+	jsonExistsKeyword                          57580 /* "JSON_EXISTS" */
+	jsonKeyword                                57577 /* "JSON" */
+	jsonObjectAggregateKeyword                 57582 /* "JSON_OBJECTAGG" */
+	jsonObjectKeyword                          57581 /* "JSON_OBJECT" */
+	jsonQueryKeyword                           57583 /* "JSON_QUERY" */
+	jsonScalarKeyword                          57584 /* "JSON_SCALAR" */
+	jsonSerializeKeyword                       57585 /* "JSON_SERIALIZE" */
+	jsonTableKeyword                           57586 /* "JSON_TABLE" */
+	jsonValueKeyword                           57587 /* "JSON_VALUE" */
+	keepKeyword                                57588 /* "KEEP" */
+	keyKeyword                                 57589 /* "KEY" */
+	keysKeyword                                57590 /* "KEYS" */
+	labelKeyword                               57591 /* "LABEL" */
+	languageKeyword                            57592 /* "LANGUAGE" */
+	largeKeyword                               57593 /* "LARGE" */
+	lastKeyword                                57594 /* "LAST" */
+	lateralKeyword                             57595 /* "LATERAL" */
+	leadingKeyword                             57596 /* "LEADING" */
+	leakproofKeyword                           57597 /* "LEAKPROOF" */
+	leastKeyword                               57598 /* "LEAST" */
+	leftKeyword                                57599 /* "LEFT" */
+	levelKeyword                               57600 /* "LEVEL" */
+	likeKeyword                                57601 /* "LIKE" */
+	limitKeyword                               57602 /* "LIMIT" */
+	listenKeyword                              57603 /* "LISTEN" */
+	loadKeyword                                57604 /* "LOAD" */
+	localKeyword                               57605 /* "LOCAL" */
+	localtimeKeyword                           57606 /* "LOCALTIME" */
+	localtimestampKeyword                      57607 /* "LOCALTIMESTAMP" */
+	locationKeyword                            57608 /* "LOCATION" */
+	lockKeyword                                57609 /* "LOCK" */
+	lockedKeyword                              57610 /* "LOCKED" */
+	loggedKeyword                              57611 /* "LOGGED" */
+	mappingKeyword                             57612 /* "MAPPING" */
+	matchKeyword                               57613 /* "MATCH" */
+	matchedKeyword                             57614 /* "MATCHED" */
+	materializedKeyword                        57615 /* "MATERIALIZED" */
+	maxvalueKeyword                            57616 /* "MAXVALUE" */
+	mergeActionKeyword                         57618 /* "MERGE_ACTION" */
+	mergeKeyword                               57617 /* "MERGE" */
+	methodKeyword                              57619 /* "METHOD" */
+	minuteKeyword                              57620 /* "MINUTE" */
+	minvalueKeyword                            57621 /* "MINVALUE" */
+	modeKeyword                                57622 /* "MODE" */
+	monthKeyword                               57623 /* "MONTH" */
+	moveKeyword                                57624 /* "MOVE" */
+	nameKeyword                                57625 /* "NAME" */
+	namesKeyword                               57626 /* "NAMES" */
+	nationalKeyword                            57627 /* "NATIONAL" */
+	naturalKeyword                             57628 /* "NATURAL" */
+	ncharKeyword                               57629 /* "NCHAR" */
+	nestedKeyword                              57630 /* "NESTED" */
+	newKeyword                                 57631 /* "NEW" */
+	nextKeyword                                57632 /* "NEXT" */
+	nfcKeyword                                 57633 /* "NFC" */
+	nfdKeyword                                 57634 /* "NFD" */
+	nfkcKeyword                                57635 /* "NFKC" */
+	nfkdKeyword                                57636 /* "NFKD" */
+	noKeyword                                  57637 /* "NO" */
+	noneKeyword                                57638 /* "NONE" */
+	normalizeKeyword                           57639 /* "NORMALIZE" */
+	normalizedKeyword                          57640 /* "NORMALIZED" */
+	notKeyword                                 57641 /* "NOT" */
+	nothingKeyword                             57642 /* "NOTHING" */
+	notifyKeyword                              57643 /* "NOTIFY" */
+	notnullKeyword                             57644 /* "NOTNULL" */
+	nowaitKeyword                              57645 /* "NOWAIT" */
+	nullKeyword                                57646 /* "NULL" */
+	nullifKeyword                              57647 /* "NULLIF" */
+	nullsKeyword                               57648 /* "NULLS" */
+	numericKeyword                             57649 /* "NUMERIC" */
+	objectKeyword                              57650 /* "OBJECT" */
+	ofKeyword                                  57651 /* "OF" */
+	offKeyword                                 57652 /* "OFF" */
+	offsetKeyword                              57653 /* "OFFSET" */
+	oidsKeyword                                57654 /* "OIDS" */
+	oldKeyword                                 57655 /* "OLD" */
+	omitKeyword                                57656 /* "OMIT" */
+	onKeyword                                  57657 /* "ON" */
+	onlyKeyword                                57658 /* "ONLY" */
+	operatorKeyword                            57659 /* "OPERATOR" */
+	optionKeyword                              57660 /* "OPTION" */
+	optionsKeyword                             57661 /* "OPTIONS" */
+	orKeyword                                  57662 /* "OR" */
+	orderKeyword                               57663 /* "ORDER" */
+	ordinalityKeyword                          57664 /* "ORDINALITY" */
+	othersKeyword                              57665 /* "OTHERS" */
+	outKeyword                                 57666 /* "OUT" */
+	outerKeyword                               57667 /* "OUTER" */
+	overKeyword                                57668 /* "OVER" */
+	overlapsKeyword                            57669 /* "OVERLAPS" */
+	overlayKeyword                             57670 /* "OVERLAY" */
+	overridingKeyword                          57671 /* "OVERRIDING" */
+	ownedKeyword                               57672 /* "OWNED" */
+	ownerKeyword                               57673 /* "OWNER" */
+	parallelKeyword                            57674 /* "PARALLEL" */
+	parameterKeyword                           57675 /* "PARAMETER" */
+	parserKeyword                              57676 /* "PARSER" */
+	partialKeyword                             57677 /* "PARTIAL" */
+	partitionKeyword                           57678 /* "PARTITION" */
+	passingKeyword                             57679 /* "PASSING" */
+	passwordKeyword                            57680 /* "PASSWORD" */
+	pathKeyword                                57681 /* "PATH" */
+	placingKeyword                             57682 /* "PLACING" */
+	planKeyword                                57683 /* "PLAN" */
+	plansKeyword                               57684 /* "PLANS" */
+	policyKeyword                              57685 /* "POLICY" */
+	positionKeyword                            57686 /* "POSITION" */
+	precedingKeyword                           57687 /* "PRECEDING" */
+	precisionKeyword                           57688 /* "PRECISION" */
+	prepareKeyword                             57690 /* "PREPARE" */
+	preparedKeyword                            57691 /* "PREPARED" */
+	preserveKeyword                            57689 /* "PRESERVE" */
+	primaryKeyword                             57692 /* "PRIMARY" */
+	priorKeyword                               57693 /* "PRIOR" */
+	privilegesKeyword                          57694 /* "PRIVILEGES" */
+	proceduralKeyword                          57695 /* "PROCEDURAL" */
+	procedureKeyword                           57696 /* "PROCEDURE" */
+	proceduresKeyword                          57697 /* "PROCEDURES" */
+	programKeyword                             57698 /* "PROGRAM" */
+	publicationKeyword                         57699 /* "PUBLICATION" */
+	quoteKeyword                               57700 /* "QUOTE" */
+	quotesKeyword                              57701 /* "QUOTES" */
+	rangeKeyword                               57702 /* "RANGE" */
+	readKeyword                                57703 /* "READ" */
+	realKeyword                                57704 /* "REAL" */
+	reassignKeyword                            57705 /* "REASSIGN" */
+	recheckKeyword                             57706 /* "RECHECK" */
+	recursiveKeyword                           57707 /* "RECURSIVE" */
+	refKeyword                                 57708 /* "REF" */
+	referencesKeyword                          57709 /* "REFERENCES" */
+	referencingKeyword                         57710 /* "REFERENCING" */
+	refreshKeyword                             57711 /* "REFRESH" */
+	reindexKeyword                             57712 /* "REINDEX" */
+	relativeKeyword                            57713 /* "RELATIVE" */
+	releaseKeyword                             57714 /* "RELEASE" */
+	renameKeyword                              57715 /* "RENAME" */
+	repeatableKeyword                          57716 /* "REPEATABLE" */
+	replaceKeyword                             57717 /* "REPLACE" */
+	replicaKeyword                             57718 /* "REPLICA" */
+	resetKeyword                               57719 /* "RESET" */
+	resourceKeyword                            57374 /* "RESOURCE" */
+	restartKeyword                             57720 /* "RESTART" */
+	restrictKeyword                            57721 /* "RESTRICT" */
+	returnKeyword                              57722 /* "RETURN" */
+	returningKeyword                           57723 /* "RETURNING" */
+	returnsKeyword                             57724 /* "RETURNS" */
+	revokeKeyword                              57725 /* "REVOKE" */
+	rightKeyword                               57726 /* "RIGHT" */
+	roleKeyword                                57727 /* "ROLE" */
+	rollbackKeyword                            57728 /* "ROLLBACK" */
+	rollupKeyword                              57729 /* "ROLLUP" */
+	routineKeyword                             57730 /* "ROUTINE" */
+	routinesKeyword                            57731 /* "ROUTINES" */
+	rowKeyword                                 57732 /* "ROW" */
+	rowsKeyword                                57733 /* "ROWS" */
+	ruleKeyword                                57734 /* "RULE" */
+	savepointKeyword                           57735 /* "SAVEPOINT" */
+	scalarKeyword                              57736 /* "SCALAR" */
+	schemaKeyword                              57737 /* "SCHEMA" */
+	schemasKeyword                             57738 /* "SCHEMAS" */
+	scrollKeyword                              57739 /* "SCROLL" */
+	searchKeyword                              57740 /* "SEARCH" */
+	secondKeyword                              57741 /* "SECOND" */
+	securityKeyword                            57742 /* "SECURITY" */
+	selectKeyword                              57743 /* "SELECT" */
+	sequenceKeyword                            57744 /* "SEQUENCE" */
+	sequencesKeyword                           57745 /* "SEQUENCES" */
+	serializableKeyword                        57746 /* "SERIALIZABLE" */
+	serverKeyword                              57747 /* "SERVER" */
+	sessionKeyword                             57748 /* "SESSION" */
+	sessionUserKeyword                         57749 /* "SESSION_USER" */
+	setKeyword                                 57750 /* "SET" */
+	setofKeyword                               57752 /* "SETOF" */
+	setsKeyword                                57751 /* "SETS" */
+	shareKeyword                               57753 /* "SHARE" */
+	showKeyword                                57754 /* "SHOW" */
+	similarKeyword                             57755 /* "SIMILAR" */
+	simpleKeyword                              57756 /* "SIMPLE" */
+	skipKeyword                                57757 /* "SKIP" */
+	smallintKeyword                            57758 /* "SMALLINT" */
+	snapshotKeyword                            57759 /* "SNAPSHOT" */
+	someKeyword                                57760 /* "SOME" */
+	sourceKeyword                              57761 /* "SOURCE" */
+	sqlKeyword                                 57762 /* "SQL" */
+	stableKeyword                              57763 /* "STABLE" */
+	standaloneKeyword                          57764 /* "STANDALONE" */
+	startKeyword                               57765 /* "START" */
+	statementKeyword                           57766 /* "STATEMENT" */
+	statisticsKeyword                          57767 /* "STATISTICS" */
+	stdinKeyword                               57768 /* "STDIN" */
+	stdoutKeyword                              57769 /* "STDOUT" */
+	storageKeyword                             57770 /* "STORAGE" */
+	storedKeyword                              57771 /* "STORED" */
+	strictKeyword                              57772 /* "STRICT" */
+	stringKeyword                              57773 /* "STRING" */
+	stripKeyword                               57774 /* "STRIP" */
+	subscriptionKeyword                        57775 /* "SUBSCRIPTION" */
+	substringKeyword                           57776 /* "SUBSTRING" */
+	supportKeyword                             57777 /* "SUPPORT" */
+	symmetricKeyword                           57778 /* "SYMMETRIC" */
+	sysidKeyword                               57779 /* "SYSID" */
+	systemKeyword                              57780 /* "SYSTEM" */
+	systemUserKeyword                          57781 /* "SYSTEM_USER" */
+	tableKeyword                               57782 /* "TABLE" */
+	tablesKeyword                              57783 /* "TABLES" */
+	tablesampleKeyword                         57784 /* "TABLESAMPLE" */
+	tablespaceKeyword                          57785 /* "TABLESPACE" */
+	targetKeyword                              57786 /* "TARGET" */
+	tempKeyword                                57787 /* "TEMP" */
+	templateKeyword                            57788 /* "TEMPLATE" */
+	temporaryKeyword                           57789 /* "TEMPORARY" */
+	textKeyword                                57790 /* "TEXT" */
+	thenKeyword                                57791 /* "THEN" */
+	threadPriorityKeyword                      57376 /* "THREAD_PRIORITY" */
+	tiesKeyword                                57792 /* "TIES" */
+	timeKeyword                                57793 /* "TIME" */
+	timestampKeyword                           57794 /* "TIMESTAMP" */
+	toKeyword                                  57795 /* "TO" */
+	trailingKeyword                            57796 /* "TRAILING" */
+	transactionKeyword                         57797 /* "TRANSACTION" */
+	transformKeyword                           57798 /* "TRANSFORM" */
+	treatKeyword                               57799 /* "TREAT" */
+	triggerKeyword                             57800 /* "TRIGGER" */
+	trimKeyword                                57801 /* "TRIM" */
+	trueKeyword                                57802 /* "TRUE" */
+	truncateKeyword                            57803 /* "TRUNCATE" */
+	trustedKeyword                             57804 /* "TRUSTED" */
+	typeKeyword                                57805 /* "TYPE" */
+	typesKeyword                               57806 /* "TYPES" */
+	uescapeKeyword                             57807 /* "UESCAPE" */
+	unboundedKeyword                           57808 /* "UNBOUNDED" */
+	uncommittedKeyword                         57810 /* "UNCOMMITTED" */
+	unconditionalKeyword                       57809 /* "UNCONDITIONAL" */
+	unencryptedKeyword                         57811 /* "UNENCRYPTED" */
+	unionKeyword                               57812 /* "UNION" */
+	uniqueKeyword                              57813 /* "UNIQUE" */
+	unknownKeyword                             57814 /* "UNKNOWN" */
+	unlistenKeyword                            57815 /* "UNLISTEN" */
+	unloggedKeyword                            57816 /* "UNLOGGED" */
+	untilKeyword                               57817 /* "UNTIL" */
+	updateKeyword                              57818 /* "UPDATE" */
+	userKeyword                                57819 /* "USER" */
+	usingKeyword                               57820 /* "USING" */
+	vacuumKeyword                              57821 /* "VACUUM" */
+	validKeyword                               57822 /* "VALID" */
+	validateKeyword                            57823 /* "VALIDATE" */
+	validatorKeyword                           57824 /* "VALIDATOR" */
+	valueKeyword                               57825 /* "VALUE" */
+	valuesKeyword                              57826 /* "VALUES" */
+	varcharKeyword                             57827 /* "VARCHAR" */
+	variadicKeyword                            57828 /* "VARIADIC" */
+	varyingKeyword                             57829 /* "VARYING" */
+	vcpuKeyword                                57375 /* "VCPU" */
+	verboseKeyword                             57830 /* "VERBOSE" */
+	versionKeyword                             57831 /* "VERSION" */
+	viewKeyword                                57832 /* "VIEW" */
+	viewsKeyword                               57833 /* "VIEWS" */
+	volatileKeyword                            57834 /* "VOLATILE" */
+	whenKeyword                                57835 /* "WHEN" */
+	whereKeyword                               57836 /* "WHERE" */
+	whitespaceKeyword                          57837 /* "WHITESPACE" */
+	windowKeyword                              57838 /* "WINDOW" */
+	withKeyword                                57839 /* "WITH" */
+	withinKeyword                              57840 /* "WITHIN" */
+	withoutKeyword                             57841 /* "WITHOUT" */
+	workKeyword                                57842 /* "WORK" */
+	wrapperKeyword                             57843 /* "WRAPPER" */
+	writeKeyword                               57844 /* "WRITE" */
+	xmlAttributesKeyword                       57846 /* "XMLATTRIBUTES" */
+	xmlConcatenationKeyword                    57847 /* "XMLCONCAT" */
+	xmlElementKeyword                          57848 /* "XMLELEMENT" */
+	xmlExistsKeyword                           57849 /* "XMLEXISTS" */
+	xmlForestKeyword                           57850 /* "XMLFOREST" */
+	xmlKeyword                                 57845 /* "XML" */
+	xmlNamespacesKeyword                       57851 /* "XMLNAMESPACES" */
+	xmlParseKeyword                            57852 /* "XMLPARSE" */
+	xmlProcessingInstructionKeyword            57853 /* "XMLPI" */
+	xmlRootKeyword                             57854 /* "XMLROOT" */
+	xmlSerializeKeyword                        57855 /* "XMLSERIALIZE" */
+	xmlTableKeyword                            57856 /* "XMLTABLE" */
+	yearKeyword                                57857 /* "YEAR" */
+	yesKeyword                                 57858 /* "YES" */
+	zoneKeyword                                57859 /* "ZONE" */
 
-// Non-terminals with types
+// Internal tokens
+%token
+	formatLookaheadToken                       57364
+	notLookaheadToken                          57361
+	nullsLookaheadToken                        57363
+	unaryMinusPrecedence                       57860
+	withLookaheadToken                         57362
+	withoutLookaheadToken                      57365
+
+// Start symbol
 %start Start
 
-%type <statements>
-	Start
-	StatementList
-%type <list>
-	ResourceGroupOptionListOpt
-	ResourceGroupOptionList
-	IndexNameOpt
-%type <list>
-	NumericOnlyList
-%type <node>
-	Statement
-	StatementWithoutBeginEndTransactions
-	BeginEndTransactionStmt
-	SelectStmt
-	SimpleSelect
-	SelectClause
-%type <node>
-	ResourceGroupStmt
-	ResourceGroupOption
-	DropServerStmt
-	PartitionBoundSpecClause
-	PartitionBoundExpr
-%type <node>
-	JSONAggregateFunc
-	XMLTable
-	XMLTableColumn
-	XMLTableColumnOption
-	XMLNamespace
-	JSONTableExpr
-	JSONTableColumn
-	JSONTablePathOpt
-%type <list>
-	XMLTableColumnList
-	XMLTableColumnOptionList
-	XMLNamespaceList
-	JSONTableColumnList
-	JSONArrayAggregateOrderByClauseOpt
-%type <str>
-	JSONTablePathNameOpt
-	PathOpt
-%type <node>
-	SelectWithParens
-	SelectNoParens
-%type <expr>
-	AExpr
-	BExpr
-	CExpr
-	ColumnRef
-	AExprConst
-	FuncExpr
-	FuncApplication
-	FuncExprCommonSubexpr
-%type <node>
-	Field
-%type <expr>
-	WhereClauseOpt
-	WhereOrCurrentOfClauseOpt
-%type <list>
-	FunctionName
-%type <froms>
-	FromClauseOpt
-%type <node>
-	TableRef
-	TableName
-	JoinTable
-%type <node>
-	FuncTable
-	TablesampleClause
-%type <boolean>
-	OrdinalityOpt
-	ResourceGroupType
-	ForceOpt
-%type <boolean>
-	TableOpt
-%type <expr>
-	RepeatableClauseOpt
-%type <jtype>
-	JoinType
-%type <fields>
-	FieldListOpt
-%type <fields>
-	FieldList
-%type <froms>
-	TableRefs
-%type <grpclause>
-	GroupByClauseOpt
-%type <list>
-	GroupByList
-%type <node>
-	GroupByItem
-%type <expr>
-	HavingClauseOpt
-%type <node>
-	EmptyGroupingSet
-	CubeClause
-	RollupClause
-	GroupingSetsClause
-%type <node>
-	OrderByClause
-	OrderByClauseOpt
-%type <list>
-	ByList
-%type <exprs>
-	ExpressionList
-%type <list>
-	IndirectionOpt
-	Indirection
-	FuncArgList
-	FuncArgListOpt
-%type <exprs>
-	ExtractList
-	OverlayList
-	PositionList
-	SubstrList
-	TrimList
-%type <str>
-	ExtractArg
-	UnicodeNormalForm
-%type <node>
-	ByItem
-	IndirectionElem
-%type <expr>
-	FuncArgExpr
-%type <str>
-	Name
-	ColId
-	ColLabel
-	AttrName
-%type <alias>
-	TableAsNameOpt
-	AliasClause
-	FuncAliasClauseOpt
-%type <str>
-	UnReservedKeyword
-	ColNameKeyword
-	TypeFuncNameKeyword
-	ReservedKeyword
-%type <list>
-	NameList
-	AnyName
-	QualifiedName
-%type <ival>
-	SortDirectionOpt
-%type <ival>
-	IConst
-%type <str>
-	SConst
-%type <boolean>
-	AllKeywordOpt
-%type <ival>
-	SetQuantifierOpt
-%type <exprs>
-	DistinctClause
-%type <exprs>
-%type <node>
-	WithClause
-	WithClauseOpt
-	WithClauseItem
-%type <ival>
-	MaterializedOpt
-%type <ctes>
-	WithList
-%type <list>
-	WindowClauseOpt
-	WindowDefinitionList
-%type <node>
-	WindowDefinition
-	WindowSpec
-	OverClauseOpt
-	WindowFrameClauseOpt
-%type <frame>
-	WindowFrameExtent
-%type <bound>
-	WindowFrameBound
-%type <str>
-	ExistingWindowNameOpt
-%type <exprs>
-	WindowPartitionClauseOpt
-%type <exclusion>
-	WindowFrameExclusionOpt
-%type <node>
-	WithinGroupClauseOpt
-%type <expr>
-	FilterClauseOpt
-%type <node>
-	FuncExprWindowless
-%type <slimit>
-	SelectLimit
-	LimitClause
-	SelectLimitOpt
-%type <list>
-	ForLockingClause
-	ForLockingClauseOpt
-	ForLockingItems
-%type <node>
-	ForLockingItem
-%type <ival>
-	ForLockingStrength
-	LockWaitPolicyOpt
-%type <list>
-	LockedRelsListOpt
-%type <expr>
-	OffsetClause
-	SelectLimitValue
-	SelectOffsetValue
-	SelectFetchFirstValue
-%type <ival>
-	SubType
-%type <list>
-	SubqueryOp
-%type <expr>
-	CaseExpr
-	CaseDefaultOpt
-	CaseArgOpt
-%type <node>
-	WhenClause
-%type <list>
-	WhenClauseList
-%type <tp>
-	Typename
-	SimpleTypename
-	GenericType
-	Numeric
-	FloatPrecisionOpt
-	Character
-%type <tp>
-	ConstDatetime
-	ConstInterval
-	Bit
-	BitWithLength
-	BitWithoutLength
-%type <tp>
-	ConstTypename
-	ConstBit
-	ConstCharacter
-%type <boolean>
-	TimezoneOpt
-%type <list>
-	IntervalQualifierOpt
-%type <list>
-	IntervalSecond
-%type <exprs>
-	TypeModifiersOpt
-%type <list>
-	ArrayBoundsOpt
-%type <str>
-	TypeFunctionName
-%type <boolean>
-	VaryingOpt
-%type <expr>
-	ArrayExpr
-	SliceBoundOpt
-%type <exprs>
-	ArrayExprList
-%type <expr>
-	Row
-	ExplicitRow
-%type <exprs>
-	ImplicitRow
-%type <node>
-	InsertStmt
-	InsertRest
-%type <node>
-	InsertTarget
-%type <exprs>
-	InsertColumnList
-%type <fields>
-	ReturningClauseOpt
-%type <node>
-	InsertColumnItem
-%type <node>
-	OnConflictClauseOpt
-%type <node>
-	ValuesClause
-%type <assignments>
-	AssignmentList
-%type <list>
-%type <node>
-	Assignment
-%type <node>
-	IntoClauseOpt
-	IntoTableName
-%type <list>
-%type <node>
-%type <node>
-	SearchClauseOpt
-	CycleClauseOpt
-%type <joinqual>
-	JoinQual
-%type <node>
-%type <node>
-	UpdateStmt
-%type <node>
-	DeleteStmt
-%type <froms>
-	UsingClauseOpt
-%type <node>
-	RelationExprWithOptionalAlias
-%type <node>
-	CreateTableStmt
-%type <ival>
-	TablePersistenceOpt
-%type <list>
-	TableElementListOpt
-	TableElementList
-	ParenthesizedTypedTableElementListOpt
-	TypedTableElementList
-%type <node>
-	TypedTableElement
-	ColumnOptions
-%type <node>
-	TableElement
-	ColumnDef
-	TableConstraint
-	TableLikeClause
-%type <ival>
-	TableLikeOptionList
-	TableLikeOption
-%type <colopts>
-	ColConstraintList
-	ColumnConstraintListOpt
-%type <node>
-	ColConstraint
-	ColConstraintElem
-	ConstraintAttr
-	ConstraintElem
-%type <node>
-	DomainConstraint
-	DomainConstraintElem
-%type <list>
-	ParenthesizedColumnListOpt
-	ColumnList
-%type <partspec>
-	PartitionSpecOpt
-	PartitionSpecRule
-%type <list>
-	TableStorageOptionsOpt
-%type <ival>
-	OnCommitClauseOpt
-%type <ident>
-	TablespaceOpt
-%type <str>
-	TableAccessMethodClauseOpt
-%type <list>
-	PartParams
-	InheritClauseOpt
-	CollationNameClauseOpt
-%type <node>
-	PartElem
-%type <partbound>
-	PartitionBoundSpec
-	ForValues
-%type <node>
-	AlterTableStmt
-	RenameStmt
-	DropStmt
-%type <list>
-	AlterTableCmds
-%type <node>
-	AlterTableCmd
-%type <ival>
-	DropBehaviorOpt
-%type <ival>
-	ObjectTypeAnyName
-%type <list>
-	AnyNameList
-%type <node>
-	CreateIndexStmt
-%type <boolean>
-	UniqueOpt
-	ConcurrentlyOpt
-%type <str>
-	SchemaNameOpt
-%type <ident>
-	IndexAccessMethodClauseOpt
-%type <str>
-	ReindexObjectNameOpt
-%type <list>
-	IndexParams
-	IncludeOpt
-	IndexIncludingParams
-%type <node>
-	IndexElem
-%type <ival>
-	NullsOrderOpt
-%type <node>
-	CreateViewStmt
-%type <ival>
-	ViewCheckOptionOpt
-%type <node>
-	CreateFunctionStmt
-%type <boolean>
-	OrReplaceOpt
-%type <list>
-	FuncArgsWithDefaults
-	FuncArgsWithDefaultsList
-%type <node>
-	FuncArgWithDefault
-	FuncArg
-%type <list>
-	TableFuncColumnList
-%type <node>
-	TableFuncColumn
-%type <str>
-	ParamName
-%type <ival>
-	ArgClass
-%type <tp>
-	FuncReturn
-	FuncType
-%type <list>
-	CreateFuncOptionList
-	CreateFuncOptionListOpt
-%type <node>
-	CreateFuncOptionItem
-	CommonFuncOptionItem
-%type <node>
-	RoutineBodyOpt
-	ReturnStmt
-	RoutineBodyStmt
-%type <list>
-	RoutineBodyStmtList
-%type <node>
-	TransactionStmt
-%type <boolean>
-	TransactionChainOpt
-%type <node>
-	ExplainStmt
-	ExplainableStmt
-%type <node>
-	CopyStmt
-%type <boolean>
-	CopyFrom
-	ProgramOpt
-%type <strp>
-	CopyFileName
-%type <list>
-	UtilityOptionList
-	CopyOptionListOpt
-	CopyOptions
-	TransactionModeList
-	TransactionModeListOpt
-%type <node>
-	CopyOptionItem
-	BinaryOpt
-	CopyDelimiterOpt
-	TransactionModeItem
-%type <str>
-	IsoLevel
-%type <node>
-	UtilityOptionElem
-%type <str>
-	UtilityOptionName
-%type <node>
-	UtilityOptionArgOpt
-%type <list>
-	UtilityOptionArgList
-%type <str>
-	BooleanOrString
-%type <node>
-	NumericOnly
-%type <node>
-	GrantStmt
-	RevokeStmt
-	PrivilegeTarget
-%type <list>
-	Privileges
-	PrivilegeList
-	GranteeList
-%type <node>
-	Privilege
-	Grantee
-	RoleSpec
-%type <boolean>
-	WithGrantOptionOpt
-%type <node>
-	CheckpointStmt
-	DiscardStmt
-	ListenStmt
-	UnlistenStmt
-	NotifyStmt
-	LoadStmt
-	ClosePortalStmt
-	ConstraintsSetStmt
-%type <list>
-	ConstraintsSetList
-%type <boolean>
-	ConstraintsSetMode
-%type <str>
-	FileName
-	CursorName
-%type <list>
-	QualifiedNameList
-%type <node>
-	SetStmt
-	ShowStmt
-	ResetStmt
-%type <node>
-	PrepareStmt
-	ExecuteStmt
-	DeallocateStmt
-%type <node>
-	SetRest
-	SetRestMore
-	GenericSet
-%type <str>
-	VarName
-%type <list>
-	VarList
-%type <node>
-	VarValue
-	ZoneValue
-%type <str>
-	NonReservedWordOrSConst
-	NonReservedWord
-%type <ival>
-	DocumentOrContent
-%type <tps>
-	PrepTypeClauseOpt
-%type <exprs>
-	ExecuteParamClauseOpt
-%type <str>
-	EncodingOpt
-%type <node>
-	ResetRest
-	GenericReset
-%type <tps>
-	TypeList
-%type <ival>
-	SignedIconst
-%type <node>
-	PreparableStmt
-%type <node>
-	TruncateTableStmt
-	LockStmt
-	VacuumStmt
-	AnalyzeStmt
-	ClusterStmt
-	ReindexStmt
-	CommentStmt
-	SecLabelStmt
-%type <boolean>
-	IdentityRestartClauseOpt
-	NowaitOpt
-	VerboseOpt
-	AnalyzeOpt
-	FullOpt
-	FreezeOpt
-%type <list>
-	RelationExprList
-	VacuumRelationListOpt
-	VacuumRelationList
-%type <node>
-	VacuumRelation
-%type <ival>
-	LockModeClauseOpt
-	LockType
-	ReindexTargetType
-	ReindexTargetMultitable
-	UnloggedOpt
-%type <str>
-	ClusterIndexSpecificationOpt
-	ColumnCompression
-	CommentText
-	ProviderOpt
-%type <ival>
-	ObjectTypeName
-	ObjectTypeNameOnAnyName
-%type <list>
-	ReindexOptionsClauseOpt
-%type <node>
-	DeclareCursorStmt
-	FetchStmt
-	MergeStmt
-	CallStmt
-	DoStmt
-%type <ival>
-	CursorOptionListOpt
-	CursorHoldClauseOpt
-%type <node>
-	FetchArgs
-%type <node>
-	MergeWhenClause
-%type <list>
-	MergeWhenList
-%type <node>
-	MergeUpdate
-	MergeDelete
-	MergeInsert
-%type <expr>
-	MergeWhenConditionOpt
-%type <exprs>
-	MergeValuesClause
-%type <ival>
-	MergeWhenTgtMatched
-	MergeWhenTgtNotMatched
-%type <ival>
-	OverrideKind
-%type <list>
-	DoStmtOptionList
-%type <node>
-	DoStmtOptionItem
-%type <node>
-	CreateRoleStmt
-	AlterRoleStmt
-	AlterRoleSetStmt
-	DropRoleStmt
-%type <node>
-	CreateUserStmt
-	CreateGroupStmt
-	AlterGroupStmt
-%type <node>
-	GrantRoleStmt
-	RevokeRoleStmt
-%type <list>
-	CreateRoleOptionListOpt
-	AlterRoleOptionListOpt
-%type <node>
-	CreateRoleOption
-	AlterRoleOption
-%type <str>
-	RoleId
-%type <list>
-	RoleList
-%type <node>
-	SetResetClause
-%type <node>
-	GrantedByOpt
-%type <list>
-	GrantRoleOptionList
-%type <node>
-	GrantRoleOption
-%type <node>
-	GrantRoleOptionValue
-%type <ival>
-	AddDrop
-%type <node>
-	CreateDatabaseStmt
-	AlterDatabaseStmt
-	AlterDatabaseSetStmt
-	DropDatabaseStmt
-	AlterSystemStmt
-%type <list>
-	CreateDatabaseOptionListOpt
-	CreateDatabaseOptionList
-%type <node>
-	CreateDatabaseOptionItem
-%type <str>
-	CreateDatabaseOptionName
-%type <list>
-	DropOptionList
-%type <node>
-	DropOption
-%type <node>
-	CreateSchemaStmt
-	CreateSequenceStmt
-	AlterSequenceStmt
-%type <node>
-	CreateDomainStmt
-	AlterDomainStmt
-	AlterEnumStmt
-	AlterCollationStmt
-	AlterCompositeTypeStmt
-%type <list>
-	SchemaElementListOpt
-	ParenthesizedSequenceOptionListOpt
-	SequenceOptionListOpt
-	SequenceOptionList
-%type <list>
-	AlterIdentityColumnOptionList
-%type <node>
-	AlterIdentityColumnOption
-%type <ival>
-	GeneratedWhen
-%type <node>
-	SequenceOptionElem
-%type <node>
-	SchemaStmt
-%type <list>
-	AlterTypeCmds
-%type <node>
-	AlterTypeCmd
-%type <node>
-	AlterColumnDefault
-%type <boolean>
-	IfNotExistsOpt
-%type <node>
-	TableFuncElement
-	RowsFromItem
-%type <node>
-	CollationClauseOpt
-%type <node>
-	DefineStmt
-	CompositeTypeStmt
-	CreateEnumStmt
-	CreateRangeStmt
-%type <list>
-	Definition
-	DefList
-	OldAggrDefinition
-	OldAggrList
-%type <node>
-	DefElem
-	DefArg
-	OldAggrElem
-%type <list>
-	TableFuncElementListOpt
-	TableFuncElementList
-	ColumnDefinitionListOpt
-%type <list>
-	EnumValListOpt
-	EnumValList
-%type <list>
-	AggrArgs
-	AggrArgsList
-%type <node>
-	AggrArg
-%type <list>
-	AnyOperator
-	QualAllOp
-	QualOp
-%type <str>
-	AllOp
-	MathOp
-%type <node>
-	AlterFunctionStmt
-	RemoveFuncStmt
-	RemoveAggrStmt
-	RemoveOperStmt
-%type <node>
-	CreateTriggerStmt
-	CreateEventTriggerStmt
-	AlterEventTriggerStmt
-%type <node>
-	RuleStmt
-	CreatePLangStmt
-%type <list>
-	AlterFuncOptionList
-%type <list>
-	FunctionWithArgTypesList
-	FuncArgs
-	FuncArgsList
-	RowsFromList
-%type <node>
-	FunctionWithArgTypes
-%type <list>
-	AggregateDropList
-%type <node>
-	AggregateWithArgTypes
-	AggregateDrop
-%type <list>
-	OperatorWithArgTypesList
-	OperArgTypes
-%type <node>
-	OperatorWithArgTypes
-%type <ival>
-	TriggerActionTime
-%type <list>
-	TriggerEvents
-	TriggerOneEvent
-%type <boolean>
-	TriggerForSpecOpt
-	TriggerForType
-%type <node>
-	TriggerWhenOpt
-%type <list>
-	TriggerFuncArgListOpt
-%type <node>
-	TriggerFuncArg
-%type <list>
-	TriggerReferencingOpt
-	TriggerTransitions
-%type <node>
-	TriggerTransition
-%type <boolean>
-	TransitionOldOrNew
-	TransitionRowOrTable
-%type <str>
-	TransitionRelName
-%type <list>
-	EventTriggerWhenList
-%type <node>
-	EventTriggerWhenItem
-%type <list>
-	EventTriggerValueList
-%type <ival>
-	EnableTrigger
-%type <list>
-	RuleActionList
-	RuleActionStmtList
-%type <node>
-	RuleActionStmt
-	RuleActionStmtOpt
-%type <ival>
-	Event
-%type <boolean>
-	RuleActionModeOpt
-	TrustedOpt
-%type <list>
-	HandlerName
-	InlineHandlerOpt
-	ValidatorOpt
-%type <ival>
-	ConstraintAttributeSpecOpt
-	ConstraintAttributeElem
-%type <ival>
-	KeyMatchOpt
-%type <keyaction>
-	KeyAction
-%type <keyaction>
-	KeyUpdate
-	KeyDelete
-%type <keyactions>
-	KeyActionsOpt
-%type <list>
-	ConstraintIncludeClauseOpt
-	ExclusionConstraintList
-%type <list>
-	ExclusionConstraintElem
-%type <ident>
-	ConstraintIndexTablespaceOpt
-	ExistingIndex
-%type <list>
-	HashPartbound
-%type <node>
-	HashPartboundElem
-%type <node>
-	ConstraintFromTableOpt
-%type <node>
-	XMLRootVersion
-	XMLRootStandaloneOpt
-%type <node>
-	XMLExistsArgument
-%type <node>
-%type <list>
-	XMLAttributeList
-	XMLAttributes
-%type <list>
-%type <node>
-	XMLAttributeElem
-%type <ival>
-	XMLWhitespaceModeOpt
-	XMLIndentModeOpt
+// Nonterminal types
+%type <expression> AExpr
+%type <expression> AExprConst
+%type <integerValue> AMType
+%type <integerValue> AddDrop
+%type <node> AggrArg
+%type <list> AggrArgs
+%type <list> AggrArgsList
+%type <node> AggregateDrop
+%type <list> AggregateDropList
+%type <node> AggregateWithArgTypes
+%type <sourceAlias> AliasClause
+%type <boolean> AllKeywordOpt
+%type <text> AllOp
+%type <node> AlterCollationStmt
+%type <node> AlterColumnDefault
+%type <node> AlterCompositeTypeStmt
+%type <node> AlterDatabaseSetStmt
+%type <node> AlterDatabaseStmt
+%type <node> AlterDefaultPrivilegesStmt
+%type <node> AlterDomainStmt
+%type <node> AlterEnumStmt
+%type <node> AlterEventTriggerStmt
+%type <node> AlterExtensionContentsStmt
+%type <node> AlterExtensionOptionItem
+%type <list> AlterExtensionOptionListOpt
+%type <node> AlterExtensionStmt
+%type <node> AlterFdwStmt
+%type <node> AlterForeignServerStmt
+%type <list> AlterFuncOptionList
+%type <node> AlterFunctionStmt
+%type <node> AlterGenericOptionElem
+%type <list> AlterGenericOptionList
+%type <list> AlterGenericOptionsClause
+%type <node> AlterGroupStmt
+%type <node> AlterIdentityColumnOption
+%type <list> AlterIdentityColumnOptionList
+%type <node> AlterObjectDependsStmt
+%type <node> AlterObjectSchemaStmt
+%type <node> AlterOpFamilyStmt
+%type <node> AlterOperatorStmt
+%type <node> AlterOwnerStmt
+%type <node> AlterPolicyStmt
+%type <node> AlterPublicationStmt
+%type <node> AlterRoleOption
+%type <list> AlterRoleOptionListOpt
+%type <node> AlterRoleSetStmt
+%type <node> AlterRoleStmt
+%type <node> AlterSequenceStmt
+%type <node> AlterStatsStmt
+%type <node> AlterSubscriptionStmt
+%type <node> AlterSystemStmt
+%type <node> AlterTSConfigurationStmt
+%type <node> AlterTSDictionaryStmt
+%type <node> AlterTableCmd
+%type <list> AlterTableCmds
+%type <node> AlterTableStmt
+%type <node> AlterTablespaceStmt
+%type <node> AlterTypeCmd
+%type <list> AlterTypeCmds
+%type <node> AlterTypeStmt
+%type <node> AlterUserMappingStmt
+%type <boolean> AnalyzeOpt
+%type <node> AnalyzeStmt
+%type <list> AnyName
+%type <list> AnyNameList
+%type <list> AnyNameOpt
+%type <list> AnyOperator
+%type <integerValue> ArgClass
+%type <list> ArrayBoundsOpt
+%type <expression> ArrayExpr
+%type <expressions> ArrayExprList
+%type <node> Assignment
+%type <assignments> AssignmentList
+%type <text> AttrName
+%type <list> Attrs
+%type <node> AuthIdent
+%type <expression> BExpr
+%type <node> BeginEndTransactionStmt
+%type <node> BinaryOpt
+%type <fieldType> Bit
+%type <fieldType> BitWithLength
+%type <fieldType> BitWithoutLength
+%type <text> BooleanOrString
+%type <node> ByItem
+%type <list> ByList
+%type <expression> CExpr
+%type <node> CallStmt
+%type <expression> CaseArgOpt
+%type <expression> CaseDefaultOpt
+%type <expression> CaseExpr
+%type <integerValue> CastContextOpt
+%type <fieldType> Character
+%type <node> CheckpointStmt
+%type <node> ClosePortalStmt
+%type <text> ClusterIndexSpecificationOpt
+%type <node> ClusterStmt
+%type <node> ColConstraint
+%type <node> ColConstraintElem
+%type <columnOptions> ColConstraintList
+%type <text> ColId
+%type <text> ColLabel
+%type <text> ColNameKeyword
+%type <node> CollationClauseOpt
+%type <list> CollationNameClauseOpt
+%type <text> ColumnCompression
+%type <columnOptions> ColumnConstraintListOpt
+%type <node> ColumnDef
+%type <list> ColumnDefinitionListOpt
+%type <list> ColumnList
+%type <node> ColumnOptions
+%type <expression> ColumnRef
+%type <node> CommentStmt
+%type <text> CommentText
+%type <node> CommonFuncOptionItem
+%type <node> CompositeTypeStmt
+%type <boolean> ConcurrentlyOpt
+%type <fieldType> ConstBit
+%type <fieldType> ConstCharacter
+%type <fieldType> ConstDatetime
+%type <fieldType> ConstInterval
+%type <fieldType> ConstTypename
+%type <node> ConstraintAttr
+%type <integerValue> ConstraintAttributeElem
+%type <integerValue> ConstraintAttributeSpecOpt
+%type <node> ConstraintElem
+%type <node> ConstraintFromTableOpt
+%type <list> ConstraintIncludeClauseOpt
+%type <identifier> ConstraintIndexTablespaceOpt
+%type <list> ConstraintsSetList
+%type <boolean> ConstraintsSetMode
+%type <node> ConstraintsSetStmt
+%type <node> CopyDelimiterOpt
+%type <optionalText> CopyFileName
+%type <boolean> CopyFrom
+%type <node> CopyOptionItem
+%type <list> CopyOptionListOpt
+%type <list> CopyOptions
+%type <node> CopyStmt
+%type <node> CreateAmStmt
+%type <node> CreateAsStmt
+%type <node> CreateAsTarget
+%type <node> CreateCastStmt
+%type <node> CreateConversionStmt
+%type <node> CreateDatabaseOptionItem
+%type <list> CreateDatabaseOptionList
+%type <list> CreateDatabaseOptionListOpt
+%type <text> CreateDatabaseOptionName
+%type <node> CreateDatabaseStmt
+%type <node> CreateDomainStmt
+%type <node> CreateEnumStmt
+%type <node> CreateEventTriggerStmt
+%type <node> CreateExtensionOptionItem
+%type <list> CreateExtensionOptionListOpt
+%type <node> CreateExtensionStmt
+%type <node> CreateFdwStmt
+%type <node> CreateForeignServerStmt
+%type <node> CreateForeignTableStmt
+%type <node> CreateFuncOptionItem
+%type <list> CreateFuncOptionList
+%type <list> CreateFuncOptionListOpt
+%type <node> CreateFunctionStmt
+%type <node> CreateGroupStmt
+%type <node> CreateIndexStmt
+%type <node> CreateMVTarget
+%type <node> CreateMatViewStmt
+%type <node> CreateOpClassStmt
+%type <node> CreateOpFamilyStmt
+%type <node> CreatePLangStmt
+%type <node> CreatePolicyStmt
+%type <node> CreatePublicationStmt
+%type <node> CreateRangeStmt
+%type <node> CreateRoleOption
+%type <list> CreateRoleOptionListOpt
+%type <node> CreateRoleStmt
+%type <node> CreateSchemaStmt
+%type <node> CreateSequenceStmt
+%type <node> CreateStatsStmt
+%type <node> CreateSubscriptionStmt
+%type <node> CreateTableStmt
+%type <node> CreateTablespaceStmt
+%type <node> CreateTransformStmt
+%type <node> CreateTriggerStmt
+%type <node> CreateUserMappingStmt
+%type <node> CreateUserStmt
+%type <node> CreateViewStmt
+%type <node> CubeClause
+%type <integerValue> CursorHoldClauseOpt
+%type <text> CursorName
+%type <integerValue> CursorOptionListOpt
+%type <node> CycleClauseOpt
+%type <node> DeallocateStmt
+%type <node> DeclareCursorStmt
+%type <node> DefACLAction
+%type <node> DefACLOption
+%type <list> DefACLOptionListOpt
+%type <node> DefArg
+%type <node> DefElem
+%type <list> DefList
+%type <integerValue> DefaclPrivilegeTarget
+%type <boolean> DefaultOpt
+%type <node> DefineStmt
+%type <list> Definition
+%type <list> DefinitionOpt
+%type <node> DeleteStmt
+%type <node> DiscardStmt
+%type <expressions> DistinctClause
+%type <node> DoStmt
+%type <node> DoStmtOptionItem
+%type <list> DoStmtOptionList
+%type <integerValue> DocumentOrContent
+%type <node> DomainConstraint
+%type <node> DomainConstraintElem
+%type <integerValue> DropBehaviorOpt
+%type <node> DropCastStmt
+%type <node> DropDatabaseStmt
+%type <node> DropOpClassStmt
+%type <node> DropOpFamilyStmt
+%type <node> DropOption
+%type <list> DropOptionList
+%type <node> DropOwnedStmt
+%type <node> DropRoleStmt
+%type <node> DropServerStmt
+%type <node> DropStmt
+%type <node> DropSubscriptionStmt
+%type <node> DropTablespaceStmt
+%type <node> DropTransformStmt
+%type <node> DropUserMappingStmt
+%type <node> EmptyGroupingSet
+%type <integerValue> EnableTrigger
+%type <text> EncodingOpt
+%type <list> EnumValList
+%type <list> EnumValListOpt
+%type <integerValue> Event
+%type <list> EventTriggerValueList
+%type <node> EventTriggerWhenItem
+%type <list> EventTriggerWhenList
+%type <list> ExclusionConstraintElem
+%type <list> ExclusionConstraintList
+%type <expressions> ExecuteParamClauseOpt
+%type <node> ExecuteStmt
+%type <identifier> ExistingIndex
+%type <text> ExistingWindowNameOpt
+%type <node> ExplainStmt
+%type <node> ExplainableStmt
+%type <expression> ExplicitRow
+%type <expressions> ExpressionList
+%type <text> ExtractArg
+%type <expressions> ExtractList
+%type <node> FDWOption
+%type <list> FDWOptionList
+%type <list> FDWOptionListOpt
+%type <node> FetchArgs
+%type <node> FetchStmt
+%type <node> Field
+%type <selectItems> FieldList
+%type <selectItems> FieldListOpt
+%type <text> FileName
+%type <expression> FilterClauseOpt
+%type <fieldType> FloatPrecisionOpt
+%type <list> ForLockingClause
+%type <list> ForLockingClauseOpt
+%type <node> ForLockingItem
+%type <list> ForLockingItems
+%type <integerValue> ForLockingStrength
+%type <partitionBound> ForValues
+%type <boolean> ForceOpt
+%type <text> ForeignServerTypeOpt
+%type <text> ForeignServerVersion
+%type <text> ForeignServerVersionOpt
+%type <boolean> FreezeOpt
+%type <tableSources> FromClauseOpt
+%type <boolean> FullOpt
+%type <sourceAlias> FuncAliasClauseOpt
+%type <expression> FuncApplication
+%type <node> FuncArg
+%type <expression> FuncArgExpr
+%type <list> FuncArgList
+%type <list> FuncArgListOpt
+%type <node> FuncArgWithDefault
+%type <list> FuncArgs
+%type <list> FuncArgsList
+%type <list> FuncArgsWithDefaults
+%type <list> FuncArgsWithDefaultsList
+%type <list> FuncAs
+%type <expression> FuncExpr
+%type <expression> FuncExprCommonSubexpr
+%type <node> FuncExprWindowless
+%type <fieldType> FuncReturn
+%type <node> FuncTable
+%type <fieldType> FuncType
+%type <list> FunctionName
+%type <node> FunctionWithArgTypes
+%type <list> FunctionWithArgTypesList
+%type <integerValue> GeneratedWhen
+%type <node> GenericOptionArg
+%type <node> GenericOptionElem
+%type <list> GenericOptionList
+%type <text> GenericOptionName
+%type <list> GenericOptionsClauseOpt
+%type <node> GenericReset
+%type <node> GenericSet
+%type <fieldType> GenericType
+%type <node> GrantRoleOption
+%type <list> GrantRoleOptionList
+%type <node> GrantRoleOptionValue
+%type <node> GrantRoleStmt
+%type <node> GrantStmt
+%type <node> GrantedByOpt
+%type <node> Grantee
+%type <list> GranteeList
+%type <groupClause> GroupByClauseOpt
+%type <node> GroupByItem
+%type <list> GroupByList
+%type <node> GroupingSetsClause
+%type <list> HandlerName
+%type <list> HashPartbound
+%type <node> HashPartboundElem
+%type <expression> HavingClauseOpt
+%type <integerValue> IConst
+%type <boolean> IdentityRestartClauseOpt
+%type <boolean> IfExistsOpt
+%type <boolean> IfNotExistsOpt
+%type <expressions> ImplicitRow
+%type <node> ImportForeignSchemaStmt
+%type <importQualification> ImportQualificationOpt
+%type <integerValue> ImportQualificationType
+%type <list> IncludeOpt
+%type <identifier> IndexAccessMethodClauseOpt
+%type <node> IndexElem
+%type <list> IndexIncludingParams
+%type <list> IndexNameOpt
+%type <list> IndexParams
+%type <list> Indirection
+%type <node> IndirectionElem
+%type <list> IndirectionOpt
+%type <list> InheritClauseOpt
+%type <list> InlineHandlerOpt
+%type <node> InsertColumnItem
+%type <expressions> InsertColumnList
+%type <node> InsertRest
+%type <node> InsertStmt
+%type <node> InsertTarget
+%type <list> IntervalQualifierOpt
+%type <list> IntervalSecond
+%type <node> IntoClauseOpt
+%type <node> IntoTableName
+%type <text> IsoLevel
+%type <node> JSONAggregateFunc
+%type <node> JSONArgument
+%type <list> JSONArguments
+%type <list> JSONArrayAggregateOrderByClauseOpt
+%type <integerValue> JSONArrayConstructorNullClauseOpt
+%type <node> JSONBehavior
+%type <node> JSONBehaviorClauseOpt
+%type <integerValue> JSONBehaviorType
+%type <node> JSONFormatClause
+%type <node> JSONFormatClauseOpt
+%type <integerValue> JSONKeyUniquenessConstraintOpt
+%type <node> JSONNameAndValue
+%type <list> JSONNameAndValueList
+%type <integerValue> JSONObjectConstructorNullClauseOpt
+%type <list> JSONPassingClauseOpt
+%type <integerValue> JSONPredicateTypeConstraint
+%type <integerValue> JSONQuotesClauseOpt
+%type <node> JSONReturningClauseOpt
+%type <node> JSONTableColumn
+%type <list> JSONTableColumnList
+%type <node> JSONTableExpr
+%type <node> JSONTableOnErrorOpt
+%type <text> JSONTablePathNameOpt
+%type <node> JSONTablePathOpt
+%type <node> JSONValueExpr
+%type <list> JSONValueExprList
+%type <integerValue> JSONWrapperBehaviorOpt
+%type <joinQualification> JoinQual
+%type <node> JoinTable
+%type <joinType> JoinType
+%type <keyAction> KeyAction
+%type <keyActions> KeyActionsOpt
+%type <keyAction> KeyDelete
+%type <integerValue> KeyMatchOpt
+%type <keyAction> KeyUpdate
+%type <selectLimit> LimitClause
+%type <node> ListenStmt
+%type <node> LoadStmt
+%type <integerValue> LockModeClauseOpt
+%type <node> LockStmt
+%type <integerValue> LockType
+%type <integerValue> LockWaitPolicyOpt
+%type <list> LockedRelsListOpt
+%type <integerValue> MaterializedOpt
+%type <text> MathOp
+%type <node> MergeDelete
+%type <node> MergeInsert
+%type <node> MergeStmt
+%type <node> MergeUpdate
+%type <expressions> MergeValuesClause
+%type <node> MergeWhenClause
+%type <expression> MergeWhenConditionOpt
+%type <list> MergeWhenList
+%type <integerValue> MergeWhenTgtMatched
+%type <integerValue> MergeWhenTgtNotMatched
+%type <text> Name
+%type <list> NameList
+%type <boolean> NoInheritOpt
+%type <boolean> NoOpt
+%type <text> NonReservedWord
+%type <text> NonReservedWordOrSConst
+%type <node> NotifyStmt
+%type <boolean> NowaitOpt
+%type <integerValue> NullsOrderOpt
+%type <fieldType> Numeric
+%type <node> NumericOnly
+%type <list> NumericOnlyList
+%type <integerValue> ObjectTypeAnyName
+%type <integerValue> ObjectTypeName
+%type <integerValue> ObjectTypeNameOnAnyName
+%type <expression> OffsetClause
+%type <list> OldAggrDefinition
+%type <node> OldAggrElem
+%type <list> OldAggrList
+%type <integerValue> OnCommitClauseOpt
+%type <node> OnConflictClauseOpt
+%type <node> OpClassDrop
+%type <list> OpClassDropList
+%type <node> OpClassItem
+%type <list> OpClassItemList
+%type <list> OpClassPurposeOpt
+%type <list> OpFamilyOpt
+%type <list> OperArgTypes
+%type <node> OperatorDefArg
+%type <node> OperatorDefElem
+%type <list> OperatorDefList
+%type <node> OperatorWithArgTypes
+%type <list> OperatorWithArgTypesList
+%type <boolean> OrReplaceOpt
+%type <node> OrderByClause
+%type <node> OrderByClauseOpt
+%type <boolean> OrdinalityOpt
+%type <node> OverClauseOpt
+%type <expressions> OverlayList
+%type <integerValue> OverrideKind
+%type <text> ParamName
+%type <list> ParenthesizedColumnListOpt
+%type <list> ParenthesizedSequenceOptionListOpt
+%type <list> ParenthesizedTypedTableElementListOpt
+%type <list> ParenthesizedWhereClauseOpt
+%type <node> PartElem
+%type <list> PartParams
+%type <node> PartitionBoundExpr
+%type <partitionBound> PartitionBoundSpec
+%type <node> PartitionBoundSpecClause
+%type <partitionSpecification> PartitionSpecOpt
+%type <partitionSpecification> PartitionSpecRule
+%type <text> PathOpt
+%type <expressions> PositionList
+%type <fieldTypes> PrepTypeClauseOpt
+%type <node> PreparableStmt
+%type <node> PrepareStmt
+%type <node> Privilege
+%type <list> PrivilegeList
+%type <node> PrivilegeTarget
+%type <list> Privileges
+%type <boolean> ProgramOpt
+%type <text> ProviderOpt
+%type <list> PubObjList
+%type <node> PublicationObjSpec
+%type <list> QualAllOp
+%type <list> QualOp
+%type <list> QualifiedName
+%type <list> QualifiedNameList
+%type <node> ReassignOwnedStmt
+%type <boolean> RecheckOpt
+%type <node> RefreshMatViewStmt
+%type <text> ReindexObjectNameOpt
+%type <list> ReindexOptionsClauseOpt
+%type <node> ReindexStmt
+%type <integerValue> ReindexTargetMultitable
+%type <integerValue> ReindexTargetType
+%type <node> RelOptionElem
+%type <list> RelOptionList
+%type <list> RelOptions
+%type <list> RelOptionsClauseOpt
+%type <list> RelationExprList
+%type <node> RelationExprWithOptionalAlias
+%type <node> RemoveAggrStmt
+%type <node> RemoveFuncStmt
+%type <node> RemoveOperStmt
+%type <node> RenameStmt
+%type <expression> RepeatableClauseOpt
+%type <text> ReservedKeyword
+%type <node> ResetRest
+%type <node> ResetStmt
+%type <node> ResourceGroupOption
+%type <list> ResourceGroupOptionList
+%type <list> ResourceGroupOptionListOpt
+%type <node> ResourceGroupStmt
+%type <boolean> ResourceGroupType
+%type <node> ReturnStmt
+%type <selectItems> ReturningClauseOpt
+%type <node> RevokeRoleStmt
+%type <node> RevokeStmt
+%type <text> RoleId
+%type <list> RoleList
+%type <node> RoleSpec
+%type <node> RollupClause
+%type <node> RoutineBodyOpt
+%type <node> RoutineBodyStmt
+%type <list> RoutineBodyStmtList
+%type <expression> Row
+%type <text> RowSecurityCommand
+%type <text> RowSecurityCommandOpt
+%type <boolean> RowSecurityModeOpt
+%type <list> RowSecurityRolesDefaultPublicOpt
+%type <list> RowSecurityRolesOpt
+%type <node> RowSecurityUsingClauseOpt
+%type <node> RowSecurityWithCheckClauseOpt
+%type <node> RowsFromItem
+%type <list> RowsFromList
+%type <list> RuleActionList
+%type <boolean> RuleActionModeOpt
+%type <node> RuleActionStmt
+%type <list> RuleActionStmtList
+%type <node> RuleActionStmtOpt
+%type <node> RuleStmt
+%type <text> SConst
+%type <list> SchemaElementListOpt
+%type <text> SchemaNameOpt
+%type <node> SchemaStmt
+%type <node> SearchClauseOpt
+%type <node> SecLabelStmt
+%type <node> SelectClause
+%type <expression> SelectFetchFirstValue
+%type <selectLimit> SelectLimit
+%type <selectLimit> SelectLimitOpt
+%type <expression> SelectLimitValue
+%type <node> SelectNoParens
+%type <expression> SelectOffsetValue
+%type <node> SelectStmt
+%type <node> SelectWithParens
+%type <node> SequenceOptionElem
+%type <list> SequenceOptionList
+%type <list> SequenceOptionListOpt
+%type <integerValue> SetQuantifierOpt
+%type <node> SetResetClause
+%type <node> SetRest
+%type <node> SetRestMore
+%type <node> SetStatisticsValue
+%type <node> SetStmt
+%type <node> ShowStmt
+%type <integerValue> SignedIconst
+%type <node> SimpleSelect
+%type <fieldType> SimpleTypename
+%type <expression> SliceBoundOpt
+%type <integerValue> SortDirectionOpt
+%type <statements> Start
+%type <node> Statement
+%type <statements> StatementList
+%type <node> StatementWithoutBeginEndTransactions
+%type <list> StatisticsKindListOpt
+%type <node> StatsParam
+%type <list> StatsParams
+%type <integerValue> SubType
+%type <list> SubqueryOp
+%type <expressions> SubstrList
+%type <text> TableAccessMethodClauseOpt
+%type <sourceAlias> TableAsNameOpt
+%type <node> TableConstraint
+%type <node> TableElement
+%type <list> TableElementList
+%type <list> TableElementListOpt
+%type <node> TableFuncColumn
+%type <list> TableFuncColumnList
+%type <node> TableFuncElement
+%type <list> TableFuncElementList
+%type <list> TableFuncElementListOpt
+%type <node> TableLikeClause
+%type <integerValue> TableLikeOption
+%type <integerValue> TableLikeOptionList
+%type <node> TableName
+%type <boolean> TableOpt
+%type <integerValue> TablePersistenceOpt
+%type <node> TableRef
+%type <tableSources> TableRefs
+%type <list> TableStorageOptionsOpt
+%type <node> TablesampleClause
+%type <identifier> TablespaceOpt
+%type <node> TablespaceOwnerOpt
+%type <boolean> TimezoneOpt
+%type <boolean> TransactionChainOpt
+%type <node> TransactionModeItem
+%type <list> TransactionModeList
+%type <list> TransactionModeListOpt
+%type <node> TransactionStmt
+%type <list> TransformElementList
+%type <list> TransformTypeList
+%type <boolean> TransitionOldOrNew
+%type <text> TransitionRelName
+%type <boolean> TransitionRowOrTable
+%type <integerValue> TriggerActionTime
+%type <list> TriggerEvents
+%type <boolean> TriggerForSpecOpt
+%type <boolean> TriggerForType
+%type <node> TriggerFuncArg
+%type <list> TriggerFuncArgListOpt
+%type <list> TriggerOneEvent
+%type <list> TriggerReferencingOpt
+%type <node> TriggerTransition
+%type <list> TriggerTransitions
+%type <node> TriggerWhenOpt
+%type <expressions> TrimList
+%type <node> TruncateTableStmt
+%type <boolean> TrustedOpt
+%type <text> TypeFuncNameKeyword
+%type <text> TypeFunctionName
+%type <fieldTypes> TypeList
+%type <expressions> TypeModifiersOpt
+%type <node> TypedTableElement
+%type <list> TypedTableElementList
+%type <fieldType> Typename
+%type <text> UnReservedKeyword
+%type <text> UnicodeNormalForm
+%type <boolean> UniqueNullTreatmentOpt
+%type <boolean> UniqueOpt
+%type <node> UnlistenStmt
+%type <integerValue> UnloggedOpt
+%type <node> UpdateStmt
+%type <tableSources> UsingClauseOpt
+%type <list> UtilityOptionArgList
+%type <node> UtilityOptionArgOpt
+%type <node> UtilityOptionElem
+%type <list> UtilityOptionList
+%type <text> UtilityOptionName
+%type <node> VacuumRelation
+%type <list> VacuumRelationList
+%type <list> VacuumRelationListOpt
+%type <node> VacuumStmt
+%type <list> ValidatorOpt
+%type <node> ValuesClause
+%type <list> VarList
+%type <text> VarName
+%type <node> VarValue
+%type <boolean> VaryingOpt
+%type <boolean> VerboseOpt
+%type <integerValue> ViewCheckOptionOpt
+%type <node> WhenClause
+%type <list> WhenClauseList
+%type <expression> WhereClauseOpt
+%type <expression> WhereOrCurrentOfClauseOpt
+%type <list> WindowClauseOpt
+%type <node> WindowDefinition
+%type <list> WindowDefinitionList
+%type <windowFrameBound> WindowFrameBound
+%type <node> WindowFrameClauseOpt
+%type <windowFrameExclusion> WindowFrameExclusionOpt
+%type <windowFrame> WindowFrameExtent
+%type <expressions> WindowPartitionClauseOpt
+%type <node> WindowSpec
+%type <node> WithClause
+%type <node> WithClauseItem
+%type <node> WithClauseOpt
+%type <boolean> WithDataOpt
+%type <boolean> WithGrantOptionOpt
+%type <commonTableExpressions> WithList
+%type <node> WithinGroupClauseOpt
+%type <node> XMLAttributeElem
+%type <list> XMLAttributeList
+%type <list> XMLAttributes
+%type <node> XMLExistsArgument
+%type <integerValue> XMLIndentModeOpt
+%type <node> XMLNamespace
+%type <list> XMLNamespaceList
+%type <node> XMLRootStandaloneOpt
+%type <node> XMLRootVersion
+%type <node> XMLTable
+%type <node> XMLTableColumn
+%type <list> XMLTableColumnList
+%type <node> XMLTableColumnOption
+%type <list> XMLTableColumnOptionList
+%type <integerValue> XMLWhitespaceModeOpt
+%type <node> ZoneValue
 
-%type <node>
-	JSONValueExpr
-	JSONFormatClause
-	JSONFormatClauseOpt
-%type <node>
-	JSONReturningClauseOpt
-%type <node>
-	JSONBehavior
-	JSONBehaviorClauseOpt
-	JSONTableOnErrorOpt
-%type <node>
-%type <list>
-	JSONNameAndValueList
-	JSONValueExprList
-%type <list>
-	JSONArguments
-	JSONPassingClauseOpt
-%type <list>
-%type <list>
-%type <node>
-	JSONNameAndValue
-	JSONArgument
-%type <node>
-%type <ival>
-	JSONBehaviorType
-%type <ival>
-	JSONPredicateTypeConstraint
-%type <ival>
-	JSONWrapperBehaviorOpt
-	JSONQuotesClauseOpt
-%type <ival>
-	JSONKeyUniquenessConstraintOpt
-%type <ival>
-	JSONObjectConstructorNullClauseOpt
-	JSONArrayConstructorNullClauseOpt
-%type <str>
-%type <list>
-%type <list>
-	Attrs
-%type <node>
-	CreateFdwStmt
-	AlterFdwStmt
-%type <node>
-	CreateForeignServerStmt
-	AlterForeignServerStmt
-%type <node>
-	CreateForeignTableStmt
-%type <node>
-	CreateUserMappingStmt
-	AlterUserMappingStmt
-	DropUserMappingStmt
-%type <node>
-	ImportForeignSchemaStmt
-%type <list>
-	GenericOptionsClauseOpt
-	AlterGenericOptionsClause
-%type <list>
-	GenericOptionList
-	AlterGenericOptionList
-%type <node>
-	GenericOptionElem
-	AlterGenericOptionElem
-%type <str>
-	GenericOptionName
-%type <node>
-	GenericOptionArg
-%type <node>
-	FDWOption
-%type <list>
-	FDWOptionList
-	FDWOptionListOpt
-%type <str>
-	ForeignServerTypeOpt
-	ForeignServerVersion
-	ForeignServerVersionOpt
-%type <node>
-	AuthIdent
-%type <ival>
-	ImportQualificationType
-%type <iqual>
-	ImportQualificationOpt
-%type <node>
-	CreateExtensionStmt
-	AlterExtensionStmt
-	AlterExtensionContentsStmt
-%type <list>
-	CreateExtensionOptionListOpt
-	AlterExtensionOptionListOpt
-%type <node>
-	CreateExtensionOptionItem
-	AlterExtensionOptionItem
-%type <node>
-	CreateTablespaceStmt
-	DropTablespaceStmt
-%type <node>
-	TablespaceOwnerOpt
-%type <node>
-	AlterTablespaceStmt
-%type <node>
-	CreateAmStmt
-%type <ival>
-	AMType
-%type <node>
-	CreatePolicyStmt
-	AlterPolicyStmt
-%type <boolean>
-	RowSecurityModeOpt
-%type <str>
-	RowSecurityCommandOpt
-	RowSecurityCommand
-%type <list>
-	RowSecurityRolesDefaultPublicOpt
-	RowSecurityRolesOpt
-%type <node>
-	RowSecurityUsingClauseOpt
-	RowSecurityWithCheckClauseOpt
-%type <node>
-	CreatePublicationStmt
-	AlterPublicationStmt
-%type <list>
-	DefinitionOpt
-%type <node>
-	PublicationObjSpec
-%type <list>
-	PubObjList
-%type <list>
-	RelOptions
-	RelOptionsClauseOpt
-	RelOptionList
-%type <node>
-	RelOptionElem
-%type <node>
-	CreateSubscriptionStmt
-	AlterSubscriptionStmt
-	DropSubscriptionStmt
-%type <list>
-	ParenthesizedWhereClauseOpt
-%type <node>
-	AlterObjectSchemaStmt
-	AlterOwnerStmt
-	AlterObjectDependsStmt
-%type <node>
-	AlterOperatorStmt
-	AlterTypeStmt
-%type <node>
-	AlterDefaultPrivilegesStmt
-%type <node>
-	AlterTSConfigurationStmt
-	AlterTSDictionaryStmt
-%type <node>
-	CreateStatsStmt
-	AlterStatsStmt
-%type <node>
-	CreateOpClassStmt
-	CreateOpFamilyStmt
-	AlterOpFamilyStmt
-%type <node>
-	DropOpClassStmt
-	DropOpFamilyStmt
-%type <node>
-	CreateCastStmt
-	DropCastStmt
-%type <node>
-	CreateTransformStmt
-	DropTransformStmt
-%type <node>
-	CreateConversionStmt
-%type <node>
-	DropOwnedStmt
-	ReassignOwnedStmt
-%type <node>
-	CreateAsStmt
-	CreateMatViewStmt
-	RefreshMatViewStmt
-%type <node>
-	DefACLAction
-%type <list>
-	DefACLOptionListOpt
-%type <node>
-	DefACLOption
-%type <ival>
-	DefaclPrivilegeTarget
-%type <list>
-	OperatorDefList
-%type <node>
-	OperatorDefElem
-%type <node>
-	OperatorDefArg
-%type <list>
-	StatsParams
-%type <node>
-	StatsParam
-%type <list>
-	OpClassItemList
-	OpClassDropList
-%type <node>
-	OpClassItem
-	OpClassDrop
-%type <boolean>
-	DefaultOpt
-%type <list>
-	OpFamilyOpt
-	OpClassPurposeOpt
-%type <boolean>
-	RecheckOpt
-%type <ival>
-	CastContextOpt
-%type <boolean>
-	IfExistsOpt
-%type <list>
-	TransformElementList
-	TransformTypeList
-	FuncAs
-%type <boolean>
-	NoOpt
-%type <node>
-	CreateAsTarget
-	CreateMVTarget
-%type <boolean>
-	WithDataOpt
-%type <boolean>
-	NoInheritOpt
-%type <boolean>
-	UniqueNullTreatmentOpt
-%type <list>
-	AnyNameOpt
-%type <node>
-	SetStatisticsValue
-%type <list>
-	StatisticsKindListOpt
-
-// Operator precedence - must match PostgreSQL's gram.y
-// Lower precedence listed first
-
-%left      UNION EXCEPT
-%left      INTERSECT
-%left      OR
-%left      AND
-%right     NOT
-%nonassoc  IS ISNULL NOTNULL
-%nonassoc  '<' '>' '=' LESS_EQUALS GREATER_EQUALS NOT_EQUALS
-%nonassoc  BETWEEN IN_P LIKE ILIKE SIMILAR NOT_LA
-%nonassoc  ESCAPE
-%nonassoc  UNBOUNDED NESTED
-%nonassoc  IDENT IF_P PARTITION RANGE ROWS GROUPS PRECEDING FOLLOWING CUBE ROLLUP
-%nonassoc  SET KEYS OBJECT_P SCALAR VALUE_P WITH WITHOUT PATH
-%left      Op OPERATOR
+// Precedence and associativity
+// Lower precedence comes first; this order is semantic.
+%left      unionKeyword exceptKeyword
+%left      intersectKeyword
+%left      orKeyword
+%left      andKeyword
+%right     notKeyword
+%nonassoc  isKeyword isnullKeyword notnullKeyword
+%nonassoc  '<' '>' '=' lessEqualToken greaterEqualToken notEqualToken
+%nonassoc  betweenKeyword inKeyword likeKeyword ilikeKeyword similarKeyword notLookaheadToken
+%nonassoc  escapeKeyword
+%nonassoc  unboundedKeyword nestedKeyword
+%nonassoc  identifierToken ifKeyword partitionKeyword rangeKeyword rowsKeyword groupsKeyword precedingKeyword followingKeyword cubeKeyword rollupKeyword
+%nonassoc  setKeyword keysKeyword objectKeyword scalarKeyword valueKeyword withKeyword withoutKeyword pathKeyword
+%left      operatorToken operatorKeyword
 %left      '+' '-'
 %left      '*' '/' '%'
 %left      '^'
-%left      AT
-%left      COLLATE
-%right     UMINUS
+%left      atKeyword
+%left      collateKeyword
+%right     unaryMinusPrecedence
 %left      '[' ']'
 %left      '(' ')'
-%left      TYPECAST
+%left      typeCastToken
 %left      '.'
-%left      JOIN CROSS LEFT FULL RIGHT INNER_P NATURAL
+%left      joinKeyword crossKeyword leftKeyword fullKeyword rightKeyword innerKeyword naturalKeyword
 
 %%
 
@@ -1930,7 +1468,7 @@ StatementWithoutBeginEndTransactions:
 // Data manipulation statements
 // INSERT statement
 InsertStmt:
-	WithClauseOpt INSERT INTO InsertTarget InsertRest OnConflictClauseOpt ReturningClauseOpt
+	WithClauseOpt insertKeyword intoKeyword InsertTarget InsertRest OnConflictClauseOpt ReturningClauseOpt
 		{
 		insertStmt := $5.(*ast.InsertStmt)
 		if target, ok := $4.(*ast.TableSource); ok {
@@ -1989,7 +1527,7 @@ InsertTarget:
 
 		$$ = (*ast.TableSource)(tableSource)
 		}
-	| QualifiedName AS ColId
+	| QualifiedName asKeyword ColId
 		{
 
 		var l yyLexer = yylex
@@ -2034,7 +1572,7 @@ InsertRest:
 		stmt.BaseInsertStmt.Query = $1.(ast.QueryNode)
 		$$ = stmt
 		}
-	| OVERRIDING OverrideKind VALUE_P SelectStmt
+	| overridingKeyword OverrideKind valueKeyword SelectStmt
 		{
 
 		stmt := &ast.InsertStmt{}
@@ -2049,7 +1587,7 @@ InsertRest:
 		stmt.BaseInsertStmt.Query = $4.(ast.QueryNode)
 		$$ = stmt
 		}
-	| '(' InsertColumnList ')' OVERRIDING OverrideKind VALUE_P SelectStmt
+	| '(' InsertColumnList ')' overridingKeyword OverrideKind valueKeyword SelectStmt
 		{
 
 		stmt := &ast.InsertStmt{}
@@ -2057,7 +1595,7 @@ InsertRest:
 		stmt.BaseInsertStmt.Query = $7.(ast.QueryNode)
 		$$ = stmt
 		}
-	| DEFAULT VALUES
+	| defaultKeyword valuesKeyword
 		{
 		$$ = &ast.InsertStmt{}
 		}
@@ -2101,14 +1639,14 @@ InsertColumnItem:
 	;
 
 OnConflictClauseOpt:
-	ON CONFLICT DO NOTHING
+	onKeyword conflictKeyword doKeyword nothingKeyword
 		{
 
 		onConflictClause := &ast.OnConflictClause{}
 		onConflictClause.DoNothing = true
 		$$ = onConflictClause
 		}
-	| ON CONFLICT DO UPDATE SET AssignmentList WhereClauseOpt
+	| onKeyword conflictKeyword doKeyword updateKeyword setKeyword AssignmentList WhereClauseOpt
 		{
 
 		onConflictClause := &ast.OnConflictClause{}
@@ -2116,7 +1654,7 @@ OnConflictClauseOpt:
 		onConflictClause.UpdateWhere = $7
 		$$ = onConflictClause
 		}
-	| ON CONFLICT ON CONSTRAINT Name DO NOTHING
+	| onKeyword conflictKeyword onKeyword constraintKeyword Name doKeyword nothingKeyword
 		{
 
 		onConflictClause := &ast.OnConflictClause{}
@@ -2124,7 +1662,7 @@ OnConflictClauseOpt:
 		onConflictClause.DoNothing = true
 		$$ = onConflictClause
 		}
-	| ON CONFLICT ON CONSTRAINT Name DO UPDATE SET AssignmentList WhereClauseOpt
+	| onKeyword conflictKeyword onKeyword constraintKeyword Name doKeyword updateKeyword setKeyword AssignmentList WhereClauseOpt
 		{
 
 		onConflictClause := &ast.OnConflictClause{}
@@ -2133,7 +1671,7 @@ OnConflictClauseOpt:
 		onConflictClause.UpdateWhere = $10
 		$$ = onConflictClause
 		}
-	| ON CONFLICT '(' IndexParams ')' WhereClauseOpt DO NOTHING
+	| onKeyword conflictKeyword '(' IndexParams ')' WhereClauseOpt doKeyword nothingKeyword
 		{
 
 		onConflictClause := &ast.OnConflictClause{}
@@ -2142,7 +1680,7 @@ OnConflictClauseOpt:
 		onConflictClause.DoNothing = true
 		$$ = onConflictClause
 		}
-	| ON CONFLICT '(' IndexParams ')' WhereClauseOpt DO UPDATE SET AssignmentList WhereClauseOpt
+	| onKeyword conflictKeyword '(' IndexParams ')' WhereClauseOpt doKeyword updateKeyword setKeyword AssignmentList WhereClauseOpt
 		{
 
 		onConflictClause := &ast.OnConflictClause{}
@@ -2159,7 +1697,7 @@ OnConflictClauseOpt:
 	;
 
 ReturningClauseOpt:
-	RETURNING FieldList
+	returningKeyword FieldList
 		{
 		$$ = $2
 		}
@@ -2232,7 +1770,7 @@ Assignment:
 
 // UPDATE statement
 UpdateStmt:
-	WithClauseOpt UPDATE RelationExprWithOptionalAlias SET AssignmentList FromClauseOpt WhereOrCurrentOfClauseOpt ReturningClauseOpt
+	WithClauseOpt updateKeyword RelationExprWithOptionalAlias setKeyword AssignmentList FromClauseOpt WhereOrCurrentOfClauseOpt ReturningClauseOpt
 		{
 
 		stmt := &ast.UpdateStmt{}
@@ -2255,7 +1793,7 @@ UpdateStmt:
 
 // DELETE statement
 DeleteStmt:
-	WithClauseOpt DELETE_P FROM RelationExprWithOptionalAlias UsingClauseOpt WhereOrCurrentOfClauseOpt ReturningClauseOpt
+	WithClauseOpt deleteKeyword fromKeyword RelationExprWithOptionalAlias UsingClauseOpt WhereOrCurrentOfClauseOpt ReturningClauseOpt
 		{
 
 		stmt := &ast.DeleteStmt{}
@@ -2276,7 +1814,7 @@ DeleteStmt:
 	;
 
 UsingClauseOpt:
-	USING TableRefs
+	usingKeyword TableRefs
 		{
 		$$ = $2
 		}
@@ -2287,7 +1825,7 @@ UsingClauseOpt:
 	;
 
 RelationExprWithOptionalAlias:
-	TableName %prec UMINUS
+	TableName %prec unaryMinusPrecedence
 		{
 		$$ = $1
 		}
@@ -2297,7 +1835,7 @@ RelationExprWithOptionalAlias:
 		$1.SetSpan(yyVAL.span)
 		$$ = $1
 		}
-	| TableName AS ColId
+	| TableName asKeyword ColId
 		{
 		$1.(*ast.TableSource).Alias = syntaxIdent(yylex, $3, yyS[yypt].span)
 		$1.SetSpan(yyVAL.span)
@@ -2307,11 +1845,11 @@ RelationExprWithOptionalAlias:
 
 // CREATE TABLE statement
 PartitionBoundSpecClause:
-	FOR VALUES PartitionBoundExpr
+	forKeyword valuesKeyword PartitionBoundExpr
 		{
 		$$ = $3
 		}
-	| DEFAULT
+	| defaultKeyword
 		{
 
 		partitionBoundSpec := &ast.PartitionBoundSpec{}
@@ -2321,7 +1859,7 @@ PartitionBoundSpecClause:
 	;
 
 PartitionBoundExpr:
-	IN_P '(' ExpressionList ')'
+	inKeyword '(' ExpressionList ')'
 		{
 
 		partitionBoundSpec := &ast.PartitionBoundSpec{}
@@ -2329,7 +1867,7 @@ PartitionBoundExpr:
 		partitionBoundSpec.In = $3
 		$$ = partitionBoundSpec
 		}
-	| FROM '(' ExpressionList ')' TO '(' ExpressionList ')'
+	| fromKeyword '(' ExpressionList ')' toKeyword '(' ExpressionList ')'
 		{
 
 		partitionBoundSpec := &ast.PartitionBoundSpec{}
@@ -2338,7 +1876,7 @@ PartitionBoundExpr:
 		partitionBoundSpec.To = $7
 		$$ = partitionBoundSpec
 		}
-	| WITH '(' ColId IConst ',' ColId IConst ')'
+	| withKeyword '(' ColId IConst ',' ColId IConst ')'
 		{
 
 		partitionBoundSpec := &ast.PartitionBoundSpec{}
@@ -2360,7 +1898,7 @@ PartitionBoundExpr:
 	;
 
 XMLTable:
-	XMLTABLE '(' CExpr XMLExistsArgument COLUMNS XMLTableColumnList ')'
+	xmlTableKeyword '(' CExpr XMLExistsArgument columnsKeyword XMLTableColumnList ')'
 		{
 
 		expr := &ast.XMLTableExpr{}
@@ -2369,7 +1907,7 @@ XMLTable:
 		expr.Columns = xmlTableColumns($6)
 		$$ = expr
 		}
-	| XMLTABLE '(' XMLNAMESPACES '(' XMLNamespaceList ')' ',' CExpr XMLExistsArgument COLUMNS XMLTableColumnList ')'
+	| xmlTableKeyword '(' xmlNamespacesKeyword '(' XMLNamespaceList ')' ',' CExpr XMLExistsArgument columnsKeyword XMLTableColumnList ')'
 		{
 
 		expr := &ast.XMLTableExpr{}
@@ -2411,7 +1949,7 @@ XMLTableColumn:
 		applyXMLTableColumnOptions(column, $3)
 		$$ = column
 		}
-	| ColId FOR ORDINALITY
+	| ColId forKeyword ordinalityKeyword
 		{
 
 		column := &ast.XMLTableColumn{}
@@ -2433,7 +1971,7 @@ XMLTableColumnOptionList:
 	;
 
 XMLTableColumnOption:
-	IDENT BExpr
+	identifierToken BExpr
 		{
 
 		var name string = $1
@@ -2445,7 +1983,7 @@ XMLTableColumnOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| DEFAULT BExpr
+	| defaultKeyword BExpr
 		{
 
 		var name string = "default"
@@ -2457,7 +1995,7 @@ XMLTableColumnOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| NOT NULL_P
+	| notKeyword nullKeyword
 		{
 
 		var name string = "__pg__is_not_null"
@@ -2469,7 +2007,7 @@ XMLTableColumnOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| NULL_P
+	| nullKeyword
 		{
 
 		var name string = "__pg__is_not_null"
@@ -2481,7 +2019,7 @@ XMLTableColumnOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| PATH BExpr
+	| pathKeyword BExpr
 		{
 
 		var name string = "path"
@@ -2507,7 +2045,7 @@ XMLNamespaceList:
 	;
 
 XMLNamespace:
-	BExpr AS ColLabel
+	BExpr asKeyword ColLabel
 		{
 
 		namespace := &ast.XMLTableNamespace{}
@@ -2515,7 +2053,7 @@ XMLNamespace:
 		namespace.Name = $3
 		$$ = namespace
 		}
-	| DEFAULT BExpr
+	| defaultKeyword BExpr
 		{
 
 		namespace := &ast.XMLTableNamespace{}
@@ -2525,7 +2063,7 @@ XMLNamespace:
 	;
 
 JSONTableExpr:
-	JSON_TABLE '(' JSONValueExpr ',' AExpr JSONTablePathNameOpt JSONPassingClauseOpt COLUMNS '(' JSONTableColumnList ')' JSONTableOnErrorOpt ')'
+	jsonTableKeyword '(' JSONValueExpr ',' AExpr JSONTablePathNameOpt JSONPassingClauseOpt columnsKeyword '(' JSONTableColumnList ')' JSONTableOnErrorOpt ')'
 		{
 
 		expr := &ast.JSONTableExpr{}
@@ -2542,7 +2080,7 @@ JSONTableExpr:
 	;
 
 JSONTablePathNameOpt:
-	AS Name
+	asKeyword Name
 		{
 		$$ = $2
 		}
@@ -2564,7 +2102,7 @@ JSONTableColumnList:
 	;
 
 JSONTableColumn:
-	ColId FOR ORDINALITY
+	ColId forKeyword ordinalityKeyword
 		{
 
 		column := &ast.JSONTableColumn{}
@@ -2601,7 +2139,7 @@ JSONTableColumn:
 		column.OnEmpty, column.OnError = splitJsonBehaviorClause($7)
 		$$ = column
 		}
-	| ColId Typename EXISTS JSONTablePathOpt JSONTableOnErrorOpt
+	| ColId Typename existsKeyword JSONTablePathOpt JSONTableOnErrorOpt
 		{
 
 		column := &ast.JSONTableColumn{}
@@ -2612,7 +2150,7 @@ JSONTableColumn:
 		column.OnError = asJsonBehavior($5)
 		$$ = column
 		}
-	| NESTED PathOpt SConst JSONTablePathNameOpt COLUMNS '(' JSONTableColumnList ')'
+	| nestedKeyword PathOpt SConst JSONTablePathNameOpt columnsKeyword '(' JSONTableColumnList ')'
 		{
 
 		column := &ast.JSONTableColumn{}
@@ -2627,7 +2165,7 @@ JSONTableColumn:
 	;
 
 JSONTablePathOpt:
-	PATH SConst
+	pathKeyword SConst
 		{
 
 		pathSpec := &ast.JSONTablePathSpec{}
@@ -2641,7 +2179,7 @@ JSONTablePathOpt:
 	;
 
 PathOpt:
-	PATH
+	pathKeyword
 		{
 		$$ = ""
 		}
@@ -2653,7 +2191,7 @@ PathOpt:
 
 // Table definitions
 CreateTableStmt:
-	CREATE TablePersistenceOpt TABLE QualifiedName '(' TableElementListOpt ')' InheritClauseOpt PartitionSpecOpt TableAccessMethodClauseOpt TableStorageOptionsOpt OnCommitClauseOpt TablespaceOpt
+	createKeyword TablePersistenceOpt tableKeyword QualifiedName '(' TableElementListOpt ')' InheritClauseOpt PartitionSpecOpt TableAccessMethodClauseOpt TableStorageOptionsOpt OnCommitClauseOpt TablespaceOpt
 		{
 
 		stmt := &ast.CreateTableStmt{}
@@ -2676,7 +2214,7 @@ CreateTableStmt:
 		stmt.Tablespace = $13
 		$$ = stmt
 		}
-	| CREATE TablePersistenceOpt TABLE IF_P NOT EXISTS QualifiedName '(' TableElementListOpt ')' InheritClauseOpt PartitionSpecOpt TableAccessMethodClauseOpt TableStorageOptionsOpt OnCommitClauseOpt TablespaceOpt
+	| createKeyword TablePersistenceOpt tableKeyword ifKeyword notKeyword existsKeyword QualifiedName '(' TableElementListOpt ')' InheritClauseOpt PartitionSpecOpt TableAccessMethodClauseOpt TableStorageOptionsOpt OnCommitClauseOpt TablespaceOpt
 		{
 
 		stmt := &ast.CreateTableStmt{}
@@ -2700,7 +2238,7 @@ CreateTableStmt:
 		stmt.Tablespace = $16
 		$$ = stmt
 		}
-	| CREATE TablePersistenceOpt TABLE QualifiedName OF AnyName ParenthesizedTypedTableElementListOpt PartitionSpecOpt
+	| createKeyword TablePersistenceOpt tableKeyword QualifiedName ofKeyword AnyName ParenthesizedTypedTableElementListOpt PartitionSpecOpt
 		{
 
 		stmt := &ast.CreateTableStmt{}
@@ -2726,7 +2264,7 @@ CreateTableStmt:
 		stmt.PartitionBy = $8
 		$$ = stmt
 		}
-	| CREATE TablePersistenceOpt TABLE IF_P NOT EXISTS QualifiedName OF AnyName ParenthesizedTypedTableElementListOpt PartitionSpecOpt
+	| createKeyword TablePersistenceOpt tableKeyword ifKeyword notKeyword existsKeyword QualifiedName ofKeyword AnyName ParenthesizedTypedTableElementListOpt PartitionSpecOpt
 		{
 
 		stmt := &ast.CreateTableStmt{}
@@ -2753,7 +2291,7 @@ CreateTableStmt:
 		stmt.PartitionBy = $11
 		$$ = stmt
 		}
-	| CREATE TablePersistenceOpt TABLE QualifiedName PARTITION OF QualifiedName ParenthesizedTypedTableElementListOpt PartitionBoundSpecClause PartitionSpecOpt TableAccessMethodClauseOpt TableStorageOptionsOpt OnCommitClauseOpt TablespaceOpt
+	| createKeyword TablePersistenceOpt tableKeyword QualifiedName partitionKeyword ofKeyword QualifiedName ParenthesizedTypedTableElementListOpt PartitionBoundSpecClause PartitionSpecOpt TableAccessMethodClauseOpt TableStorageOptionsOpt OnCommitClauseOpt TablespaceOpt
 		{
 
 		stmt := &ast.CreateTableStmt{}
@@ -2787,7 +2325,7 @@ CreateTableStmt:
 	;
 
 CreateAsStmt:
-	CREATE TablePersistenceOpt TABLE CreateAsTarget AS SelectStmt WithDataOpt
+	createKeyword TablePersistenceOpt tableKeyword CreateAsTarget asKeyword SelectStmt WithDataOpt
 		{
 		into := $4.(*ast.IntoClause)
 		table := relationName(into.Rel)
@@ -2800,7 +2338,7 @@ CreateAsStmt:
 		stmt.Select = query
 		$$ = stmt
 		}
-	| CREATE TablePersistenceOpt TABLE IF_P NOT EXISTS CreateAsTarget AS SelectStmt WithDataOpt
+	| createKeyword TablePersistenceOpt tableKeyword ifKeyword notKeyword existsKeyword CreateAsTarget asKeyword SelectStmt WithDataOpt
 		{
 		into := $7.(*ast.IntoClause)
 		table := relationName(into.Rel)
@@ -2814,7 +2352,7 @@ CreateAsStmt:
 		stmt.Select = query
 		$$ = stmt
 		}
-	| CREATE TablePersistenceOpt TABLE CreateAsTarget AS EXECUTE Name ExecuteParamClauseOpt WithDataOpt
+	| createKeyword TablePersistenceOpt tableKeyword CreateAsTarget asKeyword executeKeyword Name ExecuteParamClauseOpt WithDataOpt
 		{
 		into := $4.(*ast.IntoClause)
 		table := relationName(into.Rel)
@@ -2825,7 +2363,7 @@ CreateAsStmt:
 		stmt.Execute = $6
 		$$ = stmt
 		}
-	| CREATE TablePersistenceOpt TABLE IF_P NOT EXISTS CreateAsTarget AS EXECUTE Name ExecuteParamClauseOpt WithDataOpt
+	| createKeyword TablePersistenceOpt tableKeyword ifKeyword notKeyword existsKeyword CreateAsTarget asKeyword executeKeyword Name ExecuteParamClauseOpt WithDataOpt
 		{
 		into := $7.(*ast.IntoClause)
 		table := relationName(into.Rel)
@@ -2856,23 +2394,23 @@ CreateAsTarget:
 	;
 
 TablePersistenceOpt:
-	TEMPORARY
+	temporaryKeyword
 		{
 		$$ = 1
 		}
-	| TEMP
+	| tempKeyword
 		{
 		$$ = 1
 		}
-	| LOCAL TEMPORARY
+	| localKeyword temporaryKeyword
 		{
 		$$ = 1
 		}
-	| LOCAL TEMP
+	| localKeyword tempKeyword
 		{
 		$$ = 1
 		}
-	| UNLOGGED
+	| unloggedKeyword
 		{
 		$$ = 2
 		}
@@ -2883,7 +2421,7 @@ TablePersistenceOpt:
 	;
 
 InheritClauseOpt:
-	INHERITS '(' QualifiedNameList ')'
+	inheritsKeyword '(' QualifiedNameList ')'
 		{
 		$$ = $3
 		}
@@ -2905,7 +2443,7 @@ PartitionSpecOpt:
 	;
 
 TableAccessMethodClauseOpt:
-	USING Name
+	usingKeyword Name
 		{
 		$$ = $2
 		}
@@ -2916,15 +2454,15 @@ TableAccessMethodClauseOpt:
 	;
 
 TableStorageOptionsOpt:
-	WITH RelOptions
+	withKeyword RelOptions
 		{
 		$$ = $2
 		}
-	| WITH OIDS
+	| withKeyword oidsKeyword
 		{
 		$$ = nil /* deprecated */
 		}
-	| WITHOUT OIDS
+	| withoutKeyword oidsKeyword
 		{
 		$$ = nil
 		}
@@ -2935,15 +2473,15 @@ TableStorageOptionsOpt:
 	;
 
 OnCommitClauseOpt:
-	ON COMMIT DROP
+	onKeyword commitKeyword dropKeyword
 		{
 		$$ = int64(ast.ONCOMMIT_DROP)
 		}
-	| ON COMMIT DELETE_P ROWS
+	| onKeyword commitKeyword deleteKeyword rowsKeyword
 		{
 		$$ = int64(ast.ONCOMMIT_DELETE_ROWS)
 		}
-	| ON COMMIT PRESERVE ROWS
+	| onKeyword commitKeyword preserveKeyword rowsKeyword
 		{
 		$$ = int64(ast.ONCOMMIT_PRESERVE_ROWS)
 		}
@@ -2954,7 +2492,7 @@ OnCommitClauseOpt:
 	;
 
 TablespaceOpt:
-	TABLESPACE Name
+	tablespaceKeyword Name
 		{
 		$$ = syntaxIdent(yylex, $2, yyS[yypt].span)
 		}
@@ -2965,7 +2503,7 @@ TablespaceOpt:
 	;
 
 PartitionSpecRule:
-	PARTITION BY ColId '(' PartParams ')'
+	partitionKeyword byKeyword ColId '(' PartParams ')'
 		{
 
 		partitionSpec := &ast.PartitionSpec{}
@@ -3021,7 +2559,7 @@ PartElem:
 	;
 
 CollationNameClauseOpt:
-	COLLATE AnyName
+	collateKeyword AnyName
 		{
 		$$ = $2
 		}
@@ -3036,7 +2574,7 @@ ForValues:
 		{
 		$$ = $1
 		}
-	| DEFAULT
+	| defaultKeyword
 		{
 
 		partitionBoundSpec := &ast.PartitionBoundSpec{}
@@ -3046,7 +2584,7 @@ ForValues:
 	;
 
 PartitionBoundSpec:
-	/* a LIST partition */ FOR VALUES IN_P '(' ExpressionList ')'
+	/* a LIST partition */ forKeyword valuesKeyword inKeyword '(' ExpressionList ')'
 		{
 
 		partitionBoundSpec := &ast.PartitionBoundSpec{}
@@ -3055,7 +2593,7 @@ PartitionBoundSpec:
 		$$ = partitionBoundSpec
 		}
 	/* a RANGE partition */
-	| FOR VALUES FROM '(' ExpressionList ')' TO '(' ExpressionList ')'
+	| forKeyword valuesKeyword fromKeyword '(' ExpressionList ')' toKeyword '(' ExpressionList ')'
 		{
 
 		partitionBoundSpec := &ast.PartitionBoundSpec{}
@@ -3065,7 +2603,7 @@ PartitionBoundSpec:
 		$$ = partitionBoundSpec
 		}
 	/* a HASH partition */
-	| FOR VALUES WITH '(' HashPartbound ')'
+	| forKeyword valuesKeyword withKeyword '(' HashPartbound ')'
 		{
 
 		partitionBoundSpec := &ast.PartitionBoundSpec{}
@@ -3158,7 +2696,7 @@ ColumnOptions:
 		column.Options = $2
 		$$ = column
 		}
-	| ColId WITH OPTIONS ColumnConstraintListOpt
+	| ColId withKeyword optionsKeyword ColumnConstraintListOpt
 		{
 
 		column := &ast.ColumnDef{}
@@ -3197,14 +2735,14 @@ TableElement:
 	;
 
 TableLikeClause:
-	LIKE QualifiedName
+	likeKeyword QualifiedName
 		{
 
 		tableLikeClause := &ast.TableLikeClause{}
 		tableLikeClause.Relation = relationName(makeRangeVar($2))
 		$$ = tableLikeClause
 		}
-	| LIKE QualifiedName TableLikeOptionList
+	| likeKeyword QualifiedName TableLikeOptionList
 		{
 
 		tableLikeClause := &ast.TableLikeClause{}
@@ -3215,62 +2753,62 @@ TableLikeClause:
 	;
 
 TableLikeOptionList:
-	TableLikeOptionList INCLUDING TableLikeOption
+	TableLikeOptionList includingKeyword TableLikeOption
 		{
 		$$ = $1 | $3
 		}
-	| TableLikeOptionList EXCLUDING TableLikeOption
+	| TableLikeOptionList excludingKeyword TableLikeOption
 		{
 		$$ = $1 &^ $3
 		}
-	| INCLUDING TableLikeOption
+	| includingKeyword TableLikeOption
 		{
 		$$ = $2
 		}
-	| EXCLUDING TableLikeOption
+	| excludingKeyword TableLikeOption
 		{
 		$$ = 0 &^ $2
 		}
 	;
 
 TableLikeOption:
-	ALL
+	allKeyword
 		{
 		$$ = 0xFFFFFFFF
 		}
-	| COMMENTS
+	| commentsKeyword
 		{
 		$$ = 1
 		}
-	| COMPRESSION
+	| compressionKeyword
 		{
 		$$ = 2
 		}
-	| CONSTRAINTS
+	| constraintsKeyword
 		{
 		$$ = 4
 		}
-	| DEFAULTS
+	| defaultsKeyword
 		{
 		$$ = 8
 		}
-	| GENERATED
+	| generatedKeyword
 		{
 		$$ = 16
 		}
-	| IDENTITY_P
+	| identityKeyword
 		{
 		$$ = 32
 		}
-	| INDEXES
+	| indexesKeyword
 		{
 		$$ = 64
 		}
-	| STATISTICS
+	| statisticsKeyword
 		{
 		$$ = 128
 		}
-	| STORAGE
+	| storageKeyword
 		{
 		$$ = 256
 		}
@@ -3313,7 +2851,7 @@ ColConstraintList:
 	;
 
 ColConstraint:
-	CONSTRAINT Name ColConstraintElem
+	constraintKeyword Name ColConstraintElem
 		{
 		$$ = $3
 		}
@@ -3321,7 +2859,7 @@ ColConstraint:
 		{
 		$$ = $1
 		}
-	| COLLATE AnyName
+	| collateKeyword AnyName
 		{
 
 		option := &ast.ColumnOption{}
@@ -3329,7 +2867,7 @@ ColConstraint:
 		option.StrValue = nameListString($2)
 		$$ = option
 		}
-	| COMPRESSION ColId
+	| compressionKeyword ColId
 		{
 
 		option := &ast.ColumnOption{}
@@ -3337,7 +2875,7 @@ ColConstraint:
 		option.StrValue = $2
 		$$ = option
 		}
-	| STORAGE ColId
+	| storageKeyword ColId
 		{
 
 		option := &ast.ColumnOption{}
@@ -3345,7 +2883,7 @@ ColConstraint:
 		option.StrValue = $2
 		$$ = option
 		}
-	| OPTIONS '(' GenericOptionList ')'
+	| optionsKeyword '(' GenericOptionList ')'
 		{
 
 		option := &ast.ColumnOption{}
@@ -3360,7 +2898,7 @@ ColConstraint:
 	;
 
 ConstraintAttr:
-	DEFERRABLE
+	deferrableKeyword
 		{
 
 		option := &ast.ColumnOption{}
@@ -3368,7 +2906,7 @@ ConstraintAttr:
 		option.StrValue = "deferrable"
 		$$ = option
 		}
-	| NOT DEFERRABLE
+	| notKeyword deferrableKeyword
 		{
 
 		option := &ast.ColumnOption{}
@@ -3376,7 +2914,7 @@ ConstraintAttr:
 		option.StrValue = "not deferrable"
 		$$ = option
 		}
-	| INITIALLY DEFERRED
+	| initiallyKeyword deferredKeyword
 		{
 
 		option := &ast.ColumnOption{}
@@ -3384,7 +2922,7 @@ ConstraintAttr:
 		option.StrValue = "initially deferred"
 		$$ = option
 		}
-	| INITIALLY IMMEDIATE
+	| initiallyKeyword immediateKeyword
 		{
 
 		option := &ast.ColumnOption{}
@@ -3395,21 +2933,21 @@ ConstraintAttr:
 	;
 
 ColConstraintElem:
-	NOT NULL_P
+	notKeyword nullKeyword
 		{
 
 		option := &ast.ColumnOption{}
 		option.Tp = ast.ColumnOptionNotNull
 		$$ = option
 		}
-	| NULL_P
+	| nullKeyword
 		{
 
 		option := &ast.ColumnOption{}
 		option.Tp = ast.ColumnOptionNull
 		$$ = option
 		}
-	| UNIQUE UniqueNullTreatmentOpt DefinitionOpt ConstraintIndexTablespaceOpt
+	| uniqueKeyword UniqueNullTreatmentOpt DefinitionOpt ConstraintIndexTablespaceOpt
 		{
 
 		option := &ast.ColumnOption{}
@@ -3417,14 +2955,14 @@ ColConstraintElem:
 		option.NullsNotDistinct = $2
 		$$ = option
 		}
-	| PRIMARY KEY DefinitionOpt ConstraintIndexTablespaceOpt
+	| primaryKeyword keyKeyword DefinitionOpt ConstraintIndexTablespaceOpt
 		{
 
 		option := &ast.ColumnOption{}
 		option.Tp = ast.ColumnOptionPrimaryKey
 		$$ = option
 		}
-	| CHECK '(' AExpr ')' NoInheritOpt
+	| checkKeyword '(' AExpr ')' NoInheritOpt
 		{
 
 		option := &ast.ColumnOption{}
@@ -3432,7 +2970,7 @@ ColConstraintElem:
 		option.Expr = $3
 		$$ = option
 		}
-	| DEFAULT BExpr
+	| defaultKeyword BExpr
 		{
 
 		option := &ast.ColumnOption{}
@@ -3440,7 +2978,7 @@ ColConstraintElem:
 		option.Expr = $2
 		$$ = option
 		}
-	| REFERENCES QualifiedName ParenthesizedColumnListOpt KeyMatchOpt KeyActionsOpt
+	| referencesKeyword QualifiedName ParenthesizedColumnListOpt KeyMatchOpt KeyActionsOpt
 		{
 
 		option := &ast.ColumnOption{}
@@ -3473,7 +3011,7 @@ ColConstraintElem:
 		$$ = option
 
 		}
-	| GENERATED ALWAYS AS IDENTITY_P ParenthesizedSequenceOptionListOpt
+	| generatedKeyword alwaysKeyword asKeyword identityKeyword ParenthesizedSequenceOptionListOpt
 		{
 
 		option := &ast.ColumnOption{}
@@ -3482,7 +3020,7 @@ ColConstraintElem:
 		option.SequenceOptions = $5
 		$$ = option
 		}
-	| GENERATED BY DEFAULT AS IDENTITY_P ParenthesizedSequenceOptionListOpt
+	| generatedKeyword byKeyword defaultKeyword asKeyword identityKeyword ParenthesizedSequenceOptionListOpt
 		{
 
 		option := &ast.ColumnOption{}
@@ -3491,7 +3029,7 @@ ColConstraintElem:
 		option.SequenceOptions = $6
 		$$ = option
 		}
-	| GENERATED ALWAYS AS '(' AExpr ')' STORED
+	| generatedKeyword alwaysKeyword asKeyword '(' AExpr ')' storedKeyword
 		{
 
 		option := &ast.ColumnOption{}
@@ -3500,7 +3038,7 @@ ColConstraintElem:
 		option.Stored = true
 		$$ = option
 		}
-	| GENERATED BY DEFAULT AS '(' AExpr ')' STORED
+	| generatedKeyword byKeyword defaultKeyword asKeyword '(' AExpr ')' storedKeyword
 		{
 
 		option := &ast.ColumnOption{}
@@ -3512,7 +3050,7 @@ ColConstraintElem:
 	;
 
 DomainConstraint:
-	CONSTRAINT Name DomainConstraintElem
+	constraintKeyword Name DomainConstraintElem
 		{
 		constraint := $3.(*ast.Constraint)
 		constraint.Name = syntaxIdent(yylex, $2, yyS[yypt-1].span)
@@ -3525,7 +3063,7 @@ DomainConstraint:
 	;
 
 DomainConstraintElem:
-	CHECK '(' AExpr ')' ConstraintAttributeSpecOpt
+	checkKeyword '(' AExpr ')' ConstraintAttributeSpecOpt
 		{
 
 		constraint := &ast.Constraint{}
@@ -3554,7 +3092,7 @@ DomainConstraintElem:
 		$$ = constraint
 
 		}
-	| NOT NULL_P ConstraintAttributeSpecOpt
+	| notKeyword nullKeyword ConstraintAttributeSpecOpt
 		{
 
 		constraint := &ast.Constraint{}
@@ -3585,7 +3123,7 @@ DomainConstraintElem:
 	;
 
 TableConstraint:
-	CONSTRAINT Name ConstraintElem
+	constraintKeyword Name ConstraintElem
 		{
 		constraint := $3.(*ast.Constraint)
 		constraint.Name = syntaxIdent(yylex, $2, yyS[yypt-1].span)
@@ -3598,7 +3136,7 @@ TableConstraint:
 	;
 
 ConstraintElem:
-	UNIQUE UniqueNullTreatmentOpt '(' ColumnList ')' ConstraintIncludeClauseOpt DefinitionOpt ConstraintIndexTablespaceOpt ConstraintAttributeSpecOpt
+	uniqueKeyword UniqueNullTreatmentOpt '(' ColumnList ')' ConstraintIncludeClauseOpt DefinitionOpt ConstraintIndexTablespaceOpt ConstraintAttributeSpecOpt
 		{
 
 		constraint := &ast.Constraint{}
@@ -3630,7 +3168,7 @@ ConstraintElem:
 		$$ = constraint
 
 		}
-	| UNIQUE ExistingIndex ConstraintAttributeSpecOpt
+	| uniqueKeyword ExistingIndex ConstraintAttributeSpecOpt
 		{
 
 		constraint := &ast.Constraint{}
@@ -3659,7 +3197,7 @@ ConstraintElem:
 		$$ = constraint
 
 		}
-	| PRIMARY KEY '(' ColumnList ')' ConstraintIncludeClauseOpt DefinitionOpt ConstraintIndexTablespaceOpt ConstraintAttributeSpecOpt
+	| primaryKeyword keyKeyword '(' ColumnList ')' ConstraintIncludeClauseOpt DefinitionOpt ConstraintIndexTablespaceOpt ConstraintAttributeSpecOpt
 		{
 
 		constraint := &ast.Constraint{}
@@ -3690,7 +3228,7 @@ ConstraintElem:
 		$$ = constraint
 
 		}
-	| PRIMARY KEY ExistingIndex ConstraintAttributeSpecOpt
+	| primaryKeyword keyKeyword ExistingIndex ConstraintAttributeSpecOpt
 		{
 
 		constraint := &ast.Constraint{}
@@ -3719,7 +3257,7 @@ ConstraintElem:
 		$$ = constraint
 
 		}
-	| CHECK '(' AExpr ')' ConstraintAttributeSpecOpt
+	| checkKeyword '(' AExpr ')' ConstraintAttributeSpecOpt
 		{
 
 		constraint := &ast.Constraint{}
@@ -3748,7 +3286,7 @@ ConstraintElem:
 		$$ = constraint
 
 		}
-	| FOREIGN KEY '(' ColumnList ')' REFERENCES QualifiedName ParenthesizedColumnListOpt KeyMatchOpt KeyActionsOpt ConstraintAttributeSpecOpt
+	| foreignKeyword keyKeyword '(' ColumnList ')' referencesKeyword QualifiedName ParenthesizedColumnListOpt KeyMatchOpt KeyActionsOpt ConstraintAttributeSpecOpt
 		{
 
 		constraint := &ast.Constraint{}
@@ -3801,7 +3339,7 @@ ConstraintElem:
 		$$ = constraint
 
 		}
-	| EXCLUDE IndexAccessMethodClauseOpt '(' ExclusionConstraintList ')' ConstraintIncludeClauseOpt DefinitionOpt ConstraintIndexTablespaceOpt WhereClauseOpt ConstraintAttributeSpecOpt
+	| excludeKeyword IndexAccessMethodClauseOpt '(' ExclusionConstraintList ')' ConstraintIncludeClauseOpt DefinitionOpt ConstraintIndexTablespaceOpt WhereClauseOpt ConstraintAttributeSpecOpt
 		{
 
 		constraint := &ast.Constraint{}
@@ -3864,16 +3402,16 @@ ColumnList:
 	;
 
 KeyMatchOpt:
-	MATCH FULL
+	matchKeyword fullKeyword
 		{
 		$$ = int64('f')
 		}
-	| MATCH PARTIAL
+	| matchKeyword partialKeyword
 		{
 		/* PARTIAL is not implemented */
 		$$ = int64('p')
 		}
-	| MATCH SIMPLE
+	| matchKeyword simpleKeyword
 		{
 		$$ = int64('s')
 		}
@@ -3907,7 +3445,7 @@ KeyActionsOpt:
 	;
 
 KeyUpdate:
-	ON UPDATE KeyAction
+	onKeyword updateKeyword KeyAction
 		{
 		if $3.Cols != nil {
 			yylex.Error("ON UPDATE cannot specify columns")
@@ -3917,37 +3455,37 @@ KeyUpdate:
 	;
 
 KeyDelete:
-	ON DELETE_P KeyAction
+	onKeyword deleteKeyword KeyAction
 		{
 		$$ = $3
 		}
 	;
 
 KeyAction:
-	NO ACTION
+	noKeyword actionKeyword
 		{
 		$$ = &KeyAction{Action: 'a'}
 		}
-	| RESTRICT
+	| restrictKeyword
 		{
 		$$ = &KeyAction{Action: 'r'}
 		}
-	| CASCADE
+	| cascadeKeyword
 		{
 		$$ = &KeyAction{Action: 'c'}
 		}
-	| SET NULL_P ParenthesizedColumnListOpt
+	| setKeyword nullKeyword ParenthesizedColumnListOpt
 		{
 		$$ = &KeyAction{Action: 'n', Cols: $3}
 		}
-	| SET DEFAULT ParenthesizedColumnListOpt
+	| setKeyword defaultKeyword ParenthesizedColumnListOpt
 		{
 		$$ = &KeyAction{Action: 'd', Cols: $3}
 		}
 	;
 
 ConstraintIncludeClauseOpt:
-	INCLUDE '(' ColumnList ')'
+	includeKeyword '(' ColumnList ')'
 		{
 		$$ = $3
 		}
@@ -3958,7 +3496,7 @@ ConstraintIncludeClauseOpt:
 	;
 
 ConstraintIndexTablespaceOpt:
-	USING INDEX TABLESPACE Name
+	usingKeyword indexKeyword tablespaceKeyword Name
 		{
 		$$ = syntaxIdent(yylex, $4, yyS[yypt].span)
 		}
@@ -3969,7 +3507,7 @@ ConstraintIndexTablespaceOpt:
 	;
 
 ExistingIndex:
-	USING INDEX Name
+	usingKeyword indexKeyword Name
 		{
 		$$ = syntaxIdent(yylex, $3, yyS[yypt].span)
 		}
@@ -3987,11 +3525,11 @@ ExclusionConstraintList:
 	;
 
 ExclusionConstraintElem:
-	IndexElem WITH AnyOperator
+	IndexElem withKeyword AnyOperator
 		{
 		$$ = &ast.List{Items: []ast.Node{$1, $3}}
 		}
-	| IndexElem WITH OPERATOR '(' AnyOperator ')'
+	| IndexElem withKeyword operatorKeyword '(' AnyOperator ')'
 		{
 		$$ = &ast.List{Items: []ast.Node{$1, $5}}
 		}
@@ -4000,7 +3538,7 @@ ExclusionConstraintElem:
 // Table alterations
 // ALTER TABLE statement
 AlterTableStmt:
-	ALTER TABLE TableName AlterTableCmds
+	alterKeyword tableKeyword TableName AlterTableCmds
 		{
 
 		stmt := &ast.AlterTableStmt{}
@@ -4009,7 +3547,7 @@ AlterTableStmt:
 		stmt.Specs = alterTableSpecs($4)
 		$$ = stmt
 		}
-	| ALTER TABLE IF_P EXISTS TableName AlterTableCmds
+	| alterKeyword tableKeyword ifKeyword existsKeyword TableName AlterTableCmds
 		{
 
 		stmt := &ast.AlterTableStmt{}
@@ -4019,7 +3557,7 @@ AlterTableStmt:
 		stmt.MissingOk = true
 		$$ = stmt
 		}
-	| ALTER INDEX QualifiedName AlterTableCmds
+	| alterKeyword indexKeyword QualifiedName AlterTableCmds
 		{
 
 		rv := makeRangeVarFromAnyName($3)
@@ -4029,7 +3567,7 @@ AlterTableStmt:
 		stmt.Specs = alterTableSpecs($4)
 		$$ = stmt
 		}
-	| ALTER INDEX IF_P EXISTS QualifiedName AlterTableCmds
+	| alterKeyword indexKeyword ifKeyword existsKeyword QualifiedName AlterTableCmds
 		{
 
 		rv := makeRangeVarFromAnyName($5)
@@ -4040,7 +3578,7 @@ AlterTableStmt:
 		stmt.MissingOk = true
 		$$ = stmt
 		}
-	| ALTER INDEX QualifiedName ATTACH PARTITION QualifiedName
+	| alterKeyword indexKeyword QualifiedName attachKeyword partitionKeyword QualifiedName
 		{
 
 		rvIdx := makeRangeVarFromAnyName($3)
@@ -4055,7 +3593,7 @@ AlterTableStmt:
 		$$ = stmt
 
 		}
-	| ALTER SEQUENCE QualifiedName AlterTableCmds
+	| alterKeyword sequenceKeyword QualifiedName AlterTableCmds
 		{
 
 		rv := makeRangeVarFromAnyName($3)
@@ -4065,7 +3603,7 @@ AlterTableStmt:
 		stmt.Specs = alterTableSpecs($4)
 		$$ = stmt
 		}
-	| ALTER SEQUENCE IF_P EXISTS QualifiedName AlterTableCmds
+	| alterKeyword sequenceKeyword ifKeyword existsKeyword QualifiedName AlterTableCmds
 		{
 
 		rv := makeRangeVarFromAnyName($5)
@@ -4076,7 +3614,7 @@ AlterTableStmt:
 		stmt.MissingOk = true
 		$$ = stmt
 		}
-	| ALTER VIEW QualifiedName AlterTableCmds
+	| alterKeyword viewKeyword QualifiedName AlterTableCmds
 		{
 
 		rv := makeRangeVarFromAnyName($3)
@@ -4086,7 +3624,7 @@ AlterTableStmt:
 		stmt.Specs = alterTableSpecs($4)
 		$$ = stmt
 		}
-	| ALTER VIEW IF_P EXISTS QualifiedName AlterTableCmds
+	| alterKeyword viewKeyword ifKeyword existsKeyword QualifiedName AlterTableCmds
 		{
 
 		rv := makeRangeVarFromAnyName($5)
@@ -4097,7 +3635,7 @@ AlterTableStmt:
 		stmt.MissingOk = true
 		$$ = stmt
 		}
-	| ALTER MATERIALIZED VIEW QualifiedName AlterTableCmds
+	| alterKeyword materializedKeyword viewKeyword QualifiedName AlterTableCmds
 		{
 
 		rv := makeRangeVarFromAnyName($4)
@@ -4107,7 +3645,7 @@ AlterTableStmt:
 		stmt.Specs = alterTableSpecs($5)
 		$$ = stmt
 		}
-	| ALTER MATERIALIZED VIEW IF_P EXISTS QualifiedName AlterTableCmds
+	| alterKeyword materializedKeyword viewKeyword ifKeyword existsKeyword QualifiedName AlterTableCmds
 		{
 
 		rv := makeRangeVarFromAnyName($6)
@@ -4118,7 +3656,7 @@ AlterTableStmt:
 		stmt.MissingOk = true
 		$$ = stmt
 		}
-	| ALTER FOREIGN TABLE TableName AlterTableCmds
+	| alterKeyword foreignKeyword tableKeyword TableName AlterTableCmds
 		{
 
 		stmt := &ast.AlterTableStmt{}
@@ -4128,7 +3666,7 @@ AlterTableStmt:
 		stmt.Specs = alterTableSpecs($5)
 		$$ = stmt
 		}
-	| ALTER FOREIGN TABLE IF_P EXISTS TableName AlterTableCmds
+	| alterKeyword foreignKeyword tableKeyword ifKeyword existsKeyword TableName AlterTableCmds
 		{
 
 		stmt := &ast.AlterTableStmt{}
@@ -4140,7 +3678,7 @@ AlterTableStmt:
 		$$ = stmt
 		}
 	/* ALTER TABLE ALL IN TABLESPACE ... SET TABLESPACE ... */
-	| ALTER TABLE ALL IN_P TABLESPACE Name SET TABLESPACE Name NowaitOpt
+	| alterKeyword tableKeyword allKeyword inKeyword tablespaceKeyword Name setKeyword tablespaceKeyword Name NowaitOpt
 		{
 
 		stmt := &ast.AlterTableMoveAllStmt{}
@@ -4149,7 +3687,7 @@ AlterTableStmt:
 		stmt.Nowait = $10
 		$$ = stmt
 		}
-	| ALTER TABLE ALL IN_P TABLESPACE Name OWNED BY RoleList SET TABLESPACE Name NowaitOpt
+	| alterKeyword tableKeyword allKeyword inKeyword tablespaceKeyword Name ownedKeyword byKeyword RoleList setKeyword tablespaceKeyword Name NowaitOpt
 		{
 
 		stmt := &ast.AlterTableMoveAllStmt{}
@@ -4159,7 +3697,7 @@ AlterTableStmt:
 		stmt.Nowait = $13
 		$$ = stmt
 		}
-	| ALTER INDEX ALL IN_P TABLESPACE Name SET TABLESPACE Name NowaitOpt
+	| alterKeyword indexKeyword allKeyword inKeyword tablespaceKeyword Name setKeyword tablespaceKeyword Name NowaitOpt
 		{
 
 		stmt := &ast.AlterTableMoveAllStmt{}
@@ -4168,7 +3706,7 @@ AlterTableStmt:
 		stmt.Nowait = $10
 		$$ = stmt
 		}
-	| ALTER INDEX ALL IN_P TABLESPACE Name OWNED BY RoleList SET TABLESPACE Name NowaitOpt
+	| alterKeyword indexKeyword allKeyword inKeyword tablespaceKeyword Name ownedKeyword byKeyword RoleList setKeyword tablespaceKeyword Name NowaitOpt
 		{
 
 		stmt := &ast.AlterTableMoveAllStmt{}
@@ -4178,7 +3716,7 @@ AlterTableStmt:
 		stmt.Nowait = $13
 		$$ = stmt
 		}
-	| ALTER MATERIALIZED VIEW ALL IN_P TABLESPACE Name SET TABLESPACE Name NowaitOpt
+	| alterKeyword materializedKeyword viewKeyword allKeyword inKeyword tablespaceKeyword Name setKeyword tablespaceKeyword Name NowaitOpt
 		{
 
 		stmt := &ast.AlterTableMoveAllStmt{}
@@ -4187,7 +3725,7 @@ AlterTableStmt:
 		stmt.Nowait = $11
 		$$ = stmt
 		}
-	| ALTER MATERIALIZED VIEW ALL IN_P TABLESPACE Name OWNED BY RoleList SET TABLESPACE Name NowaitOpt
+	| alterKeyword materializedKeyword viewKeyword allKeyword inKeyword tablespaceKeyword Name ownedKeyword byKeyword RoleList setKeyword tablespaceKeyword Name NowaitOpt
 		{
 
 		stmt := &ast.AlterTableMoveAllStmt{}
@@ -4211,7 +3749,7 @@ AlterTableCmds:
 	;
 
 AlterTableCmd:
-	ADD_P ColumnDef
+	addKeyword ColumnDef
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4219,7 +3757,7 @@ AlterTableCmd:
 		spec.NewColumns = []*ast.ColumnDef{$2.(*ast.ColumnDef)}
 		$$ = spec
 		}
-	| ADD_P COLUMN ColumnDef
+	| addKeyword columnKeyword ColumnDef
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4227,7 +3765,7 @@ AlterTableCmd:
 		spec.NewColumns = []*ast.ColumnDef{$3.(*ast.ColumnDef)}
 		$$ = spec
 		}
-	| ADD_P COLUMN IF_P NOT EXISTS ColumnDef
+	| addKeyword columnKeyword ifKeyword notKeyword existsKeyword ColumnDef
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4236,7 +3774,7 @@ AlterTableCmd:
 		spec.MissingOk = true
 		$$ = spec
 		}
-	| DROP COLUMN ColId DropBehaviorOpt
+	| dropKeyword columnKeyword ColId DropBehaviorOpt
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4247,7 +3785,7 @@ AlterTableCmd:
 		spec.Behavior = ast.DropBehavior(int($4))
 		$$ = spec
 		}
-	| DROP COLUMN IF_P EXISTS ColId DropBehaviorOpt
+	| dropKeyword columnKeyword ifKeyword existsKeyword ColId DropBehaviorOpt
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4259,7 +3797,7 @@ AlterTableCmd:
 		spec.MissingOk = true
 		$$ = spec
 		}
-	| ALTER COLUMN ColId SET DEFAULT AExpr
+	| alterKeyword columnKeyword ColId setKeyword defaultKeyword AExpr
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4270,7 +3808,7 @@ AlterTableCmd:
 		spec.Def = $6
 		$$ = spec
 		}
-	| ALTER COLUMN ColId DROP DEFAULT
+	| alterKeyword columnKeyword ColId dropKeyword defaultKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4280,7 +3818,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		$$ = spec
 		}
-	| ALTER COLUMN ColId SET NOT NULL_P
+	| alterKeyword columnKeyword ColId setKeyword notKeyword nullKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4290,7 +3828,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		$$ = spec
 		}
-	| ALTER COLUMN ColId DROP NOT NULL_P
+	| alterKeyword columnKeyword ColId dropKeyword notKeyword nullKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4300,7 +3838,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		$$ = spec
 		}
-	| ALTER COLUMN ColId TYPE_P Typename CollationClauseOpt
+	| alterKeyword columnKeyword ColId typeKeyword Typename CollationClauseOpt
 		{
 
 		coldef := &ast.ColumnDef{}
@@ -4322,7 +3860,7 @@ AlterTableCmd:
 		$$ = spec
 
 		}
-	| ADD_P TableConstraint
+	| addKeyword TableConstraint
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4330,7 +3868,7 @@ AlterTableCmd:
 		spec.Constraint = $2.(*ast.Constraint)
 		$$ = spec
 		}
-	| DROP CONSTRAINT Name DropBehaviorOpt
+	| dropKeyword constraintKeyword Name DropBehaviorOpt
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4339,7 +3877,7 @@ AlterTableCmd:
 		spec.Behavior = ast.DropBehavior(int($4))
 		$$ = spec
 		}
-	| DROP CONSTRAINT IF_P EXISTS Name DropBehaviorOpt
+	| dropKeyword constraintKeyword ifKeyword existsKeyword Name DropBehaviorOpt
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4349,7 +3887,7 @@ AlterTableCmd:
 		spec.MissingOk = true
 		$$ = spec
 		}
-	| OWNER TO RoleSpec
+	| ownerKeyword toKeyword RoleSpec
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4358,7 +3896,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* ALTER COLUMN ... TYPE ... USING */
-	| ALTER COLUMN ColId SET DATA_P TYPE_P Typename CollationClauseOpt
+	| alterKeyword columnKeyword ColId setKeyword dataKeyword typeKeyword Typename CollationClauseOpt
 		{
 
 		coldef := &ast.ColumnDef{}
@@ -4380,7 +3918,7 @@ AlterTableCmd:
 		$$ = spec
 
 		}
-	| ALTER COLUMN ColId TYPE_P Typename CollationClauseOpt USING AExpr
+	| alterKeyword columnKeyword ColId typeKeyword Typename CollationClauseOpt usingKeyword AExpr
 		{
 
 		coldef := &ast.ColumnDef{}
@@ -4403,7 +3941,7 @@ AlterTableCmd:
 		$$ = spec
 
 		}
-	| ALTER COLUMN ColId SET DATA_P TYPE_P Typename CollationClauseOpt USING AExpr
+	| alterKeyword columnKeyword ColId setKeyword dataKeyword typeKeyword Typename CollationClauseOpt usingKeyword AExpr
 		{
 
 		coldef := &ast.ColumnDef{}
@@ -4426,7 +3964,7 @@ AlterTableCmd:
 		$$ = spec
 
 		}
-	| ALTER ColId TYPE_P Typename CollationClauseOpt
+	| alterKeyword ColId typeKeyword Typename CollationClauseOpt
 		{
 
 		coldef := &ast.ColumnDef{}
@@ -4448,7 +3986,7 @@ AlterTableCmd:
 		$$ = spec
 
 		}
-	| ALTER ColId SET DATA_P TYPE_P Typename CollationClauseOpt
+	| alterKeyword ColId setKeyword dataKeyword typeKeyword Typename CollationClauseOpt
 		{
 
 		coldef := &ast.ColumnDef{}
@@ -4470,7 +4008,7 @@ AlterTableCmd:
 		$$ = spec
 
 		}
-	| ALTER ColId SET DATA_P TYPE_P Typename CollationClauseOpt USING AExpr
+	| alterKeyword ColId setKeyword dataKeyword typeKeyword Typename CollationClauseOpt usingKeyword AExpr
 		{
 
 		coldef := &ast.ColumnDef{}
@@ -4493,7 +4031,7 @@ AlterTableCmd:
 		$$ = spec
 
 		}
-	| ALTER ColId SET DEFAULT AExpr
+	| alterKeyword ColId setKeyword defaultKeyword AExpr
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4504,7 +4042,7 @@ AlterTableCmd:
 		spec.Def = $5
 		$$ = spec
 		}
-	| ALTER ColId DROP DEFAULT
+	| alterKeyword ColId dropKeyword defaultKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4514,7 +4052,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		$$ = spec
 		}
-	| ALTER ColId SET NOT NULL_P
+	| alterKeyword ColId setKeyword notKeyword nullKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4524,7 +4062,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		$$ = spec
 		}
-	| ALTER ColId DROP NOT NULL_P
+	| alterKeyword ColId dropKeyword notKeyword nullKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4534,7 +4072,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		$$ = spec
 		}
-	| ALTER ColId TYPE_P Typename CollationClauseOpt USING AExpr
+	| alterKeyword ColId typeKeyword Typename CollationClauseOpt usingKeyword AExpr
 		{
 
 		coldef := &ast.ColumnDef{}
@@ -4558,7 +4096,7 @@ AlterTableCmd:
 
 		}
 	/* ALTER FOREIGN TABLE <name> ALTER [COLUMN] <colname> OPTIONS */
-	| ALTER COLUMN ColId AlterGenericOptionsClause
+	| alterKeyword columnKeyword ColId AlterGenericOptionsClause
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4569,7 +4107,7 @@ AlterTableCmd:
 		spec.Def = $4
 		$$ = spec
 		}
-	| ALTER ColId AlterGenericOptionsClause
+	| alterKeyword ColId AlterGenericOptionsClause
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4581,7 +4119,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* VALIDATE CONSTRAINT */
-	| VALIDATE CONSTRAINT Name
+	| validateKeyword constraintKeyword Name
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4590,7 +4128,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* ALTER CONSTRAINT */
-	| ALTER CONSTRAINT Name ConstraintAttributeSpecOpt
+	| alterKeyword constraintKeyword Name ConstraintAttributeSpecOpt
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4600,7 +4138,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* INHERIT / NO INHERIT */
-	| INHERIT QualifiedName
+	| inheritKeyword QualifiedName
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4608,7 +4146,7 @@ AlterTableCmd:
 		spec.NewTable = tableNameFromList($2)
 		$$ = spec
 		}
-	| NO INHERIT QualifiedName
+	| noKeyword inheritKeyword QualifiedName
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4617,7 +4155,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* ATTACH / DETACH PARTITION */
-	| ATTACH PARTITION QualifiedName ForValues
+	| attachKeyword partitionKeyword QualifiedName ForValues
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4626,7 +4164,7 @@ AlterTableCmd:
 		spec.PartitionBound = $4
 		$$ = spec
 		}
-	| DETACH PARTITION QualifiedName
+	| detachKeyword partitionKeyword QualifiedName
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4634,7 +4172,7 @@ AlterTableCmd:
 		spec.NewTable = tableNameFromList($3)
 		$$ = spec
 		}
-	| DETACH PARTITION QualifiedName CONCURRENTLY
+	| detachKeyword partitionKeyword QualifiedName concurrentlyKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4643,7 +4181,7 @@ AlterTableCmd:
 		spec.Concurrent = true
 		$$ = spec
 		}
-	| DETACH PARTITION QualifiedName FINALIZE
+	| detachKeyword partitionKeyword QualifiedName finalizeKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4653,7 +4191,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* ENABLE/DISABLE TRIGGER */
-	| ENABLE_P TRIGGER Name
+	| enableKeyword triggerKeyword Name
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4662,7 +4200,7 @@ AlterTableCmd:
 		spec.TriggerMode = "DEFAULT"
 		$$ = spec
 		}
-	| ENABLE_P ALWAYS TRIGGER Name
+	| enableKeyword alwaysKeyword triggerKeyword Name
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4671,7 +4209,7 @@ AlterTableCmd:
 		spec.TriggerMode = "ALWAYS"
 		$$ = spec
 		}
-	| ENABLE_P REPLICA TRIGGER Name
+	| enableKeyword replicaKeyword triggerKeyword Name
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4680,7 +4218,7 @@ AlterTableCmd:
 		spec.TriggerMode = "REPLICA"
 		$$ = spec
 		}
-	| DISABLE_P TRIGGER Name
+	| disableKeyword triggerKeyword Name
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4689,7 +4227,7 @@ AlterTableCmd:
 		spec.TriggerMode = "DEFAULT"
 		$$ = spec
 		}
-	| ENABLE_P TRIGGER ALL
+	| enableKeyword triggerKeyword allKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4698,7 +4236,7 @@ AlterTableCmd:
 		spec.TriggerMode = "ALL"
 		$$ = spec
 		}
-	| DISABLE_P TRIGGER ALL
+	| disableKeyword triggerKeyword allKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4707,7 +4245,7 @@ AlterTableCmd:
 		spec.TriggerMode = "ALL"
 		$$ = spec
 		}
-	| ENABLE_P TRIGGER USER
+	| enableKeyword triggerKeyword userKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4716,7 +4254,7 @@ AlterTableCmd:
 		spec.TriggerMode = "USER"
 		$$ = spec
 		}
-	| DISABLE_P TRIGGER USER
+	| disableKeyword triggerKeyword userKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4726,7 +4264,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* ENABLE/DISABLE RULE */
-	| ENABLE_P RULE Name
+	| enableKeyword ruleKeyword Name
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4735,7 +4273,7 @@ AlterTableCmd:
 		spec.TriggerMode = "RULE"
 		$$ = spec
 		}
-	| ENABLE_P ALWAYS RULE Name
+	| enableKeyword alwaysKeyword ruleKeyword Name
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4744,7 +4282,7 @@ AlterTableCmd:
 		spec.TriggerMode = "ALWAYS"
 		$$ = spec
 		}
-	| ENABLE_P REPLICA RULE Name
+	| enableKeyword replicaKeyword ruleKeyword Name
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4753,7 +4291,7 @@ AlterTableCmd:
 		spec.TriggerMode = "REPLICA"
 		$$ = spec
 		}
-	| DISABLE_P RULE Name
+	| disableKeyword ruleKeyword Name
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4763,7 +4301,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* ENABLE/DISABLE/FORCE ROW LEVEL SECURITY */
-	| ENABLE_P ROW LEVEL SECURITY
+	| enableKeyword rowKeyword levelKeyword securityKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4771,7 +4309,7 @@ AlterTableCmd:
 		spec.RowLevelSecurity = "ENABLE"
 		$$ = spec
 		}
-	| DISABLE_P ROW LEVEL SECURITY
+	| disableKeyword rowKeyword levelKeyword securityKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4779,7 +4317,7 @@ AlterTableCmd:
 		spec.RowLevelSecurity = "DISABLE"
 		$$ = spec
 		}
-	| FORCE ROW LEVEL SECURITY
+	| forceKeyword rowKeyword levelKeyword securityKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4787,7 +4325,7 @@ AlterTableCmd:
 		spec.RowLevelSecurity = "FORCE"
 		$$ = spec
 		}
-	| NO FORCE ROW LEVEL SECURITY
+	| noKeyword forceKeyword rowKeyword levelKeyword securityKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4796,7 +4334,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* CLUSTER ON / SET WITHOUT CLUSTER */
-	| CLUSTER ON Name
+	| clusterKeyword onKeyword Name
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4804,7 +4342,7 @@ AlterTableCmd:
 		spec.Name = $3
 		$$ = spec
 		}
-	| SET WITHOUT CLUSTER
+	| setKeyword withoutKeyword clusterKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4812,14 +4350,14 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* SET LOGGED / SET UNLOGGED */
-	| SET LOGGED
+	| setKeyword loggedKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
 		spec.Tp = ast.AlterTableSetLogged
 		$$ = spec
 		}
-	| SET UNLOGGED
+	| setKeyword unloggedKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4827,7 +4365,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* SET ACCESS METHOD */
-	| SET ACCESS METHOD Name
+	| setKeyword accessKeyword methodKeyword Name
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4835,7 +4373,7 @@ AlterTableCmd:
 		spec.Name = $4
 		$$ = spec
 		}
-	| SET ACCESS METHOD DEFAULT
+	| setKeyword accessKeyword methodKeyword defaultKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4844,7 +4382,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* SET/RESET storage params */
-	| SET RelOptions
+	| setKeyword RelOptions
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4852,7 +4390,7 @@ AlterTableCmd:
 		spec.RelOptions = $2
 		$$ = spec
 		}
-	| RESET RelOptions
+	| resetKeyword RelOptions
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4861,7 +4399,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* ADD COLUMN IF NOT EXISTS (without COLUMN keyword) */
-	| ADD_P IF_P NOT EXISTS ColumnDef
+	| addKeyword ifKeyword notKeyword existsKeyword ColumnDef
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4871,7 +4409,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* DROP (without COLUMN keyword) */
-	| DROP ColId DropBehaviorOpt
+	| dropKeyword ColId DropBehaviorOpt
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4882,7 +4420,7 @@ AlterTableCmd:
 		spec.Behavior = ast.DropBehavior(int($3))
 		$$ = spec
 		}
-	| DROP IF_P EXISTS ColId DropBehaviorOpt
+	| dropKeyword ifKeyword existsKeyword ColId DropBehaviorOpt
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4895,7 +4433,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* REPLICA IDENTITY */
-	| REPLICA IDENTITY_P DEFAULT
+	| replicaKeyword identityKeyword defaultKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4903,7 +4441,7 @@ AlterTableCmd:
 		spec.ReplicaIdentity = "DEFAULT"
 		$$ = spec
 		}
-	| REPLICA IDENTITY_P FULL
+	| replicaKeyword identityKeyword fullKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4911,7 +4449,7 @@ AlterTableCmd:
 		spec.ReplicaIdentity = "FULL"
 		$$ = spec
 		}
-	| REPLICA IDENTITY_P NOTHING
+	| replicaKeyword identityKeyword nothingKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4919,7 +4457,7 @@ AlterTableCmd:
 		spec.ReplicaIdentity = "NOTHING"
 		$$ = spec
 		}
-	| REPLICA IDENTITY_P USING INDEX Name
+	| replicaKeyword identityKeyword usingKeyword indexKeyword Name
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4929,7 +4467,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* SET STORAGE */
-	| ALTER COLUMN ColId SET STORAGE ColId
+	| alterKeyword columnKeyword ColId setKeyword storageKeyword ColId
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4940,7 +4478,7 @@ AlterTableCmd:
 		spec.Storage = $6
 		$$ = spec
 		}
-	| ALTER COLUMN ColId SET STORAGE DEFAULT
+	| alterKeyword columnKeyword ColId setKeyword storageKeyword defaultKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4951,7 +4489,7 @@ AlterTableCmd:
 		spec.Storage = "default"
 		$$ = spec
 		}
-	| ALTER ColId SET STORAGE ColId
+	| alterKeyword ColId setKeyword storageKeyword ColId
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4962,7 +4500,7 @@ AlterTableCmd:
 		spec.Storage = $5
 		$$ = spec
 		}
-	| ALTER ColId SET STORAGE DEFAULT
+	| alterKeyword ColId setKeyword storageKeyword defaultKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4974,7 +4512,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* SET STATISTICS */
-	| ALTER COLUMN ColId SET STATISTICS SignedIconst
+	| alterKeyword columnKeyword ColId setKeyword statisticsKeyword SignedIconst
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4985,7 +4523,7 @@ AlterTableCmd:
 		spec.Num = $6
 		$$ = spec
 		}
-	| ALTER ColId SET STATISTICS SignedIconst
+	| alterKeyword ColId setKeyword statisticsKeyword SignedIconst
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -4996,7 +4534,7 @@ AlterTableCmd:
 		spec.Num = $5
 		$$ = spec
 		}
-	| ALTER COLUMN IConst SET STATISTICS SignedIconst
+	| alterKeyword columnKeyword IConst setKeyword statisticsKeyword SignedIconst
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -5005,7 +4543,7 @@ AlterTableCmd:
 		spec.Def = makeIntConst($3)
 		$$ = spec
 		}
-	| ALTER IConst SET STATISTICS SignedIconst
+	| alterKeyword IConst setKeyword statisticsKeyword SignedIconst
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -5015,7 +4553,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* SET COMPRESSION */
-	| ALTER COLUMN ColId SET ColumnCompression
+	| alterKeyword columnKeyword ColId setKeyword ColumnCompression
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -5028,7 +4566,7 @@ AlterTableCmd:
 		spec.Def = def
 		$$ = spec
 		}
-	| ALTER ColId SET ColumnCompression
+	| alterKeyword ColId setKeyword ColumnCompression
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -5042,7 +4580,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* SET/DROP EXPRESSION */
-	| ALTER COLUMN ColId SET EXPRESSION AS '(' AExpr ')'
+	| alterKeyword columnKeyword ColId setKeyword expressionKeyword asKeyword '(' AExpr ')'
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -5053,7 +4591,7 @@ AlterTableCmd:
 		spec.Def = $8
 		$$ = spec
 		}
-	| ALTER ColId SET EXPRESSION AS '(' AExpr ')'
+	| alterKeyword ColId setKeyword expressionKeyword asKeyword '(' AExpr ')'
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -5064,7 +4602,7 @@ AlterTableCmd:
 		spec.Def = $7
 		$$ = spec
 		}
-	| ALTER COLUMN ColId DROP EXPRESSION
+	| alterKeyword columnKeyword ColId dropKeyword expressionKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -5074,7 +4612,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		$$ = spec
 		}
-	| ALTER COLUMN ColId DROP EXPRESSION IF_P EXISTS
+	| alterKeyword columnKeyword ColId dropKeyword expressionKeyword ifKeyword existsKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -5086,7 +4624,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* Keep the explicit COLUMN actions and empty-option syntax selected by the former AS conflicts. */
-	| ALTER COLUMN ColId ADD_P GENERATED ALWAYS AS IDENTITY_P
+	| alterKeyword columnKeyword ColId addKeyword generatedKeyword alwaysKeyword asKeyword identityKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -5096,7 +4634,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		$$ = spec
 		}
-	| ALTER COLUMN ColId ADD_P GENERATED ALWAYS AS IDENTITY_P '(' SequenceOptionListOpt ')'
+	| alterKeyword columnKeyword ColId addKeyword generatedKeyword alwaysKeyword asKeyword identityKeyword '(' SequenceOptionListOpt ')'
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -5106,7 +4644,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		$$ = spec
 		}
-	| ALTER COLUMN ColId ADD_P GENERATED BY DEFAULT AS IDENTITY_P
+	| alterKeyword columnKeyword ColId addKeyword generatedKeyword byKeyword defaultKeyword asKeyword identityKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -5116,7 +4654,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		$$ = spec
 		}
-	| ALTER COLUMN ColId ADD_P GENERATED BY DEFAULT AS IDENTITY_P '(' SequenceOptionListOpt ')'
+	| alterKeyword columnKeyword ColId addKeyword generatedKeyword byKeyword defaultKeyword asKeyword identityKeyword '(' SequenceOptionListOpt ')'
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -5127,7 +4665,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* DROP/SET IDENTITY */
-	| ALTER COLUMN ColId DROP IDENTITY_P
+	| alterKeyword columnKeyword ColId dropKeyword identityKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -5137,7 +4675,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		$$ = spec
 		}
-	| ALTER COLUMN ColId DROP IDENTITY_P IF_P EXISTS
+	| alterKeyword columnKeyword ColId dropKeyword identityKeyword ifKeyword existsKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -5148,7 +4686,7 @@ AlterTableCmd:
 		spec.MissingOk = true
 		$$ = spec
 		}
-	| ALTER ColId ADD_P GENERATED GeneratedWhen AS IDENTITY_P ParenthesizedSequenceOptionListOpt
+	| alterKeyword ColId addKeyword generatedKeyword GeneratedWhen asKeyword identityKeyword ParenthesizedSequenceOptionListOpt
 		{
 
 		c := &ast.Constraint{}
@@ -5164,7 +4702,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* SET GENERATED / identity options */
-	| ALTER COLUMN ColId AlterIdentityColumnOptionList
+	| alterKeyword columnKeyword ColId AlterIdentityColumnOptionList
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -5176,7 +4714,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* ALTER COLUMN ... SET (options) / RESET (options) */
-	| ALTER COLUMN ColId SET '(' DefList ')'
+	| alterKeyword columnKeyword ColId setKeyword '(' DefList ')'
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -5187,7 +4725,7 @@ AlterTableCmd:
 		spec.RelOptions = $6
 		$$ = spec
 		}
-	| ALTER COLUMN ColId RESET '(' DefList ')'
+	| alterKeyword columnKeyword ColId resetKeyword '(' DefList ')'
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -5199,7 +4737,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* SET WITH/WITHOUT OIDS (deprecated but still parsed) */
-	| SET WITH OIDS
+	| setKeyword withKeyword oidsKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -5208,7 +4746,7 @@ AlterTableCmd:
 		spec.SetValue = "oids"
 		$$ = spec
 		}
-	| SET WITHOUT OIDS
+	| setKeyword withoutKeyword oidsKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -5218,7 +4756,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* SET TABLESPACE */
-	| SET TABLESPACE Name
+	| setKeyword tablespaceKeyword Name
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -5236,7 +4774,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* OF typename */
-	| OF AnyName
+	| ofKeyword AnyName
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -5245,7 +4783,7 @@ AlterTableCmd:
 		$$ = spec
 		}
 	/* NOT OF */
-	| NOT OF
+	| notKeyword ofKeyword
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -5255,11 +4793,11 @@ AlterTableCmd:
 	;
 
 DropBehaviorOpt:
-	CASCADE
+	cascadeKeyword
 		{
 		$$ = int64(ast.DROP_CASCADE)
 		}
-	| RESTRICT
+	| restrictKeyword
 		{
 		$$ = int64(ast.DROP_RESTRICT)
 		}
@@ -5270,11 +4808,11 @@ DropBehaviorOpt:
 	;
 
 ColumnCompression:
-	COMPRESSION ColId
+	compressionKeyword ColId
 		{
 		$$ = $2
 		}
-	| COMPRESSION DEFAULT
+	| compressionKeyword defaultKeyword
 		{
 		$$ = "default"
 		}
@@ -5283,7 +4821,7 @@ ColumnCompression:
 // Object renames
 // ALTER TABLE ... RENAME
 RenameStmt:
-	ALTER TABLE TableName RENAME TO Name
+	alterKeyword tableKeyword TableName renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5292,7 +4830,7 @@ RenameStmt:
 		stmt.Newname = $6
 		$$ = stmt
 		}
-	| ALTER TABLE IF_P EXISTS TableName RENAME TO Name
+	| alterKeyword tableKeyword ifKeyword existsKeyword TableName renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5302,7 +4840,7 @@ RenameStmt:
 		stmt.MissingOk = true
 		$$ = stmt
 		}
-	| ALTER TABLE TableName RENAME COLUMN ColId TO Name
+	| alterKeyword tableKeyword TableName renameKeyword columnKeyword ColId toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5313,7 +4851,7 @@ RenameStmt:
 		stmt.Newname = $8
 		$$ = stmt
 		}
-	| ALTER TABLE TableName RENAME ColId TO Name
+	| alterKeyword tableKeyword TableName renameKeyword ColId toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5324,7 +4862,7 @@ RenameStmt:
 		stmt.Newname = $7
 		$$ = stmt
 		}
-	| ALTER TABLE TableName RENAME CONSTRAINT Name TO Name
+	| alterKeyword tableKeyword TableName renameKeyword constraintKeyword Name toKeyword Name
 		{
 
 		stmt := &ast.AlterTableStmt{}
@@ -5339,7 +4877,7 @@ RenameStmt:
 		$$ = stmt
 
 		}
-	| ALTER TABLE IF_P EXISTS TableName RENAME COLUMN ColId TO Name
+	| alterKeyword tableKeyword ifKeyword existsKeyword TableName renameKeyword columnKeyword ColId toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5351,7 +4889,7 @@ RenameStmt:
 		stmt.MissingOk = true
 		$$ = stmt
 		}
-	| ALTER TABLE IF_P EXISTS TableName RENAME ColId TO Name
+	| alterKeyword tableKeyword ifKeyword existsKeyword TableName renameKeyword ColId toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5363,7 +4901,7 @@ RenameStmt:
 		stmt.MissingOk = true
 		$$ = stmt
 		}
-	| ALTER TABLE IF_P EXISTS TableName RENAME CONSTRAINT Name TO Name
+	| alterKeyword tableKeyword ifKeyword existsKeyword TableName renameKeyword constraintKeyword Name toKeyword Name
 		{
 
 		stmt := &ast.AlterTableStmt{}
@@ -5380,7 +4918,7 @@ RenameStmt:
 
 		}
 	/* RENAME INDEX */
-	| ALTER INDEX QualifiedName RENAME TO Name
+	| alterKeyword indexKeyword QualifiedName renameKeyword toKeyword Name
 		{
 
 		rv := makeRangeVarFromAnyName($3)
@@ -5390,7 +4928,7 @@ RenameStmt:
 		stmt.Newname = $6
 		$$ = stmt
 		}
-	| ALTER INDEX IF_P EXISTS QualifiedName RENAME TO Name
+	| alterKeyword indexKeyword ifKeyword existsKeyword QualifiedName renameKeyword toKeyword Name
 		{
 
 		rv := makeRangeVarFromAnyName($5)
@@ -5402,7 +4940,7 @@ RenameStmt:
 		$$ = stmt
 		}
 	/* RENAME SEQUENCE */
-	| ALTER SEQUENCE QualifiedName RENAME TO Name
+	| alterKeyword sequenceKeyword QualifiedName renameKeyword toKeyword Name
 		{
 
 		rv := makeRangeVarFromAnyName($3)
@@ -5412,7 +4950,7 @@ RenameStmt:
 		stmt.Newname = $6
 		$$ = stmt
 		}
-	| ALTER SEQUENCE IF_P EXISTS QualifiedName RENAME TO Name
+	| alterKeyword sequenceKeyword ifKeyword existsKeyword QualifiedName renameKeyword toKeyword Name
 		{
 
 		rv := makeRangeVarFromAnyName($5)
@@ -5424,7 +4962,7 @@ RenameStmt:
 		$$ = stmt
 		}
 	/* RENAME VIEW */
-	| ALTER VIEW QualifiedName RENAME TO Name
+	| alterKeyword viewKeyword QualifiedName renameKeyword toKeyword Name
 		{
 
 		rv := makeRangeVarFromAnyName($3)
@@ -5434,7 +4972,7 @@ RenameStmt:
 		stmt.Newname = $6
 		$$ = stmt
 		}
-	| ALTER VIEW IF_P EXISTS QualifiedName RENAME TO Name
+	| alterKeyword viewKeyword ifKeyword existsKeyword QualifiedName renameKeyword toKeyword Name
 		{
 
 		rv := makeRangeVarFromAnyName($5)
@@ -5445,7 +4983,7 @@ RenameStmt:
 		stmt.MissingOk = true
 		$$ = stmt
 		}
-	| ALTER VIEW QualifiedName RENAME COLUMN ColId TO Name
+	| alterKeyword viewKeyword QualifiedName renameKeyword columnKeyword ColId toKeyword Name
 		{
 
 		rv := makeRangeVarFromAnyName($3)
@@ -5457,7 +4995,7 @@ RenameStmt:
 		stmt.Newname = $8
 		$$ = stmt
 		}
-	| ALTER VIEW QualifiedName RENAME ColId TO Name
+	| alterKeyword viewKeyword QualifiedName renameKeyword ColId toKeyword Name
 		{
 
 		rv := makeRangeVarFromAnyName($3)
@@ -5470,7 +5008,7 @@ RenameStmt:
 		$$ = stmt
 		}
 	/* RENAME MATERIALIZED VIEW */
-	| ALTER MATERIALIZED VIEW QualifiedName RENAME TO Name
+	| alterKeyword materializedKeyword viewKeyword QualifiedName renameKeyword toKeyword Name
 		{
 
 		rv := makeRangeVarFromAnyName($4)
@@ -5480,7 +5018,7 @@ RenameStmt:
 		stmt.Newname = $7
 		$$ = stmt
 		}
-	| ALTER MATERIALIZED VIEW IF_P EXISTS QualifiedName RENAME TO Name
+	| alterKeyword materializedKeyword viewKeyword ifKeyword existsKeyword QualifiedName renameKeyword toKeyword Name
 		{
 
 		rv := makeRangeVarFromAnyName($6)
@@ -5491,7 +5029,7 @@ RenameStmt:
 		stmt.MissingOk = true
 		$$ = stmt
 		}
-	| ALTER MATERIALIZED VIEW QualifiedName RENAME COLUMN ColId TO Name
+	| alterKeyword materializedKeyword viewKeyword QualifiedName renameKeyword columnKeyword ColId toKeyword Name
 		{
 
 		rv := makeRangeVarFromAnyName($4)
@@ -5503,7 +5041,7 @@ RenameStmt:
 		stmt.Newname = $9
 		$$ = stmt
 		}
-	| ALTER MATERIALIZED VIEW QualifiedName RENAME ColId TO Name
+	| alterKeyword materializedKeyword viewKeyword QualifiedName renameKeyword ColId toKeyword Name
 		{
 
 		rv := makeRangeVarFromAnyName($4)
@@ -5516,7 +5054,7 @@ RenameStmt:
 		$$ = stmt
 		}
 	/* RENAME FUNCTION / PROCEDURE / ROUTINE */
-	| ALTER FUNCTION FunctionWithArgTypes RENAME TO Name
+	| alterKeyword functionKeyword FunctionWithArgTypes renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5525,7 +5063,7 @@ RenameStmt:
 		stmt.Newname = $6
 		$$ = stmt
 		}
-	| ALTER PROCEDURE FunctionWithArgTypes RENAME TO Name
+	| alterKeyword procedureKeyword FunctionWithArgTypes renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5534,7 +5072,7 @@ RenameStmt:
 		stmt.Newname = $6
 		$$ = stmt
 		}
-	| ALTER ROUTINE FunctionWithArgTypes RENAME TO Name
+	| alterKeyword routineKeyword FunctionWithArgTypes renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5544,7 +5082,7 @@ RenameStmt:
 		$$ = stmt
 		}
 	/* RENAME AGGREGATE */
-	| ALTER AGGREGATE AggregateWithArgTypes RENAME TO Name
+	| alterKeyword aggregateKeyword AggregateWithArgTypes renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5554,7 +5092,7 @@ RenameStmt:
 		$$ = stmt
 		}
 	/* RENAME COLLATION */
-	| ALTER COLLATION AnyName RENAME TO Name
+	| alterKeyword collationKeyword AnyName renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5564,7 +5102,7 @@ RenameStmt:
 		$$ = stmt
 		}
 	/* RENAME CONVERSION */
-	| ALTER CONVERSION_P AnyName RENAME TO Name
+	| alterKeyword conversionKeyword AnyName renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5574,7 +5112,7 @@ RenameStmt:
 		$$ = stmt
 		}
 	/* RENAME DOMAIN */
-	| ALTER DOMAIN_P AnyName RENAME TO Name
+	| alterKeyword domainKeyword AnyName renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5583,7 +5121,7 @@ RenameStmt:
 		stmt.Newname = $6
 		$$ = stmt
 		}
-	| ALTER DOMAIN_P AnyName RENAME CONSTRAINT Name TO Name
+	| alterKeyword domainKeyword AnyName renameKeyword constraintKeyword Name toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5594,7 +5132,7 @@ RenameStmt:
 		$$ = stmt
 		}
 	/* RENAME SCHEMA */
-	| ALTER SCHEMA Name RENAME TO Name
+	| alterKeyword schemaKeyword Name renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5604,7 +5142,7 @@ RenameStmt:
 		$$ = stmt
 		}
 	/* RENAME SERVER */
-	| ALTER SERVER Name RENAME TO Name
+	| alterKeyword serverKeyword Name renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5616,7 +5154,7 @@ RenameStmt:
 		$$ = stmt
 		}
 	/* RENAME FOREIGN DATA WRAPPER */
-	| ALTER FOREIGN DATA_P WRAPPER Name RENAME TO Name
+	| alterKeyword foreignKeyword dataKeyword wrapperKeyword Name renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5628,7 +5166,7 @@ RenameStmt:
 		$$ = stmt
 		}
 	/* RENAME TYPE */
-	| ALTER TYPE_P AnyName RENAME TO Name
+	| alterKeyword typeKeyword AnyName renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5637,7 +5175,7 @@ RenameStmt:
 		stmt.Newname = $6
 		$$ = stmt
 		}
-	| ALTER TYPE_P AnyName RENAME ATTRIBUTE Name TO Name DropBehaviorOpt
+	| alterKeyword typeKeyword AnyName renameKeyword attributeKeyword Name toKeyword Name DropBehaviorOpt
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5650,7 +5188,7 @@ RenameStmt:
 		$$ = stmt
 		}
 	/* RENAME FOREIGN TABLE */
-	| ALTER FOREIGN TABLE TableName RENAME TO Name
+	| alterKeyword foreignKeyword tableKeyword TableName renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5659,7 +5197,7 @@ RenameStmt:
 		stmt.Newname = $7
 		$$ = stmt
 		}
-	| ALTER FOREIGN TABLE IF_P EXISTS TableName RENAME TO Name
+	| alterKeyword foreignKeyword tableKeyword ifKeyword existsKeyword TableName renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5669,7 +5207,7 @@ RenameStmt:
 		stmt.MissingOk = true
 		$$ = stmt
 		}
-	| ALTER FOREIGN TABLE TableName RENAME COLUMN ColId TO Name
+	| alterKeyword foreignKeyword tableKeyword TableName renameKeyword columnKeyword ColId toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5680,7 +5218,7 @@ RenameStmt:
 		stmt.Newname = $9
 		$$ = stmt
 		}
-	| ALTER FOREIGN TABLE TableName RENAME ColId TO Name
+	| alterKeyword foreignKeyword tableKeyword TableName renameKeyword ColId toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5691,7 +5229,7 @@ RenameStmt:
 		stmt.Newname = $8
 		$$ = stmt
 		}
-	| ALTER FOREIGN TABLE IF_P EXISTS TableName RENAME COLUMN ColId TO Name
+	| alterKeyword foreignKeyword tableKeyword ifKeyword existsKeyword TableName renameKeyword columnKeyword ColId toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5703,7 +5241,7 @@ RenameStmt:
 		stmt.MissingOk = true
 		$$ = stmt
 		}
-	| ALTER FOREIGN TABLE IF_P EXISTS TableName RENAME ColId TO Name
+	| alterKeyword foreignKeyword tableKeyword ifKeyword existsKeyword TableName renameKeyword ColId toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5716,7 +5254,7 @@ RenameStmt:
 		$$ = stmt
 		}
 	/* RENAME OPERATOR CLASS / FAMILY */
-	| ALTER OPERATOR CLASS AnyName USING Name RENAME TO Name
+	| alterKeyword operatorKeyword classKeyword AnyName usingKeyword Name renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5725,7 +5263,7 @@ RenameStmt:
 		stmt.Newname = $9
 		$$ = stmt
 		}
-	| ALTER OPERATOR FAMILY AnyName USING Name RENAME TO Name
+	| alterKeyword operatorKeyword familyKeyword AnyName usingKeyword Name renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5735,7 +5273,7 @@ RenameStmt:
 		$$ = stmt
 		}
 	/* RENAME TEXT SEARCH */
-	| ALTER TEXT_P SEARCH PARSER AnyName RENAME TO Name
+	| alterKeyword textKeyword searchKeyword parserKeyword AnyName renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5744,7 +5282,7 @@ RenameStmt:
 		stmt.Newname = $8
 		$$ = stmt
 		}
-	| ALTER TEXT_P SEARCH DICTIONARY AnyName RENAME TO Name
+	| alterKeyword textKeyword searchKeyword dictionaryKeyword AnyName renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5753,7 +5291,7 @@ RenameStmt:
 		stmt.Newname = $8
 		$$ = stmt
 		}
-	| ALTER TEXT_P SEARCH TEMPLATE AnyName RENAME TO Name
+	| alterKeyword textKeyword searchKeyword templateKeyword AnyName renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5762,7 +5300,7 @@ RenameStmt:
 		stmt.Newname = $8
 		$$ = stmt
 		}
-	| ALTER TEXT_P SEARCH CONFIGURATION AnyName RENAME TO Name
+	| alterKeyword textKeyword searchKeyword configurationKeyword AnyName renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5772,7 +5310,7 @@ RenameStmt:
 		$$ = stmt
 		}
 	/* RENAME PUBLICATION / SUBSCRIPTION */
-	| ALTER PUBLICATION Name RENAME TO Name
+	| alterKeyword publicationKeyword Name renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5783,7 +5321,7 @@ RenameStmt:
 		stmt.Newname = $6
 		$$ = stmt
 		}
-	| ALTER SUBSCRIPTION Name RENAME TO Name
+	| alterKeyword subscriptionKeyword Name renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5795,7 +5333,7 @@ RenameStmt:
 		$$ = stmt
 		}
 	/* RENAME RULE */
-	| ALTER RULE Name ON QualifiedName RENAME TO Name
+	| alterKeyword ruleKeyword Name onKeyword QualifiedName renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5806,7 +5344,7 @@ RenameStmt:
 		$$ = stmt
 		}
 	/* RENAME TRIGGER */
-	| ALTER TRIGGER Name ON QualifiedName RENAME TO Name
+	| alterKeyword triggerKeyword Name onKeyword QualifiedName renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5817,7 +5355,7 @@ RenameStmt:
 		$$ = stmt
 		}
 	/* RENAME EVENT TRIGGER */
-	| ALTER EVENT TRIGGER Name RENAME TO Name
+	| alterKeyword eventKeyword triggerKeyword Name renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5829,7 +5367,7 @@ RenameStmt:
 		$$ = stmt
 		}
 	/* RENAME STATISTICS */
-	| ALTER STATISTICS AnyName RENAME TO Name
+	| alterKeyword statisticsKeyword AnyName renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5839,7 +5377,7 @@ RenameStmt:
 		$$ = stmt
 		}
 	/* RENAME POLICY */
-	| ALTER POLICY Name ON QualifiedName RENAME TO Name
+	| alterKeyword policyKeyword Name onKeyword QualifiedName renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5850,7 +5388,7 @@ RenameStmt:
 		$$ = stmt
 		}
 	/* RENAME LANGUAGE / DATABASE / TABLESPACE / ROLE */
-	| ALTER ProceduralOpt LANGUAGE Name RENAME TO Name
+	| alterKeyword ProceduralOpt languageKeyword Name renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5861,7 +5399,7 @@ RenameStmt:
 		stmt.Newname = $7
 		$$ = stmt
 		}
-	| ALTER DATABASE Name RENAME TO Name
+	| alterKeyword databaseKeyword Name renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.AlterDatabaseStmt{}
@@ -5869,7 +5407,7 @@ RenameStmt:
 		stmt.RenameTo = syntaxIdent(yylex, $6, yyS[yypt].span)
 		$$ = stmt
 		}
-	| ALTER TABLESPACE Name RENAME TO Name
+	| alterKeyword tablespaceKeyword Name renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.AlterTablespaceStmt{}
@@ -5877,7 +5415,7 @@ RenameStmt:
 		stmt.RenameTo = syntaxIdent(yylex, $6, yyS[yypt].span)
 		$$ = stmt
 		}
-	| ALTER ROLE RoleSpec RENAME TO Name
+	| alterKeyword roleKeyword RoleSpec renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5886,7 +5424,7 @@ RenameStmt:
 		stmt.Newname = $6
 		$$ = stmt
 		}
-	| ALTER USER RoleSpec RENAME TO Name
+	| alterKeyword userKeyword RoleSpec renameKeyword toKeyword Name
 		{
 
 		stmt := &ast.RenameStmt{}
@@ -5900,7 +5438,7 @@ RenameStmt:
 // Object drops
 // DROP statement
 DropStmt:
-	DROP ObjectTypeAnyName IF_P EXISTS AnyNameList DropBehaviorOpt
+	dropKeyword ObjectTypeAnyName ifKeyword existsKeyword AnyNameList DropBehaviorOpt
 		{
 
 		var removeType int = int($2)
@@ -5968,7 +5506,7 @@ DropStmt:
 		}
 		$$ = (ast.Node)(stmt)
 		}
-	| DROP ObjectTypeAnyName AnyNameList DropBehaviorOpt
+	| dropKeyword ObjectTypeAnyName AnyNameList DropBehaviorOpt
 		{
 
 		var removeType int = int($2)
@@ -6037,7 +5575,7 @@ DropStmt:
 		$$ = (ast.Node)(stmt)
 		}
 	/* DROP TYPE / DROP DOMAIN */
-	| DROP TYPE_P AnyNameList DropBehaviorOpt
+	| dropKeyword typeKeyword AnyNameList DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -6046,7 +5584,7 @@ DropStmt:
 		stmt.Behavior = int($4)
 		$$ = stmt
 		}
-	| DROP TYPE_P IF_P EXISTS AnyNameList DropBehaviorOpt
+	| dropKeyword typeKeyword ifKeyword existsKeyword AnyNameList DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -6056,7 +5594,7 @@ DropStmt:
 		stmt.Missing_ok = true
 		$$ = stmt
 		}
-	| DROP DOMAIN_P AnyNameList DropBehaviorOpt
+	| dropKeyword domainKeyword AnyNameList DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -6065,7 +5603,7 @@ DropStmt:
 		stmt.Behavior = int($4)
 		$$ = stmt
 		}
-	| DROP DOMAIN_P IF_P EXISTS AnyNameList DropBehaviorOpt
+	| dropKeyword domainKeyword ifKeyword existsKeyword AnyNameList DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -6076,7 +5614,7 @@ DropStmt:
 		$$ = stmt
 		}
 	/* DROP SCHEMA / EXTENSION / LANGUAGE / PUBLICATION / SUBSCRIPTION */
-	| DROP SCHEMA NameList DropBehaviorOpt
+	| dropKeyword schemaKeyword NameList DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -6085,7 +5623,7 @@ DropStmt:
 		stmt.Behavior = int($4)
 		$$ = stmt
 		}
-	| DROP SCHEMA IF_P EXISTS NameList DropBehaviorOpt
+	| dropKeyword schemaKeyword ifKeyword existsKeyword NameList DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -6095,7 +5633,7 @@ DropStmt:
 		stmt.Missing_ok = true
 		$$ = stmt
 		}
-	| DROP EXTENSION NameList DropBehaviorOpt
+	| dropKeyword extensionKeyword NameList DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -6104,7 +5642,7 @@ DropStmt:
 		stmt.Behavior = int($4)
 		$$ = stmt
 		}
-	| DROP EXTENSION IF_P EXISTS NameList DropBehaviorOpt
+	| dropKeyword extensionKeyword ifKeyword existsKeyword NameList DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -6115,7 +5653,7 @@ DropStmt:
 		$$ = stmt
 		}
 	/* DROP TRIGGER / POLICY / RULE ON relation */
-	| DROP TRIGGER Name ON AnyName DropBehaviorOpt
+	| dropKeyword triggerKeyword Name onKeyword AnyName DropBehaviorOpt
 		{
 
 		var ifExists bool = false
@@ -6148,7 +5686,7 @@ DropStmt:
 
 		$$ = (ast.Node)(stmt)
 		}
-	| DROP TRIGGER IF_P EXISTS Name ON AnyName DropBehaviorOpt
+	| dropKeyword triggerKeyword ifKeyword existsKeyword Name onKeyword AnyName DropBehaviorOpt
 		{
 
 		var ifExists bool = true
@@ -6181,7 +5719,7 @@ DropStmt:
 
 		$$ = (ast.Node)(stmt)
 		}
-	| DROP POLICY Name ON AnyName DropBehaviorOpt
+	| dropKeyword policyKeyword Name onKeyword AnyName DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -6190,7 +5728,7 @@ DropStmt:
 		stmt.Behavior = int($6)
 		$$ = stmt
 		}
-	| DROP POLICY IF_P EXISTS Name ON AnyName DropBehaviorOpt
+	| dropKeyword policyKeyword ifKeyword existsKeyword Name onKeyword AnyName DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -6200,7 +5738,7 @@ DropStmt:
 		stmt.Missing_ok = true
 		$$ = stmt
 		}
-	| DROP RULE Name ON AnyName DropBehaviorOpt
+	| dropKeyword ruleKeyword Name onKeyword AnyName DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -6209,7 +5747,7 @@ DropStmt:
 		stmt.Behavior = int($6)
 		$$ = stmt
 		}
-	| DROP RULE IF_P EXISTS Name ON AnyName DropBehaviorOpt
+	| dropKeyword ruleKeyword ifKeyword existsKeyword Name onKeyword AnyName DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -6220,7 +5758,7 @@ DropStmt:
 		$$ = stmt
 		}
 	/* DROP EVENT TRIGGER */
-	| DROP EVENT TRIGGER Name DropBehaviorOpt
+	| dropKeyword eventKeyword triggerKeyword Name DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -6229,7 +5767,7 @@ DropStmt:
 		stmt.Behavior = int($5)
 		$$ = stmt
 		}
-	| DROP EVENT TRIGGER IF_P EXISTS Name DropBehaviorOpt
+	| dropKeyword eventKeyword triggerKeyword ifKeyword existsKeyword Name DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -6240,7 +5778,7 @@ DropStmt:
 		$$ = stmt
 		}
 	/* DROP LANGUAGE / PUBLICATION / SUBSCRIPTION */
-	| DROP LANGUAGE Name DropBehaviorOpt
+	| dropKeyword languageKeyword Name DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -6249,7 +5787,7 @@ DropStmt:
 		stmt.Behavior = int($4)
 		$$ = stmt
 		}
-	| DROP LANGUAGE IF_P EXISTS Name DropBehaviorOpt
+	| dropKeyword languageKeyword ifKeyword existsKeyword Name DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -6259,7 +5797,7 @@ DropStmt:
 		stmt.Missing_ok = true
 		$$ = stmt
 		}
-	| DROP PUBLICATION NameList DropBehaviorOpt
+	| dropKeyword publicationKeyword NameList DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -6268,7 +5806,7 @@ DropStmt:
 		stmt.Behavior = int($4)
 		$$ = stmt
 		}
-	| DROP PUBLICATION IF_P EXISTS NameList DropBehaviorOpt
+	| dropKeyword publicationKeyword ifKeyword existsKeyword NameList DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -6279,7 +5817,7 @@ DropStmt:
 		$$ = stmt
 		}
 	/* DROP INDEX CONCURRENTLY */
-	| DROP INDEX CONCURRENTLY IfExistsOpt AnyNameList DropBehaviorOpt
+	| dropKeyword indexKeyword concurrentlyKeyword IfExistsOpt AnyNameList DropBehaviorOpt
 		{
 
 		objects := tableNamesFromNameList($5)
@@ -6303,7 +5841,7 @@ DropStmt:
 		}
 		}
 	/* DROP FOREIGN DATA WRAPPER / DROP SERVER */
-	| DROP FOREIGN DATA_P WRAPPER NameList DropBehaviorOpt
+	| dropKeyword foreignKeyword dataKeyword wrapperKeyword NameList DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -6312,7 +5850,7 @@ DropStmt:
 		stmt.Behavior = int($6)
 		$$ = stmt
 		}
-	| DROP FOREIGN DATA_P WRAPPER IF_P EXISTS NameList DropBehaviorOpt
+	| dropKeyword foreignKeyword dataKeyword wrapperKeyword ifKeyword existsKeyword NameList DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -6325,59 +5863,59 @@ DropStmt:
 	;
 
 ObjectTypeAnyName:
-	TABLE
+	tableKeyword
 		{
 		$$ = int64(ast.OBJECT_TABLE)
 		}
-	| SEQUENCE
+	| sequenceKeyword
 		{
 		$$ = int64(ast.OBJECT_SEQUENCE)
 		}
-	| VIEW
+	| viewKeyword
 		{
 		$$ = int64(ast.OBJECT_VIEW)
 		}
-	| MATERIALIZED VIEW
+	| materializedKeyword viewKeyword
 		{
 		$$ = int64(ast.OBJECT_MATVIEW)
 		}
-	| INDEX
+	| indexKeyword
 		{
 		$$ = int64(ast.OBJECT_INDEX)
 		}
-	| FOREIGN TABLE
+	| foreignKeyword tableKeyword
 		{
 		$$ = int64(ast.OBJECT_FOREIGN_TABLE)
 		}
-	| COLLATION
+	| collationKeyword
 		{
 		$$ = int64(ast.OBJECT_COLLATION)
 		}
-	| CONVERSION_P
+	| conversionKeyword
 		{
 		$$ = int64(ast.OBJECT_CONVERSION)
 		}
-	| STATISTICS
+	| statisticsKeyword
 		{
 		$$ = int64(ast.OBJECT_STATISTIC_EXT)
 		}
-	| TEXT_P SEARCH PARSER
+	| textKeyword searchKeyword parserKeyword
 		{
 		$$ = int64(ast.OBJECT_TSPARSER)
 		}
-	| TEXT_P SEARCH DICTIONARY
+	| textKeyword searchKeyword dictionaryKeyword
 		{
 		$$ = int64(ast.OBJECT_TSDICTIONARY)
 		}
-	| TEXT_P SEARCH TEMPLATE
+	| textKeyword searchKeyword templateKeyword
 		{
 		$$ = int64(ast.OBJECT_TSTEMPLATE)
 		}
-	| TEXT_P SEARCH CONFIGURATION
+	| textKeyword searchKeyword configurationKeyword
 		{
 		$$ = int64(ast.OBJECT_TSCONFIGURATION)
 		}
-	| ACCESS METHOD
+	| accessKeyword methodKeyword
 		{
 		$$ = int64(ast.OBJECT_ACCESS_METHOD)
 		}
@@ -6398,7 +5936,7 @@ AnyNameList:
 // Index definitions
 // CREATE INDEX statement
 CreateIndexStmt:
-	CREATE UniqueOpt INDEX ConcurrentlyOpt IF_P NOT EXISTS IndexNameOpt ON TableName IndexAccessMethodClauseOpt '(' IndexParams ')' IncludeOpt UniqueNullTreatmentOpt RelOptionsClauseOpt TablespaceOpt WhereClauseOpt
+	createKeyword UniqueOpt indexKeyword ConcurrentlyOpt ifKeyword notKeyword existsKeyword IndexNameOpt onKeyword TableName IndexAccessMethodClauseOpt '(' IndexParams ')' IncludeOpt UniqueNullTreatmentOpt RelOptionsClauseOpt TablespaceOpt WhereClauseOpt
 		{
 
 		stmt := &ast.CreateIndexStmt{}
@@ -6416,7 +5954,7 @@ CreateIndexStmt:
 		stmt.Where = exprOrNil($19)
 		$$ = stmt
 		}
-	| CREATE UniqueOpt INDEX ConcurrentlyOpt IndexNameOpt ON TableName IndexAccessMethodClauseOpt '(' IndexParams ')' IncludeOpt UniqueNullTreatmentOpt RelOptionsClauseOpt TablespaceOpt WhereClauseOpt
+	| createKeyword UniqueOpt indexKeyword ConcurrentlyOpt IndexNameOpt onKeyword TableName IndexAccessMethodClauseOpt '(' IndexParams ')' IncludeOpt UniqueNullTreatmentOpt RelOptionsClauseOpt TablespaceOpt WhereClauseOpt
 		{
 
 		stmt := &ast.CreateIndexStmt{}
@@ -6447,7 +5985,7 @@ IndexNameOpt:
 	;
 
 IncludeOpt:
-	INCLUDE '(' IndexIncludingParams ')'
+	includeKeyword '(' IndexIncludingParams ')'
 		{
 		$$ = $3
 		}
@@ -6469,7 +6007,7 @@ IndexIncludingParams:
 	;
 
 UniqueOpt:
-	UNIQUE
+	uniqueKeyword
 		{
 		$$ = true
 		}
@@ -6480,7 +6018,7 @@ UniqueOpt:
 	;
 
 ConcurrentlyOpt:
-	CONCURRENTLY
+	concurrentlyKeyword
 		{
 		$$ = true
 		}
@@ -6502,7 +6040,7 @@ SchemaNameOpt:
 	;
 
 IndexAccessMethodClauseOpt:
-	USING Name
+	usingKeyword Name
 		{
 		$$ = syntaxIdent(yylex, $2, yyS[yypt].span)
 		}
@@ -6596,11 +6134,11 @@ IndexElem:
 	;
 
 NullsOrderOpt:
-	NULLS_LA FIRST_P
+	nullsLookaheadToken firstKeyword
 		{
 		$$ = int64(ast.SORTBY_NULLS_FIRST)
 		}
-	| NULLS_LA LAST_P
+	| nullsLookaheadToken lastKeyword
 		{
 		$$ = int64(ast.SORTBY_NULLS_LAST)
 		}
@@ -6613,7 +6151,7 @@ NullsOrderOpt:
 // View definitions
 // CREATE VIEW statement
 CreateViewStmt:
-	CREATE TablePersistenceOpt VIEW QualifiedName ParenthesizedColumnListOpt RelOptionsClauseOpt AS SelectStmt ViewCheckOptionOpt
+	createKeyword TablePersistenceOpt viewKeyword QualifiedName ParenthesizedColumnListOpt RelOptionsClauseOpt asKeyword SelectStmt ViewCheckOptionOpt
 		{
 
 		var name ast.QualifiedName = syntaxName(syntaxIdents(yylex, $4)...)
@@ -6635,7 +6173,7 @@ CreateViewStmt:
 		stmt.CheckOption = viewCheckOption($9)
 		$$ = stmt
 		}
-	| CREATE OR REPLACE TablePersistenceOpt VIEW QualifiedName ParenthesizedColumnListOpt RelOptionsClauseOpt AS SelectStmt ViewCheckOptionOpt
+	| createKeyword orKeyword replaceKeyword TablePersistenceOpt viewKeyword QualifiedName ParenthesizedColumnListOpt RelOptionsClauseOpt asKeyword SelectStmt ViewCheckOptionOpt
 		{
 
 		var name ast.QualifiedName = syntaxName(syntaxIdents(yylex, $6)...)
@@ -6658,7 +6196,7 @@ CreateViewStmt:
 		stmt.CheckOption = viewCheckOption($11)
 		$$ = stmt
 		}
-	| CREATE TablePersistenceOpt RECURSIVE VIEW QualifiedName '(' ColumnList ')' RelOptionsClauseOpt AS SelectStmt ViewCheckOptionOpt
+	| createKeyword TablePersistenceOpt recursiveKeyword viewKeyword QualifiedName '(' ColumnList ')' RelOptionsClauseOpt asKeyword SelectStmt ViewCheckOptionOpt
 		{
 
 		var name ast.QualifiedName = syntaxName(syntaxIdents(yylex, $5)...)
@@ -6740,7 +6278,7 @@ CreateViewStmt:
 		createViewStmt.CheckOption = viewCheckOption($12)
 		$$ = createViewStmt
 		}
-	| CREATE OR REPLACE TablePersistenceOpt RECURSIVE VIEW QualifiedName '(' ColumnList ')' RelOptionsClauseOpt AS SelectStmt ViewCheckOptionOpt
+	| createKeyword orKeyword replaceKeyword TablePersistenceOpt recursiveKeyword viewKeyword QualifiedName '(' ColumnList ')' RelOptionsClauseOpt asKeyword SelectStmt ViewCheckOptionOpt
 		{
 
 		var name ast.QualifiedName = syntaxName(syntaxIdents(yylex, $7)...)
@@ -6826,15 +6364,15 @@ CreateViewStmt:
 	;
 
 ViewCheckOptionOpt:
-	WITH CHECK OPTION
+	withKeyword checkKeyword optionKeyword
 		{
 		$$ = int64(VIEW_CHECK_OPTION_LOCAL)
 		}
-	| WITH CASCADED CHECK OPTION
+	| withKeyword cascadedKeyword checkKeyword optionKeyword
 		{
 		$$ = int64(VIEW_CHECK_OPTION_CASCADED)
 		}
-	| WITH LOCAL CHECK OPTION
+	| withKeyword localKeyword checkKeyword optionKeyword
 		{
 		$$ = int64(VIEW_CHECK_OPTION_LOCAL)
 		}
@@ -6847,7 +6385,7 @@ ViewCheckOptionOpt:
 // Routine definitions
 // CREATE FUNCTION / CREATE PROCEDURE
 CreateFunctionStmt:
-	CREATE OrReplaceOpt FUNCTION FunctionName FuncArgsWithDefaults RETURNS FuncReturn CreateFuncOptionListOpt RoutineBodyOpt
+	createKeyword OrReplaceOpt functionKeyword FunctionName FuncArgsWithDefaults returnsKeyword FuncReturn CreateFuncOptionListOpt RoutineBodyOpt
 		{
 
 		stmt := &ast.CreateFunctionStmt{}
@@ -6859,7 +6397,7 @@ CreateFunctionStmt:
 		stmt.Body = $9
 		$$ = stmt
 		}
-	| CREATE OrReplaceOpt FUNCTION FunctionName FuncArgsWithDefaults RETURNS TABLE '(' TableFuncColumnList ')' CreateFuncOptionListOpt RoutineBodyOpt
+	| createKeyword OrReplaceOpt functionKeyword FunctionName FuncArgsWithDefaults returnsKeyword tableKeyword '(' TableFuncColumnList ')' CreateFuncOptionListOpt RoutineBodyOpt
 		{
 
 		stmt := &ast.CreateFunctionStmt{}
@@ -6871,7 +6409,7 @@ CreateFunctionStmt:
 		stmt.Body = $12
 		$$ = stmt
 		}
-	| CREATE OrReplaceOpt FUNCTION FunctionName FuncArgsWithDefaults CreateFuncOptionListOpt RoutineBodyOpt
+	| createKeyword OrReplaceOpt functionKeyword FunctionName FuncArgsWithDefaults CreateFuncOptionListOpt RoutineBodyOpt
 		{
 
 		stmt := &ast.CreateFunctionStmt{}
@@ -6882,7 +6420,7 @@ CreateFunctionStmt:
 		stmt.Body = $7
 		$$ = stmt
 		}
-	| CREATE OrReplaceOpt PROCEDURE FunctionName FuncArgsWithDefaults CreateFuncOptionListOpt RoutineBodyOpt
+	| createKeyword OrReplaceOpt procedureKeyword FunctionName FuncArgsWithDefaults CreateFuncOptionListOpt RoutineBodyOpt
 		{
 
 		stmt := &ast.CreateFunctionStmt{}
@@ -6897,7 +6435,7 @@ CreateFunctionStmt:
 	;
 
 OrReplaceOpt:
-	OR REPLACE
+	orKeyword replaceKeyword
 		{
 		$$ = true
 		}
@@ -6934,7 +6472,7 @@ FuncArgWithDefault:
 		{
 		$$ = $1
 		}
-	| FuncArg DEFAULT AExpr
+	| FuncArg defaultKeyword AExpr
 		{
 		param := $1.(*ast.FunctionParameter)
 		param.Defexpr = $3
@@ -6995,23 +6533,23 @@ FuncArg:
 	;
 
 ArgClass:
-	IN_P
+	inKeyword
 		{
 		$$ = int64(ast.FUNC_PARAM_IN)
 		}
-	| OUT_P
+	| outKeyword
 		{
 		$$ = int64(ast.FUNC_PARAM_OUT)
 		}
-	| INOUT
+	| inoutKeyword
 		{
 		$$ = int64(ast.FUNC_PARAM_INOUT)
 		}
-	| IN_P OUT_P
+	| inKeyword outKeyword
 		{
 		$$ = int64(ast.FUNC_PARAM_INOUT)
 		}
-	| VARIADIC
+	| variadicKeyword
 		{
 		$$ = int64(ast.FUNC_PARAM_VARIADIC)
 		}
@@ -7059,12 +6597,12 @@ FuncType:
 		{
 		$$ = $1
 		}
-	| TypeFunctionName Attrs '%' TYPE_P
+	| TypeFunctionName Attrs '%' typeKeyword
 		{
 		$$ = typeNameFromList(prependList(&ast.String{Str: $1}, $2))
 		$$.PGPercentType = true
 		}
-	| SETOF TypeFunctionName Attrs '%' TYPE_P
+	| setofKeyword TypeFunctionName Attrs '%' typeKeyword
 		{
 		$$ = typeNameFromList(prependList(&ast.String{Str: $2}, $3))
 		$$.PGPercentType = true
@@ -7099,7 +6637,7 @@ RoutineBodyOpt:
 		{
 		$$ = $1
 		}
-	| BEGIN_P ATOMIC RoutineBodyStmtList END_P
+	| beginKeyword atomicKeyword RoutineBodyStmtList endKeyword
 		{
 
 		stmt := &ast.BeginAtomicStmt{}
@@ -7139,7 +6677,7 @@ RoutineBodyStmt:
 	;
 
 ReturnStmt:
-	RETURN AExpr
+	returnKeyword AExpr
 		{
 
 		stmt := &ast.ReturnStmt{}
@@ -7149,7 +6687,7 @@ ReturnStmt:
 	;
 
 CreateFuncOptionItem:
-	AS FuncAs
+	asKeyword FuncAs
 		{
 
 		defElem := &ast.DefElem{}
@@ -7157,7 +6695,7 @@ CreateFuncOptionItem:
 		defElem.Arg = $2
 		$$ = defElem
 		}
-	| LANGUAGE NonReservedWordOrSConst
+	| languageKeyword NonReservedWordOrSConst
 		{
 
 		defElem := &ast.DefElem{}
@@ -7167,7 +6705,7 @@ CreateFuncOptionItem:
 		defElem.Arg = arg
 		$$ = defElem
 		}
-	| TRANSFORM TransformTypeList
+	| transformKeyword TransformTypeList
 		{
 
 		defElem := &ast.DefElem{}
@@ -7175,7 +6713,7 @@ CreateFuncOptionItem:
 		defElem.Arg = $2
 		$$ = defElem
 		}
-	| WINDOW
+	| windowKeyword
 		{
 
 		defElem := &ast.DefElem{}
@@ -7203,7 +6741,7 @@ FuncAs:
 	;
 
 TransformTypeList:
-	FOR TYPE_P Typename
+	forKeyword typeKeyword Typename
 		{
 
 		var tp *types.FieldType = $3
@@ -7214,7 +6752,7 @@ TransformTypeList:
 
 		$$ = makeList(dataTypeNode)
 		}
-	| TransformTypeList ',' FOR TYPE_P Typename
+	| TransformTypeList ',' forKeyword typeKeyword Typename
 		{
 
 		var tp *types.FieldType = $5
@@ -7228,7 +6766,7 @@ TransformTypeList:
 	;
 
 CommonFuncOptionItem:
-	IMMUTABLE
+	immutableKeyword
 		{
 
 		defElem := &ast.DefElem{}
@@ -7238,7 +6776,7 @@ CommonFuncOptionItem:
 		defElem.Arg = arg
 		$$ = defElem
 		}
-	| STABLE
+	| stableKeyword
 		{
 
 		defElem := &ast.DefElem{}
@@ -7248,7 +6786,7 @@ CommonFuncOptionItem:
 		defElem.Arg = arg
 		$$ = defElem
 		}
-	| VOLATILE
+	| volatileKeyword
 		{
 
 		defElem := &ast.DefElem{}
@@ -7258,7 +6796,7 @@ CommonFuncOptionItem:
 		defElem.Arg = arg
 		$$ = defElem
 		}
-	| STRICT_P
+	| strictKeyword
 		{
 
 		defElem := &ast.DefElem{}
@@ -7268,7 +6806,7 @@ CommonFuncOptionItem:
 		defElem.Arg = arg
 		$$ = defElem
 		}
-	| CALLED ON NULL_P INPUT_P
+	| calledKeyword onKeyword nullKeyword inputKeyword
 		{
 
 		defElem := &ast.DefElem{}
@@ -7278,7 +6816,7 @@ CommonFuncOptionItem:
 		defElem.Arg = arg
 		$$ = defElem
 		}
-	| RETURNS NULL_P ON NULL_P INPUT_P
+	| returnsKeyword nullKeyword onKeyword nullKeyword inputKeyword
 		{
 
 		defElem := &ast.DefElem{}
@@ -7288,7 +6826,7 @@ CommonFuncOptionItem:
 		defElem.Arg = arg
 		$$ = defElem
 		}
-	| SECURITY DEFINER
+	| securityKeyword definerKeyword
 		{
 
 		defElem := &ast.DefElem{}
@@ -7298,7 +6836,7 @@ CommonFuncOptionItem:
 		defElem.Arg = arg
 		$$ = defElem
 		}
-	| SECURITY INVOKER
+	| securityKeyword invokerKeyword
 		{
 
 		defElem := &ast.DefElem{}
@@ -7308,7 +6846,7 @@ CommonFuncOptionItem:
 		defElem.Arg = arg
 		$$ = defElem
 		}
-	| LEAKPROOF
+	| leakproofKeyword
 		{
 
 		defElem := &ast.DefElem{}
@@ -7318,7 +6856,7 @@ CommonFuncOptionItem:
 		defElem.Arg = arg
 		$$ = defElem
 		}
-	| NOT LEAKPROOF
+	| notKeyword leakproofKeyword
 		{
 
 		defElem := &ast.DefElem{}
@@ -7328,7 +6866,7 @@ CommonFuncOptionItem:
 		defElem.Arg = arg
 		$$ = defElem
 		}
-	| COST NumericOnly
+	| costKeyword NumericOnly
 		{
 
 		defElem := &ast.DefElem{}
@@ -7336,7 +6874,7 @@ CommonFuncOptionItem:
 		defElem.Arg = $2
 		$$ = defElem
 		}
-	| ROWS NumericOnly
+	| rowsKeyword NumericOnly
 		{
 
 		defElem := &ast.DefElem{}
@@ -7344,7 +6882,7 @@ CommonFuncOptionItem:
 		defElem.Arg = $2
 		$$ = defElem
 		}
-	| PARALLEL ColId
+	| parallelKeyword ColId
 		{
 
 		defElem := &ast.DefElem{}
@@ -7354,7 +6892,7 @@ CommonFuncOptionItem:
 		defElem.Arg = arg
 		$$ = defElem
 		}
-	| SET SetRestMore
+	| setKeyword SetRestMore
 		{
 
 		defElem := &ast.DefElem{}
@@ -7370,7 +6908,7 @@ CommonFuncOptionItem:
 		defElem.Arg = $1
 		$$ = defElem
 		}
-	| SUPPORT AnyName
+	| supportKeyword AnyName
 		{
 
 		defElem := &ast.DefElem{}
@@ -7383,11 +6921,11 @@ CommonFuncOptionItem:
 // Transactions
 // Transaction statements
 TransactionStmt:
-	ABORT_P TransactionKeywordOpt TransactionChainOpt
+	abortKeyword TransactionKeywordOpt TransactionChainOpt
 		{
 		$$ = &ast.RollbackStmt{}
 		}
-	| START TRANSACTION TransactionModeListOpt
+	| startKeyword transactionKeyword TransactionModeListOpt
 		{
 
 		isolation, readOnly, deferrable := transactionModes($3)
@@ -7397,7 +6935,7 @@ TransactionStmt:
 		stmt.Deferrable = deferrable
 		$$ = stmt
 		}
-	| PREPARE TRANSACTION SConst
+	| prepareKeyword transactionKeyword SConst
 		{
 
 		stmt := &ast.TransactionStmt{}
@@ -7405,7 +6943,7 @@ TransactionStmt:
 		stmt.Gid = $3
 		$$ = stmt
 		}
-	| COMMIT PREPARED SConst
+	| commitKeyword preparedKeyword SConst
 		{
 
 		stmt := &ast.TransactionStmt{}
@@ -7413,7 +6951,7 @@ TransactionStmt:
 		stmt.Gid = $3
 		$$ = stmt
 		}
-	| ROLLBACK PREPARED SConst
+	| rollbackKeyword preparedKeyword SConst
 		{
 
 		stmt := &ast.TransactionStmt{}
@@ -7421,43 +6959,43 @@ TransactionStmt:
 		stmt.Gid = $3
 		$$ = stmt
 		}
-	| COMMIT TransactionKeywordOpt TransactionChainOpt
+	| commitKeyword TransactionKeywordOpt TransactionChainOpt
 		{
 		$$ = &ast.CommitStmt{}
 		}
-	| ROLLBACK TransactionKeywordOpt TransactionChainOpt
+	| rollbackKeyword TransactionKeywordOpt TransactionChainOpt
 		{
 		$$ = &ast.RollbackStmt{}
 		}
-	| ROLLBACK TransactionKeywordOpt TO SAVEPOINT ColId
+	| rollbackKeyword TransactionKeywordOpt toKeyword savepointKeyword ColId
 		{
 
 		stmt := &ast.RollbackStmt{}
 		stmt.SavepointName = $5
 		$$ = stmt
 		}
-	| ROLLBACK TransactionKeywordOpt TO ColId
+	| rollbackKeyword TransactionKeywordOpt toKeyword ColId
 		{
 
 		stmt := &ast.RollbackStmt{}
 		stmt.SavepointName = $4
 		$$ = stmt
 		}
-	| SAVEPOINT ColId
+	| savepointKeyword ColId
 		{
 
 		stmt := &ast.SavepointStmt{}
 		stmt.Name = $2
 		$$ = stmt
 		}
-	| RELEASE SAVEPOINT ColId
+	| releaseKeyword savepointKeyword ColId
 		{
 
 		stmt := &ast.ReleaseSavepointStmt{}
 		stmt.Name = $3
 		$$ = stmt
 		}
-	| RELEASE ColId
+	| releaseKeyword ColId
 		{
 
 		stmt := &ast.ReleaseSavepointStmt{}
@@ -7467,7 +7005,7 @@ TransactionStmt:
 	;
 
 BeginEndTransactionStmt:
-	BEGIN_P TransactionKeywordOpt TransactionModeListOpt
+	beginKeyword TransactionKeywordOpt TransactionModeListOpt
 		{
 
 		isolation, readOnly, deferrable := transactionModes($3)
@@ -7477,18 +7015,18 @@ BeginEndTransactionStmt:
 		stmt.Deferrable = deferrable
 		$$ = stmt
 		}
-	| END_P TransactionKeywordOpt TransactionChainOpt
+	| endKeyword TransactionKeywordOpt TransactionChainOpt
 		{
 		$$ = &ast.CommitStmt{}
 		}
 	;
 
 TransactionKeywordOpt:
-	WORK
+	workKeyword
 		{
 
 		}
-	| TRANSACTION
+	| transactionKeyword
 		{
 
 		}
@@ -7499,11 +7037,11 @@ TransactionKeywordOpt:
 	;
 
 TransactionChainOpt:
-	AND CHAIN
+	andKeyword chainKeyword
 		{
 		$$ = true
 		}
-	| AND NO CHAIN
+	| andKeyword noKeyword chainKeyword
 		{
 		$$ = false
 		}
@@ -7516,14 +7054,14 @@ TransactionChainOpt:
 // Statement inspection
 // EXPLAIN statement
 ExplainStmt:
-	EXPLAIN ExplainableStmt
+	explainKeyword ExplainableStmt
 		{
 
 		stmt := &ast.ExplainStmt{}
 		stmt.Stmt = $2.(ast.StmtNode)
 		$$ = stmt
 		}
-	| EXPLAIN ANALYZE ExplainableStmt
+	| explainKeyword analyzeKeyword ExplainableStmt
 		{
 
 		stmt := &ast.ExplainStmt{}
@@ -7532,7 +7070,7 @@ ExplainStmt:
 		stmt.Options = []string{"analyze"}
 		$$ = stmt
 		}
-	| EXPLAIN VERBOSE ExplainableStmt
+	| explainKeyword verboseKeyword ExplainableStmt
 		{
 
 		stmt := &ast.ExplainStmt{}
@@ -7540,7 +7078,7 @@ ExplainStmt:
 		stmt.Options = []string{"verbose"}
 		$$ = stmt
 		}
-	| EXPLAIN ANALYZE VERBOSE ExplainableStmt
+	| explainKeyword analyzeKeyword verboseKeyword ExplainableStmt
 		{
 
 		stmt := &ast.ExplainStmt{}
@@ -7549,7 +7087,7 @@ ExplainStmt:
 		stmt.Options = []string{"analyze", "verbose"}
 		$$ = stmt
 		}
-	| EXPLAIN '(' UtilityOptionList ')' ExplainableStmt
+	| explainKeyword '(' UtilityOptionList ')' ExplainableStmt
 		{
 
 		options := explainOptionList($3)
@@ -7614,7 +7152,7 @@ ExplainableStmt:
 
 // COPY statement
 CopyStmt:
-	COPY BinaryOpt TableName ParenthesizedColumnListOpt CopyFrom ProgramOpt CopyFileName CopyDelimiterOpt CopyWithKeywordOpt CopyOptions WhereClauseOpt
+	copyKeyword BinaryOpt TableName ParenthesizedColumnListOpt CopyFrom ProgramOpt CopyFileName CopyDelimiterOpt CopyWithKeywordOpt CopyOptions WhereClauseOpt
 		{
 
 		rv := relationName($3)
@@ -7642,7 +7180,7 @@ CopyStmt:
 		stmt.Options = defElems(opts)
 		$$ = stmt
 		}
-	| COPY '(' PreparableStmt ')' TO ProgramOpt CopyFileName CopyWithKeywordOpt CopyOptions
+	| copyKeyword '(' PreparableStmt ')' toKeyword ProgramOpt CopyFileName CopyWithKeywordOpt CopyOptions
 		{
 
 		stmt := &ast.CopyStmt{}
@@ -7662,18 +7200,18 @@ CopyStmt:
 	;
 
 CopyFrom:
-	FROM
+	fromKeyword
 		{
 		$$ = true
 		}
-	| TO
+	| toKeyword
 		{
 		$$ = false
 		}
 	;
 
 ProgramOpt:
-	PROGRAM
+	programKeyword
 		{
 		$$ = true
 		}
@@ -7693,18 +7231,18 @@ CopyFileName:
 		{
 		$$ = &$1
 		}
-	| STDIN
+	| stdinKeyword
 		{
 		$$ = nil
 		}
-	| STDOUT
+	| stdoutKeyword
 		{
 		$$ = nil
 		}
 	;
 
 CopyWithKeywordOpt:
-	WITH
+	withKeyword
 		{
 
 		}
@@ -7738,7 +7276,7 @@ CopyOptionListOpt:
 	;
 
 CopyOptionItem:
-	BINARY
+	binaryKeyword
 		{
 
 		defElem := &ast.DefElem{}
@@ -7748,7 +7286,7 @@ CopyOptionItem:
 		defElem.Arg = arg
 		$$ = defElem
 		}
-	| FREEZE
+	| freezeKeyword
 		{
 
 		defElem := &ast.DefElem{}
@@ -7758,7 +7296,7 @@ CopyOptionItem:
 		defElem.Arg = arg
 		$$ = defElem
 		}
-	| DELIMITER AsOpt SConst
+	| delimiterKeyword AsOpt SConst
 		{
 
 		defElem := &ast.DefElem{}
@@ -7768,7 +7306,7 @@ CopyOptionItem:
 		defElem.Arg = arg
 		$$ = defElem
 		}
-	| NULL_P AsOpt SConst
+	| nullKeyword AsOpt SConst
 		{
 
 		defElem := &ast.DefElem{}
@@ -7778,7 +7316,7 @@ CopyOptionItem:
 		defElem.Arg = arg
 		$$ = defElem
 		}
-	| CSV
+	| csvKeyword
 		{
 
 		defElem := &ast.DefElem{}
@@ -7788,7 +7326,7 @@ CopyOptionItem:
 		defElem.Arg = arg
 		$$ = defElem
 		}
-	| HEADER_P
+	| headerKeyword
 		{
 
 		defElem := &ast.DefElem{}
@@ -7798,7 +7336,7 @@ CopyOptionItem:
 		defElem.Arg = arg
 		$$ = defElem
 		}
-	| QUOTE AsOpt SConst
+	| quoteKeyword AsOpt SConst
 		{
 
 		defElem := &ast.DefElem{}
@@ -7808,7 +7346,7 @@ CopyOptionItem:
 		defElem.Arg = arg
 		$$ = defElem
 		}
-	| ESCAPE AsOpt SConst
+	| escapeKeyword AsOpt SConst
 		{
 
 		defElem := &ast.DefElem{}
@@ -7818,7 +7356,7 @@ CopyOptionItem:
 		defElem.Arg = arg
 		$$ = defElem
 		}
-	| FORCE QUOTE ColumnList
+	| forceKeyword quoteKeyword ColumnList
 		{
 
 		defElem := &ast.DefElem{}
@@ -7826,7 +7364,7 @@ CopyOptionItem:
 		defElem.Arg = $3
 		$$ = defElem
 		}
-	| FORCE QUOTE '*'
+	| forceKeyword quoteKeyword '*'
 		{
 
 		defElem := &ast.DefElem{}
@@ -7834,7 +7372,7 @@ CopyOptionItem:
 		defElem.Arg = &ast.A_Star{}
 		$$ = defElem
 		}
-	| FORCE NOT NULL_P ColumnList
+	| forceKeyword notKeyword nullKeyword ColumnList
 		{
 
 		defElem := &ast.DefElem{}
@@ -7842,7 +7380,7 @@ CopyOptionItem:
 		defElem.Arg = $4
 		$$ = defElem
 		}
-	| FORCE NOT NULL_P '*'
+	| forceKeyword notKeyword nullKeyword '*'
 		{
 
 		defElem := &ast.DefElem{}
@@ -7850,7 +7388,7 @@ CopyOptionItem:
 		defElem.Arg = &ast.A_Star{}
 		$$ = defElem
 		}
-	| FORCE NULL_P ColumnList
+	| forceKeyword nullKeyword ColumnList
 		{
 
 		defElem := &ast.DefElem{}
@@ -7858,7 +7396,7 @@ CopyOptionItem:
 		defElem.Arg = $3
 		$$ = defElem
 		}
-	| FORCE NULL_P '*'
+	| forceKeyword nullKeyword '*'
 		{
 
 		defElem := &ast.DefElem{}
@@ -7866,7 +7404,7 @@ CopyOptionItem:
 		defElem.Arg = &ast.A_Star{}
 		$$ = defElem
 		}
-	| ENCODING SConst
+	| encodingKeyword SConst
 		{
 
 		defElem := &ast.DefElem{}
@@ -7880,7 +7418,7 @@ CopyOptionItem:
 
 /* The following exist for backward compatibility with very old versions */
 BinaryOpt:
-	BINARY
+	binaryKeyword
 		{
 
 		defElem := &ast.DefElem{}
@@ -7897,7 +7435,7 @@ BinaryOpt:
 	;
 
 CopyDelimiterOpt:
-	UsingOpt DELIMITERS SConst
+	UsingOpt delimitersKeyword SConst
 		{
 
 		defElem := &ast.DefElem{}
@@ -7914,7 +7452,7 @@ CopyDelimiterOpt:
 	;
 
 UsingOpt:
-	USING
+	usingKeyword
 	|
 	;
 
@@ -7946,19 +7484,19 @@ UtilityOptionName:
 		{
 		$$ = $1
 		}
-	| ANALYZE
+	| analyzeKeyword
 		{
 		$$ = "analyze"
 		}
-	| FORMAT_LA
+	| formatLookaheadToken
 		{
 		$$ = "format"
 		}
-	| DEFAULT
+	| defaultKeyword
 		{
 		$$ = "default"
 		}
-	| NULL_P
+	| nullKeyword
 		{
 		$$ = "null"
 		}
@@ -7980,7 +7518,7 @@ UtilityOptionArgOpt:
 		{
 		$$ = &ast.A_Star{}
 		}
-	| DEFAULT
+	| defaultKeyword
 		{
 
 		value := &ast.String{}
@@ -8009,15 +7547,15 @@ UtilityOptionArgList:
 	;
 
 BooleanOrString:
-	TRUE_P
+	trueKeyword
 		{
 		$$ = "true"
 		}
-	| FALSE_P
+	| falseKeyword
 		{
 		$$ = "false"
 		}
-	| ON
+	| onKeyword
 		{
 		$$ = "on"
 		}
@@ -8028,21 +7566,21 @@ BooleanOrString:
 	;
 
 NumericOnly:
-	FCONST
+	floatLiteralToken
 		{
 
 		value := &ast.Float{}
 		value.Fval = $1
 		$$ = value
 		}
-	| '+' FCONST
+	| '+' floatLiteralToken
 		{
 
 		value := &ast.Float{}
 		value.Fval = $2
 		$$ = value
 		}
-	| '-' FCONST
+	| '-' floatLiteralToken
 		{
 
 		value := &ast.Float{}
@@ -8098,7 +7636,7 @@ NonReservedWordOrSConst:
 	;
 
 NonReservedWord:
-	IDENT
+	identifierToken
 		{
 		$$ = $1
 		}
@@ -8119,7 +7657,7 @@ NonReservedWord:
 // Access control
 // GRANT / REVOKE statements
 GrantStmt:
-	GRANT Privileges ON PrivilegeTarget TO GranteeList WithGrantOptionOpt GrantedByOpt
+	grantKeyword Privileges onKeyword PrivilegeTarget toKeyword GranteeList WithGrantOptionOpt GrantedByOpt
 		{
 
 		t := $4.(*ast.PrivilegeTarget)
@@ -8136,7 +7674,7 @@ GrantStmt:
 	;
 
 RevokeStmt:
-	REVOKE Privileges ON PrivilegeTarget FROM GranteeList GrantedByOpt DropBehaviorOpt
+	revokeKeyword Privileges onKeyword PrivilegeTarget fromKeyword GranteeList GrantedByOpt DropBehaviorOpt
 		{
 
 		t := $4.(*ast.PrivilegeTarget)
@@ -8150,7 +7688,7 @@ RevokeStmt:
 		stmt.Grantor = roleSpecOrNil($7)
 		$$ = stmt
 		}
-	| REVOKE GRANT OPTION FOR Privileges ON PrivilegeTarget FROM GranteeList GrantedByOpt DropBehaviorOpt
+	| revokeKeyword grantKeyword optionKeyword forKeyword Privileges onKeyword PrivilegeTarget fromKeyword GranteeList GrantedByOpt DropBehaviorOpt
 		{
 
 		t := $7.(*ast.PrivilegeTarget)
@@ -8176,7 +7714,7 @@ PrivilegeTarget:
 		privilegeTarget.Objects = tableNamesFromNameList($1)
 		$$ = privilegeTarget
 		}
-	| TABLE AnyNameList
+	| tableKeyword AnyNameList
 		{
 
 		privilegeTarget := &ast.PrivilegeTarget{}
@@ -8184,7 +7722,7 @@ PrivilegeTarget:
 		privilegeTarget.Objects = tableNamesFromNameList($2)
 		$$ = privilegeTarget
 		}
-	| SEQUENCE AnyNameList
+	| sequenceKeyword AnyNameList
 		{
 
 		privilegeTarget := &ast.PrivilegeTarget{}
@@ -8192,7 +7730,7 @@ PrivilegeTarget:
 		privilegeTarget.Objects = tableNamesFromNameList($2)
 		$$ = privilegeTarget
 		}
-	| FOREIGN DATA_P WRAPPER NameList
+	| foreignKeyword dataKeyword wrapperKeyword NameList
 		{
 
 		privilegeTarget := &ast.PrivilegeTarget{}
@@ -8200,7 +7738,7 @@ PrivilegeTarget:
 		privilegeTarget.Objects = tableNamesFromNameList($4)
 		$$ = privilegeTarget
 		}
-	| FOREIGN SERVER NameList
+	| foreignKeyword serverKeyword NameList
 		{
 
 		privilegeTarget := &ast.PrivilegeTarget{}
@@ -8208,7 +7746,7 @@ PrivilegeTarget:
 		privilegeTarget.Objects = tableNamesFromNameList($3)
 		$$ = privilegeTarget
 		}
-	| FUNCTION FunctionWithArgTypesList
+	| functionKeyword FunctionWithArgTypesList
 		{
 
 		privilegeTarget := &ast.PrivilegeTarget{}
@@ -8217,7 +7755,7 @@ PrivilegeTarget:
 		privilegeTarget.TargetNodes = $2
 		$$ = privilegeTarget
 		}
-	| PROCEDURE FunctionWithArgTypesList
+	| procedureKeyword FunctionWithArgTypesList
 		{
 
 		privilegeTarget := &ast.PrivilegeTarget{}
@@ -8226,7 +7764,7 @@ PrivilegeTarget:
 		privilegeTarget.TargetNodes = $2
 		$$ = privilegeTarget
 		}
-	| ROUTINE FunctionWithArgTypesList
+	| routineKeyword FunctionWithArgTypesList
 		{
 
 		privilegeTarget := &ast.PrivilegeTarget{}
@@ -8235,7 +7773,7 @@ PrivilegeTarget:
 		privilegeTarget.TargetNodes = $2
 		$$ = privilegeTarget
 		}
-	| TYPE_P AnyNameList
+	| typeKeyword AnyNameList
 		{
 
 		privilegeTarget := &ast.PrivilegeTarget{}
@@ -8243,7 +7781,7 @@ PrivilegeTarget:
 		privilegeTarget.Objects = tableNamesFromNameList($2)
 		$$ = privilegeTarget
 		}
-	| DOMAIN_P AnyNameList
+	| domainKeyword AnyNameList
 		{
 
 		privilegeTarget := &ast.PrivilegeTarget{}
@@ -8251,7 +7789,7 @@ PrivilegeTarget:
 		privilegeTarget.Objects = tableNamesFromNameList($2)
 		$$ = privilegeTarget
 		}
-	| LANGUAGE NameList
+	| languageKeyword NameList
 		{
 
 		privilegeTarget := &ast.PrivilegeTarget{}
@@ -8259,7 +7797,7 @@ PrivilegeTarget:
 		privilegeTarget.Objects = tableNamesFromNameList($2)
 		$$ = privilegeTarget
 		}
-	| LARGE_P OBJECT_P NumericOnlyList
+	| largeKeyword objectKeyword NumericOnlyList
 		{
 
 		privilegeTarget := &ast.PrivilegeTarget{}
@@ -8267,7 +7805,7 @@ PrivilegeTarget:
 		privilegeTarget.TargetNodes = $3
 		$$ = privilegeTarget
 		}
-	| SCHEMA NameList
+	| schemaKeyword NameList
 		{
 
 		privilegeTarget := &ast.PrivilegeTarget{}
@@ -8275,7 +7813,7 @@ PrivilegeTarget:
 		privilegeTarget.Objects = tableNamesFromNameList($2)
 		$$ = privilegeTarget
 		}
-	| DATABASE NameList
+	| databaseKeyword NameList
 		{
 
 		privilegeTarget := &ast.PrivilegeTarget{}
@@ -8283,7 +7821,7 @@ PrivilegeTarget:
 		privilegeTarget.Objects = tableNamesFromNameList($2)
 		$$ = privilegeTarget
 		}
-	| TABLESPACE NameList
+	| tablespaceKeyword NameList
 		{
 
 		privilegeTarget := &ast.PrivilegeTarget{}
@@ -8291,7 +7829,7 @@ PrivilegeTarget:
 		privilegeTarget.Objects = tableNamesFromNameList($2)
 		$$ = privilegeTarget
 		}
-	| ALL TABLES IN_P SCHEMA NameList
+	| allKeyword tablesKeyword inKeyword schemaKeyword NameList
 		{
 
 		privilegeTarget := &ast.PrivilegeTarget{}
@@ -8299,7 +7837,7 @@ PrivilegeTarget:
 		privilegeTarget.Objects = tableNamesFromNameList($5)
 		$$ = privilegeTarget
 		}
-	| ALL SEQUENCES IN_P SCHEMA NameList
+	| allKeyword sequencesKeyword inKeyword schemaKeyword NameList
 		{
 
 		privilegeTarget := &ast.PrivilegeTarget{}
@@ -8307,7 +7845,7 @@ PrivilegeTarget:
 		privilegeTarget.Objects = tableNamesFromNameList($5)
 		$$ = privilegeTarget
 		}
-	| ALL FUNCTIONS IN_P SCHEMA NameList
+	| allKeyword functionsKeyword inKeyword schemaKeyword NameList
 		{
 
 		privilegeTarget := &ast.PrivilegeTarget{}
@@ -8315,7 +7853,7 @@ PrivilegeTarget:
 		privilegeTarget.Objects = tableNamesFromNameList($5)
 		$$ = privilegeTarget
 		}
-	| ALL PROCEDURES IN_P SCHEMA NameList
+	| allKeyword proceduresKeyword inKeyword schemaKeyword NameList
 		{
 
 		privilegeTarget := &ast.PrivilegeTarget{}
@@ -8323,7 +7861,7 @@ PrivilegeTarget:
 		privilegeTarget.Objects = tableNamesFromNameList($5)
 		$$ = privilegeTarget
 		}
-	| ALL ROUTINES IN_P SCHEMA NameList
+	| allKeyword routinesKeyword inKeyword schemaKeyword NameList
 		{
 
 		privilegeTarget := &ast.PrivilegeTarget{}
@@ -8334,7 +7872,7 @@ PrivilegeTarget:
 	;
 
 Privileges:
-	ALL PRIVILEGES '(' ColumnList ')'
+	allKeyword privilegesKeyword '(' ColumnList ')'
 		{
 
 		accessPriv := &ast.AccessPriv{}
@@ -8342,7 +7880,7 @@ Privileges:
 
 		$$ = makeList(accessPriv)
 		}
-	| ALL '(' ColumnList ')'
+	| allKeyword '(' ColumnList ')'
 		{
 
 		accessPriv := &ast.AccessPriv{}
@@ -8350,11 +7888,11 @@ Privileges:
 
 		$$ = makeList(accessPriv)
 		}
-	| ALL PRIVILEGES
+	| allKeyword privilegesKeyword
 		{
 		$$ = nil
 		}
-	| ALL
+	| allKeyword
 		{
 		$$ = nil
 		}
@@ -8376,7 +7914,7 @@ PrivilegeList:
 	;
 
 Privilege:
-	SELECT ParenthesizedColumnListOpt
+	selectKeyword ParenthesizedColumnListOpt
 		{
 
 		accessPriv := &ast.AccessPriv{}
@@ -8384,7 +7922,7 @@ Privilege:
 		accessPriv.Cols = $2
 		$$ = accessPriv
 		}
-	| REFERENCES ParenthesizedColumnListOpt
+	| referencesKeyword ParenthesizedColumnListOpt
 		{
 
 		accessPriv := &ast.AccessPriv{}
@@ -8392,7 +7930,7 @@ Privilege:
 		accessPriv.Cols = $2
 		$$ = accessPriv
 		}
-	| CREATE ParenthesizedColumnListOpt
+	| createKeyword ParenthesizedColumnListOpt
 		{
 
 		accessPriv := &ast.AccessPriv{}
@@ -8400,7 +7938,7 @@ Privilege:
 		accessPriv.Cols = $2
 		$$ = accessPriv
 		}
-	| ALTER SYSTEM_P
+	| alterKeyword systemKeyword
 		{
 
 		accessPriv := &ast.AccessPriv{}
@@ -8433,7 +7971,7 @@ Grantee:
 		{
 		$$ = $1
 		}
-	| GROUP_P RoleSpec
+	| groupKeyword RoleSpec
 		{
 		$$ = $2
 		}
@@ -8452,21 +7990,21 @@ RoleSpec:
 			$$.(*ast.RoleSpec).Roletype = int(ast.ROLESPEC_PUBLIC)
 		}
 		}
-	| CURRENT_ROLE
+	| currentRoleKeyword
 		{
 
 		role := &ast.RoleSpec{}
 		role.Roletype = int(ast.ROLESPEC_CURRENT_ROLE)
 		$$ = role
 		}
-	| CURRENT_USER
+	| currentUserKeyword
 		{
 
 		role := &ast.RoleSpec{}
 		role.Roletype = int(ast.ROLESPEC_CURRENT_USER)
 		$$ = role
 		}
-	| SESSION_USER
+	| sessionUserKeyword
 		{
 
 		role := &ast.RoleSpec{}
@@ -8476,7 +8014,7 @@ RoleSpec:
 	;
 
 WithGrantOptionOpt:
-	WITH GRANT OPTION
+	withKeyword grantKeyword optionKeyword
 		{
 		$$ = true
 		}
@@ -8488,7 +8026,7 @@ WithGrantOptionOpt:
 
 // GRANT / REVOKE ROLE statements
 GrantRoleStmt:
-	GRANT PrivilegeList TO RoleList GrantedByOpt
+	grantKeyword PrivilegeList toKeyword RoleList GrantedByOpt
 		{
 
 		stmt := &ast.GrantRoleStmt{}
@@ -8497,7 +8035,7 @@ GrantRoleStmt:
 		stmt.Grantor = roleSpecOrNil($5)
 		$$ = stmt
 		}
-	| GRANT PrivilegeList TO RoleList WITH GrantRoleOptionList GrantedByOpt
+	| grantKeyword PrivilegeList toKeyword RoleList withKeyword GrantRoleOptionList GrantedByOpt
 		{
 
 		stmt := &ast.GrantRoleStmt{}
@@ -8510,7 +8048,7 @@ GrantRoleStmt:
 	;
 
 RevokeRoleStmt:
-	REVOKE PrivilegeList FROM RoleList GrantedByOpt DropBehaviorOpt
+	revokeKeyword PrivilegeList fromKeyword RoleList GrantedByOpt DropBehaviorOpt
 		{
 
 		stmt := &ast.RevokeRoleStmt{}
@@ -8520,7 +8058,7 @@ RevokeRoleStmt:
 		stmt.Behavior = ast.DropBehavior($6)
 		$$ = stmt
 		}
-	| REVOKE ColId OPTION FOR PrivilegeList FROM RoleList GrantedByOpt DropBehaviorOpt
+	| revokeKeyword ColId optionKeyword forKeyword PrivilegeList fromKeyword RoleList GrantedByOpt DropBehaviorOpt
 		{
 
 		stmt := &ast.RevokeRoleStmt{}
@@ -8560,21 +8098,21 @@ GrantRoleOption:
 	;
 
 GrantRoleOptionValue:
-	OPTION
+	optionKeyword
 		{
 
 		value := &ast.Boolean{}
 		value.Boolval = true
 		$$ = value
 		}
-	| TRUE_P
+	| trueKeyword
 		{
 
 		value := &ast.Boolean{}
 		value.Boolval = true
 		$$ = value
 		}
-	| FALSE_P
+	| falseKeyword
 		{
 
 		value := &ast.Boolean{}
@@ -8584,7 +8122,7 @@ GrantRoleOptionValue:
 	;
 
 GrantedByOpt:
-	GRANTED BY RoleSpec
+	grantedKeyword byKeyword RoleSpec
 		{
 		$$ = $3
 		}
@@ -8596,7 +8134,7 @@ GrantedByOpt:
 
 // CREATE ROLE / USER / GROUP
 CreateRoleStmt:
-	CREATE ROLE RoleId WithKeywordOpt CreateRoleOptionListOpt
+	createKeyword roleKeyword RoleId WithKeywordOpt CreateRoleOptionListOpt
 		{
 
 		var role bool = true
@@ -8623,7 +8161,7 @@ CreateRoleStmt:
 	;
 
 CreateUserStmt:
-	CREATE USER RoleId WithKeywordOpt CreateRoleOptionListOpt
+	createKeyword userKeyword RoleId WithKeywordOpt CreateRoleOptionListOpt
 		{
 
 		var role bool = false
@@ -8650,7 +8188,7 @@ CreateUserStmt:
 	;
 
 CreateGroupStmt:
-	CREATE GROUP_P RoleId WithKeywordOpt CreateRoleOptionListOpt
+	createKeyword groupKeyword RoleId WithKeywordOpt CreateRoleOptionListOpt
 		{
 
 		stmt := &ast.CreateRoleStmt{}
@@ -8662,11 +8200,11 @@ CreateGroupStmt:
 	;
 
 WithKeywordOpt:
-	WITH
+	withKeyword
 		{
 
 		}
-	| WITH_LA
+	| withLookaheadToken
 		{
 
 		}
@@ -8699,7 +8237,7 @@ AlterRoleOptionListOpt:
 	;
 
 AlterRoleOption:
-	PASSWORD SConst
+	passwordKeyword SConst
 		{
 
 		var name string = "password"
@@ -8713,7 +8251,7 @@ AlterRoleOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| PASSWORD NULL_P
+	| passwordKeyword nullKeyword
 		{
 
 		var name string = "password"
@@ -8725,7 +8263,7 @@ AlterRoleOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| ENCRYPTED PASSWORD SConst
+	| encryptedKeyword passwordKeyword SConst
 		{
 
 		var name string = "password"
@@ -8739,12 +8277,12 @@ AlterRoleOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| UNENCRYPTED PASSWORD SConst
+	| unencryptedKeyword passwordKeyword SConst
 		{
 		yylex.Error("UNENCRYPTED PASSWORD is no longer supported")
 		$$ = nil
 		}
-	| INHERIT
+	| inheritKeyword
 		{
 
 		var name string = "inherit"
@@ -8758,7 +8296,7 @@ AlterRoleOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| CONNECTION LIMIT SignedIconst
+	| connectionKeyword limitKeyword SignedIconst
 		{
 
 		var name string = "connectionlimit"
@@ -8772,7 +8310,7 @@ AlterRoleOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| VALID UNTIL SConst
+	| validKeyword untilKeyword SConst
 		{
 
 		var name string = "validUntil"
@@ -8786,7 +8324,7 @@ AlterRoleOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| USER RoleList
+	| userKeyword RoleList
 		{
 
 		var name string = "rolemembers"
@@ -8798,7 +8336,7 @@ AlterRoleOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| IDENT
+	| identifierToken
 		{
 
 		switch $1 {
@@ -8970,7 +8508,7 @@ CreateRoleOption:
 		{
 		$$ = $1
 		}
-	| SYSID IConst
+	| sysidKeyword IConst
 		{
 
 		var name string = "sysid"
@@ -8984,7 +8522,7 @@ CreateRoleOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| ADMIN RoleList
+	| adminKeyword RoleList
 		{
 
 		var name string = "adminmembers"
@@ -8996,7 +8534,7 @@ CreateRoleOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| ROLE RoleList
+	| roleKeyword RoleList
 		{
 
 		var name string = "rolemembers"
@@ -9008,7 +8546,7 @@ CreateRoleOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| IN_P ROLE RoleList
+	| inKeyword roleKeyword RoleList
 		{
 
 		var name string = "addroleto"
@@ -9020,7 +8558,7 @@ CreateRoleOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| IN_P GROUP_P RoleList
+	| inKeyword groupKeyword RoleList
 		{
 
 		var name string = "addroleto"
@@ -9036,7 +8574,7 @@ CreateRoleOption:
 
 // ALTER ROLE / USER (with inline opt_with to avoid reduce-reduce conflicts)
 AlterRoleStmt:
-	ALTER ROLE RoleSpec
+	alterKeyword roleKeyword RoleSpec
 		{
 
 		var role bool = true
@@ -9061,7 +8599,7 @@ AlterRoleStmt:
 		$$ = (ast.Node)(stmt)
 
 		}
-	| ALTER ROLE RoleSpec WITH AlterRoleOptionListOpt
+	| alterKeyword roleKeyword RoleSpec withKeyword AlterRoleOptionListOpt
 		{
 
 		var role bool = true
@@ -9086,7 +8624,7 @@ AlterRoleStmt:
 		$$ = (ast.Node)(stmt)
 
 		}
-	| ALTER ROLE RoleSpec AlterRoleOption AlterRoleOptionListOpt
+	| alterKeyword roleKeyword RoleSpec AlterRoleOption AlterRoleOptionListOpt
 		{
 
 		var role bool = true
@@ -9111,7 +8649,7 @@ AlterRoleStmt:
 		$$ = (ast.Node)(stmt)
 
 		}
-	| ALTER USER RoleSpec WITH AlterRoleOptionListOpt
+	| alterKeyword userKeyword RoleSpec withKeyword AlterRoleOptionListOpt
 		{
 
 		var role bool = false
@@ -9136,7 +8674,7 @@ AlterRoleStmt:
 		$$ = (ast.Node)(stmt)
 
 		}
-	| ALTER USER RoleSpec AlterRoleOption AlterRoleOptionListOpt
+	| alterKeyword userKeyword RoleSpec AlterRoleOption AlterRoleOptionListOpt
 		{
 
 		var role bool = false
@@ -9161,7 +8699,7 @@ AlterRoleStmt:
 		$$ = (ast.Node)(stmt)
 
 		}
-	| ALTER GROUP_P RoleSpec WITH AlterRoleOptionListOpt
+	| alterKeyword groupKeyword RoleSpec withKeyword AlterRoleOptionListOpt
 		{
 
 		var role bool = true
@@ -9186,7 +8724,7 @@ AlterRoleStmt:
 		$$ = (ast.Node)(stmt)
 
 		}
-	| ALTER GROUP_P RoleSpec AlterRoleOption AlterRoleOptionListOpt
+	| alterKeyword groupKeyword RoleSpec AlterRoleOption AlterRoleOptionListOpt
 		{
 
 		var role bool = true
@@ -9215,7 +8753,7 @@ AlterRoleStmt:
 
 // ALTER ROLE SET/RESET (inlined opt_in_database to avoid reduce-reduce conflict)
 AlterRoleSetStmt:
-	ALTER ROLE RoleSpec SetResetClause
+	alterKeyword roleKeyword RoleSpec SetResetClause
 		{
 
 		stmt := &ast.AlterRoleSetStmt{}
@@ -9223,39 +8761,7 @@ AlterRoleSetStmt:
 		stmt.Setstmt = $4
 		$$ = stmt
 		}
-	| ALTER ROLE RoleSpec IN_P DATABASE Name SetResetClause
-		{
-
-		stmt := &ast.AlterRoleSetStmt{}
-		stmt.Role = $3.(*ast.RoleSpec)
-		stmt.Database = $6
-		stmt.Setstmt = $7
-		$$ = stmt
-		}
-	| ALTER ROLE ALL SetResetClause
-		{
-
-		stmt := &ast.AlterRoleSetStmt{}
-		stmt.Setstmt = $4
-		$$ = stmt
-		}
-	| ALTER ROLE ALL IN_P DATABASE Name SetResetClause
-		{
-
-		stmt := &ast.AlterRoleSetStmt{}
-		stmt.Database = $6
-		stmt.Setstmt = $7
-		$$ = stmt
-		}
-	| ALTER USER RoleSpec SetResetClause
-		{
-
-		stmt := &ast.AlterRoleSetStmt{}
-		stmt.Role = $3.(*ast.RoleSpec)
-		stmt.Setstmt = $4
-		$$ = stmt
-		}
-	| ALTER USER RoleSpec IN_P DATABASE Name SetResetClause
+	| alterKeyword roleKeyword RoleSpec inKeyword databaseKeyword Name SetResetClause
 		{
 
 		stmt := &ast.AlterRoleSetStmt{}
@@ -9264,14 +8770,46 @@ AlterRoleSetStmt:
 		stmt.Setstmt = $7
 		$$ = stmt
 		}
-	| ALTER USER ALL SetResetClause
+	| alterKeyword roleKeyword allKeyword SetResetClause
 		{
 
 		stmt := &ast.AlterRoleSetStmt{}
 		stmt.Setstmt = $4
 		$$ = stmt
 		}
-	| ALTER USER ALL IN_P DATABASE Name SetResetClause
+	| alterKeyword roleKeyword allKeyword inKeyword databaseKeyword Name SetResetClause
+		{
+
+		stmt := &ast.AlterRoleSetStmt{}
+		stmt.Database = $6
+		stmt.Setstmt = $7
+		$$ = stmt
+		}
+	| alterKeyword userKeyword RoleSpec SetResetClause
+		{
+
+		stmt := &ast.AlterRoleSetStmt{}
+		stmt.Role = $3.(*ast.RoleSpec)
+		stmt.Setstmt = $4
+		$$ = stmt
+		}
+	| alterKeyword userKeyword RoleSpec inKeyword databaseKeyword Name SetResetClause
+		{
+
+		stmt := &ast.AlterRoleSetStmt{}
+		stmt.Role = $3.(*ast.RoleSpec)
+		stmt.Database = $6
+		stmt.Setstmt = $7
+		$$ = stmt
+		}
+	| alterKeyword userKeyword allKeyword SetResetClause
+		{
+
+		stmt := &ast.AlterRoleSetStmt{}
+		stmt.Setstmt = $4
+		$$ = stmt
+		}
+	| alterKeyword userKeyword allKeyword inKeyword databaseKeyword Name SetResetClause
 		{
 
 		stmt := &ast.AlterRoleSetStmt{}
@@ -9282,7 +8820,7 @@ AlterRoleSetStmt:
 	;
 
 SetResetClause:
-	SET SetRest
+	setKeyword SetRest
 		{
 		$$ = $2
 		}
@@ -9294,7 +8832,7 @@ SetResetClause:
 
 // DROP ROLE / USER / GROUP
 DropRoleStmt:
-	DROP ROLE RoleList
+	dropKeyword roleKeyword RoleList
 		{
 
 		var role bool = true
@@ -9317,7 +8855,7 @@ DropRoleStmt:
 		}
 		$$ = (ast.Node)(stmt)
 		}
-	| DROP ROLE IF_P EXISTS RoleList
+	| dropKeyword roleKeyword ifKeyword existsKeyword RoleList
 		{
 
 		var role bool = true
@@ -9340,7 +8878,7 @@ DropRoleStmt:
 		}
 		$$ = (ast.Node)(stmt)
 		}
-	| DROP USER RoleList
+	| dropKeyword userKeyword RoleList
 		{
 
 		var role bool = false
@@ -9363,7 +8901,7 @@ DropRoleStmt:
 		}
 		$$ = (ast.Node)(stmt)
 		}
-	| DROP USER IF_P EXISTS RoleList
+	| dropKeyword userKeyword ifKeyword existsKeyword RoleList
 		{
 
 		var role bool = false
@@ -9386,7 +8924,7 @@ DropRoleStmt:
 		}
 		$$ = (ast.Node)(stmt)
 		}
-	| DROP GROUP_P RoleList
+	| dropKeyword groupKeyword RoleList
 		{
 
 		var role bool = true
@@ -9409,7 +8947,7 @@ DropRoleStmt:
 		}
 		$$ = (ast.Node)(stmt)
 		}
-	| DROP GROUP_P IF_P EXISTS RoleList
+	| dropKeyword groupKeyword ifKeyword existsKeyword RoleList
 		{
 
 		var role bool = true
@@ -9436,7 +8974,7 @@ DropRoleStmt:
 
 // ALTER GROUP
 AlterGroupStmt:
-	ALTER GROUP_P RoleSpec AddDrop USER RoleList
+	alterKeyword groupKeyword RoleSpec AddDrop userKeyword RoleList
 		{
 
 		stmt := &ast.AlterRoleStmt{}
@@ -9457,11 +8995,11 @@ AlterGroupStmt:
 	;
 
 AddDrop:
-	ADD_P
+	addKeyword
 		{
 		$$ = 1
 		}
-	| DROP
+	| dropKeyword
 		{
 		$$ = -1
 		}
@@ -9469,7 +9007,7 @@ AddDrop:
 
 // CREATE DATABASE statement
 CreateDatabaseStmt:
-	CREATE DATABASE Name WithKeywordOpt CreateDatabaseOptionListOpt
+	createKeyword databaseKeyword Name WithKeywordOpt CreateDatabaseOptionListOpt
 		{
 
 		stmt := &ast.CreateDatabaseStmt{}
@@ -9477,7 +9015,7 @@ CreateDatabaseStmt:
 		stmt.Options = databaseOptions($5)
 		$$ = stmt
 		}
-	| CREATE DATABASE IF_P NOT EXISTS Name WithKeywordOpt CreateDatabaseOptionListOpt
+	| createKeyword databaseKeyword ifKeyword notKeyword existsKeyword Name WithKeywordOpt CreateDatabaseOptionListOpt
 		{
 
 		stmt := &ast.CreateDatabaseStmt{}
@@ -9537,7 +9075,7 @@ CreateDatabaseOptionItem:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| CreateDatabaseOptionName EqOpt DEFAULT
+	| CreateDatabaseOptionName EqOpt defaultKeyword
 		{
 
 		var name string = $1
@@ -9558,31 +9096,31 @@ CreateDatabaseOptionItem:
  * parser keywords unless they are already keywords for other reasons.
  */
 CreateDatabaseOptionName:
-	IDENT
+	identifierToken
 		{
 		$$ = $1
 		}
-	| CONNECTION LIMIT
+	| connectionKeyword limitKeyword
 		{
 		$$ = "connection_limit"
 		}
-	| ENCODING
+	| encodingKeyword
 		{
 		$$ = "encoding"
 		}
-	| LOCATION
+	| locationKeyword
 		{
 		$$ = "location"
 		}
-	| OWNER
+	| ownerKeyword
 		{
 		$$ = "owner"
 		}
-	| TABLESPACE
+	| tablespaceKeyword
 		{
 		$$ = "tablespace"
 		}
-	| TEMPLATE
+	| templateKeyword
 		{
 		$$ = "template"
 		}
@@ -9605,7 +9143,7 @@ EqOpt:
 
 // ALTER DATABASE
 AlterDatabaseStmt:
-	ALTER DATABASE Name WITH CreateDatabaseOptionListOpt
+	alterKeyword databaseKeyword Name withKeyword CreateDatabaseOptionListOpt
 		{
 
 		stmt := &ast.AlterDatabaseStmt{}
@@ -9613,7 +9151,7 @@ AlterDatabaseStmt:
 		stmt.Options = defElemsToDatabaseOptions($5)
 		$$ = stmt
 		}
-	| ALTER DATABASE Name CreateDatabaseOptionListOpt
+	| alterKeyword databaseKeyword Name CreateDatabaseOptionListOpt
 		{
 
 		stmt := &ast.AlterDatabaseStmt{}
@@ -9621,7 +9159,7 @@ AlterDatabaseStmt:
 		stmt.Options = defElemsToDatabaseOptions($4)
 		$$ = stmt
 		}
-	| ALTER DATABASE Name SET TABLESPACE Name
+	| alterKeyword databaseKeyword Name setKeyword tablespaceKeyword Name
 		{
 
 		stmt := &ast.AlterDatabaseStmt{}
@@ -9632,7 +9170,7 @@ AlterDatabaseStmt:
 	;
 
 AlterDatabaseSetStmt:
-	ALTER DATABASE Name SetResetClause
+	alterKeyword databaseKeyword Name SetResetClause
 		{
 
 		stmt := &ast.AlterDatabaseSetStmt{}
@@ -9644,7 +9182,7 @@ AlterDatabaseSetStmt:
 
 // DROP DATABASE [ IF EXISTS ] dbname [ [ WITH ] ( options ) ]
 DropDatabaseStmt:
-	DROP DATABASE Name
+	dropKeyword databaseKeyword Name
 		{
 
 		stmt := &ast.DropdbStmt{}
@@ -9652,7 +9190,7 @@ DropDatabaseStmt:
 		stmt.MissingOk = false
 		$$ = stmt
 		}
-	| DROP DATABASE IF_P EXISTS Name
+	| dropKeyword databaseKeyword ifKeyword existsKeyword Name
 		{
 
 		stmt := &ast.DropdbStmt{}
@@ -9660,7 +9198,7 @@ DropDatabaseStmt:
 		stmt.MissingOk = true
 		$$ = stmt
 		}
-	| DROP DATABASE Name WithKeywordOpt '(' DropOptionList ')'
+	| dropKeyword databaseKeyword Name WithKeywordOpt '(' DropOptionList ')'
 		{
 
 		stmt := &ast.DropdbStmt{}
@@ -9669,7 +9207,7 @@ DropDatabaseStmt:
 		stmt.Options = $6
 		$$ = stmt
 		}
-	| DROP DATABASE IF_P EXISTS Name WithKeywordOpt '(' DropOptionList ')'
+	| dropKeyword databaseKeyword ifKeyword existsKeyword Name WithKeywordOpt '(' DropOptionList ')'
 		{
 
 		stmt := &ast.DropdbStmt{}
@@ -9692,7 +9230,7 @@ DropOptionList:
 	;
 
 DropOption:
-	FORCE
+	forceKeyword
 		{
 
 		var name string = "force"
@@ -9708,14 +9246,14 @@ DropOption:
 
 // ALTER SYSTEM
 AlterSystemStmt:
-	ALTER SYSTEM_P SET GenericSet
+	alterKeyword systemKeyword setKeyword GenericSet
 		{
 
 		stmt := &ast.AlterSystemStmt{}
 		stmt.Setstmt = $4
 		$$ = stmt
 		}
-	| ALTER SYSTEM_P RESET GenericReset
+	| alterKeyword systemKeyword resetKeyword GenericReset
 		{
 
 		stmt := &ast.AlterSystemStmt{}
@@ -9726,7 +9264,7 @@ AlterSystemStmt:
 
 // CREATE SCHEMA
 CreateSchemaStmt:
-	CREATE SCHEMA SchemaNameOpt AUTHORIZATION RoleSpec SchemaElementListOpt
+	createKeyword schemaKeyword SchemaNameOpt authorizationKeyword RoleSpec SchemaElementListOpt
 		{
 
 		stmt := &ast.CreateSchemaStmt{}
@@ -9734,14 +9272,14 @@ CreateSchemaStmt:
 		stmt.Authorization = $5.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| CREATE SCHEMA ColId SchemaElementListOpt
+	| createKeyword schemaKeyword ColId SchemaElementListOpt
 		{
 
 		stmt := &ast.CreateSchemaStmt{}
 		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt-1].span)
 		$$ = stmt
 		}
-	| CREATE SCHEMA IF_P NOT EXISTS SchemaNameOpt AUTHORIZATION RoleSpec SchemaElementListOpt
+	| createKeyword schemaKeyword ifKeyword notKeyword existsKeyword SchemaNameOpt authorizationKeyword RoleSpec SchemaElementListOpt
 		{
 
 		stmt := &ast.CreateSchemaStmt{}
@@ -9750,7 +9288,7 @@ CreateSchemaStmt:
 		stmt.IfNotExists = true
 		$$ = stmt
 		}
-	| CREATE SCHEMA IF_P NOT EXISTS ColId SchemaElementListOpt
+	| createKeyword schemaKeyword ifKeyword notKeyword existsKeyword ColId SchemaElementListOpt
 		{
 
 		stmt := &ast.CreateSchemaStmt{}
@@ -9800,7 +9338,7 @@ SchemaStmt:
 
 // CREATE SEQUENCE / ALTER SEQUENCE
 CreateSequenceStmt:
-	CREATE TablePersistenceOpt SEQUENCE QualifiedName SequenceOptionListOpt
+	createKeyword TablePersistenceOpt sequenceKeyword QualifiedName SequenceOptionListOpt
 		{
 
 		rv := makeRangeVar($4)
@@ -9810,7 +9348,7 @@ CreateSequenceStmt:
 		stmt.Options = $5
 		$$ = stmt
 		}
-	| CREATE TablePersistenceOpt SEQUENCE IF_P NOT EXISTS QualifiedName SequenceOptionListOpt
+	| createKeyword TablePersistenceOpt sequenceKeyword ifKeyword notKeyword existsKeyword QualifiedName SequenceOptionListOpt
 		{
 
 		rv := makeRangeVar($7)
@@ -9824,7 +9362,7 @@ CreateSequenceStmt:
 	;
 
 AlterSequenceStmt:
-	ALTER SEQUENCE QualifiedName SequenceOptionList
+	alterKeyword sequenceKeyword QualifiedName SequenceOptionList
 		{
 
 		rv := makeRangeVar($3)
@@ -9833,7 +9371,7 @@ AlterSequenceStmt:
 		stmt.Options = $4
 		$$ = stmt
 		}
-	| ALTER SEQUENCE IF_P EXISTS QualifiedName SequenceOptionList
+	| alterKeyword sequenceKeyword ifKeyword existsKeyword QualifiedName SequenceOptionList
 		{
 
 		rv := makeRangeVar($5)
@@ -9879,7 +9417,7 @@ SequenceOptionList:
 	;
 
 SequenceOptionElem:
-	AS SimpleTypename
+	asKeyword SimpleTypename
 		{
 
 		var name string = "as"
@@ -9895,7 +9433,7 @@ SequenceOptionElem:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| CACHE NumericOnly
+	| cacheKeyword NumericOnly
 		{
 
 		var name string = "cache"
@@ -9907,7 +9445,7 @@ SequenceOptionElem:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| CYCLE
+	| cycleKeyword
 		{
 
 		var name string = "cycle"
@@ -9921,7 +9459,7 @@ SequenceOptionElem:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| NO CYCLE
+	| noKeyword cycleKeyword
 		{
 
 		var name string = "cycle"
@@ -9935,7 +9473,7 @@ SequenceOptionElem:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| INCREMENT ByOpt NumericOnly
+	| incrementKeyword ByOpt NumericOnly
 		{
 
 		var name string = "increment"
@@ -9947,7 +9485,7 @@ SequenceOptionElem:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| MAXVALUE NumericOnly
+	| maxvalueKeyword NumericOnly
 		{
 
 		var name string = "maxvalue"
@@ -9959,7 +9497,7 @@ SequenceOptionElem:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| MINVALUE NumericOnly
+	| minvalueKeyword NumericOnly
 		{
 
 		var name string = "minvalue"
@@ -9971,7 +9509,7 @@ SequenceOptionElem:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| NO MAXVALUE
+	| noKeyword maxvalueKeyword
 		{
 
 		var name string = "maxvalue"
@@ -9983,7 +9521,7 @@ SequenceOptionElem:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| NO MINVALUE
+	| noKeyword minvalueKeyword
 		{
 
 		var name string = "minvalue"
@@ -9995,7 +9533,7 @@ SequenceOptionElem:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| OWNED BY AnyName
+	| ownedKeyword byKeyword AnyName
 		{
 
 		var name string = "owned_by"
@@ -10007,7 +9545,7 @@ SequenceOptionElem:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| SEQUENCE NAME_P AnyName
+	| sequenceKeyword nameKeyword AnyName
 		{
 
 		var name string = "sequence_name"
@@ -10019,7 +9557,7 @@ SequenceOptionElem:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| START WithKeywordOpt NumericOnly
+	| startKeyword WithKeywordOpt NumericOnly
 		{
 
 		var name string = "start"
@@ -10031,7 +9569,7 @@ SequenceOptionElem:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| RESTART
+	| restartKeyword
 		{
 
 		var name string = "restart"
@@ -10043,7 +9581,7 @@ SequenceOptionElem:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| RESTART WithKeywordOpt NumericOnly
+	| restartKeyword WithKeywordOpt NumericOnly
 		{
 
 		var name string = "restart"
@@ -10055,7 +9593,7 @@ SequenceOptionElem:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| LOGGED
+	| loggedKeyword
 		{
 
 		var name string = "logged"
@@ -10069,7 +9607,7 @@ SequenceOptionElem:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| UNLOGGED
+	| unloggedKeyword
 		{
 
 		var name string = "logged"
@@ -10086,7 +9624,7 @@ SequenceOptionElem:
 	;
 
 ByOpt:
-	BY
+	byKeyword
 		{
 		/* nothing */
 		}
@@ -10097,11 +9635,11 @@ ByOpt:
 	;
 
 GeneratedWhen:
-	ALWAYS
+	alwaysKeyword
 		{
 		$$ = int64('a')
 		}
-	| BY DEFAULT
+	| byKeyword defaultKeyword
 		{
 		$$ = int64('d')
 		}
@@ -10119,7 +9657,7 @@ AlterIdentityColumnOptionList:
 	;
 
 AlterIdentityColumnOption:
-	RESTART
+	restartKeyword
 		{
 
 		var name string = "restart"
@@ -10131,7 +9669,7 @@ AlterIdentityColumnOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| RESTART WithKeywordOpt NumericOnly
+	| restartKeyword WithKeywordOpt NumericOnly
 		{
 
 		var name string = "restart"
@@ -10143,11 +9681,11 @@ AlterIdentityColumnOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| SET SequenceOptionElem
+	| setKeyword SequenceOptionElem
 		{
 		$$ = $2
 		}
-	| SET GENERATED GeneratedWhen
+	| setKeyword generatedKeyword GeneratedWhen
 		{
 
 		var name string = "generated"
@@ -10163,7 +9701,7 @@ AlterIdentityColumnOption:
 
 // CREATE DOMAIN
 CreateDomainStmt:
-	CREATE DOMAIN_P AnyName AsOpt Typename ColumnConstraintListOpt
+	createKeyword domainKeyword AnyName AsOpt Typename ColumnConstraintListOpt
 		{
 
 		stmt := &ast.CreateDomainStmt{}
@@ -10175,7 +9713,7 @@ CreateDomainStmt:
 	;
 
 AsOpt:
-	AS
+	asKeyword
 		{
 		/* nothing */
 		}
@@ -10187,13 +9725,13 @@ AsOpt:
 
 // ALTER DOMAIN
 AlterDomainStmt:
-	ALTER DOMAIN_P AnyName AlterColumnDefault
+	alterKeyword domainKeyword AnyName AlterColumnDefault
 		{
 		stmt := $4.(*ast.AlterDomainStmt)
 		stmt.Typname = $3
 		$$ = stmt
 		}
-	| ALTER DOMAIN_P AnyName DROP NOT NULL_P
+	| alterKeyword domainKeyword AnyName dropKeyword notKeyword nullKeyword
 		{
 
 		stmt := &ast.AlterDomainStmt{}
@@ -10201,7 +9739,7 @@ AlterDomainStmt:
 		stmt.Typname = $3
 		$$ = stmt
 		}
-	| ALTER DOMAIN_P AnyName SET NOT NULL_P
+	| alterKeyword domainKeyword AnyName setKeyword notKeyword nullKeyword
 		{
 
 		stmt := &ast.AlterDomainStmt{}
@@ -10209,7 +9747,7 @@ AlterDomainStmt:
 		stmt.Typname = $3
 		$$ = stmt
 		}
-	| ALTER DOMAIN_P AnyName ADD_P DomainConstraint
+	| alterKeyword domainKeyword AnyName addKeyword DomainConstraint
 		{
 
 		stmt := &ast.AlterDomainStmt{}
@@ -10218,7 +9756,7 @@ AlterDomainStmt:
 		stmt.Def = $5
 		$$ = stmt
 		}
-	| ALTER DOMAIN_P AnyName DROP CONSTRAINT Name DropBehaviorOpt
+	| alterKeyword domainKeyword AnyName dropKeyword constraintKeyword Name DropBehaviorOpt
 		{
 
 		stmt := &ast.AlterDomainStmt{}
@@ -10228,7 +9766,7 @@ AlterDomainStmt:
 		stmt.Behavior = ast.DropBehavior($7)
 		$$ = stmt
 		}
-	| ALTER DOMAIN_P AnyName DROP CONSTRAINT IF_P EXISTS Name DropBehaviorOpt
+	| alterKeyword domainKeyword AnyName dropKeyword constraintKeyword ifKeyword existsKeyword Name DropBehaviorOpt
 		{
 
 		stmt := &ast.AlterDomainStmt{}
@@ -10239,7 +9777,7 @@ AlterDomainStmt:
 		stmt.MissingOk = true
 		$$ = stmt
 		}
-	| ALTER DOMAIN_P AnyName VALIDATE CONSTRAINT Name
+	| alterKeyword domainKeyword AnyName validateKeyword constraintKeyword Name
 		{
 
 		stmt := &ast.AlterDomainStmt{}
@@ -10251,7 +9789,7 @@ AlterDomainStmt:
 	;
 
 AlterColumnDefault:
-	SET DEFAULT AExpr
+	setKeyword defaultKeyword AExpr
 		{
 
 		stmt := &ast.AlterDomainStmt{}
@@ -10259,7 +9797,7 @@ AlterColumnDefault:
 		stmt.Def = $3
 		$$ = stmt
 		}
-	| DROP DEFAULT
+	| dropKeyword defaultKeyword
 		{
 
 		stmt := &ast.AlterDomainStmt{}
@@ -10270,7 +9808,7 @@ AlterColumnDefault:
 
 // ALTER TYPE ... ENUM / ALTER TYPE ... COMPOSITE / ALTER COLLATION
 AlterEnumStmt:
-	ALTER TYPE_P AnyName ADD_P VALUE_P IfNotExistsOpt SConst
+	alterKeyword typeKeyword AnyName addKeyword valueKeyword IfNotExistsOpt SConst
 		{
 
 		stmt := &ast.AlterEnumStmt{}
@@ -10279,7 +9817,7 @@ AlterEnumStmt:
 		stmt.SkipIfNewvalExists = $6
 		$$ = stmt
 		}
-	| ALTER TYPE_P AnyName ADD_P VALUE_P IfNotExistsOpt SConst BEFORE SConst
+	| alterKeyword typeKeyword AnyName addKeyword valueKeyword IfNotExistsOpt SConst beforeKeyword SConst
 		{
 
 		stmt := &ast.AlterEnumStmt{}
@@ -10290,7 +9828,7 @@ AlterEnumStmt:
 		stmt.SkipIfNewvalExists = $6
 		$$ = stmt
 		}
-	| ALTER TYPE_P AnyName ADD_P VALUE_P IfNotExistsOpt SConst AFTER SConst
+	| alterKeyword typeKeyword AnyName addKeyword valueKeyword IfNotExistsOpt SConst afterKeyword SConst
 		{
 
 		stmt := &ast.AlterEnumStmt{}
@@ -10301,7 +9839,7 @@ AlterEnumStmt:
 		stmt.SkipIfNewvalExists = $6
 		$$ = stmt
 		}
-	| ALTER TYPE_P AnyName RENAME VALUE_P SConst TO SConst
+	| alterKeyword typeKeyword AnyName renameKeyword valueKeyword SConst toKeyword SConst
 		{
 
 		stmt := &ast.AlterEnumStmt{}
@@ -10313,7 +9851,7 @@ AlterEnumStmt:
 	;
 
 IfNotExistsOpt:
-	IF_P NOT EXISTS
+	ifKeyword notKeyword existsKeyword
 		{
 		$$ = true
 		}
@@ -10324,7 +9862,7 @@ IfNotExistsOpt:
 	;
 
 AlterCollationStmt:
-	ALTER COLLATION AnyName REFRESH VERSION_P
+	alterKeyword collationKeyword AnyName refreshKeyword versionKeyword
 		{
 
 		stmt := &ast.AlterCollationStmt{}
@@ -10334,7 +9872,7 @@ AlterCollationStmt:
 	;
 
 AlterCompositeTypeStmt:
-	ALTER TYPE_P AnyName AlterTypeCmds
+	alterKeyword typeKeyword AnyName AlterTypeCmds
 		{
 
 		rv := &ast.RangeVar{}
@@ -10376,7 +9914,7 @@ AlterTypeCmds:
 	;
 
 AlterTypeCmd:
-	ADD_P ATTRIBUTE TableFuncElement DropBehaviorOpt
+	addKeyword attributeKeyword TableFuncElement DropBehaviorOpt
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -10386,7 +9924,7 @@ AlterTypeCmd:
 		spec.Behavior = ast.DropBehavior(int($4))
 		$$ = spec
 		}
-	| DROP ATTRIBUTE ColId DropBehaviorOpt
+	| dropKeyword attributeKeyword ColId DropBehaviorOpt
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -10398,7 +9936,7 @@ AlterTypeCmd:
 		spec.Behavior = ast.DropBehavior(int($4))
 		$$ = spec
 		}
-	| DROP ATTRIBUTE IF_P EXISTS ColId DropBehaviorOpt
+	| dropKeyword attributeKeyword ifKeyword existsKeyword ColId DropBehaviorOpt
 		{
 
 		spec := &ast.AlterTableSpec{}
@@ -10411,7 +9949,7 @@ AlterTypeCmd:
 		spec.MissingOk = true
 		$$ = spec
 		}
-	| ALTER ATTRIBUTE ColId SET DATA_P TYPE_P Typename CollationClauseOpt DropBehaviorOpt
+	| alterKeyword attributeKeyword ColId setKeyword dataKeyword typeKeyword Typename CollationClauseOpt DropBehaviorOpt
 		{
 
 		coldef := &ast.ColumnDef{}
@@ -10438,7 +9976,7 @@ AlterTypeCmd:
 		$$ = spec
 
 		}
-	| ALTER ATTRIBUTE ColId TYPE_P Typename CollationClauseOpt DropBehaviorOpt
+	| alterKeyword attributeKeyword ColId typeKeyword Typename CollationClauseOpt DropBehaviorOpt
 		{
 
 		coldef := &ast.ColumnDef{}
@@ -10490,7 +10028,7 @@ TableFuncElement:
 	;
 
 CollationClauseOpt:
-	COLLATE AnyName
+	collateKeyword AnyName
 		{
 
 		collateClause := &ast.CollateClause{}
@@ -10506,7 +10044,7 @@ CollationClauseOpt:
 
 // DefineStmt - CREATE AGGREGATE/OPERATOR/TYPE/TEXT SEARCH/COLLATION
 DefineStmt:
-	CREATE OrReplaceOpt AGGREGATE FunctionName AggrArgs Definition
+	createKeyword OrReplaceOpt aggregateKeyword FunctionName AggrArgs Definition
 		{
 
 		stmt := &ast.DefineStmt{}
@@ -10518,7 +10056,7 @@ DefineStmt:
 		stmt.Definition = $6
 		$$ = stmt
 		}
-	| CREATE OrReplaceOpt AGGREGATE FunctionName OldAggrDefinition
+	| createKeyword OrReplaceOpt aggregateKeyword FunctionName OldAggrDefinition
 		{
 
 		stmt := &ast.DefineStmt{}
@@ -10529,7 +10067,7 @@ DefineStmt:
 		stmt.Definition = $5
 		$$ = stmt
 		}
-	| CREATE OPERATOR AnyOperator Definition
+	| createKeyword operatorKeyword AnyOperator Definition
 		{
 
 		stmt := &ast.DefineStmt{}
@@ -10538,7 +10076,7 @@ DefineStmt:
 		stmt.Definition = $4
 		$$ = stmt
 		}
-	| CREATE TYPE_P AnyName Definition
+	| createKeyword typeKeyword AnyName Definition
 		{
 
 		stmt := &ast.DefineStmt{}
@@ -10547,7 +10085,7 @@ DefineStmt:
 		stmt.Definition = $4
 		$$ = stmt
 		}
-	| CREATE TYPE_P AnyName
+	| createKeyword typeKeyword AnyName
 		{
 
 		/* Shell type (identified by lack of definition) */
@@ -10556,7 +10094,7 @@ DefineStmt:
 		stmt.Defnames = $3
 		$$ = stmt
 		}
-	| CREATE TEXT_P SEARCH PARSER AnyName Definition
+	| createKeyword textKeyword searchKeyword parserKeyword AnyName Definition
 		{
 
 		stmt := &ast.DefineStmt{}
@@ -10565,7 +10103,7 @@ DefineStmt:
 		stmt.Definition = $6
 		$$ = stmt
 		}
-	| CREATE TEXT_P SEARCH DICTIONARY AnyName Definition
+	| createKeyword textKeyword searchKeyword dictionaryKeyword AnyName Definition
 		{
 
 		stmt := &ast.DefineStmt{}
@@ -10574,7 +10112,7 @@ DefineStmt:
 		stmt.Definition = $6
 		$$ = stmt
 		}
-	| CREATE TEXT_P SEARCH TEMPLATE AnyName Definition
+	| createKeyword textKeyword searchKeyword templateKeyword AnyName Definition
 		{
 
 		stmt := &ast.DefineStmt{}
@@ -10583,7 +10121,7 @@ DefineStmt:
 		stmt.Definition = $6
 		$$ = stmt
 		}
-	| CREATE TEXT_P SEARCH CONFIGURATION AnyName Definition
+	| createKeyword textKeyword searchKeyword configurationKeyword AnyName Definition
 		{
 
 		stmt := &ast.DefineStmt{}
@@ -10592,7 +10130,7 @@ DefineStmt:
 		stmt.Definition = $6
 		$$ = stmt
 		}
-	| CREATE COLLATION AnyName Definition
+	| createKeyword collationKeyword AnyName Definition
 		{
 
 		stmt := &ast.DefineStmt{}
@@ -10601,7 +10139,7 @@ DefineStmt:
 		stmt.Definition = $4
 		$$ = stmt
 		}
-	| CREATE COLLATION IF_P NOT EXISTS AnyName Definition
+	| createKeyword collationKeyword ifKeyword notKeyword existsKeyword AnyName Definition
 		{
 
 		stmt := &ast.DefineStmt{}
@@ -10611,7 +10149,7 @@ DefineStmt:
 		stmt.IfNotExists = true
 		$$ = stmt
 		}
-	| CREATE COLLATION AnyName FROM AnyName
+	| createKeyword collationKeyword AnyName fromKeyword AnyName
 		{
 
 		stmt := &ast.DefineStmt{}
@@ -10629,7 +10167,7 @@ DefineStmt:
 		stmt.Definition = makeList(defElemNode)
 		$$ = stmt
 		}
-	| CREATE COLLATION IF_P NOT EXISTS AnyName FROM AnyName
+	| createKeyword collationKeyword ifKeyword notKeyword existsKeyword AnyName fromKeyword AnyName
 		{
 
 		stmt := &ast.DefineStmt{}
@@ -10651,7 +10189,7 @@ DefineStmt:
 	;
 
 CompositeTypeStmt:
-	CREATE TYPE_P AnyName AS '(' TableFuncElementListOpt ')'
+	createKeyword typeKeyword AnyName asKeyword '(' TableFuncElementListOpt ')'
 		{
 
 		stmt := &ast.CompositeTypeStmt{}
@@ -10662,7 +10200,7 @@ CompositeTypeStmt:
 	;
 
 CreateEnumStmt:
-	CREATE TYPE_P AnyName AS ENUM_P '(' EnumValListOpt ')'
+	createKeyword typeKeyword AnyName asKeyword enumKeyword '(' EnumValListOpt ')'
 		{
 
 		stmt := &ast.CreateEnumStmt{}
@@ -10673,7 +10211,7 @@ CreateEnumStmt:
 	;
 
 CreateRangeStmt:
-	CREATE TYPE_P AnyName AS RANGE Definition
+	createKeyword typeKeyword AnyName asKeyword rangeKeyword Definition
 		{
 
 		stmt := &ast.CreateRangeStmt{}
@@ -10761,7 +10299,7 @@ DefArg:
 		value.Str = $1
 		$$ = value
 		}
-	| NONE
+	| noneKeyword
 		{
 
 		value := &ast.String{}
@@ -10794,7 +10332,7 @@ OldAggrList:
  * SQL keywords.
  */
 OldAggrElem:
-	IDENT '=' DefArg
+	identifierToken '=' DefArg
 		{
 
 		var name string = $1
@@ -10863,12 +10401,12 @@ AggrArgs:
 		/* normal args - returns 2-element list: [args, Integer{-1}] */
 		$$ = makeList2($2, &ast.Integer{Ival: -1})
 		}
-	| '(' ORDER BY AggrArgsList ')'
+	| '(' orderKeyword byKeyword AggrArgsList ')'
 		{
 		/* ordered-set agg with no direct args - returns 2-element list: [args, Integer{0}] */
 		$$ = makeList2($4, &ast.Integer{Ival: 0})
 		}
-	| '(' AggrArgsList ORDER BY AggrArgsList ')'
+	| '(' AggrArgsList orderKeyword byKeyword AggrArgsList ')'
 		{
 		/* ordered-set agg with direct args and ordered args */
 		$$ = makeOrderedSetArgs($2, $5)
@@ -10906,7 +10444,7 @@ AnyOperator:
 	;
 
 AllOp:
-	Op
+	operatorToken
 		{
 		$$ = $1
 		}
@@ -10953,15 +10491,15 @@ MathOp:
 		{
 		$$ = "="
 		}
-	| LESS_EQUALS
+	| lessEqualToken
 		{
 		$$ = "<="
 		}
-	| GREATER_EQUALS
+	| greaterEqualToken
 		{
 		$$ = ">="
 		}
-	| NOT_EQUALS
+	| notEqualToken
 		{
 		$$ = "<>"
 		}
@@ -10972,18 +10510,18 @@ QualAllOp:
 		{
 		$$ = makeList(&ast.String{Str: $1})
 		}
-	| OPERATOR '(' AnyOperator ')'
+	| operatorKeyword '(' AnyOperator ')'
 		{
 		$$ = makeList(&ast.String{Str: qualifiedOperatorName($3)})
 		}
 	;
 
 QualOp:
-	Op
+	operatorToken
 		{
 		$$ = makeList(&ast.String{Str: $1})
 		}
-	| OPERATOR '(' AnyOperator ')'
+	| operatorKeyword '(' AnyOperator ')'
 		{
 		$$ = makeList(&ast.String{Str: qualifiedOperatorName($3)})
 		}
@@ -11015,11 +10553,11 @@ RoleList:
 // Queries
 // SELECT statement
 SelectStmt:
-	SelectNoParens %prec UMINUS
+	SelectNoParens %prec unaryMinusPrecedence
 		{
 		$$ = $1
 		}
-	| SelectWithParens %prec UMINUS
+	| SelectWithParens %prec unaryMinusPrecedence
 		{
 		$$ = $1
 		}
@@ -11153,7 +10691,7 @@ SelectClause:
 	;
 
 SimpleSelect:
-	SELECT AllKeywordOpt FieldListOpt IntoClauseOpt FromClauseOpt WhereClauseOpt GroupByClauseOpt HavingClauseOpt WindowClauseOpt
+	selectKeyword AllKeywordOpt FieldListOpt IntoClauseOpt FromClauseOpt WhereClauseOpt GroupByClauseOpt HavingClauseOpt WindowClauseOpt
 		{
 
 		stmt := &ast.SelectStmt{}
@@ -11198,7 +10736,7 @@ SimpleSelect:
 		$$ = stmt
 
 		}
-	| SELECT DistinctClause FieldList IntoClauseOpt FromClauseOpt WhereClauseOpt GroupByClauseOpt HavingClauseOpt WindowClauseOpt
+	| selectKeyword DistinctClause FieldList IntoClauseOpt FromClauseOpt WhereClauseOpt GroupByClauseOpt HavingClauseOpt WindowClauseOpt
 		{
 
 		stmt := &ast.SelectStmt{}
@@ -11245,7 +10783,7 @@ SimpleSelect:
 		$$ = stmt
 
 		}
-	| SelectClause UNION SetQuantifierOpt SelectClause
+	| SelectClause unionKeyword SetQuantifierOpt SelectClause
 		{
 
 		var op ast.SetOprType = ast.Union
@@ -11263,7 +10801,7 @@ SimpleSelect:
 		stmt.BaseSetOperation.Operator = operator
 		$$ = (ast.Node)(stmt)
 		}
-	| SelectClause INTERSECT SetQuantifierOpt SelectClause
+	| SelectClause intersectKeyword SetQuantifierOpt SelectClause
 		{
 
 		var op ast.SetOprType = ast.Intersect
@@ -11281,7 +10819,7 @@ SimpleSelect:
 		stmt.BaseSetOperation.Operator = operator
 		$$ = (ast.Node)(stmt)
 		}
-	| SelectClause EXCEPT SetQuantifierOpt SelectClause
+	| SelectClause exceptKeyword SetQuantifierOpt SelectClause
 		{
 
 		var op ast.SetOprType = ast.Except
@@ -11303,7 +10841,7 @@ SimpleSelect:
 		{
 		$$ = $1
 		}
-	| TABLE TableName
+	| tableKeyword TableName
 		{
 
 		stmt := &ast.TableStmt{}
@@ -11313,7 +10851,7 @@ SimpleSelect:
 	;
 
 ValuesClause:
-	VALUES '(' ExpressionList ')'
+	valuesKeyword '(' ExpressionList ')'
 		{
 
 		stmt := &ast.ValuesStmt{}
@@ -11337,7 +10875,7 @@ ValuesClause:
 	;
 
 AllKeywordOpt:
-	ALL
+	allKeyword
 		{
 		$$ = true
 		}
@@ -11348,22 +10886,22 @@ AllKeywordOpt:
 	;
 
 DistinctClause:
-	DISTINCT
+	distinctKeyword
 		{
 		$$ = nil
 		}
-	| DISTINCT ON '(' ExpressionList ')'
+	| distinctKeyword onKeyword '(' ExpressionList ')'
 		{
 		$$ = $4
 		}
 	;
 
 SetQuantifierOpt:
-	ALL
+	allKeyword
 		{
 		$$ = SET_QUANTIFIER_ALL
 		}
-	| DISTINCT
+	| distinctKeyword
 		{
 		$$ = SET_QUANTIFIER_DISTINCT
 		}
@@ -11386,21 +10924,21 @@ WithClauseOpt:
 	;
 
 WithClause:
-	WITH WithList
+	withKeyword WithList
 		{
 
 		withClause := &ast.WithClause{}
 		withClause.BaseWithClause.CTEs = $2
 		$$ = withClause
 		}
-	| WITH_LA WithList
+	| withLookaheadToken WithList
 		{
 
 		withClause := &ast.WithClause{}
 		withClause.BaseWithClause.CTEs = $2
 		$$ = withClause
 		}
-	| WITH RECURSIVE WithList
+	| withKeyword recursiveKeyword WithList
 		{
 
 		withClause := &ast.WithClause{}
@@ -11422,7 +10960,7 @@ WithList:
 	;
 
 WithClauseItem:
-	Name AS MaterializedOpt '(' PreparableStmt ')' SearchClauseOpt CycleClauseOpt
+	Name asKeyword MaterializedOpt '(' PreparableStmt ')' SearchClauseOpt CycleClauseOpt
 		{
 
 		cte := &ast.CommonTableExpression{}
@@ -11434,7 +10972,7 @@ WithClauseItem:
 		cte.Cycle = cteCycleClause($8)
 		$$ = cte
 		}
-	| Name '(' NameList ')' AS MaterializedOpt '(' PreparableStmt ')' SearchClauseOpt CycleClauseOpt
+	| Name '(' NameList ')' asKeyword MaterializedOpt '(' PreparableStmt ')' SearchClauseOpt CycleClauseOpt
 		{
 
 		cte := &ast.CommonTableExpression{}
@@ -11450,11 +10988,11 @@ WithClauseItem:
 	;
 
 MaterializedOpt:
-	MATERIALIZED
+	materializedKeyword
 		{
 		$$ = int64(ast.CTEMaterializeAlways)
 		}
-	| NOT MATERIALIZED
+	| notKeyword materializedKeyword
 		{
 		$$ = int64(ast.CTEMaterializeNever)
 		}
@@ -11465,7 +11003,7 @@ MaterializedOpt:
 	;
 
 SearchClauseOpt:
-	SEARCH DEPTH FIRST_P BY ColumnList SET ColId
+	searchKeyword depthKeyword firstKeyword byKeyword ColumnList setKeyword ColId
 		{
 
 		cteSearchClause := &ast.CTESearchClause{}
@@ -11475,7 +11013,7 @@ SearchClauseOpt:
 		cteSearchClause.Location = -1
 		$$ = cteSearchClause
 		}
-	| SEARCH BREADTH FIRST_P BY ColumnList SET ColId
+	| searchKeyword breadthKeyword firstKeyword byKeyword ColumnList setKeyword ColId
 		{
 
 		cteSearchClause := &ast.CTESearchClause{}
@@ -11492,7 +11030,7 @@ SearchClauseOpt:
 	;
 
 CycleClauseOpt:
-	CYCLE ColumnList SET ColId TO AExprConst DEFAULT AExprConst USING ColId
+	cycleKeyword ColumnList setKeyword ColId toKeyword AExprConst defaultKeyword AExprConst usingKeyword ColId
 		{
 
 		cteCycleClause := &ast.CTECycleClause{}
@@ -11504,7 +11042,7 @@ CycleClauseOpt:
 		cteCycleClause.Location = -1
 		$$ = cteCycleClause
 		}
-	| CYCLE ColumnList SET ColId USING ColId
+	| cycleKeyword ColumnList setKeyword ColId usingKeyword ColId
 		{
 
 		cteCycleClause := &ast.CTECycleClause{}
@@ -11534,7 +11072,7 @@ FieldListOpt:
 	;
 
 IntoClauseOpt:
-	INTO IntoTableName
+	intoKeyword IntoTableName
 		{
 
 		intoClause := &ast.IntoClause{}
@@ -11549,49 +11087,49 @@ IntoClauseOpt:
 	;
 
 IntoTableName:
-	TEMPORARY TableOpt QualifiedName
+	temporaryKeyword TableOpt QualifiedName
 		{
 		rv := makeRangeVar($3)
 		rv.(*ast.RangeVar).Relpersistence = 't'
 		$$ = rv
 		}
-	| TEMP TableOpt QualifiedName
+	| tempKeyword TableOpt QualifiedName
 		{
 		rv := makeRangeVar($3)
 		rv.(*ast.RangeVar).Relpersistence = 't'
 		$$ = rv
 		}
-	| LOCAL TEMPORARY TableOpt QualifiedName
+	| localKeyword temporaryKeyword TableOpt QualifiedName
 		{
 		rv := makeRangeVar($4)
 		rv.(*ast.RangeVar).Relpersistence = 't'
 		$$ = rv
 		}
-	| LOCAL TEMP TableOpt QualifiedName
+	| localKeyword tempKeyword TableOpt QualifiedName
 		{
 		rv := makeRangeVar($4)
 		rv.(*ast.RangeVar).Relpersistence = 't'
 		$$ = rv
 		}
-	| GLOBAL TEMPORARY TableOpt QualifiedName
+	| globalKeyword temporaryKeyword TableOpt QualifiedName
 		{
 		rv := makeRangeVar($4)
 		rv.(*ast.RangeVar).Relpersistence = 't'
 		$$ = rv
 		}
-	| GLOBAL TEMP TableOpt QualifiedName
+	| globalKeyword tempKeyword TableOpt QualifiedName
 		{
 		rv := makeRangeVar($4)
 		rv.(*ast.RangeVar).Relpersistence = 't'
 		$$ = rv
 		}
-	| UNLOGGED TableOpt QualifiedName
+	| unloggedKeyword TableOpt QualifiedName
 		{
 		rv := makeRangeVar($3)
 		rv.(*ast.RangeVar).Relpersistence = 'u'
 		$$ = rv
 		}
-	| TABLE QualifiedName
+	| tableKeyword QualifiedName
 		{
 		$$ = makeRangeVar($2)
 		}
@@ -11614,7 +11152,7 @@ FieldList:
 	;
 
 Field:
-	AExpr AS ColLabel
+	AExpr asKeyword ColLabel
 		{
 
 		var expr ast.ExprNode = $1
@@ -11628,7 +11166,7 @@ Field:
 		selectItem.SetSpan(resultSpan)
 		$$ = (*ast.SelectItem)(selectItem)
 		}
-	| AExpr IDENT
+	| AExpr identifierToken
 		{
 
 		var expr ast.ExprNode = $1
@@ -11682,7 +11220,7 @@ Field:
 
 // FROM clause
 FromClauseOpt:
-	FROM TableRefs
+	fromKeyword TableRefs
 		{
 		$$ = $2
 		}
@@ -11785,7 +11323,7 @@ TableRef:
 		$$ = tableSource
 
 		}
-	| LATERAL_P FuncTable FuncAliasClauseOpt
+	| lateralKeyword FuncTable FuncAliasClauseOpt
 		{
 
 		tableSource := $2.(*ast.TableSource)
@@ -11803,7 +11341,7 @@ TableRef:
 		$$ = tableSource
 
 		}
-	| LATERAL_P SelectWithParens TableAsNameOpt
+	| lateralKeyword SelectWithParens TableAsNameOpt
 		{
 
 		var source ast.ResultSetNode = $2.(ast.ResultSetNode)
@@ -11876,7 +11414,7 @@ TableRef:
 
 		$$ = tableSource
 		}
-	| LATERAL_P XMLTable TableAsNameOpt
+	| lateralKeyword XMLTable TableAsNameOpt
 		{
 
 		var source ast.ResultSetNode = $2.(ast.ResultSetNode)
@@ -11925,7 +11463,7 @@ TableRef:
 
 		$$ = tableSource
 		}
-	| LATERAL_P JSONTableExpr TableAsNameOpt
+	| lateralKeyword JSONTableExpr TableAsNameOpt
 		{
 
 		var source ast.ResultSetNode = $2.(ast.ResultSetNode)
@@ -11953,13 +11491,13 @@ TableRef:
 	;
 
 JoinTable:
-	TableRef CROSS JOIN TableRef
+	TableRef crossKeyword joinKeyword TableRef
 		{
 
 		var tp pkast.JoinType = pkast.JoinTypeCross
 		var left ast.Node = $1
 		var right ast.Node = $4
-		var qual *joinQual = nil
+		var qual *joinQualification = nil
 		var natural bool = false
 
 		join := &ast.Join{}
@@ -11975,13 +11513,13 @@ JoinTable:
 		}
 		$$ = (ast.Node)(join)
 		}
-	| TableRef JoinType JOIN TableRef JoinQual
+	| TableRef JoinType joinKeyword TableRef JoinQual
 		{
 
 		var tp pkast.JoinType = $2
 		var left ast.Node = $1
 		var right ast.Node = $4
-		var qual *joinQual = $5
+		var qual *joinQualification = $5
 		var natural bool = false
 
 		join := &ast.Join{}
@@ -11997,13 +11535,13 @@ JoinTable:
 		}
 		$$ = (ast.Node)(join)
 		}
-	| TableRef JOIN TableRef JoinQual
+	| TableRef joinKeyword TableRef JoinQual
 		{
 
 		var tp pkast.JoinType = pkast.JoinTypeInner
 		var left ast.Node = $1
 		var right ast.Node = $3
-		var qual *joinQual = $4
+		var qual *joinQualification = $4
 		var natural bool = false
 
 		join := &ast.Join{}
@@ -12019,13 +11557,13 @@ JoinTable:
 		}
 		$$ = (ast.Node)(join)
 		}
-	| TableRef NATURAL JoinType JOIN TableRef
+	| TableRef naturalKeyword JoinType joinKeyword TableRef
 		{
 
 		var tp pkast.JoinType = $3
 		var left ast.Node = $1
 		var right ast.Node = $5
-		var qual *joinQual = nil
+		var qual *joinQualification = nil
 		var natural bool = true
 
 		join := &ast.Join{}
@@ -12041,13 +11579,13 @@ JoinTable:
 		}
 		$$ = (ast.Node)(join)
 		}
-	| TableRef NATURAL JOIN TableRef
+	| TableRef naturalKeyword joinKeyword TableRef
 		{
 
 		var tp pkast.JoinType = pkast.JoinTypeInner
 		var left ast.Node = $1
 		var right ast.Node = $4
-		var qual *joinQual = nil
+		var qual *joinQualification = nil
 		var natural bool = true
 
 		join := &ast.Join{}
@@ -12066,26 +11604,26 @@ JoinTable:
 	;
 
 JoinType:
-	FULL OuterOpt
+	fullKeyword OuterOpt
 		{
 		$$ = pkast.JoinTypeFull
 		}
-	| LEFT OuterOpt
+	| leftKeyword OuterOpt
 		{
 		$$ = pkast.JoinTypeLeft
 		}
-	| RIGHT OuterOpt
+	| rightKeyword OuterOpt
 		{
 		$$ = pkast.JoinTypeRight
 		}
-	| INNER_P
+	| innerKeyword
 		{
 		$$ = pkast.JoinTypeInner
 		}
 	;
 
 OuterOpt:
-	OUTER_P
+	outerKeyword
 		{
 
 		}
@@ -12096,9 +11634,9 @@ OuterOpt:
 	;
 
 JoinQual:
-	USING '(' NameList ')' TableAsNameOpt
+	usingKeyword '(' NameList ')' TableAsNameOpt
 		{
-		qual := &joinQual{using: syntaxQualifiedNames(yylex, $3)}
+		qual := &joinQualification{using: syntaxQualifiedNames(yylex, $3)}
 		if $5 != nil {
 			if len($5.columns) > 0 {
 				yylex.Error("USING alias cannot have column aliases")
@@ -12107,9 +11645,9 @@ JoinQual:
 		}
 		$$ = qual
 		}
-	| ON AExpr
+	| onKeyword AExpr
 		{
-		$$ = &joinQual{on: $2}
+		$$ = &joinQualification{on: $2}
 		}
 	;
 
@@ -12178,7 +11716,7 @@ TableName:
 
 		$$ = (*ast.TableSource)(tableSource)
 		}
-	| ONLY QualifiedName
+	| onlyKeyword QualifiedName
 		{
 
 		var l yyLexer = yylex
@@ -12213,7 +11751,7 @@ TableName:
 		tableSource.Only = true
 		$$ = tableSource
 		}
-	| ONLY '(' QualifiedName ')'
+	| onlyKeyword '(' QualifiedName ')'
 		{
 
 		var l yyLexer = yylex
@@ -12266,11 +11804,11 @@ FuncAliasClauseOpt:
 		{
 		$$ = $1
 		}
-	| AS '(' TableFuncElementList ')'
+	| asKeyword '(' TableFuncElementList ')'
 		{
 		$$ = &sourceAlias{name: lex.Ident{Span: loc.InvalidSpan()}, defs: tableFuncElementDefs($3)}
 		}
-	| AS ColId '(' TableFuncElementList ')'
+	| asKeyword ColId '(' TableFuncElementList ')'
 		{
 		$$ = &sourceAlias{name: syntaxIdent(yylex, $2, yyS[yypt-3].span), defs: tableFuncElementDefs($4)}
 		}
@@ -12285,11 +11823,11 @@ FuncAliasClauseOpt:
 	;
 
 AliasClause:
-	AS ColId '(' NameList ')'
+	asKeyword ColId '(' NameList ')'
 		{
 		$$ = syntaxSourceAlias(yylex, $2, yyS[yypt-3].span, $4)
 		}
-	| AS ColId
+	| asKeyword ColId
 		{
 		$$ = syntaxSourceAlias(yylex, $2, yyS[yypt].span, nil)
 		}
@@ -12321,7 +11859,7 @@ FuncTable:
 		tableSource.SetSpan(resultSpan)
 		$$ = (*ast.TableSource)(tableSource)
 		}
-	| ROWS FROM '(' RowsFromList ')' OrdinalityOpt
+	| rowsKeyword fromKeyword '(' RowsFromList ')' OrdinalityOpt
 		{
 
 		expr := &ast.RowsFromExpr{}
@@ -12366,7 +11904,7 @@ RowsFromItem:
 	;
 
 ColumnDefinitionListOpt:
-	AS '(' TableFuncElementList ')'
+	asKeyword '(' TableFuncElementList ')'
 		{
 		$$ = $3
 		}
@@ -12377,7 +11915,7 @@ ColumnDefinitionListOpt:
 	;
 
 OrdinalityOpt:
-	WITH_LA ORDINALITY
+	withLookaheadToken ordinalityKeyword
 		{
 		$$ = true
 		}
@@ -12388,7 +11926,7 @@ OrdinalityOpt:
 	;
 
 TablesampleClause:
-	TABLESAMPLE FunctionName '(' ExpressionList ')' RepeatableClauseOpt
+	tablesampleKeyword FunctionName '(' ExpressionList ')' RepeatableClauseOpt
 		{
 
 		tableSample := &ast.TableSample{}
@@ -12401,7 +11939,7 @@ TablesampleClause:
 	;
 
 RepeatableClauseOpt:
-	REPEATABLE '(' AExpr ')'
+	repeatableKeyword '(' AExpr ')'
 		{
 		$$ = $3
 		}
@@ -12413,7 +11951,7 @@ RepeatableClauseOpt:
 
 // optional WHERE clause
 WhereClauseOpt:
-	WHERE AExpr
+	whereKeyword AExpr
 		{
 		$$ = $2
 		}
@@ -12424,11 +11962,11 @@ WhereClauseOpt:
 	;
 
 WhereOrCurrentOfClauseOpt:
-	WHERE AExpr
+	whereKeyword AExpr
 		{
 		$$ = $2
 		}
-	| WHERE CURRENT_P OF CursorName
+	| whereKeyword currentKeyword ofKeyword CursorName
 		{
 
 		expr := &ast.CurrentOfExpr{}
@@ -12443,7 +11981,7 @@ WhereOrCurrentOfClauseOpt:
 
 // GROUP BY clause
 GroupByClauseOpt:
-	GROUP_P BY SetQuantifierOpt GroupByList
+	groupKeyword byKeyword SetQuantifierOpt GroupByList
 		{
 		$$ = &GroupClause{
 			Distinct: $3 == SET_QUANTIFIER_DISTINCT,
@@ -12516,7 +12054,7 @@ EmptyGroupingSet:
 	;
 
 CubeClause:
-	CUBE '(' ExpressionList ')'
+	cubeKeyword '(' ExpressionList ')'
 		{
 
 		groupingSet := &ast.GroupingSet{}
@@ -12527,7 +12065,7 @@ CubeClause:
 	;
 
 RollupClause:
-	ROLLUP '(' ExpressionList ')'
+	rollupKeyword '(' ExpressionList ')'
 		{
 
 		groupingSet := &ast.GroupingSet{}
@@ -12538,7 +12076,7 @@ RollupClause:
 	;
 
 GroupingSetsClause:
-	GROUPING SETS '(' GroupByList ')'
+	groupingKeyword setsKeyword '(' GroupByList ')'
 		{
 
 		groupingSet := &ast.GroupingSet{}
@@ -12550,7 +12088,7 @@ GroupingSetsClause:
 
 // HAVING clause
 HavingClauseOpt:
-	HAVING AExpr
+	havingKeyword AExpr
 		{
 		$$ = $2
 		}
@@ -12562,7 +12100,7 @@ HavingClauseOpt:
 
 // Sort clause
 OrderByClause:
-	ORDER BY ByList
+	orderKeyword byKeyword ByList
 		{
 		$$ = orderByFromList($3)
 		}
@@ -12592,7 +12130,7 @@ ByList:
 	;
 
 ByItem:
-	AExpr USING QualAllOp NullsOrderOpt
+	AExpr usingKeyword QualAllOp NullsOrderOpt
 		{
 
 		orderItem := &ast.OrderItem{}
@@ -12627,11 +12165,11 @@ ByItem:
 	;
 
 SortDirectionOpt:
-	ASC
+	ascKeyword
 		{
 		$$ = int64(ast.SORTBY_ASC)
 		}
-	| DESC
+	| descKeyword
 		{
 		$$ = int64(ast.SORTBY_DESC)
 		}
@@ -12666,7 +12204,7 @@ SelectLimit:
 	;
 
 LimitClause:
-	LIMIT SelectLimitValue
+	limitKeyword SelectLimitValue
 		{
 
 		var count ast.ExprNode = $2
@@ -12677,7 +12215,7 @@ LimitClause:
 		})
 
 		}
-	| LIMIT SelectLimitValue ',' SelectOffsetValue
+	| limitKeyword SelectLimitValue ',' SelectOffsetValue
 		{
 		/* PostgreSQL disallows this syntax with an error, but we parse it.
 		 * The LIMIT #,# syntax is deprecated. */
@@ -12687,28 +12225,28 @@ LimitClause:
 			LimitOption: ast.LIMIT_OPTION_COUNT,
 		}
 		}
-	| FETCH FirstOrNext SelectFetchFirstValue RowOrRows ONLY
+	| fetchKeyword FirstOrNext SelectFetchFirstValue RowOrRows onlyKeyword
 		{
 		$$ = &SelectLimit{
 			LimitCount:  $3,
 			LimitOption: ast.LIMIT_OPTION_COUNT,
 		}
 		}
-	| FETCH FirstOrNext SelectFetchFirstValue RowOrRows WITH TIES
+	| fetchKeyword FirstOrNext SelectFetchFirstValue RowOrRows withKeyword tiesKeyword
 		{
 		$$ = &SelectLimit{
 			LimitCount:  $3,
 			LimitOption: ast.LIMIT_OPTION_WITH_TIES,
 		}
 		}
-	| FETCH FirstOrNext RowOrRows ONLY
+	| fetchKeyword FirstOrNext RowOrRows onlyKeyword
 		{
 		$$ = &SelectLimit{
 			LimitCount:  ast.NewValueExpr(int64(1)),
 			LimitOption: ast.LIMIT_OPTION_COUNT,
 		}
 		}
-	| FETCH FirstOrNext RowOrRows WITH TIES
+	| fetchKeyword FirstOrNext RowOrRows withKeyword tiesKeyword
 		{
 		$$ = &SelectLimit{
 			LimitCount:  ast.NewValueExpr(int64(1)),
@@ -12718,24 +12256,24 @@ LimitClause:
 	;
 
 OffsetClause:
-	OFFSET SelectOffsetValue
+	offsetKeyword SelectOffsetValue
 		{
 		$$ = $2
 		}
-	| OFFSET SelectFetchFirstValue RowOrRows
+	| offsetKeyword SelectFetchFirstValue RowOrRows
 		{
 		$$ = $2
 		}
 	;
 
 FirstOrNext:
-	FIRST_P
-	| NEXT
+	firstKeyword
+	| nextKeyword
 	;
 
 RowOrRows:
-	ROW
-	| ROWS
+	rowKeyword
+	| rowsKeyword
 	;
 
 SelectLimitValue:
@@ -12743,7 +12281,7 @@ SelectLimitValue:
 		{
 		$$ = $1
 		}
-	| ALL
+	| allKeyword
 		{
 		$$ = nil
 		}
@@ -12790,7 +12328,7 @@ ForLockingClause:
 		{
 		$$ = $1
 		}
-	| FOR READ ONLY
+	| forKeyword readKeyword onlyKeyword
 		{
 		$$ = nil
 		}
@@ -12831,26 +12369,26 @@ ForLockingItem:
 	;
 
 ForLockingStrength:
-	FOR UPDATE
+	forKeyword updateKeyword
 		{
 		$$ = int64(ast.LCS_FORUPDATE)
 		}
-	| FOR NO KEY UPDATE
+	| forKeyword noKeyword keyKeyword updateKeyword
 		{
 		$$ = int64(ast.LCS_FORNOKEYUPDATE)
 		}
-	| FOR SHARE
+	| forKeyword shareKeyword
 		{
 		$$ = int64(ast.LCS_FORSHARE)
 		}
-	| FOR KEY SHARE
+	| forKeyword keyKeyword shareKeyword
 		{
 		$$ = int64(ast.LCS_FORKEYSHARE)
 		}
 	;
 
 LockedRelsListOpt:
-	OF QualifiedNameList
+	ofKeyword QualifiedNameList
 		{
 		$$ = $2
 		}
@@ -12861,11 +12399,11 @@ LockedRelsListOpt:
 	;
 
 LockWaitPolicyOpt:
-	NOWAIT
+	nowaitKeyword
 		{
 		$$ = int64(ast.LockWaitError)
 		}
-	| SKIP LOCKED
+	| skipKeyword lockedKeyword
 		{
 		$$ = int64(ast.LockWaitSkip)
 		}
@@ -13025,7 +12563,7 @@ AExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
-	| AExpr LESS_EQUALS AExpr
+	| AExpr lessEqualToken AExpr
 		{
 
 		var op opcode.Op = opcode.LE
@@ -13041,7 +12579,7 @@ AExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
-	| AExpr GREATER_EQUALS AExpr
+	| AExpr greaterEqualToken AExpr
 		{
 
 		var op opcode.Op = opcode.GE
@@ -13057,7 +12595,7 @@ AExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
-	| AExpr NOT_EQUALS AExpr
+	| AExpr notEqualToken AExpr
 		{
 
 		var op opcode.Op = opcode.NE
@@ -13073,7 +12611,7 @@ AExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
-	| AExpr QualOp AExpr %prec Op
+	| AExpr QualOp AExpr %prec operatorToken
 		{
 
 		var opName string = operatorName($2)
@@ -13123,7 +12661,7 @@ AExpr:
 		}
 		$$ = (ast.ExprNode)(expr)
 		}
-	| QualOp AExpr %prec Op
+	| QualOp AExpr %prec operatorToken
 		{
 
 		var name string = operatorName($1)
@@ -13133,7 +12671,7 @@ AExpr:
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
 		}
-	| AExpr AND AExpr
+	| AExpr andKeyword AExpr
 		{
 
 		var op opcode.Op = opcode.LogicAnd
@@ -13149,7 +12687,7 @@ AExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
-	| AExpr OR AExpr
+	| AExpr orKeyword AExpr
 		{
 
 		var op opcode.Op = opcode.LogicOr
@@ -13165,7 +12703,7 @@ AExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
-	| NOT AExpr
+	| notKeyword AExpr
 		{
 
 		var op opcode.Op = opcode.Not
@@ -13175,7 +12713,7 @@ AExpr:
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
 		}
-	| NOT_LA AExpr %prec NOT
+	| notLookaheadToken AExpr %prec notKeyword
 		{
 
 		var op opcode.Op = opcode.Not
@@ -13185,7 +12723,7 @@ AExpr:
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
 		}
-	| AExpr IS NULL_P
+	| AExpr isKeyword nullKeyword
 		{
 
 		var operand ast.ExprNode = $1
@@ -13199,7 +12737,7 @@ AExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.IsNullExpr)(expr)
 		}
-	| AExpr IS NOT NULL_P
+	| AExpr isKeyword notKeyword nullKeyword
 		{
 
 		var operand ast.ExprNode = $1
@@ -13213,7 +12751,7 @@ AExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.IsNullExpr)(expr)
 		}
-	| AExpr IS TRUE_P
+	| AExpr isKeyword trueKeyword
 		{
 
 		var operand ast.ExprNode = $1
@@ -13229,7 +12767,7 @@ AExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.IsTruthExpr)(expr)
 		}
-	| AExpr IS FALSE_P
+	| AExpr isKeyword falseKeyword
 		{
 
 		var operand ast.ExprNode = $1
@@ -13245,7 +12783,7 @@ AExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.IsTruthExpr)(expr)
 		}
-	| AExpr IS NOT TRUE_P %prec IS
+	| AExpr isKeyword notKeyword trueKeyword %prec isKeyword
 		{
 
 		var operand ast.ExprNode = $1
@@ -13261,7 +12799,7 @@ AExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.IsTruthExpr)(expr)
 		}
-	| AExpr IS NOT FALSE_P %prec IS
+	| AExpr isKeyword notKeyword falseKeyword %prec isKeyword
 		{
 
 		var operand ast.ExprNode = $1
@@ -13277,7 +12815,7 @@ AExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.IsTruthExpr)(expr)
 		}
-	| AExpr IS UNKNOWN %prec IS
+	| AExpr isKeyword unknownKeyword %prec isKeyword
 		{
 
 		var operand ast.ExprNode = $1
@@ -13293,7 +12831,7 @@ AExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.IsTruthExpr)(expr)
 		}
-	| AExpr IS NOT UNKNOWN %prec IS
+	| AExpr isKeyword notKeyword unknownKeyword %prec isKeyword
 		{
 
 		var operand ast.ExprNode = $1
@@ -13309,7 +12847,7 @@ AExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.IsTruthExpr)(expr)
 		}
-	| AExpr ISNULL
+	| AExpr isnullKeyword
 		{
 
 		var operand ast.ExprNode = $1
@@ -13323,7 +12861,7 @@ AExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.IsNullExpr)(expr)
 		}
-	| AExpr NOTNULL
+	| AExpr notnullKeyword
 		{
 
 		var operand ast.ExprNode = $1
@@ -13337,7 +12875,7 @@ AExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.IsNullExpr)(expr)
 		}
-	| AExpr IS DISTINCT FROM AExpr %prec IS
+	| AExpr isKeyword distinctKeyword fromKeyword AExpr %prec isKeyword
 		{
 
 		var name string = "IS DISTINCT FROM"
@@ -13349,7 +12887,7 @@ AExpr:
 		expr.BaseBinaryExpr.Right = right
 		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
-	| AExpr IS NOT DISTINCT FROM AExpr %prec IS
+	| AExpr isKeyword notKeyword distinctKeyword fromKeyword AExpr %prec isKeyword
 		{
 
 		var name string = "IS NOT DISTINCT FROM"
@@ -13361,7 +12899,7 @@ AExpr:
 		expr.BaseBinaryExpr.Right = right
 		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
-	| Row OVERLAPS Row
+	| Row overlapsKeyword Row
 		{
 
 		args := append(rowValues($1), rowValues($3)...)
@@ -13382,7 +12920,7 @@ AExpr:
 		expr.BaseCallExpr.Args = callArgs
 		$$ = (*ast.FuncCallExpr)(expr)
 		}
-	| AExpr IS DOCUMENT_P %prec IS
+	| AExpr isKeyword documentKeyword %prec isKeyword
 		{
 
 		expr := &ast.XmlExpr{}
@@ -13391,7 +12929,7 @@ AExpr:
 		expr.Location = -1
 		$$ = expr
 		}
-	| AExpr IS NOT DOCUMENT_P %prec IS
+	| AExpr isKeyword notKeyword documentKeyword %prec isKeyword
 		{
 
 		var op opcode.Op = opcode.Not
@@ -13406,7 +12944,7 @@ AExpr:
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
 		}
-	| AExpr IS JSONPredicateTypeConstraint JSONKeyUniquenessConstraintOpt %prec IS
+	| AExpr isKeyword JSONPredicateTypeConstraint JSONKeyUniquenessConstraintOpt %prec isKeyword
 		{
 
 		jsonIsPredicate := &ast.JsonIsPredicate{}
@@ -13416,7 +12954,7 @@ AExpr:
 		jsonIsPredicate.Location = -1
 		$$ = jsonIsPredicate
 		}
-	| AExpr IS NOT JSONPredicateTypeConstraint JSONKeyUniquenessConstraintOpt %prec IS
+	| AExpr isKeyword notKeyword JSONPredicateTypeConstraint JSONKeyUniquenessConstraintOpt %prec isKeyword
 		{
 
 		var op opcode.Op = opcode.Not
@@ -13432,7 +12970,7 @@ AExpr:
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
 		}
-	| AExpr IS UnicodeNormalForm NORMALIZED %prec IS
+	| AExpr isKeyword UnicodeNormalForm normalizedKeyword %prec isKeyword
 		{
 
 		var name string = "pg_catalog.is_normalized"
@@ -13452,7 +12990,7 @@ AExpr:
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
 		}
-	| AExpr IS NOT UnicodeNormalForm NORMALIZED %prec IS
+	| AExpr isKeyword notKeyword UnicodeNormalForm normalizedKeyword %prec isKeyword
 		{
 
 		var op opcode.Op = opcode.Not
@@ -13478,7 +13016,7 @@ AExpr:
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
 		}
-	| AExpr IS NORMALIZED %prec IS
+	| AExpr isKeyword normalizedKeyword %prec isKeyword
 		{
 
 		var name string = "pg_catalog.is_normalized"
@@ -13498,7 +13036,7 @@ AExpr:
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
 		}
-	| AExpr IS NOT NORMALIZED %prec IS
+	| AExpr isKeyword notKeyword normalizedKeyword %prec isKeyword
 		{
 
 		var op opcode.Op = opcode.Not
@@ -13524,7 +13062,7 @@ AExpr:
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
 		}
-	| AExpr LIKE AExpr %prec LIKE
+	| AExpr likeKeyword AExpr %prec likeKeyword
 		{
 
 		expr := &ast.PatternLikeExpr{}
@@ -13532,7 +13070,7 @@ AExpr:
 		expr.Pattern = $3
 		$$ = expr
 		}
-	| AExpr LIKE AExpr ESCAPE AExpr %prec LIKE
+	| AExpr likeKeyword AExpr escapeKeyword AExpr %prec likeKeyword
 		{
 
 		expr := &ast.PatternLikeExpr{}
@@ -13541,7 +13079,7 @@ AExpr:
 		expr.Escape = $5
 		$$ = expr
 		}
-	| AExpr NOT_LA LIKE AExpr %prec NOT_LA
+	| AExpr notLookaheadToken likeKeyword AExpr %prec notLookaheadToken
 		{
 
 		expr := &ast.PatternLikeExpr{}
@@ -13550,7 +13088,7 @@ AExpr:
 		expr.Not = true
 		$$ = expr
 		}
-	| AExpr NOT_LA LIKE AExpr ESCAPE AExpr %prec NOT_LA
+	| AExpr notLookaheadToken likeKeyword AExpr escapeKeyword AExpr %prec notLookaheadToken
 		{
 
 		expr := &ast.PatternLikeExpr{}
@@ -13560,7 +13098,7 @@ AExpr:
 		expr.Escape = $6
 		$$ = expr
 		}
-	| AExpr ILIKE AExpr %prec ILIKE
+	| AExpr ilikeKeyword AExpr %prec ilikeKeyword
 		{
 
 		expr := &ast.PatternLikeExpr{}
@@ -13569,7 +13107,7 @@ AExpr:
 		expr.ILike = true
 		$$ = expr
 		}
-	| AExpr ILIKE AExpr ESCAPE AExpr %prec ILIKE
+	| AExpr ilikeKeyword AExpr escapeKeyword AExpr %prec ilikeKeyword
 		{
 
 		expr := &ast.PatternLikeExpr{}
@@ -13579,7 +13117,7 @@ AExpr:
 		expr.Escape = $5
 		$$ = expr
 		}
-	| AExpr NOT_LA ILIKE AExpr %prec NOT_LA
+	| AExpr notLookaheadToken ilikeKeyword AExpr %prec notLookaheadToken
 		{
 
 		expr := &ast.PatternLikeExpr{}
@@ -13589,7 +13127,7 @@ AExpr:
 		expr.ILike = true
 		$$ = expr
 		}
-	| AExpr NOT_LA ILIKE AExpr ESCAPE AExpr %prec NOT_LA
+	| AExpr notLookaheadToken ilikeKeyword AExpr escapeKeyword AExpr %prec notLookaheadToken
 		{
 
 		expr := &ast.PatternLikeExpr{}
@@ -13600,7 +13138,7 @@ AExpr:
 		expr.Escape = $6
 		$$ = expr
 		}
-	| AExpr SIMILAR TO AExpr %prec SIMILAR
+	| AExpr similarKeyword toKeyword AExpr %prec similarKeyword
 		{
 
 		expr := &ast.PatternRegexpExpr{}
@@ -13608,7 +13146,7 @@ AExpr:
 		expr.Pattern = $4
 		$$ = expr
 		}
-	| AExpr SIMILAR TO AExpr ESCAPE AExpr %prec SIMILAR
+	| AExpr similarKeyword toKeyword AExpr escapeKeyword AExpr %prec similarKeyword
 		{
 
 		expr := &ast.PatternRegexpExpr{}
@@ -13617,7 +13155,7 @@ AExpr:
 		expr.Escape = $6
 		$$ = expr
 		}
-	| AExpr NOT_LA SIMILAR TO AExpr %prec NOT_LA
+	| AExpr notLookaheadToken similarKeyword toKeyword AExpr %prec notLookaheadToken
 		{
 
 		expr := &ast.PatternRegexpExpr{}
@@ -13626,7 +13164,7 @@ AExpr:
 		expr.Not = true
 		$$ = expr
 		}
-	| AExpr NOT_LA SIMILAR TO AExpr ESCAPE AExpr %prec NOT_LA
+	| AExpr notLookaheadToken similarKeyword toKeyword AExpr escapeKeyword AExpr %prec notLookaheadToken
 		{
 
 		expr := &ast.PatternRegexpExpr{}
@@ -13636,7 +13174,7 @@ AExpr:
 		expr.Escape = $7
 		$$ = expr
 		}
-	| AExpr BETWEEN AsymmetricOpt BExpr AND AExpr %prec BETWEEN
+	| AExpr betweenKeyword AsymmetricOpt BExpr andKeyword AExpr %prec betweenKeyword
 		{
 
 		var operand ast.ExprNode = $1
@@ -13654,7 +13192,7 @@ AExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BetweenExpr)(expr)
 		}
-	| AExpr NOT_LA BETWEEN AsymmetricOpt BExpr AND AExpr %prec NOT_LA
+	| AExpr notLookaheadToken betweenKeyword AsymmetricOpt BExpr andKeyword AExpr %prec notLookaheadToken
 		{
 
 		var operand ast.ExprNode = $1
@@ -13672,7 +13210,7 @@ AExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BetweenExpr)(expr)
 		}
-	| AExpr BETWEEN SYMMETRIC BExpr AND AExpr %prec BETWEEN
+	| AExpr betweenKeyword symmetricKeyword BExpr andKeyword AExpr %prec betweenKeyword
 		{
 
 		expr := &ast.BetweenExpr{}
@@ -13682,7 +13220,7 @@ AExpr:
 		expr.Symmetric = true
 		$$ = expr
 		}
-	| AExpr NOT_LA BETWEEN SYMMETRIC BExpr AND AExpr %prec NOT_LA
+	| AExpr notLookaheadToken betweenKeyword symmetricKeyword BExpr andKeyword AExpr %prec notLookaheadToken
 		{
 
 		expr := &ast.BetweenExpr{}
@@ -13693,7 +13231,7 @@ AExpr:
 		expr.Symmetric = true
 		$$ = expr
 		}
-	| AExpr IN_P '(' ExpressionList ')'
+	| AExpr inKeyword '(' ExpressionList ')'
 		{
 
 		var operand ast.ExprNode = $1
@@ -13711,7 +13249,7 @@ AExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.PatternInExpr)(expr)
 		}
-	| AExpr NOT_LA IN_P '(' ExpressionList ')' %prec NOT_LA
+	| AExpr notLookaheadToken inKeyword '(' ExpressionList ')' %prec notLookaheadToken
 		{
 
 		var operand ast.ExprNode = $1
@@ -13729,7 +13267,7 @@ AExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.PatternInExpr)(expr)
 		}
-	| AExpr IN_P SelectWithParens
+	| AExpr inKeyword SelectWithParens
 		{
 
 		var operand ast.ExprNode = $1
@@ -13750,7 +13288,7 @@ AExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.PatternInExpr)(expr)
 		}
-	| AExpr NOT_LA IN_P SelectWithParens %prec NOT_LA
+	| AExpr notLookaheadToken inKeyword SelectWithParens %prec notLookaheadToken
 		{
 
 		var operand ast.ExprNode = $1
@@ -13771,7 +13309,7 @@ AExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.PatternInExpr)(expr)
 		}
-	| AExpr SubqueryOp SubType SelectWithParens %prec Op
+	| AExpr SubqueryOp SubType SelectWithParens %prec operatorToken
 		{
 
 		name := operatorName($2)
@@ -13785,7 +13323,7 @@ AExpr:
 		expr.All = $3 == int64(ast.ALL_SUBLINK)
 		$$ = expr
 		}
-	| AExpr SubqueryOp SubType '(' AExpr ')' %prec Op
+	| AExpr SubqueryOp SubType '(' AExpr ')' %prec operatorToken
 		{
 
 		var name string = operatorName($2) + " " + subTypeName($3)
@@ -13797,12 +13335,12 @@ AExpr:
 		expr.BaseBinaryExpr.Right = right
 		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
-	| UNIQUE UniqueNullTreatmentOpt SelectWithParens
+	| uniqueKeyword UniqueNullTreatmentOpt SelectWithParens
 		{
 		yylex.Error("UNIQUE predicate is not yet implemented")
 		$$ = nil
 		}
-	| AExpr COLLATE AnyName
+	| AExpr collateKeyword AnyName
 		{
 
 		expr := &ast.CollateExpr{}
@@ -13810,7 +13348,7 @@ AExpr:
 		expr.Collation = nameListString($3)
 		$$ = expr
 		}
-	| AExpr AT TIME ZONE AExpr %prec AT
+	| AExpr atKeyword timeKeyword zoneKeyword AExpr %prec atKeyword
 		{
 
 		var name string = "timezone"
@@ -13830,7 +13368,7 @@ AExpr:
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
 		}
-	| AExpr AT LOCAL %prec AT
+	| AExpr atKeyword localKeyword %prec atKeyword
 		{
 
 		var name string = "timezone"
@@ -13850,7 +13388,7 @@ AExpr:
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
 		}
-	| DEFAULT
+	| defaultKeyword
 		{
 		$$ = &ast.DefaultExpr{}
 		}
@@ -13878,7 +13416,7 @@ AExpr:
 		$$ = indirection
 
 		}
-	| AExpr TYPECAST Typename
+	| AExpr typeCastToken Typename
 		{
 
 		var operand ast.ExprNode = $1
@@ -13889,18 +13427,18 @@ AExpr:
 		expr.FunctionType = ast.CastFunction
 		$$ = (*ast.FuncCastExpr)(expr)
 		}
-	| '+' AExpr %prec UMINUS
+	| '+' AExpr %prec unaryMinusPrecedence
 		{
 		$$ = $2
 		}
-	| '-' AExpr %prec UMINUS
+	| '-' AExpr %prec unaryMinusPrecedence
 		{
 		$$ = negateExpr($2)
 		}
 	;
 
 AsymmetricOpt:
-	ASYMMETRIC
+	asymmetricKeyword
 		{
 
 		}
@@ -13911,15 +13449,15 @@ AsymmetricOpt:
 	;
 
 SubType:
-	ANY
+	anyKeyword
 		{
 		$$ = int64(ast.ANY_SUBLINK)
 		}
-	| SOME
+	| someKeyword
 		{
 		$$ = int64(ast.ANY_SUBLINK)
 		}
-	| ALL
+	| allKeyword
 		{
 		$$ = int64(ast.ALL_SUBLINK)
 		}
@@ -13930,30 +13468,30 @@ SubqueryOp:
 		{
 		$$ = makeList(&ast.String{Str: $1})
 		}
-	| OPERATOR '(' AnyOperator ')'
+	| operatorKeyword '(' AnyOperator ')'
 		{
 		$$ = makeList(&ast.String{Str: qualifiedOperatorName($3)})
 		}
-	| LIKE
+	| likeKeyword
 		{
 		$$ = makeList(&ast.String{Str: "~~"})
 		}
-	| NOT_LA LIKE
+	| notLookaheadToken likeKeyword
 		{
 		$$ = makeList(&ast.String{Str: "!~~"})
 		}
-	| ILIKE
+	| ilikeKeyword
 		{
 		$$ = makeList(&ast.String{Str: "~~*"})
 		}
-	| NOT_LA ILIKE
+	| notLookaheadToken ilikeKeyword
 		{
 		$$ = makeList(&ast.String{Str: "!~~*"})
 		}
 	;
 
 CaseExpr:
-	CASE CaseArgOpt WhenClauseList CaseDefaultOpt END_P
+	caseKeyword CaseArgOpt WhenClauseList CaseDefaultOpt endKeyword
 		{
 
 		expr := &ast.CaseExpr{}
@@ -13976,7 +13514,7 @@ WhenClauseList:
 	;
 
 WhenClause:
-	WHEN AExpr THEN AExpr
+	whenKeyword AExpr thenKeyword AExpr
 		{
 
 		whenClause := &ast.WhenClause{}
@@ -13987,7 +13525,7 @@ WhenClause:
 	;
 
 CaseDefaultOpt:
-	ELSE AExpr
+	elseKeyword AExpr
 		{
 		$$ = $2
 		}
@@ -14063,14 +13601,14 @@ Row:
 	;
 
 ExplicitRow:
-	ROW '(' ExpressionList ')'
+	rowKeyword '(' ExpressionList ')'
 		{
 
 		expr := &ast.RowExpr{}
 		expr.Items = $3
 		$$ = expr
 		}
-	| ROW '(' ')'
+	| rowKeyword '(' ')'
 		{
 		$$ = &ast.RowExpr{}
 		}
@@ -14232,7 +13770,7 @@ BExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
-	| BExpr LESS_EQUALS BExpr
+	| BExpr lessEqualToken BExpr
 		{
 
 		var op opcode.Op = opcode.LE
@@ -14248,7 +13786,7 @@ BExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
-	| BExpr GREATER_EQUALS BExpr
+	| BExpr greaterEqualToken BExpr
 		{
 
 		var op opcode.Op = opcode.GE
@@ -14264,7 +13802,7 @@ BExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
-	| BExpr NOT_EQUALS BExpr
+	| BExpr notEqualToken BExpr
 		{
 
 		var op opcode.Op = opcode.NE
@@ -14280,7 +13818,7 @@ BExpr:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
-	| BExpr QualOp BExpr %prec Op
+	| BExpr QualOp BExpr %prec operatorToken
 		{
 
 		var name string = operatorName($2)
@@ -14292,7 +13830,7 @@ BExpr:
 		expr.BaseBinaryExpr.Right = right
 		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
-	| QualOp BExpr %prec Op
+	| QualOp BExpr %prec operatorToken
 		{
 
 		var name string = operatorName($1)
@@ -14302,7 +13840,7 @@ BExpr:
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
 		}
-	| BExpr IS DISTINCT FROM BExpr %prec IS
+	| BExpr isKeyword distinctKeyword fromKeyword BExpr %prec isKeyword
 		{
 
 		var name string = "IS DISTINCT FROM"
@@ -14314,7 +13852,7 @@ BExpr:
 		expr.BaseBinaryExpr.Right = right
 		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
-	| BExpr IS NOT DISTINCT FROM BExpr %prec IS
+	| BExpr isKeyword notKeyword distinctKeyword fromKeyword BExpr %prec isKeyword
 		{
 
 		var name string = "IS NOT DISTINCT FROM"
@@ -14326,7 +13864,7 @@ BExpr:
 		expr.BaseBinaryExpr.Right = right
 		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
-	| BExpr IS DOCUMENT_P %prec IS
+	| BExpr isKeyword documentKeyword %prec isKeyword
 		{
 
 		expr := &ast.XmlExpr{}
@@ -14335,7 +13873,7 @@ BExpr:
 		expr.Location = -1
 		$$ = expr
 		}
-	| BExpr IS NOT DOCUMENT_P %prec IS
+	| BExpr isKeyword notKeyword documentKeyword %prec isKeyword
 		{
 
 		var op opcode.Op = opcode.Not
@@ -14350,7 +13888,7 @@ BExpr:
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
 		}
-	| BExpr TYPECAST Typename
+	| BExpr typeCastToken Typename
 		{
 
 		var operand ast.ExprNode = $1
@@ -14361,11 +13899,11 @@ BExpr:
 		expr.FunctionType = ast.CastFunction
 		$$ = (*ast.FuncCastExpr)(expr)
 		}
-	| '+' BExpr %prec UMINUS
+	| '+' BExpr %prec unaryMinusPrecedence
 		{
 		$$ = $2
 		}
-	| '-' BExpr %prec UMINUS
+	| '-' BExpr %prec unaryMinusPrecedence
 		{
 		$$ = negateExpr($2)
 		}
@@ -14380,7 +13918,7 @@ CExpr:
 		{
 		$$ = $1
 		}
-	| PARAM IndirectionOpt
+	| parameterToken IndirectionOpt
 		{
 
 		var expr ast.ExprNode = ast.NewParamMarkerExprAt(yyS[yypt-1].span, int($1)-1)
@@ -14420,14 +13958,14 @@ CExpr:
 		{
 		$$ = $1
 		}
-	| SelectWithParens %prec UMINUS
+	| SelectWithParens %prec unaryMinusPrecedence
 		{
 
 		expr := &ast.SubqueryExpr{}
 		expr.Query = $1.(ast.ResultSetNode)
 		$$ = expr
 		}
-	| EXISTS SelectWithParens
+	| existsKeyword SelectWithParens
 		{
 
 		expr := &ast.ExistsSubqueryExpr{}
@@ -14440,7 +13978,7 @@ CExpr:
 		{
 		$$ = $1
 		}
-	| ARRAY SelectWithParens
+	| arrayKeyword SelectWithParens
 		{
 
 		expr := &ast.SubqueryExpr{}
@@ -14448,7 +13986,7 @@ CExpr:
 		expr.Array = true
 		$$ = expr
 		}
-	| ARRAY ArrayExpr
+	| arrayKeyword ArrayExpr
 		{
 		$$ = $2
 		}
@@ -14544,7 +14082,7 @@ FuncExprWindowless:
 	;
 
 WithinGroupClauseOpt:
-	WITHIN GROUP_P '(' OrderByClause ')'
+	withinKeyword groupKeyword '(' OrderByClause ')'
 		{
 		$$ = $4
 		}
@@ -14555,7 +14093,7 @@ WithinGroupClauseOpt:
 	;
 
 FilterClauseOpt:
-	FILTER '(' WHERE AExpr ')'
+	filterKeyword '(' whereKeyword AExpr ')'
 		{
 		$$ = $4
 		}
@@ -14566,11 +14104,11 @@ FilterClauseOpt:
 	;
 
 OverClauseOpt:
-	OVER WindowSpec
+	overKeyword WindowSpec
 		{
 		$$ = $2
 		}
-	| OVER ColId
+	| overKeyword ColId
 		{
 
 		windowSpec := &ast.WindowSpec{}
@@ -14586,7 +14124,7 @@ OverClauseOpt:
 
 // optional WINDOW clause
 WindowClauseOpt:
-	WINDOW WindowDefinitionList
+	windowKeyword WindowDefinitionList
 		{
 		$$ = $2
 		}
@@ -14608,7 +14146,7 @@ WindowDefinitionList:
 	;
 
 WindowDefinition:
-	ColId AS WindowSpec
+	ColId asKeyword WindowSpec
 		{
 		windowSpec := $3.(*ast.WindowSpec)
 		windowSpec.Name = syntaxIdent(yylex, $1, yyS[yypt-2].span)
@@ -14644,14 +14182,14 @@ ExistingWindowNameOpt:
 		{
 		$$ = $1
 		}
-	| /* EMPTY */ %prec Op
+	| /* EMPTY */ %prec operatorToken
 		{
 		$$ = ""
 		}
 	;
 
 WindowPartitionClauseOpt:
-	PARTITION BY ExpressionList
+	partitionKeyword byKeyword ExpressionList
 		{
 		$$ = $3
 		}
@@ -14662,7 +14200,7 @@ WindowPartitionClauseOpt:
 	;
 
 WindowFrameClauseOpt:
-	RANGE WindowFrameExtent WindowFrameExclusionOpt
+	rangeKeyword WindowFrameExtent WindowFrameExclusionOpt
 		{
 
 		frame := &ast.FrameClause{}
@@ -14671,7 +14209,7 @@ WindowFrameClauseOpt:
 		frame.BaseWindowFrameClause.Exclusion = $3
 		$$ = frame
 		}
-	| ROWS WindowFrameExtent WindowFrameExclusionOpt
+	| rowsKeyword WindowFrameExtent WindowFrameExclusionOpt
 		{
 
 		frame := &ast.FrameClause{}
@@ -14680,7 +14218,7 @@ WindowFrameClauseOpt:
 		frame.BaseWindowFrameClause.Exclusion = $3
 		$$ = frame
 		}
-	| GROUPS WindowFrameExtent WindowFrameExclusionOpt
+	| groupsKeyword WindowFrameExtent WindowFrameExclusionOpt
 		{
 
 		frame := &ast.FrameClause{}
@@ -14706,7 +14244,7 @@ WindowFrameExtent:
 		extent.End = end
 		$$ = extent
 		}
-	| BETWEEN WindowFrameBound AND WindowFrameBound
+	| betweenKeyword WindowFrameBound andKeyword WindowFrameBound
 		{
 
 		extent := ast.FrameExtent{}
@@ -14717,7 +14255,7 @@ WindowFrameExtent:
 	;
 
 WindowFrameBound:
-	UNBOUNDED PRECEDING
+	unboundedKeyword precedingKeyword
 		{
 
 		bound := &ast.FrameBound{}
@@ -14725,7 +14263,7 @@ WindowFrameBound:
 		bound.Unbounded = true
 		$$ = bound
 		}
-	| UNBOUNDED FOLLOWING
+	| unboundedKeyword followingKeyword
 		{
 
 		bound := &ast.FrameBound{}
@@ -14733,14 +14271,14 @@ WindowFrameBound:
 		bound.Unbounded = true
 		$$ = bound
 		}
-	| CURRENT_P ROW
+	| currentKeyword rowKeyword
 		{
 
 		bound := &ast.FrameBound{}
 		bound.Type = ast.CurrentRow
 		$$ = bound
 		}
-	| AExpr PRECEDING
+	| AExpr precedingKeyword
 		{
 
 		bound := &ast.FrameBound{}
@@ -14748,7 +14286,7 @@ WindowFrameBound:
 		bound.Expr = $1
 		$$ = bound
 		}
-	| AExpr FOLLOWING
+	| AExpr followingKeyword
 		{
 
 		bound := &ast.FrameBound{}
@@ -14759,19 +14297,19 @@ WindowFrameBound:
 	;
 
 WindowFrameExclusionOpt:
-	EXCLUDE CURRENT_P ROW
+	excludeKeyword currentKeyword rowKeyword
 		{
 		$$ = pkast.WindowFrameExcludeCurrentRow
 		}
-	| EXCLUDE GROUP_P
+	| excludeKeyword groupKeyword
 		{
 		$$ = pkast.WindowFrameExcludeGroup
 		}
-	| EXCLUDE TIES
+	| excludeKeyword tiesKeyword
 		{
 		$$ = pkast.WindowFrameExcludeTies
 		}
-	| EXCLUDE NO OTHERS
+	| excludeKeyword noKeyword othersKeyword
 		{
 		$$ = pkast.WindowFrameExcludeNoOthers
 		}
@@ -14824,7 +14362,7 @@ FuncApplication:
 			$$.(*ast.FuncCallExpr).OrderBy = $4.(*ast.OrderByClause)
 		}
 		}
-	| FunctionName '(' VARIADIC FuncArgExpr OrderByClauseOpt ')'
+	| FunctionName '(' variadicKeyword FuncArgExpr OrderByClauseOpt ')'
 		{
 
 		var parts []string = funcNameParts($1)
@@ -14843,7 +14381,7 @@ FuncApplication:
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
 		}
-	| FunctionName '(' FuncArgList ',' VARIADIC FuncArgExpr OrderByClauseOpt ')'
+	| FunctionName '(' FuncArgList ',' variadicKeyword FuncArgExpr OrderByClauseOpt ')'
 		{
 
 		args := append(exprsFromList($3), $6)
@@ -14885,7 +14423,7 @@ FuncApplication:
 		expr.Star = true
 		$$ = expr
 		}
-	| FunctionName '(' DISTINCT FuncArgList OrderByClauseOpt ')'
+	| FunctionName '(' distinctKeyword FuncArgList OrderByClauseOpt ')'
 		{
 
 		var parts []string = funcNameParts($1)
@@ -14909,7 +14447,7 @@ FuncApplication:
 			$$.(*ast.FuncCallExpr).OrderBy = $5.(*ast.OrderByClause)
 		}
 		}
-	| FunctionName '(' ALL FuncArgList OrderByClauseOpt ')'
+	| FunctionName '(' allKeyword FuncArgList OrderByClauseOpt ')'
 		{
 
 		var parts []string = funcNameParts($1)
@@ -14940,7 +14478,7 @@ FuncApplication:
  * calls because the keywords would be consumed as part of the syntax.
  */
 FuncExprCommonSubexpr:
-	COLLATION FOR '(' AExpr ')'
+	collationKeyword forKeyword '(' AExpr ')'
 		{
 
 		funcCall := &ast.FuncCall{}
@@ -14950,7 +14488,7 @@ FuncExprCommonSubexpr:
 		funcCall.Location = -1
 		$$ = funcCall
 		}
-	| CURRENT_DATE
+	| currentDateKeyword
 		{
 
 		var op ast.SVFOp = ast.SVFOP_CURRENT_DATE
@@ -14967,7 +14505,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
-	| CURRENT_TIME
+	| currentTimeKeyword
 		{
 
 		var op ast.SVFOp = ast.SVFOP_CURRENT_TIME
@@ -14984,7 +14522,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
-	| CURRENT_TIME '(' IConst ')'
+	| currentTimeKeyword '(' IConst ')'
 		{
 
 		var op ast.SVFOp = ast.SVFOP_CURRENT_TIME_N
@@ -15001,7 +14539,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
-	| CURRENT_TIMESTAMP
+	| currentTimestampKeyword
 		{
 
 		var op ast.SVFOp = ast.SVFOP_CURRENT_TIMESTAMP
@@ -15018,7 +14556,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
-	| CURRENT_TIMESTAMP '(' IConst ')'
+	| currentTimestampKeyword '(' IConst ')'
 		{
 
 		var op ast.SVFOp = ast.SVFOP_CURRENT_TIMESTAMP_N
@@ -15035,7 +14573,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
-	| LOCALTIME
+	| localtimeKeyword
 		{
 
 		var op ast.SVFOp = ast.SVFOP_LOCALTIME
@@ -15052,7 +14590,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
-	| LOCALTIME '(' IConst ')'
+	| localtimeKeyword '(' IConst ')'
 		{
 
 		var op ast.SVFOp = ast.SVFOP_LOCALTIME_N
@@ -15069,7 +14607,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
-	| LOCALTIMESTAMP
+	| localtimestampKeyword
 		{
 
 		var op ast.SVFOp = ast.SVFOP_LOCALTIMESTAMP
@@ -15086,7 +14624,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
-	| LOCALTIMESTAMP '(' IConst ')'
+	| localtimestampKeyword '(' IConst ')'
 		{
 
 		var op ast.SVFOp = ast.SVFOP_LOCALTIMESTAMP_N
@@ -15103,7 +14641,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
-	| CURRENT_ROLE
+	| currentRoleKeyword
 		{
 
 		var op ast.SVFOp = ast.SVFOP_CURRENT_ROLE
@@ -15120,7 +14658,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
-	| CURRENT_USER
+	| currentUserKeyword
 		{
 
 		var op ast.SVFOp = ast.SVFOP_CURRENT_USER
@@ -15137,7 +14675,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
-	| SESSION_USER
+	| sessionUserKeyword
 		{
 
 		var op ast.SVFOp = ast.SVFOP_SESSION_USER
@@ -15154,7 +14692,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
-	| SYSTEM_USER
+	| systemUserKeyword
 		{
 
 		funcCall := &ast.FuncCall{}
@@ -15163,7 +14701,7 @@ FuncExprCommonSubexpr:
 		funcCall.Location = -1
 		$$ = funcCall
 		}
-	| USER
+	| userKeyword
 		{
 
 		var op ast.SVFOp = ast.SVFOP_USER
@@ -15180,7 +14718,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
-	| CURRENT_CATALOG
+	| currentCatalogKeyword
 		{
 
 		var op ast.SVFOp = ast.SVFOP_CURRENT_CATALOG
@@ -15197,7 +14735,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
-	| CURRENT_SCHEMA
+	| currentSchemaKeyword
 		{
 
 		var op ast.SVFOp = ast.SVFOP_CURRENT_SCHEMA
@@ -15214,7 +14752,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
-	| CAST '(' AExpr AS Typename CollationNameClauseOpt ')'
+	| castKeyword '(' AExpr asKeyword Typename CollationNameClauseOpt ')'
 		{
 
 		var arg ast.ExprNode = $3
@@ -15231,7 +14769,7 @@ FuncExprCommonSubexpr:
 		}
 		$$ = expr
 		}
-	| NULLIF '(' AExpr ',' AExpr ')'
+	| nullifKeyword '(' AExpr ',' AExpr ')'
 		{
 
 		var name string = "nullif"
@@ -15251,7 +14789,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
 		}
-	| COALESCE '(' ExpressionList ')'
+	| coalesceKeyword '(' ExpressionList ')'
 		{
 
 		var name string = "coalesce"
@@ -15271,7 +14809,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
 		}
-	| GREATEST '(' ExpressionList ')'
+	| greatestKeyword '(' ExpressionList ')'
 		{
 
 		var name string = "greatest"
@@ -15291,7 +14829,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
 		}
-	| LEAST '(' ExpressionList ')'
+	| leastKeyword '(' ExpressionList ')'
 		{
 
 		var name string = "least"
@@ -15311,7 +14849,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
 		}
-	| EXTRACT '(' ExtractList ')'
+	| extractKeyword '(' ExtractList ')'
 		{
 
 		var name string = "extract"
@@ -15334,7 +14872,7 @@ FuncExprCommonSubexpr:
 		expr.KeywordForm = true
 		$$ = expr
 		}
-	| NORMALIZE '(' AExpr ')'
+	| normalizeKeyword '(' AExpr ')'
 		{
 
 		funcCall := &ast.FuncCall{}
@@ -15344,7 +14882,7 @@ FuncExprCommonSubexpr:
 		funcCall.Location = -1
 		$$ = funcCall
 		}
-	| NORMALIZE '(' AExpr ',' UnicodeNormalForm ')'
+	| normalizeKeyword '(' AExpr ',' UnicodeNormalForm ')'
 		{
 
 		funcCall := &ast.FuncCall{}
@@ -15354,7 +14892,7 @@ FuncExprCommonSubexpr:
 		funcCall.Location = -1
 		$$ = funcCall
 		}
-	| OVERLAY '(' OverlayList ')'
+	| overlayKeyword '(' OverlayList ')'
 		{
 
 		var name string = "pg_catalog.overlay"
@@ -15374,7 +14912,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
 		}
-	| OVERLAY '(' FuncArgListOpt ')'
+	| overlayKeyword '(' FuncArgListOpt ')'
 		{
 
 		var name string = "overlay"
@@ -15394,7 +14932,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
 		}
-	| POSITION '(' PositionList ')'
+	| positionKeyword '(' PositionList ')'
 		{
 
 		var name string = "pg_catalog.position"
@@ -15414,7 +14952,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
 		}
-	| SUBSTRING '(' SubstrList ')'
+	| substringKeyword '(' SubstrList ')'
 		{
 
 		var name string = "pg_catalog.substring"
@@ -15434,7 +14972,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
 		}
-	| SUBSTRING '(' FuncArgListOpt ')'
+	| substringKeyword '(' FuncArgListOpt ')'
 		{
 
 		var name string = "substring"
@@ -15454,7 +14992,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
 		}
-	| TREAT '(' AExpr AS Typename ')'
+	| treatKeyword '(' AExpr asKeyword Typename ')'
 		{
 
 		funcName := "treat"
@@ -15465,7 +15003,7 @@ FuncExprCommonSubexpr:
 		funcCall.Location = -1
 		$$ = funcCall
 		}
-	| TRIM '(' BOTH TrimList ')'
+	| trimKeyword '(' bothKeyword TrimList ')'
 		{
 
 		var name string = "pg_catalog.btrim"
@@ -15485,7 +15023,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
 		}
-	| TRIM '(' LEADING TrimList ')'
+	| trimKeyword '(' leadingKeyword TrimList ')'
 		{
 
 		var name string = "pg_catalog.ltrim"
@@ -15505,7 +15043,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
 		}
-	| TRIM '(' TRAILING TrimList ')'
+	| trimKeyword '(' trailingKeyword TrimList ')'
 		{
 
 		var name string = "pg_catalog.rtrim"
@@ -15525,7 +15063,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
 		}
-	| TRIM '(' TrimList ')'
+	| trimKeyword '(' TrimList ')'
 		{
 
 		var name string = "pg_catalog.btrim"
@@ -15545,7 +15083,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
 		}
-	| GROUPING '(' ExpressionList ')'
+	| groupingKeyword '(' ExpressionList ')'
 		{
 
 		groupingFunc := &ast.GroupingFunc{}
@@ -15553,7 +15091,7 @@ FuncExprCommonSubexpr:
 		groupingFunc.Location = -1
 		$$ = groupingFunc
 		}
-	| XMLCONCAT '(' ExpressionList ')'
+	| xmlConcatenationKeyword '(' ExpressionList ')'
 		{
 
 		expr := &ast.XmlExpr{}
@@ -15562,7 +15100,7 @@ FuncExprCommonSubexpr:
 		expr.Location = -1
 		$$ = expr
 		}
-	| XMLELEMENT '(' NAME_P ColLabel ')'
+	| xmlElementKeyword '(' nameKeyword ColLabel ')'
 		{
 
 		expr := &ast.XmlExpr{}
@@ -15571,7 +15109,7 @@ FuncExprCommonSubexpr:
 		expr.Location = -1
 		$$ = expr
 		}
-	| XMLELEMENT '(' NAME_P ColLabel ',' XMLAttributes ')'
+	| xmlElementKeyword '(' nameKeyword ColLabel ',' XMLAttributes ')'
 		{
 
 		expr := &ast.XmlExpr{}
@@ -15581,7 +15119,7 @@ FuncExprCommonSubexpr:
 		expr.Location = -1
 		$$ = expr
 		}
-	| XMLELEMENT '(' NAME_P ColLabel ',' ExpressionList ')'
+	| xmlElementKeyword '(' nameKeyword ColLabel ',' ExpressionList ')'
 		{
 
 		expr := &ast.XmlExpr{}
@@ -15591,7 +15129,7 @@ FuncExprCommonSubexpr:
 		expr.Location = -1
 		$$ = expr
 		}
-	| XMLELEMENT '(' NAME_P ColLabel ',' XMLAttributes ',' ExpressionList ')'
+	| xmlElementKeyword '(' nameKeyword ColLabel ',' XMLAttributes ',' ExpressionList ')'
 		{
 
 		expr := &ast.XmlExpr{}
@@ -15602,7 +15140,7 @@ FuncExprCommonSubexpr:
 		expr.Location = -1
 		$$ = expr
 		}
-	| XMLEXISTS '(' CExpr XMLExistsArgument ')'
+	| xmlExistsKeyword '(' CExpr XMLExistsArgument ')'
 		{
 
 		/* xmlexists(A PASSING [BY REF] B [BY REF]) is converted to xmlexists(A, B) */
@@ -15613,7 +15151,7 @@ FuncExprCommonSubexpr:
 		funcCall.Location = -1
 		$$ = funcCall
 		}
-	| XMLFOREST '(' XMLAttributeList ')'
+	| xmlForestKeyword '(' XMLAttributeList ')'
 		{
 
 		expr := &ast.XmlExpr{}
@@ -15622,7 +15160,7 @@ FuncExprCommonSubexpr:
 		expr.Location = -1
 		$$ = expr
 		}
-	| XMLPARSE '(' DocumentOrContent AExpr XMLWhitespaceModeOpt ')'
+	| xmlParseKeyword '(' DocumentOrContent AExpr XMLWhitespaceModeOpt ')'
 		{
 
 		expr := &ast.XmlExpr{}
@@ -15633,7 +15171,7 @@ FuncExprCommonSubexpr:
 
 		$$ = expr
 		}
-	| XMLPI '(' NAME_P ColLabel ')'
+	| xmlProcessingInstructionKeyword '(' nameKeyword ColLabel ')'
 		{
 
 		expr := &ast.XmlExpr{}
@@ -15642,7 +15180,7 @@ FuncExprCommonSubexpr:
 		expr.Location = -1
 		$$ = expr
 		}
-	| XMLPI '(' NAME_P ColLabel ',' AExpr ')'
+	| xmlProcessingInstructionKeyword '(' nameKeyword ColLabel ',' AExpr ')'
 		{
 
 		expr := &ast.XmlExpr{}
@@ -15652,7 +15190,7 @@ FuncExprCommonSubexpr:
 		expr.Location = -1
 		$$ = expr
 		}
-	| XMLROOT '(' AExpr ',' XMLRootVersion XMLRootStandaloneOpt ')'
+	| xmlRootKeyword '(' AExpr ',' XMLRootVersion XMLRootStandaloneOpt ')'
 		{
 
 		expr := &ast.XmlExpr{}
@@ -15661,7 +15199,7 @@ FuncExprCommonSubexpr:
 		expr.Location = -1
 		$$ = expr
 		}
-	| XMLSERIALIZE '(' DocumentOrContent AExpr AS SimpleTypename XMLIndentModeOpt ')'
+	| xmlSerializeKeyword '(' DocumentOrContent AExpr asKeyword SimpleTypename XMLIndentModeOpt ')'
 		{
 
 		xmlSerialize := &ast.XmlSerialize{}
@@ -15673,7 +15211,7 @@ FuncExprCommonSubexpr:
 		$$ = xmlSerialize
 		}
 	/* SQL/JSON function expressions */
-	| JSON_OBJECT '(' FuncArgList ')'
+	| jsonObjectKeyword '(' FuncArgList ')'
 		{
 
 		/* Legacy json_object() function call */
@@ -15694,7 +15232,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
 		}
-	| JSON_OBJECT '(' JSONNameAndValueList JSONObjectConstructorNullClauseOpt JSONKeyUniquenessConstraintOpt JSONReturningClauseOpt ')'
+	| jsonObjectKeyword '(' JSONNameAndValueList JSONObjectConstructorNullClauseOpt JSONKeyUniquenessConstraintOpt JSONReturningClauseOpt ')'
 		{
 
 		jsonObjectConstructor := &ast.JsonObjectConstructor{}
@@ -15705,7 +15243,7 @@ FuncExprCommonSubexpr:
 		jsonObjectConstructor.Location = -1
 		$$ = jsonObjectConstructor
 		}
-	| JSON_OBJECT '(' JSONReturningClauseOpt ')'
+	| jsonObjectKeyword '(' JSONReturningClauseOpt ')'
 		{
 
 		jsonObjectConstructor := &ast.JsonObjectConstructor{}
@@ -15713,7 +15251,7 @@ FuncExprCommonSubexpr:
 		jsonObjectConstructor.Location = -1
 		$$ = jsonObjectConstructor
 		}
-	| JSON_ARRAY '(' JSONValueExprList JSONArrayConstructorNullClauseOpt JSONReturningClauseOpt ')'
+	| jsonArrayKeyword '(' JSONValueExprList JSONArrayConstructorNullClauseOpt JSONReturningClauseOpt ')'
 		{
 
 		jsonArrayConstructor := &ast.JsonArrayConstructor{}
@@ -15723,7 +15261,7 @@ FuncExprCommonSubexpr:
 		jsonArrayConstructor.Location = -1
 		$$ = jsonArrayConstructor
 		}
-	| JSON_ARRAY '(' SelectNoParens JSONFormatClauseOpt JSONReturningClauseOpt ')'
+	| jsonArrayKeyword '(' SelectNoParens JSONFormatClauseOpt JSONReturningClauseOpt ')'
 		{
 
 		jsonArrayQueryConstructor := &ast.JsonArrayQueryConstructor{}
@@ -15733,7 +15271,7 @@ FuncExprCommonSubexpr:
 		jsonArrayQueryConstructor.Location = -1
 		$$ = jsonArrayQueryConstructor
 		}
-	| JSON_ARRAY '(' JSONReturningClauseOpt ')'
+	| jsonArrayKeyword '(' JSONReturningClauseOpt ')'
 		{
 
 		jsonArrayConstructor := &ast.JsonArrayConstructor{}
@@ -15741,7 +15279,7 @@ FuncExprCommonSubexpr:
 		jsonArrayConstructor.Location = -1
 		$$ = jsonArrayConstructor
 		}
-	| JSON '(' JSONValueExpr JSONKeyUniquenessConstraintOpt ')'
+	| jsonKeyword '(' JSONValueExpr JSONKeyUniquenessConstraintOpt ')'
 		{
 
 		expr := &ast.JsonParseExpr{}
@@ -15750,7 +15288,7 @@ FuncExprCommonSubexpr:
 		expr.Location = -1
 		$$ = expr
 		}
-	| JSON_SCALAR '(' AExpr ')'
+	| jsonScalarKeyword '(' AExpr ')'
 		{
 
 		expr := &ast.JsonScalarExpr{}
@@ -15758,7 +15296,7 @@ FuncExprCommonSubexpr:
 		expr.Location = -1
 		$$ = expr
 		}
-	| JSON_SERIALIZE '(' JSONValueExpr JSONReturningClauseOpt ')'
+	| jsonSerializeKeyword '(' JSONValueExpr JSONReturningClauseOpt ')'
 		{
 
 		expr := &ast.JsonSerializeExpr{}
@@ -15767,7 +15305,7 @@ FuncExprCommonSubexpr:
 		expr.Location = -1
 		$$ = expr
 		}
-	| JSON_QUERY '(' JSONValueExpr ',' AExpr JSONPassingClauseOpt JSONReturningClauseOpt JSONWrapperBehaviorOpt JSONQuotesClauseOpt JSONBehaviorClauseOpt ')'
+	| jsonQueryKeyword '(' JSONValueExpr ',' AExpr JSONPassingClauseOpt JSONReturningClauseOpt JSONWrapperBehaviorOpt JSONQuotesClauseOpt JSONBehaviorClauseOpt ')'
 		{
 
 		onEmpty, onError := splitJsonBehaviorClause($10)
@@ -15784,7 +15322,7 @@ FuncExprCommonSubexpr:
 		expr.Location = -1
 		$$ = expr
 		}
-	| JSON_EXISTS '(' JSONValueExpr ',' AExpr JSONPassingClauseOpt JSONTableOnErrorOpt ')'
+	| jsonExistsKeyword '(' JSONValueExpr ',' AExpr JSONPassingClauseOpt JSONTableOnErrorOpt ')'
 		{
 
 		expr := &ast.JsonFuncExpr{}
@@ -15796,7 +15334,7 @@ FuncExprCommonSubexpr:
 		expr.Location = -1
 		$$ = expr
 		}
-	| JSON_VALUE '(' JSONValueExpr ',' AExpr JSONPassingClauseOpt JSONReturningClauseOpt JSONBehaviorClauseOpt ')'
+	| jsonValueKeyword '(' JSONValueExpr ',' AExpr JSONPassingClauseOpt JSONReturningClauseOpt JSONBehaviorClauseOpt ')'
 		{
 
 		onEmpty, onError := splitJsonBehaviorClause($8)
@@ -15811,7 +15349,7 @@ FuncExprCommonSubexpr:
 		expr.Location = -1
 		$$ = expr
 		}
-	| MERGE_ACTION '(' ')'
+	| mergeActionKeyword '(' ')'
 		{
 
 		funcCall := &ast.FuncCall{}
@@ -15825,42 +15363,42 @@ FuncExprCommonSubexpr:
  * Helper rules for func_expr_common_subexpr
  */
 ExtractList:
-	ExtractArg FROM AExpr
+	ExtractArg fromKeyword AExpr
 		{
 		$$ = []ast.ExprNode{ast.NewValueExpr($1), $3}
 		}
 	;
 
 ExtractArg:
-	IDENT
+	identifierToken
 		{
 		$$ = $1
 		}
-	| PARAM
+	| parameterToken
 		{
 		$$ = "?"
 		}
-	| YEAR_P
+	| yearKeyword
 		{
 		$$ = "year"
 		}
-	| MONTH_P
+	| monthKeyword
 		{
 		$$ = "month"
 		}
-	| DAY_P
+	| dayKeyword
 		{
 		$$ = "day"
 		}
-	| HOUR_P
+	| hourKeyword
 		{
 		$$ = "hour"
 		}
-	| MINUTE_P
+	| minuteKeyword
 		{
 		$$ = "minute"
 		}
-	| SECOND_P
+	| secondKeyword
 		{
 		$$ = "second"
 		}
@@ -15871,37 +15409,37 @@ ExtractArg:
 	;
 
 UnicodeNormalForm:
-	NFC
+	nfcKeyword
 		{
 		$$ = "NFC"
 		}
-	| NFD
+	| nfdKeyword
 		{
 		$$ = "NFD"
 		}
-	| NFKC
+	| nfkcKeyword
 		{
 		$$ = "NFKC"
 		}
-	| NFKD
+	| nfkdKeyword
 		{
 		$$ = "NFKD"
 		}
 	;
 
 OverlayList:
-	AExpr PLACING AExpr FROM AExpr FOR AExpr
+	AExpr placingKeyword AExpr fromKeyword AExpr forKeyword AExpr
 		{
 		$$ = []ast.ExprNode{$1, $3, $5, $7}
 		}
-	| AExpr PLACING AExpr FROM AExpr
+	| AExpr placingKeyword AExpr fromKeyword AExpr
 		{
 		$$ = []ast.ExprNode{$1, $3, $5}
 		}
 	;
 
 PositionList:
-	BExpr IN_P BExpr
+	BExpr inKeyword BExpr
 		{
 		/* note: arguments reversed per PG convention */
 		$$ = []ast.ExprNode{$3, $1}
@@ -15909,19 +15447,19 @@ PositionList:
 	;
 
 SubstrList:
-	AExpr FROM AExpr FOR AExpr
+	AExpr fromKeyword AExpr forKeyword AExpr
 		{
 		$$ = []ast.ExprNode{$1, $3, $5}
 		}
-	| AExpr FOR AExpr FROM AExpr
+	| AExpr forKeyword AExpr fromKeyword AExpr
 		{
 		$$ = []ast.ExprNode{$1, $5, $3}
 		}
-	| AExpr FROM AExpr
+	| AExpr fromKeyword AExpr
 		{
 		$$ = []ast.ExprNode{$1, $3}
 		}
-	| AExpr FOR AExpr
+	| AExpr forKeyword AExpr
 		{
 		$$ = []ast.ExprNode{
 			$1,
@@ -15929,18 +15467,18 @@ SubstrList:
 			$3,
 		}
 		}
-	| AExpr SIMILAR AExpr ESCAPE AExpr
+	| AExpr similarKeyword AExpr escapeKeyword AExpr
 		{
 		$$ = []ast.ExprNode{$1, $3, $5}
 		}
 	;
 
 TrimList:
-	AExpr FROM ExpressionList
+	AExpr fromKeyword ExpressionList
 		{
 		$$ = append($3, $1)
 		}
-	| FROM ExpressionList
+	| fromKeyword ExpressionList
 		{
 		$$ = $2
 		}
@@ -15952,26 +15490,26 @@ TrimList:
 
 // XML helper rules
 XMLRootVersion:
-	VERSION_P AExpr
+	versionKeyword AExpr
 		{
 		$$ = $2
 		}
-	| VERSION_P NO VALUE_P
+	| versionKeyword noKeyword valueKeyword
 		{
 		$$ = makeNullAConst()
 		}
 	;
 
 XMLRootStandaloneOpt:
-	',' STANDALONE_P YES_P
+	',' standaloneKeyword yesKeyword
 		{
 		$$ = makeIntConst(int64(ast.XML_STANDALONE_YES))
 		}
-	| ',' STANDALONE_P NO
+	| ',' standaloneKeyword noKeyword
 		{
 		$$ = makeIntConst(int64(ast.XML_STANDALONE_NO))
 		}
-	| ',' STANDALONE_P NO VALUE_P
+	| ',' standaloneKeyword noKeyword valueKeyword
 		{
 		$$ = makeIntConst(int64(ast.XML_STANDALONE_NO_VALUE))
 		}
@@ -15982,7 +15520,7 @@ XMLRootStandaloneOpt:
 	;
 
 XMLAttributes:
-	XMLATTRIBUTES '(' XMLAttributeList ')'
+	xmlAttributesKeyword '(' XMLAttributeList ')'
 		{
 		$$ = $3
 		}
@@ -16000,7 +15538,7 @@ XMLAttributeList:
 	;
 
 XMLAttributeElem:
-	AExpr AS ColLabel
+	AExpr asKeyword ColLabel
 		{
 
 		resTarget := &ast.ResTarget{}
@@ -16020,22 +15558,22 @@ XMLAttributeElem:
 	;
 
 DocumentOrContent:
-	DOCUMENT_P
+	documentKeyword
 		{
 		$$ = int64(ast.XMLOPTION_DOCUMENT)
 		}
-	| CONTENT_P
+	| contentKeyword
 		{
 		$$ = int64(ast.XMLOPTION_CONTENT)
 		}
 	;
 
 XMLIndentModeOpt:
-	INDENT
+	indentKeyword
 		{
 		$$ = 1
 		}
-	| NO INDENT
+	| noKeyword indentKeyword
 		{
 		$$ = 0
 		}
@@ -16046,11 +15584,11 @@ XMLIndentModeOpt:
 	;
 
 XMLWhitespaceModeOpt:
-	PRESERVE WHITESPACE_P
+	preserveKeyword whitespaceKeyword
 		{
 		$$ = 1
 		}
-	| STRIP_P WHITESPACE_P
+	| stripKeyword whitespaceKeyword
 		{
 		$$ = 0
 		}
@@ -16061,27 +15599,27 @@ XMLWhitespaceModeOpt:
 	;
 
 XMLExistsArgument:
-	PASSING CExpr
+	passingKeyword CExpr
 		{
 		$$ = $2
 		}
-	| PASSING CExpr XMLPassingMech
+	| passingKeyword CExpr XMLPassingMech
 		{
 		$$ = $2
 		}
-	| PASSING XMLPassingMech CExpr
+	| passingKeyword XMLPassingMech CExpr
 		{
 		$$ = $3
 		}
-	| PASSING XMLPassingMech CExpr XMLPassingMech
+	| passingKeyword XMLPassingMech CExpr XMLPassingMech
 		{
 		$$ = $3
 		}
 	;
 
 XMLPassingMech:
-	BY REF_P
-	| BY VALUE_P
+	byKeyword refKeyword
+	| byKeyword valueKeyword
 	;
 
 // XMLTABLE
@@ -16098,7 +15636,7 @@ JSONValueExpr:
 	;
 
 JSONFormatClause:
-	FORMAT_LA JSON
+	formatLookaheadToken jsonKeyword
 		{
 
 		jsonFormat := &ast.JsonFormat{}
@@ -16106,7 +15644,7 @@ JSONFormatClause:
 		jsonFormat.Location = -1
 		$$ = jsonFormat
 		}
-	| FORMAT_LA JSON ENCODING Name
+	| formatLookaheadToken jsonKeyword encodingKeyword Name
 		{
 
 		jsonFormat := &ast.JsonFormat{}
@@ -16139,7 +15677,7 @@ JSONFormatClauseOpt:
 	;
 
 JSONReturningClauseOpt:
-	RETURNING Typename JSONFormatClauseOpt
+	returningKeyword Typename JSONFormatClauseOpt
 		{
 
 		output := &ast.JsonOutput{}
@@ -16160,7 +15698,7 @@ JSONReturningClauseOpt:
 	;
 
 JSONBehavior:
-	DEFAULT AExpr
+	defaultKeyword AExpr
 		{
 
 		behavior := &ast.JsonBehavior{}
@@ -16180,52 +15718,52 @@ JSONBehavior:
 	;
 
 JSONBehaviorType:
-	ERROR_P
+	errorKeyword
 		{
 		$$ = int64(ast.JSON_BEHAVIOR_ERROR)
 		}
-	| NULL_P
+	| nullKeyword
 		{
 		$$ = int64(ast.JSON_BEHAVIOR_NULL)
 		}
-	| TRUE_P
+	| trueKeyword
 		{
 		$$ = int64(ast.JSON_BEHAVIOR_TRUE)
 		}
-	| FALSE_P
+	| falseKeyword
 		{
 		$$ = int64(ast.JSON_BEHAVIOR_FALSE)
 		}
-	| UNKNOWN
+	| unknownKeyword
 		{
 		$$ = int64(ast.JSON_BEHAVIOR_UNKNOWN)
 		}
-	| EMPTY_P ARRAY
+	| emptyKeyword arrayKeyword
 		{
 		$$ = int64(ast.JSON_BEHAVIOR_EMPTY_ARRAY)
 		}
-	| EMPTY_P OBJECT_P
+	| emptyKeyword objectKeyword
 		{
 		$$ = int64(ast.JSON_BEHAVIOR_EMPTY_OBJECT)
 		}
 	/* non-standard, for Oracle compatibility */
-	| EMPTY_P
+	| emptyKeyword
 		{
 		$$ = int64(ast.JSON_BEHAVIOR_EMPTY_ARRAY)
 		}
 	;
 
 JSONBehaviorClauseOpt:
-	JSONBehavior ON EMPTY_P JSONBehavior ON ERROR_P
+	JSONBehavior onKeyword emptyKeyword JSONBehavior onKeyword errorKeyword
 		{
 		/* Returns a list of 2: [on_empty, on_error] */
 		$$ = &ast.List{Items: []ast.Node{$1, $4}}
 		}
-	| JSONBehavior ON EMPTY_P
+	| JSONBehavior onKeyword emptyKeyword
 		{
 		$$ = &ast.List{Items: []ast.Node{$1, nil}}
 		}
-	| JSONBehavior ON ERROR_P
+	| JSONBehavior onKeyword errorKeyword
 		{
 		$$ = &ast.List{Items: []ast.Node{nil, $1}}
 		}
@@ -16236,7 +15774,7 @@ JSONBehaviorClauseOpt:
 	;
 
 JSONTableOnErrorOpt:
-	JSONBehavior ON ERROR_P
+	JSONBehavior onKeyword errorKeyword
 		{
 		$$ = $1
 		}
@@ -16247,35 +15785,35 @@ JSONTableOnErrorOpt:
 	;
 
 JSONWrapperBehaviorOpt:
-	WITHOUT WRAPPER
+	withoutKeyword wrapperKeyword
 		{
 		$$ = int64(ast.JSW_NONE)
 		}
-	| WITHOUT ARRAY WRAPPER
+	| withoutKeyword arrayKeyword wrapperKeyword
 		{
 		$$ = int64(ast.JSW_NONE)
 		}
-	| WITH WRAPPER
+	| withKeyword wrapperKeyword
 		{
 		$$ = int64(ast.JSW_UNCONDITIONAL)
 		}
-	| WITH ARRAY WRAPPER
+	| withKeyword arrayKeyword wrapperKeyword
 		{
 		$$ = int64(ast.JSW_UNCONDITIONAL)
 		}
-	| WITH CONDITIONAL ARRAY WRAPPER
+	| withKeyword conditionalKeyword arrayKeyword wrapperKeyword
 		{
 		$$ = int64(ast.JSW_CONDITIONAL)
 		}
-	| WITH CONDITIONAL WRAPPER
+	| withKeyword conditionalKeyword wrapperKeyword
 		{
 		$$ = int64(ast.JSW_CONDITIONAL)
 		}
-	| WITH UNCONDITIONAL ARRAY WRAPPER
+	| withKeyword unconditionalKeyword arrayKeyword wrapperKeyword
 		{
 		$$ = int64(ast.JSW_UNCONDITIONAL)
 		}
-	| WITH UNCONDITIONAL WRAPPER
+	| withKeyword unconditionalKeyword wrapperKeyword
 		{
 		$$ = int64(ast.JSW_UNCONDITIONAL)
 		}
@@ -16286,19 +15824,19 @@ JSONWrapperBehaviorOpt:
 	;
 
 JSONQuotesClauseOpt:
-	KEEP QUOTES ON SCALAR STRING_P
+	keepKeyword quotesKeyword onKeyword scalarKeyword stringKeyword
 		{
 		$$ = int64(ast.JS_QUOTES_KEEP)
 		}
-	| KEEP QUOTES
+	| keepKeyword quotesKeyword
 		{
 		$$ = int64(ast.JS_QUOTES_KEEP)
 		}
-	| OMIT QUOTES ON SCALAR STRING_P
+	| omitKeyword quotesKeyword onKeyword scalarKeyword stringKeyword
 		{
 		$$ = int64(ast.JS_QUOTES_OMIT)
 		}
-	| OMIT QUOTES
+	| omitKeyword quotesKeyword
 		{
 		$$ = int64(ast.JS_QUOTES_OMIT)
 		}
@@ -16309,53 +15847,53 @@ JSONQuotesClauseOpt:
 	;
 
 JSONPredicateTypeConstraint:
-	JSON %prec UNBOUNDED
+	jsonKeyword %prec unboundedKeyword
 		{
 		$$ = int64(ast.JS_TYPE_ANY)
 		}
-	| JSON VALUE_P
+	| jsonKeyword valueKeyword
 		{
 		$$ = int64(ast.JS_TYPE_ANY)
 		}
-	| JSON ARRAY
+	| jsonKeyword arrayKeyword
 		{
 		$$ = int64(ast.JS_TYPE_ARRAY)
 		}
-	| JSON OBJECT_P
+	| jsonKeyword objectKeyword
 		{
 		$$ = int64(ast.JS_TYPE_OBJECT)
 		}
-	| JSON SCALAR
+	| jsonKeyword scalarKeyword
 		{
 		$$ = int64(ast.JS_TYPE_SCALAR)
 		}
 	;
 
 JSONKeyUniquenessConstraintOpt:
-	WITH UNIQUE KEYS
+	withKeyword uniqueKeyword keysKeyword
 		{
 		$$ = 1
 		}
-	| WITH UNIQUE %prec UNBOUNDED
+	| withKeyword uniqueKeyword %prec unboundedKeyword
 		{
 		$$ = 1
 		}
-	| WITHOUT UNIQUE KEYS
+	| withoutKeyword uniqueKeyword keysKeyword
 		{
 		$$ = 0
 		}
-	| WITHOUT UNIQUE %prec UNBOUNDED
+	| withoutKeyword uniqueKeyword %prec unboundedKeyword
 		{
 		$$ = 0
 		}
-	| /* EMPTY */ %prec UNBOUNDED
+	| /* EMPTY */ %prec unboundedKeyword
 		{
 		$$ = 0
 		}
 	;
 
 JSONAggregateFunc:
-	JSON_OBJECTAGG '(' JSONNameAndValue JSONObjectConstructorNullClauseOpt JSONKeyUniquenessConstraintOpt JSONReturningClauseOpt ')'
+	jsonObjectAggregateKeyword '(' JSONNameAndValue JSONObjectConstructorNullClauseOpt JSONKeyUniquenessConstraintOpt JSONReturningClauseOpt ')'
 		{
 
 		jsonObjectAgg := &ast.JsonObjectAgg{}
@@ -16368,7 +15906,7 @@ JSONAggregateFunc:
 		jsonObjectAgg.UniqueKeys = $5 != 0
 		$$ = jsonObjectAgg
 		}
-	| JSON_ARRAYAGG '(' JSONValueExpr JSONArrayAggregateOrderByClauseOpt JSONArrayConstructorNullClauseOpt JSONReturningClauseOpt ')'
+	| jsonArrayAggregateKeyword '(' JSONValueExpr JSONArrayAggregateOrderByClauseOpt JSONArrayConstructorNullClauseOpt JSONReturningClauseOpt ')'
 		{
 
 		jsonArrayAgg := &ast.JsonArrayAgg{}
@@ -16384,7 +15922,7 @@ JSONAggregateFunc:
 	;
 
 JSONArrayAggregateOrderByClauseOpt:
-	ORDER BY ByList
+	orderKeyword byKeyword ByList
 		{
 		$$ = $3
 		}
@@ -16406,7 +15944,7 @@ JSONNameAndValueList:
 	;
 
 JSONNameAndValue:
-	CExpr VALUE_P JSONValueExpr
+	CExpr valueKeyword JSONValueExpr
 		{
 
 		jsonKeyValue := &ast.JsonKeyValue{}
@@ -16425,11 +15963,11 @@ JSONNameAndValue:
 	;
 
 JSONObjectConstructorNullClauseOpt:
-	NULL_P ON NULL_P
+	nullKeyword onKeyword nullKeyword
 		{
 		$$ = 0
 		}
-	| ABSENT ON NULL_P
+	| absentKeyword onKeyword nullKeyword
 		{
 		$$ = 1
 		}
@@ -16440,11 +15978,11 @@ JSONObjectConstructorNullClauseOpt:
 	;
 
 JSONArrayConstructorNullClauseOpt:
-	NULL_P ON NULL_P
+	nullKeyword onKeyword nullKeyword
 		{
 		$$ = 0
 		}
-	| ABSENT ON NULL_P
+	| absentKeyword onKeyword nullKeyword
 		{
 		$$ = 1
 		}
@@ -16466,7 +16004,7 @@ JSONValueExprList:
 	;
 
 JSONPassingClauseOpt:
-	PASSING JSONArguments
+	passingKeyword JSONArguments
 		{
 		$$ = $2
 		}
@@ -16488,7 +16026,7 @@ JSONArguments:
 	;
 
 JSONArgument:
-	JSONValueExpr AS ColLabel
+	JSONValueExpr asKeyword ColLabel
 		{
 
 		jsonArgument := &ast.JsonArgument{}
@@ -16526,7 +16064,7 @@ FuncArgExpr:
 		{
 		$$ = $1
 		}
-	| ParamName COLON_EQUALS AExpr
+	| ParamName assignmentToken AExpr
 		{
 
 		expr := &ast.NamedArgExpr{}
@@ -16536,7 +16074,7 @@ FuncArgExpr:
 		expr.Location = -1
 		$$ = expr
 		}
-	| ParamName EQUALS_GREATER AExpr
+	| ParamName namedArgumentArrowToken AExpr
 		{
 
 		expr := &ast.NamedArgExpr{}
@@ -16567,7 +16105,7 @@ FunctionName:
 	;
 
 ColumnRef:
-	ColId %prec UMINUS
+	ColId %prec unaryMinusPrecedence
 		{
 
 		var name ast.QualifiedName = syntaxName(syntaxIdent(yylex, $1, yyS[yypt].span))
@@ -16579,7 +16117,7 @@ ColumnRef:
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.ColumnNameExpr)(expr)
 		}
-	| ColId Indirection %prec UMINUS
+	| ColId Indirection %prec unaryMinusPrecedence
 		{
 		$$ = columnRefWithIndirection(yylex, syntaxIdent(yylex, $1, yyS[yypt-1].span), $2, yyVAL.span)
 		}
@@ -16641,11 +16179,11 @@ SliceBoundOpt:
 	;
 
 IndirectionOpt:
-	Indirection %prec UMINUS
+	Indirection %prec unaryMinusPrecedence
 		{
 		$$ = $1
 		}
-	| /* EMPTY */ %prec UMINUS
+	| /* EMPTY */ %prec unaryMinusPrecedence
 		{
 		$$ = nil
 		}
@@ -16667,7 +16205,7 @@ AExprConst:
 		{
 		$$ = syntaxLiteral(yylex, pkast.LiteralInteger, strconv.FormatInt($1, 10), yyS[yypt].span)
 		}
-	| FCONST
+	| floatLiteralToken
 		{
 		$$ = numericLiteral(yylex, $1, yyS[yypt].span)
 		}
@@ -16675,23 +16213,23 @@ AExprConst:
 		{
 		$$ = syntaxLiteral(yylex, pkast.LiteralString, $1, yyS[yypt].span)
 		}
-	| BCONST
+	| bitLiteralToken
 		{
 		$$ = bitStringLiteral(yylex, $1, yyS[yypt].span)
 		}
-	| XCONST
+	| hexLiteralToken
 		{
 		$$ = hexStringLiteral(yylex, $1, yyS[yypt].span)
 		}
-	| TRUE_P
+	| trueKeyword
 		{
 		$$ = syntaxLiteral(yylex, pkast.LiteralBoolean, "true", yyS[yypt].span)
 		}
-	| FALSE_P
+	| falseKeyword
 		{
 		$$ = syntaxLiteral(yylex, pkast.LiteralBoolean, "false", yyS[yypt].span)
 		}
-	| NULL_P
+	| nullKeyword
 		{
 		$$ = syntaxLiteral(yylex, pkast.LiteralNull, "", yyS[yypt].span)
 		}
@@ -16762,14 +16300,14 @@ AExprConst:
 	;
 
 IConst:
-	ICONST
+	integerLiteralToken
 		{
 		$$ = $1
 		}
 	;
 
 SConst:
-	SCONST
+	stringLiteralToken
 		{
 		$$ = $1
 		}
@@ -16778,7 +16316,7 @@ SConst:
 // Names and keywords
 // Names and identifiers
 ColId:
-	IDENT
+	identifierToken
 		{
 		$$ = $1
 		}
@@ -16907,34 +16445,34 @@ ExpressionList:
 // Type names
 // Type Name (Typename) rules
 Typename:
-	SimpleTypename ArrayBoundsOpt %prec UMINUS
+	SimpleTypename ArrayBoundsOpt %prec unaryMinusPrecedence
 		{
 		$$ = $1
 		$$.PGArrayBounds = arrayBounds($2)
 		}
-	| SETOF SimpleTypename ArrayBoundsOpt %prec UMINUS
+	| setofKeyword SimpleTypename ArrayBoundsOpt %prec unaryMinusPrecedence
 		{
 		$$ = $2
 		$$.PGArrayBounds = arrayBounds($3)
 		$$.PGSetOf = true
 		}
-	| SimpleTypename ARRAY '[' IConst ']'
+	| SimpleTypename arrayKeyword '[' IConst ']'
 		{
 		$$ = $1
 		$$.PGArrayBounds = []int64{$4}
 		}
-	| SETOF SimpleTypename ARRAY '[' IConst ']'
+	| setofKeyword SimpleTypename arrayKeyword '[' IConst ']'
 		{
 		$$ = $2
 		$$.PGArrayBounds = []int64{$5}
 		$$.PGSetOf = true
 		}
-	| SimpleTypename ARRAY %prec UMINUS
+	| SimpleTypename arrayKeyword %prec unaryMinusPrecedence
 		{
 		$$ = $1
 		$$.PGArrayBounds = []int64{-1}
 		}
-	| SETOF SimpleTypename ARRAY %prec UMINUS
+	| setofKeyword SimpleTypename arrayKeyword %prec unaryMinusPrecedence
 		{
 		$$ = $2
 		$$.PGArrayBounds = []int64{-1}
@@ -16988,11 +16526,11 @@ SimpleTypename:
 		$$ = $1
 		$$.PGModifiers = []string{fmt.Sprint($3)}
 		}
-	| BOOLEAN_P
+	| booleanKeyword
 		{
 		$$ = newDataType("bool", -1, -1)
 		}
-	| JSON
+	| jsonKeyword
 		{
 		$$ = newDataType("json", -1, -1)
 		}
@@ -17030,35 +16568,35 @@ TypeModifiersOpt:
 	;
 
 Numeric:
-	INT_P
+	intKeyword
 		{
 		$$ = newDataType("int4", -1, -1)
 		}
-	| INTEGER
+	| integerKeyword
 		{
 		$$ = newDataType("int4", -1, -1)
 		}
-	| SMALLINT
+	| smallintKeyword
 		{
 		$$ = newDataType("int2", -1, -1)
 		}
-	| BIGINT
+	| bigintKeyword
 		{
 		$$ = newDataType("int8", -1, -1)
 		}
-	| REAL
+	| realKeyword
 		{
 		$$ = newDataType("float4", -1, -1)
 		}
-	| FLOAT_P FloatPrecisionOpt
+	| floatKeyword FloatPrecisionOpt
 		{
 		$$ = $2
 		}
-	| DOUBLE_P PRECISION
+	| doubleKeyword precisionKeyword
 		{
 		$$ = newDataType("float8", -1, -1)
 		}
-	| DECIMAL_P TypeModifiersOpt
+	| decimalKeyword TypeModifiersOpt
 		{
 		flen, dec := typeModifiers($2, yylex)
 		$$ = newDataType("numeric", flen, dec)
@@ -17066,7 +16604,7 @@ Numeric:
 			yylex.Error(err.Error())
 		}
 		}
-	| DEC TypeModifiersOpt
+	| decKeyword TypeModifiersOpt
 		{
 		flen, dec := typeModifiers($2, yylex)
 		$$ = newDataType("numeric", flen, dec)
@@ -17074,7 +16612,7 @@ Numeric:
 			yylex.Error(err.Error())
 		}
 		}
-	| NUMERIC TypeModifiersOpt
+	| numericKeyword TypeModifiersOpt
 		{
 		flen, dec := typeModifiers($2, yylex)
 		$$ = newDataType("numeric", flen, dec)
@@ -17100,7 +16638,7 @@ FloatPrecisionOpt:
 	;
 
 Character:
-	CHARACTER VaryingOpt '(' IConst ')'
+	characterKeyword VaryingOpt '(' IConst ')'
 		{
 		if $2 {
 			$$ = newDataType("varchar", int($4), -1)
@@ -17108,7 +16646,7 @@ Character:
 			$$ = newDataType("bpchar", int($4), -1)
 		}
 		}
-	| CHARACTER VaryingOpt
+	| characterKeyword VaryingOpt
 		{
 		if $2 {
 			$$ = newDataType("varchar", -1, -1)
@@ -17116,7 +16654,7 @@ Character:
 			$$ = newDataType("bpchar", -1, -1)
 		}
 		}
-	| CHAR_P VaryingOpt '(' IConst ')'
+	| charKeyword VaryingOpt '(' IConst ')'
 		{
 		if $2 {
 			$$ = newDataType("varchar", int($4), -1)
@@ -17124,7 +16662,7 @@ Character:
 			$$ = newDataType("bpchar", int($4), -1)
 		}
 		}
-	| CHAR_P VaryingOpt
+	| charKeyword VaryingOpt
 		{
 		if $2 {
 			$$ = newDataType("varchar", -1, -1)
@@ -17132,7 +16670,7 @@ Character:
 			$$ = newDataType("bpchar", -1, -1)
 		}
 		}
-	| NATIONAL CHARACTER VaryingOpt '(' IConst ')'
+	| nationalKeyword characterKeyword VaryingOpt '(' IConst ')'
 		{
 		if $3 {
 			$$ = newDataType("varchar", int($5), -1)
@@ -17140,7 +16678,7 @@ Character:
 			$$ = newDataType("bpchar", int($5), -1)
 		}
 		}
-	| NATIONAL CHARACTER VaryingOpt
+	| nationalKeyword characterKeyword VaryingOpt
 		{
 		if $3 {
 			$$ = newDataType("varchar", -1, -1)
@@ -17148,7 +16686,7 @@ Character:
 			$$ = newDataType("bpchar", -1, -1)
 		}
 		}
-	| NATIONAL CHAR_P VaryingOpt '(' IConst ')'
+	| nationalKeyword charKeyword VaryingOpt '(' IConst ')'
 		{
 		if $3 {
 			$$ = newDataType("varchar", int($5), -1)
@@ -17156,7 +16694,7 @@ Character:
 			$$ = newDataType("bpchar", int($5), -1)
 		}
 		}
-	| NATIONAL CHAR_P VaryingOpt
+	| nationalKeyword charKeyword VaryingOpt
 		{
 		if $3 {
 			$$ = newDataType("varchar", -1, -1)
@@ -17164,7 +16702,7 @@ Character:
 			$$ = newDataType("bpchar", -1, -1)
 		}
 		}
-	| NCHAR VaryingOpt '(' IConst ')'
+	| ncharKeyword VaryingOpt '(' IConst ')'
 		{
 		if $2 {
 			$$ = newDataType("varchar", int($4), -1)
@@ -17172,7 +16710,7 @@ Character:
 			$$ = newDataType("bpchar", int($4), -1)
 		}
 		}
-	| NCHAR VaryingOpt
+	| ncharKeyword VaryingOpt
 		{
 		if $2 {
 			$$ = newDataType("varchar", -1, -1)
@@ -17180,11 +16718,11 @@ Character:
 			$$ = newDataType("bpchar", -1, -1)
 		}
 		}
-	| VARCHAR '(' IConst ')'
+	| varcharKeyword '(' IConst ')'
 		{
 		$$ = newDataType("varchar", int($3), -1)
 		}
-	| VARCHAR
+	| varcharKeyword
 		{
 		$$ = newDataType("varchar", -1, -1)
 		}
@@ -17202,7 +16740,7 @@ Bit:
 	;
 
 VaryingOpt:
-	VARYING
+	varyingKeyword
 		{
 		$$ = true
 		}
@@ -17213,7 +16751,7 @@ VaryingOpt:
 	;
 
 BitWithLength:
-	BIT VaryingOpt '(' ExpressionList ')'
+	bitKeyword VaryingOpt '(' ExpressionList ')'
 		{
 		flen, _ := typeModifiers($4, yylex)
 		if $2 {
@@ -17228,7 +16766,7 @@ BitWithLength:
 	;
 
 BitWithoutLength:
-	BIT VaryingOpt
+	bitKeyword VaryingOpt
 		{
 		if $2 {
 			$$ = newDataType("varbit", -1, -1)
@@ -17255,7 +16793,7 @@ ConstTypename:
 		{
 		$$ = $1
 		}
-	| JSON
+	| jsonKeyword
 		{
 		$$ = newDataType("json", -1, -1)
 		}
@@ -17274,7 +16812,7 @@ ConstBit:
 	;
 
 ConstCharacter:
-	CHARACTER VaryingOpt '(' IConst ')'
+	characterKeyword VaryingOpt '(' IConst ')'
 		{
 		if $2 {
 			$$ = newDataType("varchar", int($4), -1)
@@ -17282,7 +16820,7 @@ ConstCharacter:
 			$$ = newDataType("bpchar", int($4), -1)
 		}
 		}
-	| CHARACTER VaryingOpt
+	| characterKeyword VaryingOpt
 		{
 		if $2 {
 			$$ = newDataType("varchar", -1, -1)
@@ -17290,7 +16828,7 @@ ConstCharacter:
 			$$ = newDataType("bpchar", -1, -1)
 		}
 		}
-	| CHAR_P VaryingOpt '(' IConst ')'
+	| charKeyword VaryingOpt '(' IConst ')'
 		{
 		if $2 {
 			$$ = newDataType("varchar", int($4), -1)
@@ -17298,7 +16836,7 @@ ConstCharacter:
 			$$ = newDataType("bpchar", int($4), -1)
 		}
 		}
-	| CHAR_P VaryingOpt
+	| charKeyword VaryingOpt
 		{
 		if $2 {
 			$$ = newDataType("varchar", -1, -1)
@@ -17306,7 +16844,7 @@ ConstCharacter:
 			$$ = newDataType("bpchar", -1, -1)
 		}
 		}
-	| NATIONAL CHARACTER VaryingOpt '(' IConst ')'
+	| nationalKeyword characterKeyword VaryingOpt '(' IConst ')'
 		{
 		if $3 {
 			$$ = newDataType("varchar", int($5), -1)
@@ -17314,7 +16852,7 @@ ConstCharacter:
 			$$ = newDataType("bpchar", int($5), -1)
 		}
 		}
-	| NATIONAL CHARACTER VaryingOpt
+	| nationalKeyword characterKeyword VaryingOpt
 		{
 		if $3 {
 			$$ = newDataType("varchar", -1, -1)
@@ -17322,7 +16860,7 @@ ConstCharacter:
 			$$ = newDataType("bpchar", -1, -1)
 		}
 		}
-	| NATIONAL CHAR_P VaryingOpt '(' IConst ')'
+	| nationalKeyword charKeyword VaryingOpt '(' IConst ')'
 		{
 		if $3 {
 			$$ = newDataType("varchar", int($5), -1)
@@ -17330,7 +16868,7 @@ ConstCharacter:
 			$$ = newDataType("bpchar", int($5), -1)
 		}
 		}
-	| NATIONAL CHAR_P VaryingOpt
+	| nationalKeyword charKeyword VaryingOpt
 		{
 		if $3 {
 			$$ = newDataType("varchar", -1, -1)
@@ -17338,7 +16876,7 @@ ConstCharacter:
 			$$ = newDataType("bpchar", -1, -1)
 		}
 		}
-	| NCHAR VaryingOpt '(' IConst ')'
+	| ncharKeyword VaryingOpt '(' IConst ')'
 		{
 		if $2 {
 			$$ = newDataType("varchar", int($4), -1)
@@ -17346,7 +16884,7 @@ ConstCharacter:
 			$$ = newDataType("bpchar", int($4), -1)
 		}
 		}
-	| NCHAR VaryingOpt
+	| ncharKeyword VaryingOpt
 		{
 		if $2 {
 			$$ = newDataType("varchar", -1, -1)
@@ -17354,18 +16892,18 @@ ConstCharacter:
 			$$ = newDataType("bpchar", -1, -1)
 		}
 		}
-	| VARCHAR '(' IConst ')'
+	| varcharKeyword '(' IConst ')'
 		{
 		$$ = newDataType("varchar", int($3), -1)
 		}
-	| VARCHAR
+	| varcharKeyword
 		{
 		$$ = newDataType("varchar", -1, -1)
 		}
 	;
 
 ConstDatetime:
-	TIMESTAMP '(' IConst ')' TimezoneOpt
+	timestampKeyword '(' IConst ')' TimezoneOpt
 		{
 		if $5 {
 			$$ = newDataType("timestamptz", int($3), -1)
@@ -17373,7 +16911,7 @@ ConstDatetime:
 			$$ = newDataType("timestamp", int($3), -1)
 		}
 		}
-	| TIMESTAMP TimezoneOpt
+	| timestampKeyword TimezoneOpt
 		{
 		if $2 {
 			$$ = newDataType("timestamptz", -1, -1)
@@ -17381,7 +16919,7 @@ ConstDatetime:
 			$$ = newDataType("timestamp", -1, -1)
 		}
 		}
-	| TIME '(' IConst ')' TimezoneOpt
+	| timeKeyword '(' IConst ')' TimezoneOpt
 		{
 		if $5 {
 			$$ = newDataType("timetz", int($3), -1)
@@ -17389,7 +16927,7 @@ ConstDatetime:
 			$$ = newDataType("time", int($3), -1)
 		}
 		}
-	| TIME TimezoneOpt
+	| timeKeyword TimezoneOpt
 		{
 		if $2 {
 			$$ = newDataType("timetz", -1, -1)
@@ -17400,18 +16938,18 @@ ConstDatetime:
 	;
 
 ConstInterval:
-	INTERVAL
+	intervalKeyword
 		{
 		$$ = newDataType("interval", -1, -1)
 		}
 	;
 
 TimezoneOpt:
-	WITH_LA TIME ZONE
+	withLookaheadToken timeKeyword zoneKeyword
 		{
 		$$ = true
 		}
-	| WITHOUT_LA TIME ZONE
+	| withoutLookaheadToken timeKeyword zoneKeyword
 		{
 		$$ = false
 		}
@@ -17422,23 +16960,23 @@ TimezoneOpt:
 	;
 
 IntervalQualifierOpt:
-	YEAR_P
+	yearKeyword
 		{
 		$$ = makeList(makeIntConst(int64(ast.INTERVAL_MASK_YEAR)))
 		}
-	| MONTH_P
+	| monthKeyword
 		{
 		$$ = makeList(makeIntConst(int64(ast.INTERVAL_MASK_MONTH)))
 		}
-	| DAY_P
+	| dayKeyword
 		{
 		$$ = makeList(makeIntConst(int64(ast.INTERVAL_MASK_DAY)))
 		}
-	| HOUR_P
+	| hourKeyword
 		{
 		$$ = makeList(makeIntConst(int64(ast.INTERVAL_MASK_HOUR)))
 		}
-	| MINUTE_P
+	| minuteKeyword
 		{
 		$$ = makeList(makeIntConst(int64(ast.INTERVAL_MASK_MINUTE)))
 		}
@@ -17446,33 +16984,33 @@ IntervalQualifierOpt:
 		{
 		$$ = $1
 		}
-	| YEAR_P TO MONTH_P
+	| yearKeyword toKeyword monthKeyword
 		{
 		$$ = makeList(makeIntConst(int64(ast.INTERVAL_MASK_YEAR | ast.INTERVAL_MASK_MONTH)))
 		}
-	| DAY_P TO HOUR_P
+	| dayKeyword toKeyword hourKeyword
 		{
 		$$ = makeList(makeIntConst(int64(ast.INTERVAL_MASK_DAY | ast.INTERVAL_MASK_HOUR)))
 		}
-	| DAY_P TO MINUTE_P
+	| dayKeyword toKeyword minuteKeyword
 		{
 		$$ = makeList(makeIntConst(int64(ast.INTERVAL_MASK_DAY | ast.INTERVAL_MASK_HOUR | ast.INTERVAL_MASK_MINUTE)))
 		}
-	| DAY_P TO IntervalSecond
+	| dayKeyword toKeyword IntervalSecond
 		{
 		$$ = $3
 		$$.Items[0] = makeIntConst(int64(ast.INTERVAL_MASK_DAY | ast.INTERVAL_MASK_HOUR | ast.INTERVAL_MASK_MINUTE | ast.INTERVAL_MASK_SECOND))
 		}
-	| HOUR_P TO MINUTE_P
+	| hourKeyword toKeyword minuteKeyword
 		{
 		$$ = makeList(makeIntConst(int64(ast.INTERVAL_MASK_HOUR | ast.INTERVAL_MASK_MINUTE)))
 		}
-	| HOUR_P TO IntervalSecond
+	| hourKeyword toKeyword IntervalSecond
 		{
 		$$ = $3
 		$$.Items[0] = makeIntConst(int64(ast.INTERVAL_MASK_HOUR | ast.INTERVAL_MASK_MINUTE | ast.INTERVAL_MASK_SECOND))
 		}
-	| MINUTE_P TO IntervalSecond
+	| minuteKeyword toKeyword IntervalSecond
 		{
 		$$ = $3
 		$$.Items[0] = makeIntConst(int64(ast.INTERVAL_MASK_MINUTE | ast.INTERVAL_MASK_SECOND))
@@ -17484,11 +17022,11 @@ IntervalQualifierOpt:
 	;
 
 IntervalSecond:
-	SECOND_P
+	secondKeyword
 		{
 		$$ = makeList(makeIntConst(int64(ast.INTERVAL_MASK_SECOND)))
 		}
-	| SECOND_P '(' IConst ')'
+	| secondKeyword '(' IConst ')'
 		{
 		$$ = makeList2(makeIntConst(int64(ast.INTERVAL_MASK_SECOND)), makeIntConst($3))
 		}
@@ -17496,7 +17034,7 @@ IntervalSecond:
 
 // CHECKPOINT
 CheckpointStmt:
-	CHECKPOINT
+	checkpointKeyword
 		{
 		$$ = &ast.CheckpointStmt{}
 		}
@@ -17504,35 +17042,35 @@ CheckpointStmt:
 
 // DISCARD
 DiscardStmt:
-	DISCARD ALL
+	discardKeyword allKeyword
 		{
 
 		stmt := &ast.DiscardStmt{}
 		stmt.Mode = "ALL"
 		$$ = stmt
 		}
-	| DISCARD TEMP
+	| discardKeyword tempKeyword
 		{
 
 		stmt := &ast.DiscardStmt{}
 		stmt.Mode = "TEMP"
 		$$ = stmt
 		}
-	| DISCARD TEMPORARY
+	| discardKeyword temporaryKeyword
 		{
 
 		stmt := &ast.DiscardStmt{}
 		stmt.Mode = "TEMP"
 		$$ = stmt
 		}
-	| DISCARD PLANS
+	| discardKeyword plansKeyword
 		{
 
 		stmt := &ast.DiscardStmt{}
 		stmt.Mode = "PLANS"
 		$$ = stmt
 		}
-	| DISCARD SEQUENCES
+	| discardKeyword sequencesKeyword
 		{
 
 		stmt := &ast.DiscardStmt{}
@@ -17543,7 +17081,7 @@ DiscardStmt:
 
 // LISTEN
 ListenStmt:
-	LISTEN ColId
+	listenKeyword ColId
 		{
 
 		stmt := &ast.ListenStmt{}
@@ -17554,14 +17092,14 @@ ListenStmt:
 
 // UNLISTEN
 UnlistenStmt:
-	UNLISTEN ColId
+	unlistenKeyword ColId
 		{
 
 		stmt := &ast.UnlistenStmt{}
 		stmt.Channel = $2
 		$$ = stmt
 		}
-	| UNLISTEN '*'
+	| unlistenKeyword '*'
 		{
 
 		stmt := &ast.UnlistenStmt{}
@@ -17572,14 +17110,14 @@ UnlistenStmt:
 
 // NOTIFY
 NotifyStmt:
-	NOTIFY ColId
+	notifyKeyword ColId
 		{
 
 		stmt := &ast.NotifyStmt{}
 		stmt.Channel = $2
 		$$ = stmt
 		}
-	| NOTIFY ColId ',' SConst
+	| notifyKeyword ColId ',' SConst
 		{
 
 		stmt := &ast.NotifyStmt{}
@@ -17591,7 +17129,7 @@ NotifyStmt:
 
 // LOAD
 LoadStmt:
-	LOAD FileName
+	loadKeyword FileName
 		{
 
 		stmt := &ast.LoadStmt{}
@@ -17609,14 +17147,14 @@ FileName:
 
 // CLOSE cursor
 ClosePortalStmt:
-	CLOSE CursorName
+	closeKeyword CursorName
 		{
 
 		stmt := &ast.CloseCursorStmt{}
 		stmt.Name = $2
 		$$ = stmt
 		}
-	| CLOSE ALL
+	| closeKeyword allKeyword
 		{
 
 		stmt := &ast.CloseCursorStmt{}
@@ -17634,7 +17172,7 @@ CursorName:
 
 // SET CONSTRAINTS
 ConstraintsSetStmt:
-	SET CONSTRAINTS ConstraintsSetList ConstraintsSetMode
+	setKeyword constraintsKeyword ConstraintsSetList ConstraintsSetMode
 		{
 
 		stmt := &ast.ConstraintsSetStmt{}
@@ -17645,7 +17183,7 @@ ConstraintsSetStmt:
 	;
 
 ConstraintsSetList:
-	ALL
+	allKeyword
 		{
 		$$ = nil
 		}
@@ -17656,11 +17194,11 @@ ConstraintsSetList:
 	;
 
 ConstraintsSetMode:
-	DEFERRED
+	deferredKeyword
 		{
 		$$ = true
 		}
-	| IMMEDIATE
+	| immediateKeyword
 		{
 		$$ = false
 		}
@@ -17679,11 +17217,11 @@ QualifiedNameList:
 
 // SET variable
 SetStmt:
-	SET SetRest
+	setKeyword SetRest
 		{
 		$$ = $2
 		}
-	| SET LOCAL SetRest
+	| setKeyword localKeyword SetRest
 		{
 
 		var stmt ast.Node = $3
@@ -17694,14 +17232,14 @@ SetStmt:
 		$$ = (ast.Node)(stmt)
 
 		}
-	| SET SESSION SetRest
+	| setKeyword sessionKeyword SetRest
 		{
 		$$ = $3
 		}
 	;
 
 SetRest:
-	TRANSACTION TransactionModeList
+	transactionKeyword TransactionModeList
 		{
 
 		stmt := &ast.VariableSetStmt{}
@@ -17710,7 +17248,7 @@ SetRest:
 		stmt.Args = nodeList($2)
 		$$ = stmt
 		}
-	| SESSION CHARACTERISTICS AS TRANSACTION TransactionModeList
+	| sessionKeyword characteristicsKeyword asKeyword transactionKeyword TransactionModeList
 		{
 
 		stmt := &ast.VariableSetStmt{}
@@ -17726,7 +17264,7 @@ SetRest:
 	;
 
 GenericSet:
-	VarName TO VarList
+	VarName toKeyword VarList
 		{
 
 		stmt := &ast.VariableSetStmt{}
@@ -17744,7 +17282,7 @@ GenericSet:
 		stmt.Args = $3
 		$$ = stmt
 		}
-	| VarName TO DEFAULT
+	| VarName toKeyword defaultKeyword
 		{
 
 		stmt := &ast.VariableSetStmt{}
@@ -17752,7 +17290,7 @@ GenericSet:
 		stmt.Name = $1
 		$$ = stmt
 		}
-	| VarName '=' DEFAULT
+	| VarName '=' defaultKeyword
 		{
 
 		stmt := &ast.VariableSetStmt{}
@@ -17767,7 +17305,7 @@ SetRestMore:
 		{
 		$$ = $1
 		}
-	| VarName FROM CURRENT_P
+	| VarName fromKeyword currentKeyword
 		{
 
 		stmt := &ast.VariableSetStmt{}
@@ -17775,7 +17313,7 @@ SetRestMore:
 		stmt.Name = $1
 		$$ = stmt
 		}
-	| TIME ZONE ZoneValue
+	| timeKeyword zoneKeyword ZoneValue
 		{
 
 		stmt := &ast.VariableSetStmt{}
@@ -17789,12 +17327,12 @@ SetRestMore:
 		}
 		$$ = stmt
 		}
-	| CATALOG_P SConst
+	| catalogKeyword SConst
 		{
 		yylex.Error("current database cannot be changed")
 		$$ = nil
 		}
-	| SCHEMA SConst
+	| schemaKeyword SConst
 		{
 
 		stmt := &ast.VariableSetStmt{}
@@ -17803,7 +17341,7 @@ SetRestMore:
 		stmt.Args = makeList(makeStringConst($2))
 		$$ = stmt
 		}
-	| NAMES EncodingOpt
+	| namesKeyword EncodingOpt
 		{
 
 		stmt := &ast.VariableSetStmt{}
@@ -17817,7 +17355,7 @@ SetRestMore:
 		}
 		$$ = stmt
 		}
-	| ROLE NonReservedWordOrSConst
+	| roleKeyword NonReservedWordOrSConst
 		{
 
 		stmt := &ast.VariableSetStmt{}
@@ -17826,7 +17364,7 @@ SetRestMore:
 		stmt.Args = makeList(makeStringConst($2))
 		$$ = stmt
 		}
-	| ROLE DEFAULT
+	| roleKeyword defaultKeyword
 		{
 
 		stmt := &ast.VariableSetStmt{}
@@ -17834,7 +17372,7 @@ SetRestMore:
 		stmt.Name = "role"
 		$$ = stmt
 		}
-	| SESSION AUTHORIZATION NonReservedWordOrSConst
+	| sessionKeyword authorizationKeyword NonReservedWordOrSConst
 		{
 
 		stmt := &ast.VariableSetStmt{}
@@ -17843,7 +17381,7 @@ SetRestMore:
 		stmt.Args = makeList(makeStringConst($3))
 		$$ = stmt
 		}
-	| SESSION AUTHORIZATION DEFAULT
+	| sessionKeyword authorizationKeyword defaultKeyword
 		{
 
 		stmt := &ast.VariableSetStmt{}
@@ -17851,7 +17389,7 @@ SetRestMore:
 		stmt.Name = "session_authorization"
 		$$ = stmt
 		}
-	| XML_P OPTION DocumentOrContent
+	| xmlKeyword optionKeyword DocumentOrContent
 		{
 
 		var val string
@@ -17866,7 +17404,7 @@ SetRestMore:
 		stmt.Args = makeList(makeStringConst(val))
 		$$ = stmt
 		}
-	| TRANSACTION SNAPSHOT SConst
+	| transactionKeyword snapshotKeyword SConst
 		{
 
 		stmt := &ast.VariableSetStmt{}
@@ -17918,7 +17456,7 @@ ZoneValue:
 		{
 		$$ = makeStringConst($1)
 		}
-	| IDENT
+	| identifierToken
 		{
 		$$ = makeStringConst($1)
 		}
@@ -17929,11 +17467,11 @@ ZoneValue:
 		constant.Val = $1
 		$$ = constant
 		}
-	| DEFAULT
+	| defaultKeyword
 		{
 		$$ = nil
 		}
-	| LOCAL
+	| localKeyword
 		{
 		$$ = nil
 		}
@@ -17944,7 +17482,7 @@ EncodingOpt:
 		{
 		$$ = $1
 		}
-	| DEFAULT
+	| defaultKeyword
 		{
 		$$ = ""
 		}
@@ -17955,26 +17493,26 @@ EncodingOpt:
 	;
 
 IsoLevel:
-	READ UNCOMMITTED
+	readKeyword uncommittedKeyword
 		{
 		$$ = "read uncommitted"
 		}
-	| READ COMMITTED
+	| readKeyword committedKeyword
 		{
 		$$ = "read committed"
 		}
-	| REPEATABLE READ
+	| repeatableKeyword readKeyword
 		{
 		$$ = "repeatable read"
 		}
-	| SERIALIZABLE
+	| serializableKeyword
 		{
 		$$ = "serializable"
 		}
 	;
 
 TransactionModeItem:
-	ISOLATION LEVEL IsoLevel
+	isolationKeyword levelKeyword IsoLevel
 		{
 
 		var name string = "transaction_isolation"
@@ -17986,7 +17524,7 @@ TransactionModeItem:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| READ ONLY
+	| readKeyword onlyKeyword
 		{
 
 		var name string = "transaction_read_only"
@@ -17998,7 +17536,7 @@ TransactionModeItem:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| READ WRITE
+	| readKeyword writeKeyword
 		{
 
 		var name string = "transaction_read_only"
@@ -18010,7 +17548,7 @@ TransactionModeItem:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| DEFERRABLE
+	| deferrableKeyword
 		{
 
 		var name string = "transaction_deferrable"
@@ -18022,7 +17560,7 @@ TransactionModeItem:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| NOT DEFERRABLE
+	| notKeyword deferrableKeyword
 		{
 
 		var name string = "transaction_deferrable"
@@ -18064,7 +17602,7 @@ TransactionModeListOpt:
 
 // SHOW variable
 ShowStmt:
-	SHOW VarName
+	showKeyword VarName
 		{
 
 		stmt := &ast.ShowStmt{}
@@ -18072,7 +17610,7 @@ ShowStmt:
 		stmt.DBName = $2
 		$$ = stmt
 		}
-	| SHOW TIME ZONE
+	| showKeyword timeKeyword zoneKeyword
 		{
 
 		stmt := &ast.ShowStmt{}
@@ -18080,7 +17618,7 @@ ShowStmt:
 		stmt.DBName = "timezone"
 		$$ = stmt
 		}
-	| SHOW TRANSACTION ISOLATION LEVEL
+	| showKeyword transactionKeyword isolationKeyword levelKeyword
 		{
 
 		stmt := &ast.ShowStmt{}
@@ -18088,7 +17626,7 @@ ShowStmt:
 		stmt.DBName = "transaction_isolation"
 		$$ = stmt
 		}
-	| SHOW SESSION AUTHORIZATION
+	| showKeyword sessionKeyword authorizationKeyword
 		{
 
 		stmt := &ast.ShowStmt{}
@@ -18096,7 +17634,7 @@ ShowStmt:
 		stmt.DBName = "session_authorization"
 		$$ = stmt
 		}
-	| SHOW ALL
+	| showKeyword allKeyword
 		{
 
 		stmt := &ast.ShowStmt{}
@@ -18108,7 +17646,7 @@ ShowStmt:
 
 // RESET variable
 ResetStmt:
-	RESET ResetRest
+	resetKeyword ResetRest
 		{
 		$$ = $2
 		}
@@ -18119,7 +17657,7 @@ ResetRest:
 		{
 		$$ = $1
 		}
-	| TIME ZONE
+	| timeKeyword zoneKeyword
 		{
 
 		stmt := &ast.VariableSetStmt{}
@@ -18127,7 +17665,7 @@ ResetRest:
 		stmt.Name = "timezone"
 		$$ = stmt
 		}
-	| TRANSACTION ISOLATION LEVEL
+	| transactionKeyword isolationKeyword levelKeyword
 		{
 
 		stmt := &ast.VariableSetStmt{}
@@ -18135,7 +17673,7 @@ ResetRest:
 		stmt.Name = "transaction_isolation"
 		$$ = stmt
 		}
-	| SESSION AUTHORIZATION
+	| sessionKeyword authorizationKeyword
 		{
 
 		stmt := &ast.VariableSetStmt{}
@@ -18154,7 +17692,7 @@ GenericReset:
 		stmt.Name = $1
 		$$ = stmt
 		}
-	| ALL
+	| allKeyword
 		{
 
 		stmt := &ast.VariableSetStmt{}
@@ -18166,7 +17704,7 @@ GenericReset:
 // Prepared statements
 // PREPARE / EXECUTE / DEALLOCATE
 PrepareStmt:
-	PREPARE Name PrepTypeClauseOpt AS PreparableStmt
+	prepareKeyword Name PrepTypeClauseOpt asKeyword PreparableStmt
 		{
 
 		stmt := &ast.PrepareStmt{}
@@ -18223,7 +17761,7 @@ PreparableStmt:
 	;
 
 ExecuteStmt:
-	EXECUTE Name ExecuteParamClauseOpt
+	executeKeyword Name ExecuteParamClauseOpt
 		{
 
 		stmt := &ast.ExecuteStmt{}
@@ -18245,28 +17783,28 @@ ExecuteParamClauseOpt:
 	;
 
 DeallocateStmt:
-	DEALLOCATE Name
+	deallocateKeyword Name
 		{
 
 		stmt := &ast.DeallocateStmt{}
 		stmt.Name = syntaxIdent(yylex, $2, yyS[yypt].span)
 		$$ = stmt
 		}
-	| DEALLOCATE PREPARE Name
+	| deallocateKeyword prepareKeyword Name
 		{
 
 		stmt := &ast.DeallocateStmt{}
 		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt].span)
 		$$ = stmt
 		}
-	| DEALLOCATE ALL
+	| deallocateKeyword allKeyword
 		{
 
 		stmt := &ast.DeallocateStmt{}
 		stmt.All = true
 		$$ = stmt
 		}
-	| DEALLOCATE PREPARE ALL
+	| deallocateKeyword prepareKeyword allKeyword
 		{
 
 		stmt := &ast.DeallocateStmt{}
@@ -18278,7 +17816,7 @@ DeallocateStmt:
 // Table maintenance
 // TRUNCATE TABLE
 TruncateTableStmt:
-	TRUNCATE TableOpt RelationExprList IdentityRestartClauseOpt DropBehaviorOpt
+	truncateKeyword TableOpt RelationExprList IdentityRestartClauseOpt DropBehaviorOpt
 		{
 
 		tables := tableNamesFromList($3)
@@ -18295,11 +17833,11 @@ TruncateTableStmt:
 	;
 
 IdentityRestartClauseOpt:
-	CONTINUE_P IDENTITY_P
+	continueKeyword identityKeyword
 		{
 		$$ = false
 		}
-	| RESTART IDENTITY_P
+	| restartKeyword identityKeyword
 		{
 		$$ = true
 		}
@@ -18310,7 +17848,7 @@ IdentityRestartClauseOpt:
 	;
 
 TableOpt:
-	TABLE
+	tableKeyword
 		{
 		$$ = true
 		}
@@ -18333,7 +17871,7 @@ RelationExprList:
 
 // LOCK TABLE
 LockStmt:
-	LOCK_P TableOpt RelationExprList LockModeClauseOpt NowaitOpt
+	lockKeyword TableOpt RelationExprList LockModeClauseOpt NowaitOpt
 		{
 
 		stmt := &ast.LockStmt{}
@@ -18345,7 +17883,7 @@ LockStmt:
 	;
 
 LockModeClauseOpt:
-	IN_P LockType MODE
+	inKeyword LockType modeKeyword
 		{
 		$$ = $2
 		}
@@ -18356,42 +17894,42 @@ LockModeClauseOpt:
 	;
 
 LockType:
-	ACCESS SHARE
+	accessKeyword shareKeyword
 		{
 		$$ = int64(ast.AccessShareLock)
 		}
-	| ROW SHARE
+	| rowKeyword shareKeyword
 		{
 		$$ = int64(ast.RowShareLock)
 		}
-	| ROW EXCLUSIVE
+	| rowKeyword exclusiveKeyword
 		{
 		$$ = int64(ast.RowExclusiveLock)
 		}
-	| SHARE UPDATE EXCLUSIVE
+	| shareKeyword updateKeyword exclusiveKeyword
 		{
 		$$ = int64(ast.ShareUpdateExclusiveLock)
 		}
-	| SHARE
+	| shareKeyword
 		{
 		$$ = int64(ast.ShareLock)
 		}
-	| SHARE ROW EXCLUSIVE
+	| shareKeyword rowKeyword exclusiveKeyword
 		{
 		$$ = int64(ast.ShareRowExclusiveLock)
 		}
-	| EXCLUSIVE
+	| exclusiveKeyword
 		{
 		$$ = int64(ast.ExclusiveLock)
 		}
-	| ACCESS EXCLUSIVE
+	| accessKeyword exclusiveKeyword
 		{
 		$$ = int64(ast.AccessExclusiveLock)
 		}
 	;
 
 NowaitOpt:
-	NOWAIT
+	nowaitKeyword
 		{
 		$$ = true
 		}
@@ -18403,7 +17941,7 @@ NowaitOpt:
 
 // VACUUM / ANALYZE
 VacuumStmt:
-	VACUUM FullOpt FreezeOpt VerboseOpt AnalyzeOpt VacuumRelationListOpt
+	vacuumKeyword FullOpt FreezeOpt VerboseOpt AnalyzeOpt VacuumRelationListOpt
 		{
 
 		stmt := &ast.VacuumStmt{}
@@ -18461,7 +17999,7 @@ VacuumStmt:
 		stmt.Options = opts
 		$$ = stmt
 		}
-	| VACUUM '(' UtilityOptionList ')' VacuumRelationListOpt
+	| vacuumKeyword '(' UtilityOptionList ')' VacuumRelationListOpt
 		{
 
 		stmt := &ast.VacuumStmt{}
@@ -18503,12 +18041,12 @@ AnalyzeStmt:
 	;
 
 AnalyzeKeyword:
-	ANALYZE
-	| ANALYSE
+	analyzeKeyword
+	| analyseKeyword
 	;
 
 FullOpt:
-	FULL
+	fullKeyword
 		{
 		$$ = true
 		}
@@ -18519,7 +18057,7 @@ FullOpt:
 	;
 
 FreezeOpt:
-	FREEZE
+	freezeKeyword
 		{
 		$$ = true
 		}
@@ -18530,7 +18068,7 @@ FreezeOpt:
 	;
 
 VerboseOpt:
-	VERBOSE
+	verboseKeyword
 		{
 		$$ = true
 		}
@@ -18586,7 +18124,7 @@ VacuumRelationListOpt:
 
 // CLUSTER
 ClusterStmt:
-	CLUSTER '(' UtilityOptionList ')' QualifiedName ClusterIndexSpecificationOpt
+	clusterKeyword '(' UtilityOptionList ')' QualifiedName ClusterIndexSpecificationOpt
 		{
 
 		stmt := &ast.ClusterStmt{}
@@ -18595,14 +18133,14 @@ ClusterStmt:
 		stmt.Verbose = hasDefElem($3, "verbose")
 		$$ = stmt
 		}
-	| CLUSTER '(' UtilityOptionList ')'
+	| clusterKeyword '(' UtilityOptionList ')'
 		{
 
 		stmt := &ast.ClusterStmt{}
 		stmt.Verbose = hasDefElem($3, "verbose")
 		$$ = stmt
 		}
-	| CLUSTER VerboseOpt QualifiedName ClusterIndexSpecificationOpt
+	| clusterKeyword VerboseOpt QualifiedName ClusterIndexSpecificationOpt
 		{
 
 		stmt := &ast.ClusterStmt{}
@@ -18611,7 +18149,7 @@ ClusterStmt:
 		stmt.Verbose = $2
 		$$ = stmt
 		}
-	| CLUSTER VerboseOpt
+	| clusterKeyword VerboseOpt
 		{
 
 		stmt := &ast.ClusterStmt{}
@@ -18619,7 +18157,7 @@ ClusterStmt:
 		$$ = stmt
 		}
 	/* backwards compatible syntax from before 8.3 */
-	| CLUSTER VerboseOpt Name ON QualifiedName
+	| clusterKeyword VerboseOpt Name onKeyword QualifiedName
 		{
 
 		stmt := &ast.ClusterStmt{}
@@ -18631,7 +18169,7 @@ ClusterStmt:
 	;
 
 ClusterIndexSpecificationOpt:
-	USING Name
+	usingKeyword Name
 		{
 		$$ = $2
 		}
@@ -18643,7 +18181,7 @@ ClusterIndexSpecificationOpt:
 
 // REINDEX
 ReindexStmt:
-	REINDEX ReindexOptionsClauseOpt ReindexTargetType ConcurrentlyOpt QualifiedName
+	reindexKeyword ReindexOptionsClauseOpt ReindexTargetType ConcurrentlyOpt QualifiedName
 		{
 
 		stmt := &ast.ReindexStmt{}
@@ -18653,7 +18191,7 @@ ReindexStmt:
 		stmt.Verbose = hasDefElem($2, "verbose")
 		$$ = stmt
 		}
-	| REINDEX ReindexOptionsClauseOpt SCHEMA ConcurrentlyOpt Name
+	| reindexKeyword ReindexOptionsClauseOpt schemaKeyword ConcurrentlyOpt Name
 		{
 
 		stmt := &ast.ReindexStmt{}
@@ -18663,7 +18201,7 @@ ReindexStmt:
 		stmt.Verbose = hasDefElem($2, "verbose")
 		$$ = stmt
 		}
-	| REINDEX ReindexOptionsClauseOpt ReindexTargetMultitable ConcurrentlyOpt ReindexObjectNameOpt
+	| reindexKeyword ReindexOptionsClauseOpt ReindexTargetMultitable ConcurrentlyOpt ReindexObjectNameOpt
 		{
 
 		stmt := &ast.ReindexStmt{}
@@ -18687,22 +18225,22 @@ ReindexObjectNameOpt:
 	;
 
 ReindexTargetType:
-	INDEX
+	indexKeyword
 		{
 		$$ = int64(ast.REINDEX_OBJECT_INDEX)
 		}
-	| TABLE
+	| tableKeyword
 		{
 		$$ = int64(ast.REINDEX_OBJECT_TABLE)
 		}
 	;
 
 ReindexTargetMultitable:
-	SYSTEM_P
+	systemKeyword
 		{
 		$$ = int64(ast.REINDEX_OBJECT_SYSTEM)
 		}
-	| DATABASE
+	| databaseKeyword
 		{
 		$$ = int64(ast.REINDEX_OBJECT_DATABASE)
 		}
@@ -18721,7 +18259,7 @@ ReindexOptionsClauseOpt:
 
 // COMMENT ON
 CommentStmt:
-	COMMENT ON ObjectTypeAnyName AnyName IS CommentText
+	commentKeyword onKeyword ObjectTypeAnyName AnyName isKeyword CommentText
 		{
 
 		stmt := &ast.CommentStmt{}
@@ -18730,7 +18268,7 @@ CommentStmt:
 		stmt.Comment = commentPtr($6)
 		$$ = stmt
 		}
-	| COMMENT ON COLUMN ColumnRef IS CommentText
+	| commentKeyword onKeyword columnKeyword ColumnRef isKeyword CommentText
 		{
 
 		stmt := &ast.CommentStmt{}
@@ -18739,7 +18277,7 @@ CommentStmt:
 		stmt.Comment = commentPtr($6)
 		$$ = stmt
 		}
-	| COMMENT ON ObjectTypeName Name IS CommentText
+	| commentKeyword onKeyword ObjectTypeName Name isKeyword CommentText
 		{
 
 		stmt := &ast.CommentStmt{}
@@ -18748,7 +18286,7 @@ CommentStmt:
 		stmt.Comment = commentPtr($6)
 		$$ = stmt
 		}
-	| COMMENT ON TYPE_P AnyName IS CommentText
+	| commentKeyword onKeyword typeKeyword AnyName isKeyword CommentText
 		{
 
 		stmt := &ast.CommentStmt{}
@@ -18757,7 +18295,7 @@ CommentStmt:
 		stmt.Comment = commentPtr($6)
 		$$ = stmt
 		}
-	| COMMENT ON DOMAIN_P AnyName IS CommentText
+	| commentKeyword onKeyword domainKeyword AnyName isKeyword CommentText
 		{
 
 		stmt := &ast.CommentStmt{}
@@ -18766,7 +18304,7 @@ CommentStmt:
 		stmt.Comment = commentPtr($6)
 		$$ = stmt
 		}
-	| COMMENT ON AGGREGATE AggregateWithArgTypes IS CommentText
+	| commentKeyword onKeyword aggregateKeyword AggregateWithArgTypes isKeyword CommentText
 		{
 
 		stmt := &ast.CommentStmt{}
@@ -18776,7 +18314,7 @@ CommentStmt:
 		stmt.Comment = commentPtr($6)
 		$$ = stmt
 		}
-	| COMMENT ON FUNCTION FunctionWithArgTypes IS CommentText
+	| commentKeyword onKeyword functionKeyword FunctionWithArgTypes isKeyword CommentText
 		{
 
 		stmt := &ast.CommentStmt{}
@@ -18786,7 +18324,7 @@ CommentStmt:
 		stmt.Comment = commentPtr($6)
 		$$ = stmt
 		}
-	| COMMENT ON PROCEDURE FunctionWithArgTypes IS CommentText
+	| commentKeyword onKeyword procedureKeyword FunctionWithArgTypes isKeyword CommentText
 		{
 
 		stmt := &ast.CommentStmt{}
@@ -18796,7 +18334,7 @@ CommentStmt:
 		stmt.Comment = commentPtr($6)
 		$$ = stmt
 		}
-	| COMMENT ON ROUTINE FunctionWithArgTypes IS CommentText
+	| commentKeyword onKeyword routineKeyword FunctionWithArgTypes isKeyword CommentText
 		{
 
 		stmt := &ast.CommentStmt{}
@@ -18806,7 +18344,7 @@ CommentStmt:
 		stmt.Comment = commentPtr($6)
 		$$ = stmt
 		}
-	| COMMENT ON OPERATOR OperatorWithArgTypes IS CommentText
+	| commentKeyword onKeyword operatorKeyword OperatorWithArgTypes isKeyword CommentText
 		{
 
 		stmt := &ast.CommentStmt{}
@@ -18816,7 +18354,7 @@ CommentStmt:
 		stmt.Comment = commentPtr($6)
 		$$ = stmt
 		}
-	| COMMENT ON CONSTRAINT Name ON AnyName IS CommentText
+	| commentKeyword onKeyword constraintKeyword Name onKeyword AnyName isKeyword CommentText
 		{
 
 		stmt := &ast.CommentStmt{}
@@ -18826,7 +18364,7 @@ CommentStmt:
 		stmt.Comment = commentPtr($8)
 		$$ = stmt
 		}
-	| COMMENT ON CONSTRAINT Name ON DOMAIN_P AnyName IS CommentText
+	| commentKeyword onKeyword constraintKeyword Name onKeyword domainKeyword AnyName isKeyword CommentText
 		{
 
 		stmt := &ast.CommentStmt{}
@@ -18836,7 +18374,7 @@ CommentStmt:
 		stmt.Comment = commentPtr($9)
 		$$ = stmt
 		}
-	| COMMENT ON ObjectTypeNameOnAnyName Name ON AnyName IS CommentText
+	| commentKeyword onKeyword ObjectTypeNameOnAnyName Name onKeyword AnyName isKeyword CommentText
 		{
 
 		stmt := &ast.CommentStmt{}
@@ -18846,7 +18384,7 @@ CommentStmt:
 		stmt.Comment = commentPtr($8)
 		$$ = stmt
 		}
-	| COMMENT ON TRANSFORM FOR Typename LANGUAGE Name IS CommentText
+	| commentKeyword onKeyword transformKeyword forKeyword Typename languageKeyword Name isKeyword CommentText
 		{
 
 		stmt := &ast.CommentStmt{}
@@ -18862,7 +18400,7 @@ CommentStmt:
 		stmt.Comment = commentPtr($9)
 		$$ = stmt
 		}
-	| COMMENT ON OPERATOR CLASS AnyName USING Name IS CommentText
+	| commentKeyword onKeyword operatorKeyword classKeyword AnyName usingKeyword Name isKeyword CommentText
 		{
 
 		stmt := &ast.CommentStmt{}
@@ -18872,7 +18410,7 @@ CommentStmt:
 		stmt.Comment = commentPtr($9)
 		$$ = stmt
 		}
-	| COMMENT ON OPERATOR FAMILY AnyName USING Name IS CommentText
+	| commentKeyword onKeyword operatorKeyword familyKeyword AnyName usingKeyword Name isKeyword CommentText
 		{
 
 		stmt := &ast.CommentStmt{}
@@ -18882,7 +18420,7 @@ CommentStmt:
 		stmt.Comment = commentPtr($9)
 		$$ = stmt
 		}
-	| COMMENT ON LARGE_P OBJECT_P NumericOnly IS CommentText
+	| commentKeyword onKeyword largeKeyword objectKeyword NumericOnly isKeyword CommentText
 		{
 
 		stmt := &ast.CommentStmt{}
@@ -18891,7 +18429,7 @@ CommentStmt:
 		stmt.Comment = commentPtr($7)
 		$$ = stmt
 		}
-	| COMMENT ON FOREIGN DATA_P WRAPPER Name IS CommentText
+	| commentKeyword onKeyword foreignKeyword dataKeyword wrapperKeyword Name isKeyword CommentText
 		{
 
 		stmt := &ast.CommentStmt{}
@@ -18900,7 +18438,7 @@ CommentStmt:
 		stmt.Comment = commentPtr($8)
 		$$ = stmt
 		}
-	| COMMENT ON CAST '(' Typename AS Typename ')' IS CommentText
+	| commentKeyword onKeyword castKeyword '(' Typename asKeyword Typename ')' isKeyword CommentText
 		{
 
 		stmt := &ast.CommentStmt{}
@@ -18915,7 +18453,7 @@ CommentStmt:
 		stmt.Comment = commentPtr($10)
 		$$ = stmt
 		}
-	| COMMENT ON EVENT TRIGGER Name IS CommentText
+	| commentKeyword onKeyword eventKeyword triggerKeyword Name isKeyword CommentText
 		{
 
 		stmt := &ast.CommentStmt{}
@@ -18931,53 +18469,53 @@ CommentText:
 		{
 		$$ = $1
 		}
-	| NULL_P
+	| nullKeyword
 		{
 		$$ = ""
 		}
 	;
 
 ObjectTypeName:
-	SCHEMA
+	schemaKeyword
 		{
 		$$ = int64(ast.OBJECT_SCHEMA)
 		}
-	| DATABASE
+	| databaseKeyword
 		{
 		$$ = int64(ast.OBJECT_DATABASE)
 		}
-	| ROLE
+	| roleKeyword
 		{
 		$$ = int64(ast.OBJECT_ROLE)
 		}
-	| TABLESPACE
+	| tablespaceKeyword
 		{
 		$$ = int64(ast.OBJECT_TABLESPACE)
 		}
-	| SUBSCRIPTION
+	| subscriptionKeyword
 		{
 		$$ = int64(ast.OBJECT_SUBSCRIPTION)
 		}
-	| PUBLICATION
+	| publicationKeyword
 		{
 		$$ = int64(ast.OBJECT_PUBLICATION)
 		}
-	| SERVER
+	| serverKeyword
 		{
 		$$ = int64(ast.OBJECT_FOREIGN_SERVER)
 		}
 	;
 
 ObjectTypeNameOnAnyName:
-	POLICY
+	policyKeyword
 		{
 		$$ = int64(ast.OBJECT_POLICY)
 		}
-	| RULE
+	| ruleKeyword
 		{
 		$$ = int64(ast.OBJECT_RULE)
 		}
-	| TRIGGER
+	| triggerKeyword
 		{
 		$$ = int64(ast.OBJECT_TRIGGER)
 		}
@@ -18985,7 +18523,7 @@ ObjectTypeNameOnAnyName:
 
 // SECURITY LABEL
 SecLabelStmt:
-	SECURITY LABEL ProviderOpt ON ObjectTypeAnyName AnyName IS SConst
+	securityKeyword labelKeyword ProviderOpt onKeyword ObjectTypeAnyName AnyName isKeyword SConst
 		{
 
 		stmt := &ast.SecurityLabelStmt{}
@@ -18995,7 +18533,7 @@ SecLabelStmt:
 		stmt.Label = $8
 		$$ = stmt
 		}
-	| SECURITY LABEL ProviderOpt ON COLUMN AnyName IS SConst
+	| securityKeyword labelKeyword ProviderOpt onKeyword columnKeyword AnyName isKeyword SConst
 		{
 
 		stmt := &ast.SecurityLabelStmt{}
@@ -19005,7 +18543,7 @@ SecLabelStmt:
 		stmt.Label = $8
 		$$ = stmt
 		}
-	| SECURITY LABEL ProviderOpt ON ObjectTypeName Name IS SConst
+	| securityKeyword labelKeyword ProviderOpt onKeyword ObjectTypeName Name isKeyword SConst
 		{
 
 		stmt := &ast.SecurityLabelStmt{}
@@ -19019,7 +18557,7 @@ SecLabelStmt:
 
 // DECLARE CURSOR
 DeclareCursorStmt:
-	DECLARE CursorName CursorOptionListOpt CURSOR CursorHoldClauseOpt FOR SelectStmt
+	declareKeyword CursorName CursorOptionListOpt cursorKeyword CursorHoldClauseOpt forKeyword SelectStmt
 		{
 
 		opts := $3
@@ -19039,23 +18577,23 @@ CursorOptionListOpt:
 		{
 		$$ = 0
 		}
-	| CursorOptionListOpt NO SCROLL
+	| CursorOptionListOpt noKeyword scrollKeyword
 		{
 		$$ = $1 | ast.CURSOR_OPT_NO_SCROLL
 		}
-	| CursorOptionListOpt SCROLL
+	| CursorOptionListOpt scrollKeyword
 		{
 		$$ = $1 | ast.CURSOR_OPT_SCROLL
 		}
-	| CursorOptionListOpt BINARY
+	| CursorOptionListOpt binaryKeyword
 		{
 		$$ = $1 | ast.CURSOR_OPT_BINARY
 		}
-	| CursorOptionListOpt ASENSITIVE
+	| CursorOptionListOpt asensitiveKeyword
 		{
 		$$ = $1 | ast.CURSOR_OPT_ASENSITIVE
 		}
-	| CursorOptionListOpt INSENSITIVE
+	| CursorOptionListOpt insensitiveKeyword
 		{
 		$$ = $1 | ast.CURSOR_OPT_INSENSITIVE
 		}
@@ -19066,11 +18604,11 @@ CursorHoldClauseOpt:
 		{
 		$$ = 0
 		}
-	| WITH HOLD
+	| withKeyword holdKeyword
 		{
 		$$ = ast.CURSOR_OPT_HOLD
 		}
-	| WITHOUT HOLD
+	| withoutKeyword holdKeyword
 		{
 		$$ = 0
 		}
@@ -19078,13 +18616,13 @@ CursorHoldClauseOpt:
 
 // FETCH / MOVE
 FetchStmt:
-	FETCH FetchArgs
+	fetchKeyword FetchArgs
 		{
 		stmt := $2.(*ast.FetchCursorStmt)
 		stmt.IsMove = false
 		$$ = stmt
 		}
-	| MOVE FetchArgs
+	| moveKeyword FetchArgs
 		{
 		stmt := $2.(*ast.FetchCursorStmt)
 		stmt.IsMove = true
@@ -19111,7 +18649,7 @@ FetchArgs:
 		stmt.Name = $2
 		$$ = stmt
 		}
-	| NEXT FromOrInOpt CursorName
+	| nextKeyword FromOrInOpt CursorName
 		{
 
 		stmt := &ast.FetchCursorStmt{}
@@ -19120,7 +18658,7 @@ FetchArgs:
 		stmt.Name = $3
 		$$ = stmt
 		}
-	| PRIOR FromOrInOpt CursorName
+	| priorKeyword FromOrInOpt CursorName
 		{
 
 		stmt := &ast.FetchCursorStmt{}
@@ -19129,7 +18667,7 @@ FetchArgs:
 		stmt.Name = $3
 		$$ = stmt
 		}
-	| FIRST_P FromOrInOpt CursorName
+	| firstKeyword FromOrInOpt CursorName
 		{
 
 		stmt := &ast.FetchCursorStmt{}
@@ -19138,7 +18676,7 @@ FetchArgs:
 		stmt.Name = $3
 		$$ = stmt
 		}
-	| LAST_P FromOrInOpt CursorName
+	| lastKeyword FromOrInOpt CursorName
 		{
 
 		stmt := &ast.FetchCursorStmt{}
@@ -19147,7 +18685,7 @@ FetchArgs:
 		stmt.Name = $3
 		$$ = stmt
 		}
-	| ABSOLUTE_P SignedIconst FromOrInOpt CursorName
+	| absoluteKeyword SignedIconst FromOrInOpt CursorName
 		{
 
 		stmt := &ast.FetchCursorStmt{}
@@ -19156,7 +18694,7 @@ FetchArgs:
 		stmt.Name = $4
 		$$ = stmt
 		}
-	| RELATIVE_P SignedIconst FromOrInOpt CursorName
+	| relativeKeyword SignedIconst FromOrInOpt CursorName
 		{
 
 		stmt := &ast.FetchCursorStmt{}
@@ -19174,7 +18712,7 @@ FetchArgs:
 		stmt.Name = $3
 		$$ = stmt
 		}
-	| ALL FromOrInOpt CursorName
+	| allKeyword FromOrInOpt CursorName
 		{
 
 		stmt := &ast.FetchCursorStmt{}
@@ -19183,7 +18721,7 @@ FetchArgs:
 		stmt.Name = $3
 		$$ = stmt
 		}
-	| FORWARD FromOrInOpt CursorName
+	| forwardKeyword FromOrInOpt CursorName
 		{
 
 		stmt := &ast.FetchCursorStmt{}
@@ -19192,7 +18730,7 @@ FetchArgs:
 		stmt.Name = $3
 		$$ = stmt
 		}
-	| FORWARD ALL FromOrInOpt CursorName
+	| forwardKeyword allKeyword FromOrInOpt CursorName
 		{
 
 		stmt := &ast.FetchCursorStmt{}
@@ -19201,7 +18739,7 @@ FetchArgs:
 		stmt.Name = $4
 		$$ = stmt
 		}
-	| FORWARD SignedIconst FromOrInOpt CursorName
+	| forwardKeyword SignedIconst FromOrInOpt CursorName
 		{
 
 		stmt := &ast.FetchCursorStmt{}
@@ -19210,7 +18748,7 @@ FetchArgs:
 		stmt.Name = $4
 		$$ = stmt
 		}
-	| BACKWARD FromOrInOpt CursorName
+	| backwardKeyword FromOrInOpt CursorName
 		{
 
 		stmt := &ast.FetchCursorStmt{}
@@ -19219,7 +18757,7 @@ FetchArgs:
 		stmt.Name = $3
 		$$ = stmt
 		}
-	| BACKWARD SignedIconst FromOrInOpt CursorName
+	| backwardKeyword SignedIconst FromOrInOpt CursorName
 		{
 
 		stmt := &ast.FetchCursorStmt{}
@@ -19228,7 +18766,7 @@ FetchArgs:
 		stmt.Name = $4
 		$$ = stmt
 		}
-	| BACKWARD ALL FromOrInOpt CursorName
+	| backwardKeyword allKeyword FromOrInOpt CursorName
 		{
 
 		stmt := &ast.FetchCursorStmt{}
@@ -19240,8 +18778,8 @@ FetchArgs:
 	;
 
 FromOrIn:
-	FROM
-	| IN_P
+	fromKeyword
+	| inKeyword
 	;
 
 FromOrInOpt:
@@ -19252,7 +18790,7 @@ FromOrInOpt:
 /* EMPTY */
 // MERGE INTO
 MergeStmt:
-	WithClauseOpt MERGE INTO RelationExprWithOptionalAlias USING TableRef ON AExpr MergeWhenList ReturningClauseOpt
+	WithClauseOpt mergeKeyword intoKeyword RelationExprWithOptionalAlias usingKeyword TableRef onKeyword AExpr MergeWhenList ReturningClauseOpt
 		{
 
 		stmt := &ast.MergeStmt{}
@@ -19295,49 +18833,49 @@ MergeWhenList:
 	;
 
 MergeWhenClause:
-	MergeWhenTgtMatched MergeWhenConditionOpt THEN MergeUpdate
+	MergeWhenTgtMatched MergeWhenConditionOpt thenKeyword MergeUpdate
 		{
 		mergeWhenClause := $4.(*ast.MergeWhenClause)
 		mergeWhenClause.Matched = true
 		mergeWhenClause.Condition = $2
 		$$ = mergeWhenClause
 		}
-	| MergeWhenTgtMatched MergeWhenConditionOpt THEN MergeDelete
+	| MergeWhenTgtMatched MergeWhenConditionOpt thenKeyword MergeDelete
 		{
 		mergeWhenClause := $4.(*ast.MergeWhenClause)
 		mergeWhenClause.Matched = true
 		mergeWhenClause.Condition = $2
 		$$ = mergeWhenClause
 		}
-	| MergeWhenTgtNotMatched MergeWhenConditionOpt THEN MergeDelete
+	| MergeWhenTgtNotMatched MergeWhenConditionOpt thenKeyword MergeDelete
 		{
 		mergeWhenClause := $4.(*ast.MergeWhenClause)
 		mergeWhenClause.Matched = false
 		mergeWhenClause.Condition = $2
 		$$ = mergeWhenClause
 		}
-	| MergeWhenTgtNotMatched MergeWhenConditionOpt THEN MergeUpdate
+	| MergeWhenTgtNotMatched MergeWhenConditionOpt thenKeyword MergeUpdate
 		{
 		mergeWhenClause := $4.(*ast.MergeWhenClause)
 		mergeWhenClause.Matched = false
 		mergeWhenClause.Condition = $2
 		$$ = mergeWhenClause
 		}
-	| MergeWhenTgtMatched MergeWhenConditionOpt THEN MergeInsert
+	| MergeWhenTgtMatched MergeWhenConditionOpt thenKeyword MergeInsert
 		{
 		mergeWhenClause := $4.(*ast.MergeWhenClause)
 		mergeWhenClause.Matched = true
 		mergeWhenClause.Condition = $2
 		$$ = mergeWhenClause
 		}
-	| MergeWhenTgtNotMatched MergeWhenConditionOpt THEN MergeInsert
+	| MergeWhenTgtNotMatched MergeWhenConditionOpt thenKeyword MergeInsert
 		{
 		mergeWhenClause := $4.(*ast.MergeWhenClause)
 		mergeWhenClause.Matched = false
 		mergeWhenClause.Condition = $2
 		$$ = mergeWhenClause
 		}
-	| MergeWhenTgtMatched MergeWhenConditionOpt THEN DO NOTHING
+	| MergeWhenTgtMatched MergeWhenConditionOpt thenKeyword doKeyword nothingKeyword
 		{
 
 		mergeWhenClause := &ast.MergeWhenClause{}
@@ -19345,7 +18883,7 @@ MergeWhenClause:
 		mergeWhenClause.Condition = $2
 		$$ = mergeWhenClause
 		}
-	| MergeWhenTgtNotMatched MergeWhenConditionOpt THEN DO NOTHING
+	| MergeWhenTgtNotMatched MergeWhenConditionOpt thenKeyword doKeyword nothingKeyword
 		{
 
 		mergeWhenClause := &ast.MergeWhenClause{}
@@ -19356,29 +18894,29 @@ MergeWhenClause:
 	;
 
 MergeWhenTgtMatched:
-	WHEN MATCHED
+	whenKeyword matchedKeyword
 		{
 		$$ = int64(ast.MERGE_WHEN_MATCHED)
 		}
 	;
 
 MergeWhenTgtNotMatched:
-	WHEN NOT MATCHED
+	whenKeyword notKeyword matchedKeyword
 		{
 		$$ = int64(ast.MERGE_WHEN_NOT_MATCHED_BY_TARGET)
 		}
-	| WHEN NOT MATCHED BY TARGET
+	| whenKeyword notKeyword matchedKeyword byKeyword targetKeyword
 		{
 		$$ = int64(ast.MERGE_WHEN_NOT_MATCHED_BY_TARGET)
 		}
-	| WHEN NOT MATCHED BY SOURCE
+	| whenKeyword notKeyword matchedKeyword byKeyword sourceKeyword
 		{
 		$$ = int64(ast.MERGE_WHEN_NOT_MATCHED_BY_SOURCE)
 		}
 	;
 
 MergeWhenConditionOpt:
-	AND AExpr
+	andKeyword AExpr
 		{
 		$$ = $2
 		}
@@ -19389,7 +18927,7 @@ MergeWhenConditionOpt:
 	;
 
 MergeUpdate:
-	UPDATE SET AssignmentList
+	updateKeyword setKeyword AssignmentList
 		{
 
 		mergeWhenClause := &ast.MergeWhenClause{}
@@ -19400,7 +18938,7 @@ MergeUpdate:
 	;
 
 MergeDelete:
-	DELETE_P
+	deleteKeyword
 		{
 
 		mergeWhenClause := &ast.MergeWhenClause{}
@@ -19410,7 +18948,7 @@ MergeDelete:
 	;
 
 MergeInsert:
-	INSERT MergeValuesClause
+	insertKeyword MergeValuesClause
 		{
 
 		mergeWhenClause := &ast.MergeWhenClause{}
@@ -19418,7 +18956,7 @@ MergeInsert:
 		mergeWhenClause.Values = $2
 		$$ = mergeWhenClause
 		}
-	| INSERT OVERRIDING OverrideKind VALUE_P MergeValuesClause
+	| insertKeyword overridingKeyword OverrideKind valueKeyword MergeValuesClause
 		{
 
 		mergeWhenClause := &ast.MergeWhenClause{}
@@ -19426,7 +18964,7 @@ MergeInsert:
 		mergeWhenClause.Values = $5
 		$$ = mergeWhenClause
 		}
-	| INSERT '(' InsertColumnList ')' MergeValuesClause
+	| insertKeyword '(' InsertColumnList ')' MergeValuesClause
 		{
 
 		mergeWhenClause := &ast.MergeWhenClause{}
@@ -19435,7 +18973,7 @@ MergeInsert:
 		mergeWhenClause.Values = $5
 		$$ = mergeWhenClause
 		}
-	| INSERT '(' InsertColumnList ')' OVERRIDING OverrideKind VALUE_P MergeValuesClause
+	| insertKeyword '(' InsertColumnList ')' overridingKeyword OverrideKind valueKeyword MergeValuesClause
 		{
 
 		mergeWhenClause := &ast.MergeWhenClause{}
@@ -19444,7 +18982,7 @@ MergeInsert:
 		mergeWhenClause.Values = $8
 		$$ = mergeWhenClause
 		}
-	| INSERT DEFAULT VALUES
+	| insertKeyword defaultKeyword valuesKeyword
 		{
 
 		mergeWhenClause := &ast.MergeWhenClause{}
@@ -19454,18 +18992,18 @@ MergeInsert:
 	;
 
 MergeValuesClause:
-	VALUES '(' ExpressionList ')'
+	valuesKeyword '(' ExpressionList ')'
 		{
 		$$ = $3
 		}
 	;
 
 OverrideKind:
-	USER
+	userKeyword
 		{
 		$$ = int64(ast.OVERRIDING_USER_VALUE)
 		}
-	| SYSTEM_P
+	| systemKeyword
 		{
 		$$ = int64(ast.OVERRIDING_SYSTEM_VALUE)
 		}
@@ -19474,7 +19012,7 @@ OverrideKind:
 // Routine invocation
 // CALL
 CallStmt:
-	CALL FuncApplication
+	callKeyword FuncApplication
 		{
 
 		stmt := &ast.CallStmt{}
@@ -19485,7 +19023,7 @@ CallStmt:
 
 // DO (anonymous code block)
 DoStmt:
-	DO DoStmtOptionList
+	doKeyword DoStmtOptionList
 		{
 
 		if len(doExprs($2)) == 0 {
@@ -19520,7 +19058,7 @@ DoStmtOptionItem:
 		defElem.Arg = arg
 		$$ = defElem
 		}
-	| LANGUAGE NonReservedWordOrSConst
+	| languageKeyword NonReservedWordOrSConst
 		{
 
 		defElem := &ast.DefElem{}
@@ -19533,7 +19071,7 @@ DoStmtOptionItem:
 	;
 
 ProviderOpt:
-	FOR NonReservedWordOrSConst
+	forKeyword NonReservedWordOrSConst
 		{
 		$$ = $2
 		}
@@ -19545,7 +19083,7 @@ ProviderOpt:
 
 // ALTER FUNCTION / ALTER PROCEDURE / ALTER ROUTINE
 AlterFunctionStmt:
-	ALTER FUNCTION FunctionWithArgTypes AlterFuncOptionList RestrictOpt
+	alterKeyword functionKeyword FunctionWithArgTypes AlterFuncOptionList RestrictOpt
 		{
 
 		stmt := &ast.AlterFunctionStmt{}
@@ -19554,7 +19092,7 @@ AlterFunctionStmt:
 		stmt.Actions = defElems($4)
 		$$ = stmt
 		}
-	| ALTER PROCEDURE FunctionWithArgTypes AlterFuncOptionList RestrictOpt
+	| alterKeyword procedureKeyword FunctionWithArgTypes AlterFuncOptionList RestrictOpt
 		{
 
 		stmt := &ast.AlterFunctionStmt{}
@@ -19563,7 +19101,7 @@ AlterFunctionStmt:
 		stmt.Actions = defElems($4)
 		$$ = stmt
 		}
-	| ALTER ROUTINE FunctionWithArgTypes AlterFuncOptionList RestrictOpt
+	| alterKeyword routineKeyword FunctionWithArgTypes AlterFuncOptionList RestrictOpt
 		{
 
 		stmt := &ast.AlterFunctionStmt{}
@@ -19587,14 +19125,14 @@ AlterFuncOptionList:
 
 /* Ignored, merely for SQL compliance */
 RestrictOpt:
-	RESTRICT
+	restrictKeyword
 	|
 	;
 
 /* EMPTY */
 // DROP FUNCTION / DROP PROCEDURE / DROP ROUTINE
 RemoveFuncStmt:
-	DROP FUNCTION FunctionWithArgTypesList DropBehaviorOpt
+	dropKeyword functionKeyword FunctionWithArgTypesList DropBehaviorOpt
 		{
 
 		var ifExists bool = false
@@ -19613,7 +19151,7 @@ RemoveFuncStmt:
 		}
 		$$ = (ast.Node)(stmt)
 		}
-	| DROP FUNCTION IF_P EXISTS FunctionWithArgTypesList DropBehaviorOpt
+	| dropKeyword functionKeyword ifKeyword existsKeyword FunctionWithArgTypesList DropBehaviorOpt
 		{
 
 		var ifExists bool = true
@@ -19632,7 +19170,7 @@ RemoveFuncStmt:
 		}
 		$$ = (ast.Node)(stmt)
 		}
-	| DROP PROCEDURE FunctionWithArgTypesList DropBehaviorOpt
+	| dropKeyword procedureKeyword FunctionWithArgTypesList DropBehaviorOpt
 		{
 
 		var ifExists bool = false
@@ -19651,7 +19189,7 @@ RemoveFuncStmt:
 		}
 		$$ = (ast.Node)(stmt)
 		}
-	| DROP PROCEDURE IF_P EXISTS FunctionWithArgTypesList DropBehaviorOpt
+	| dropKeyword procedureKeyword ifKeyword existsKeyword FunctionWithArgTypesList DropBehaviorOpt
 		{
 
 		var ifExists bool = true
@@ -19670,7 +19208,7 @@ RemoveFuncStmt:
 		}
 		$$ = (ast.Node)(stmt)
 		}
-	| DROP ROUTINE FunctionWithArgTypesList DropBehaviorOpt
+	| dropKeyword routineKeyword FunctionWithArgTypesList DropBehaviorOpt
 		{
 
 		var ifExists bool = false
@@ -19685,7 +19223,7 @@ RemoveFuncStmt:
 		stmt.Behavior = behavior
 		$$ = (ast.Node)(stmt)
 		}
-	| DROP ROUTINE IF_P EXISTS FunctionWithArgTypesList DropBehaviorOpt
+	| dropKeyword routineKeyword ifKeyword existsKeyword FunctionWithArgTypesList DropBehaviorOpt
 		{
 
 		var ifExists bool = true
@@ -19704,7 +19242,7 @@ RemoveFuncStmt:
 
 // DROP AGGREGATE
 RemoveAggrStmt:
-	DROP AGGREGATE AggregateDropList DropBehaviorOpt
+	dropKeyword aggregateKeyword AggregateDropList DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -19714,7 +19252,7 @@ RemoveAggrStmt:
 		stmt.Missing_ok = false
 		$$ = stmt
 		}
-	| DROP AGGREGATE IF_P EXISTS AggregateDropList DropBehaviorOpt
+	| dropKeyword aggregateKeyword ifKeyword existsKeyword AggregateDropList DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -19728,7 +19266,7 @@ RemoveAggrStmt:
 
 // DROP OPERATOR
 RemoveOperStmt:
-	DROP OPERATOR OperatorWithArgTypesList DropBehaviorOpt
+	dropKeyword operatorKeyword OperatorWithArgTypesList DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -19738,7 +19276,7 @@ RemoveOperStmt:
 		stmt.Missing_ok = false
 		$$ = stmt
 		}
-	| DROP OPERATOR IF_P EXISTS OperatorWithArgTypesList DropBehaviorOpt
+	| dropKeyword operatorKeyword ifKeyword existsKeyword OperatorWithArgTypesList DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -19900,7 +19438,7 @@ OperArgTypes:
 
 		$$ = &ast.List{Items: []ast.Node{leftTypeNode, rightTypeNode}}
 		}
-	| '(' NONE ',' Typename ')'
+	| '(' noneKeyword ',' Typename ')'
 		{
 
 		/* left unary */
@@ -19912,7 +19450,7 @@ OperArgTypes:
 
 		$$ = &ast.List{Items: []ast.Node{nil, dataTypeNode}}
 		}
-	| '(' Typename ',' NONE ')'
+	| '(' Typename ',' noneKeyword ')'
 		{
 
 		/* right unary */
@@ -19928,7 +19466,7 @@ OperArgTypes:
 
 // CREATE TRIGGER
 CreateTriggerStmt:
-	CREATE OrReplaceOpt TRIGGER Name TriggerActionTime TriggerEvents ON QualifiedName TriggerReferencingOpt TriggerForSpecOpt TriggerWhenOpt EXECUTE FunctionOrPROCEDURE FunctionName '(' TriggerFuncArgListOpt ')'
+	createKeyword OrReplaceOpt triggerKeyword Name TriggerActionTime TriggerEvents onKeyword QualifiedName TriggerReferencingOpt TriggerForSpecOpt TriggerWhenOpt executeKeyword FunctionOrPROCEDURE FunctionName '(' TriggerFuncArgListOpt ')'
 		{
 
 		eventsInt := $6.Items[0].(*ast.Integer).Ival
@@ -19953,7 +19491,7 @@ CreateTriggerStmt:
 		stmt.Initdeferred = false
 		$$ = stmt
 		}
-	| CREATE OrReplaceOpt CONSTRAINT TRIGGER Name AFTER TriggerEvents ON QualifiedName ConstraintFromTableOpt ConstraintAttributeSpecOpt FOR EACH ROW TriggerWhenOpt EXECUTE FunctionOrPROCEDURE FunctionName '(' TriggerFuncArgListOpt ')'
+	| createKeyword OrReplaceOpt constraintKeyword triggerKeyword Name afterKeyword TriggerEvents onKeyword QualifiedName ConstraintFromTableOpt ConstraintAttributeSpecOpt forKeyword eachKeyword rowKeyword TriggerWhenOpt executeKeyword FunctionOrPROCEDURE FunctionName '(' TriggerFuncArgListOpt ')'
 		{
 
 		eventsInt := $7.Items[0].(*ast.Integer).Ival
@@ -19988,15 +19526,15 @@ CreateTriggerStmt:
 	;
 
 TriggerActionTime:
-	BEFORE
+	beforeKeyword
 		{
 		$$ = int64(ast.TRIGGER_TYPE_BEFORE)
 		}
-	| AFTER
+	| afterKeyword
 		{
 		$$ = int64(ast.TRIGGER_TYPE_AFTER)
 		}
-	| INSTEAD OF
+	| insteadKeyword ofKeyword
 		{
 		$$ = int64(ast.TRIGGER_TYPE_INSTEAD)
 		}
@@ -20007,7 +19545,7 @@ TriggerEvents:
 		{
 		$$ = $1
 		}
-	| TriggerEvents OR TriggerOneEvent
+	| TriggerEvents orKeyword TriggerOneEvent
 		{
 		leftEvents := $1.Items[0].(*ast.Integer).Ival
 		rightEvents := $3.Items[0].(*ast.Integer).Ival
@@ -20031,35 +19569,35 @@ TriggerEvents:
 	;
 
 TriggerOneEvent:
-	INSERT
+	insertKeyword
 		{
 		$$ = &ast.List{Items: []ast.Node{
 			&ast.Integer{Ival: int64(ast.TRIGGER_TYPE_INSERT)},
 			nil,
 		}}
 		}
-	| DELETE_P
+	| deleteKeyword
 		{
 		$$ = &ast.List{Items: []ast.Node{
 			&ast.Integer{Ival: int64(ast.TRIGGER_TYPE_DELETE)},
 			nil,
 		}}
 		}
-	| UPDATE
+	| updateKeyword
 		{
 		$$ = &ast.List{Items: []ast.Node{
 			&ast.Integer{Ival: int64(ast.TRIGGER_TYPE_UPDATE)},
 			nil,
 		}}
 		}
-	| UPDATE OF ColumnList
+	| updateKeyword ofKeyword ColumnList
 		{
 		$$ = &ast.List{Items: []ast.Node{
 			&ast.Integer{Ival: int64(ast.TRIGGER_TYPE_UPDATE)},
 			$3,
 		}}
 		}
-	| TRUNCATE
+	| truncateKeyword
 		{
 		$$ = &ast.List{Items: []ast.Node{
 			&ast.Integer{Ival: int64(ast.TRIGGER_TYPE_TRUNCATE)},
@@ -20069,7 +19607,7 @@ TriggerOneEvent:
 	;
 
 TriggerReferencingOpt:
-	REFERENCING TriggerTransitions
+	referencingKeyword TriggerTransitions
 		{
 		$$ = $2
 		}
@@ -20103,22 +19641,22 @@ TriggerTransition:
 	;
 
 TransitionOldOrNew:
-	NEW
+	newKeyword
 		{
 		$$ = true
 		}
-	| OLD
+	| oldKeyword
 		{
 		$$ = false
 		}
 	;
 
 TransitionRowOrTable:
-	TABLE
+	tableKeyword
 		{
 		$$ = true
 		}
-	| ROW
+	| rowKeyword
 		{
 		$$ = false
 		}
@@ -20132,7 +19670,7 @@ TransitionRelName:
 	;
 
 TriggerForSpecOpt:
-	FOR TriggerEachKeywordOpt TriggerForType
+	forKeyword TriggerEachKeywordOpt TriggerForType
 		{
 		$$ = $3
 		}
@@ -20143,24 +19681,24 @@ TriggerForSpecOpt:
 	;
 
 TriggerEachKeywordOpt:
-	EACH
+	eachKeyword
 	|
 	;
 
 /* EMPTY */
 TriggerForType:
-	ROW
+	rowKeyword
 		{
 		$$ = true
 		}
-	| STATEMENT
+	| statementKeyword
 		{
 		$$ = false
 		}
 	;
 
 TriggerWhenOpt:
-	WHEN '(' AExpr ')'
+	whenKeyword '(' AExpr ')'
 		{
 		$$ = $3
 		}
@@ -20171,8 +19709,8 @@ TriggerWhenOpt:
 	;
 
 FunctionOrPROCEDURE:
-	FUNCTION
-	| PROCEDURE
+	functionKeyword
+	| procedureKeyword
 	;
 
 TriggerFuncArgListOpt:
@@ -20198,7 +19736,7 @@ TriggerFuncArg:
 		value.Str = intToString($1)
 		$$ = value
 		}
-	| FCONST
+	| floatLiteralToken
 		{
 
 		value := &ast.String{}
@@ -20222,7 +19760,7 @@ TriggerFuncArg:
 	;
 
 ConstraintFromTableOpt:
-	FROM QualifiedName
+	fromKeyword QualifiedName
 		{
 		$$ = makeRangeVar($2)
 		}
@@ -20244,34 +19782,34 @@ ConstraintAttributeSpecOpt:
 	;
 
 ConstraintAttributeElem:
-	NOT DEFERRABLE
+	notKeyword deferrableKeyword
 		{
 		$$ = int64(ast.CAS_NOT_DEFERRABLE)
 		}
-	| DEFERRABLE
+	| deferrableKeyword
 		{
 		$$ = int64(ast.CAS_DEFERRABLE)
 		}
-	| INITIALLY IMMEDIATE
+	| initiallyKeyword immediateKeyword
 		{
 		$$ = int64(ast.CAS_INITIALLY_IMMEDIATE)
 		}
-	| INITIALLY DEFERRED
+	| initiallyKeyword deferredKeyword
 		{
 		$$ = int64(ast.CAS_INITIALLY_DEFERRED)
 		}
-	| NOT VALID
+	| notKeyword validKeyword
 		{
 		$$ = int64(ast.CAS_NOT_VALID)
 		}
-	| NO INHERIT
+	| noKeyword inheritKeyword
 		{
 		$$ = int64(ast.CAS_NO_INHERIT)
 		}
 	;
 
 NoInheritOpt:
-	NO INHERIT
+	noKeyword inheritKeyword
 		{
 		$$ = true
 		}
@@ -20282,11 +19820,11 @@ NoInheritOpt:
 	;
 
 UniqueNullTreatmentOpt:
-	NULLS_LA DISTINCT
+	nullsLookaheadToken distinctKeyword
 		{
 		$$ = false
 		}
-	| NULLS_LA NOT DISTINCT
+	| nullsLookaheadToken notKeyword distinctKeyword
 		{
 		$$ = true
 		}
@@ -20298,7 +19836,7 @@ UniqueNullTreatmentOpt:
 
 // CREATE EVENT TRIGGER / ALTER EVENT TRIGGER
 CreateEventTriggerStmt:
-	CREATE EVENT TRIGGER Name ON ColLabel EXECUTE FunctionOrPROCEDURE FunctionName '(' ')'
+	createKeyword eventKeyword triggerKeyword Name onKeyword ColLabel executeKeyword FunctionOrPROCEDURE FunctionName '(' ')'
 		{
 
 		stmt := &ast.CreateEventTrigStmt{}
@@ -20307,7 +19845,7 @@ CreateEventTriggerStmt:
 		stmt.Funcname = $9
 		$$ = stmt
 		}
-	| CREATE EVENT TRIGGER Name ON ColLabel WHEN EventTriggerWhenList EXECUTE FunctionOrPROCEDURE FunctionName '(' ')'
+	| createKeyword eventKeyword triggerKeyword Name onKeyword ColLabel whenKeyword EventTriggerWhenList executeKeyword FunctionOrPROCEDURE FunctionName '(' ')'
 		{
 
 		stmt := &ast.CreateEventTrigStmt{}
@@ -20324,14 +19862,14 @@ EventTriggerWhenList:
 		{
 		$$ = makeList($1)
 		}
-	| EventTriggerWhenList AND EventTriggerWhenItem
+	| EventTriggerWhenList andKeyword EventTriggerWhenItem
 		{
 		$$ = appendList($1, $3)
 		}
 	;
 
 EventTriggerWhenItem:
-	ColId IN_P '(' EventTriggerValueList ')'
+	ColId inKeyword '(' EventTriggerValueList ')'
 		{
 
 		defElem := &ast.DefElem{}
@@ -20353,7 +19891,7 @@ EventTriggerValueList:
 	;
 
 AlterEventTriggerStmt:
-	ALTER EVENT TRIGGER Name EnableTrigger
+	alterKeyword eventKeyword triggerKeyword Name EnableTrigger
 		{
 
 		stmt := &ast.AlterEventTrigStmt{}
@@ -20364,19 +19902,19 @@ AlterEventTriggerStmt:
 	;
 
 EnableTrigger:
-	ENABLE_P
+	enableKeyword
 		{
 		$$ = int64(ast.TRIGGER_FIRES_ON_ORIGIN)
 		}
-	| ENABLE_P REPLICA
+	| enableKeyword replicaKeyword
 		{
 		$$ = int64(ast.TRIGGER_FIRES_ON_REPLICA)
 		}
-	| ENABLE_P ALWAYS
+	| enableKeyword alwaysKeyword
 		{
 		$$ = int64(ast.TRIGGER_FIRES_ALWAYS)
 		}
-	| DISABLE_P
+	| disableKeyword
 		{
 		$$ = int64(ast.TRIGGER_DISABLED)
 		}
@@ -20384,7 +19922,7 @@ EnableTrigger:
 
 // CREATE RULE
 RuleStmt:
-	CREATE OrReplaceOpt RULE Name AS ON Event TO QualifiedName WhereClauseOpt DO RuleActionModeOpt RuleActionList
+	createKeyword OrReplaceOpt ruleKeyword Name asKeyword onKeyword Event toKeyword QualifiedName WhereClauseOpt doKeyword RuleActionModeOpt RuleActionList
 		{
 
 		stmt := &ast.RuleStmt{}
@@ -20400,7 +19938,7 @@ RuleStmt:
 	;
 
 RuleActionList:
-	NOTHING
+	nothingKeyword
 		{
 		$$ = nil
 		}
@@ -20468,30 +20006,30 @@ RuleActionStmtOpt:
 	;
 
 Event:
-	SELECT
+	selectKeyword
 		{
 		$$ = int64(ast.CMD_SELECT)
 		}
-	| UPDATE
+	| updateKeyword
 		{
 		$$ = int64(ast.CMD_UPDATE)
 		}
-	| DELETE_P
+	| deleteKeyword
 		{
 		$$ = int64(ast.CMD_DELETE)
 		}
-	| INSERT
+	| insertKeyword
 		{
 		$$ = int64(ast.CMD_INSERT)
 		}
 	;
 
 RuleActionModeOpt:
-	INSTEAD
+	insteadKeyword
 		{
 		$$ = true
 		}
-	| ALSO
+	| alsoKeyword
 		{
 		$$ = false
 		}
@@ -20503,7 +20041,7 @@ RuleActionModeOpt:
 
 // CREATE LANGUAGE
 CreatePLangStmt:
-	CREATE OrReplaceOpt TrustedOpt ProceduralOpt LANGUAGE Name
+	createKeyword OrReplaceOpt TrustedOpt ProceduralOpt languageKeyword Name
 		{
 
 		/* Parameterless form - creates extension */
@@ -20513,7 +20051,7 @@ CreatePLangStmt:
 		stmt.Pltrusted = $3
 		$$ = stmt
 		}
-	| CREATE OrReplaceOpt TrustedOpt ProceduralOpt LANGUAGE Name HANDLER HandlerName InlineHandlerOpt ValidatorOpt
+	| createKeyword OrReplaceOpt TrustedOpt ProceduralOpt languageKeyword Name handlerKeyword HandlerName InlineHandlerOpt ValidatorOpt
 		{
 
 		stmt := &ast.CreatePLangStmt{}
@@ -20528,7 +20066,7 @@ CreatePLangStmt:
 	;
 
 TrustedOpt:
-	TRUSTED
+	trustedKeyword
 		{
 		$$ = true
 		}
@@ -20550,7 +20088,7 @@ HandlerName:
 	;
 
 InlineHandlerOpt:
-	INLINE_P HandlerName
+	inlineKeyword HandlerName
 		{
 		$$ = $2
 		}
@@ -20561,11 +20099,11 @@ InlineHandlerOpt:
 	;
 
 ValidatorOpt:
-	VALIDATOR HandlerName
+	validatorKeyword HandlerName
 		{
 		$$ = $2
 		}
-	| NO VALIDATOR
+	| noKeyword validatorKeyword
 		{
 		$$ = nil
 		}
@@ -20576,14 +20114,14 @@ ValidatorOpt:
 	;
 
 ProceduralOpt:
-	PROCEDURAL
+	proceduralKeyword
 	|
 	;
 
 /* EMPTY */
 // FOREIGN DATA WRAPPER statements
 CreateFdwStmt:
-	CREATE FOREIGN DATA_P WRAPPER Name FDWOptionListOpt GenericOptionsClauseOpt
+	createKeyword foreignKeyword dataKeyword wrapperKeyword Name FDWOptionListOpt GenericOptionsClauseOpt
 		{
 
 		stmt := &ast.CreateFdwStmt{}
@@ -20595,7 +20133,7 @@ CreateFdwStmt:
 	;
 
 FDWOption:
-	HANDLER HandlerName
+	handlerKeyword HandlerName
 		{
 
 		var name string = "handler"
@@ -20607,7 +20145,7 @@ FDWOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| NO HANDLER
+	| noKeyword handlerKeyword
 		{
 
 		var name string = "handler"
@@ -20619,7 +20157,7 @@ FDWOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| VALIDATOR HandlerName
+	| validatorKeyword HandlerName
 		{
 
 		var name string = "validator"
@@ -20631,7 +20169,7 @@ FDWOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| NO VALIDATOR
+	| noKeyword validatorKeyword
 		{
 
 		var name string = "validator"
@@ -20669,7 +20207,7 @@ FDWOptionListOpt:
 
 // ALTER FOREIGN DATA WRAPPER
 AlterFdwStmt:
-	ALTER FOREIGN DATA_P WRAPPER Name FDWOptionListOpt AlterGenericOptionsClause
+	alterKeyword foreignKeyword dataKeyword wrapperKeyword Name FDWOptionListOpt AlterGenericOptionsClause
 		{
 
 		stmt := &ast.AlterFdwStmt{}
@@ -20678,7 +20216,7 @@ AlterFdwStmt:
 		stmt.Options = $7
 		$$ = stmt
 		}
-	| ALTER FOREIGN DATA_P WRAPPER Name FDWOptionList
+	| alterKeyword foreignKeyword dataKeyword wrapperKeyword Name FDWOptionList
 		{
 
 		stmt := &ast.AlterFdwStmt{}
@@ -20690,7 +20228,7 @@ AlterFdwStmt:
 
 // Generic OPTIONS infrastructure for FDW/SERVER/USER MAPPING
 GenericOptionsClauseOpt:
-	OPTIONS '(' GenericOptionList ')'
+	optionsKeyword '(' GenericOptionList ')'
 		{
 		$$ = $3
 		}
@@ -20712,7 +20250,7 @@ GenericOptionList:
 	;
 
 AlterGenericOptionsClause:
-	OPTIONS '(' AlterGenericOptionList ')'
+	optionsKeyword '(' AlterGenericOptionList ')'
 		{
 		$$ = $3
 		}
@@ -20734,19 +20272,19 @@ AlterGenericOptionElem:
 		{
 		$$ = $1
 		}
-	| SET GenericOptionElem
+	| setKeyword GenericOptionElem
 		{
 		defElem := $2.(*ast.DefElem)
 		defElem.Defaction = int(ast.DEFELEM_SET)
 		$$ = defElem
 		}
-	| ADD_P GenericOptionElem
+	| addKeyword GenericOptionElem
 		{
 		defElem := $2.(*ast.DefElem)
 		defElem.Defaction = int(ast.DEFELEM_ADD)
 		$$ = defElem
 		}
-	| DROP GenericOptionName
+	| dropKeyword GenericOptionName
 		{
 
 		defElem := &ast.DefElem{}
@@ -20796,7 +20334,7 @@ GenericOptionArg:
 
 // CREATE SERVER / ALTER SERVER
 CreateForeignServerStmt:
-	CREATE SERVER Name ForeignServerTypeOpt ForeignServerVersionOpt FOREIGN DATA_P WRAPPER Name GenericOptionsClauseOpt
+	createKeyword serverKeyword Name ForeignServerTypeOpt ForeignServerVersionOpt foreignKeyword dataKeyword wrapperKeyword Name GenericOptionsClauseOpt
 		{
 
 		stmt := &ast.CreateServerStmt{}
@@ -20807,7 +20345,7 @@ CreateForeignServerStmt:
 		stmt.Options = serverOptions($10)
 		$$ = stmt
 		}
-	| CREATE SERVER IF_P NOT EXISTS Name ForeignServerTypeOpt ForeignServerVersionOpt FOREIGN DATA_P WRAPPER Name GenericOptionsClauseOpt
+	| createKeyword serverKeyword ifKeyword notKeyword existsKeyword Name ForeignServerTypeOpt ForeignServerVersionOpt foreignKeyword dataKeyword wrapperKeyword Name GenericOptionsClauseOpt
 		{
 
 		stmt := &ast.CreateServerStmt{}
@@ -20821,7 +20359,7 @@ CreateForeignServerStmt:
 	;
 
 ForeignServerTypeOpt:
-	TYPE_P SConst
+	typeKeyword SConst
 		{
 		$$ = $2
 		}
@@ -20832,11 +20370,11 @@ ForeignServerTypeOpt:
 	;
 
 ForeignServerVersion:
-	VERSION_P SConst
+	versionKeyword SConst
 		{
 		$$ = $2
 		}
-	| VERSION_P NULL_P
+	| versionKeyword nullKeyword
 		{
 		$$ = ""
 		}
@@ -20855,7 +20393,7 @@ ForeignServerVersionOpt:
 
 // ALTER SERVER
 AlterForeignServerStmt:
-	ALTER SERVER Name ForeignServerVersion AlterGenericOptionsClause
+	alterKeyword serverKeyword Name ForeignServerVersion AlterGenericOptionsClause
 		{
 
 		stmt := &ast.AlterServerStmt{}
@@ -20864,7 +20402,7 @@ AlterForeignServerStmt:
 		stmt.Options = serverOptions($5)
 		$$ = stmt
 		}
-	| ALTER SERVER Name ForeignServerVersion
+	| alterKeyword serverKeyword Name ForeignServerVersion
 		{
 
 		stmt := &ast.AlterServerStmt{}
@@ -20872,7 +20410,7 @@ AlterForeignServerStmt:
 		stmt.Version = $4
 		$$ = stmt
 		}
-	| ALTER SERVER Name AlterGenericOptionsClause
+	| alterKeyword serverKeyword Name AlterGenericOptionsClause
 		{
 
 		stmt := &ast.AlterServerStmt{}
@@ -20884,7 +20422,7 @@ AlterForeignServerStmt:
 
 // CREATE FOREIGN TABLE
 CreateForeignTableStmt:
-	CREATE FOREIGN TABLE QualifiedName '(' TableElementListOpt ')' InheritClauseOpt SERVER Name GenericOptionsClauseOpt
+	createKeyword foreignKeyword tableKeyword QualifiedName '(' TableElementListOpt ')' InheritClauseOpt serverKeyword Name GenericOptionsClauseOpt
 		{
 
 		rv := makeRangeVar($4)
@@ -20898,7 +20436,7 @@ CreateForeignTableStmt:
 		stmt.Options = $11
 		$$ = stmt
 		}
-	| CREATE FOREIGN TABLE IF_P NOT EXISTS QualifiedName '(' TableElementListOpt ')' InheritClauseOpt SERVER Name GenericOptionsClauseOpt
+	| createKeyword foreignKeyword tableKeyword ifKeyword notKeyword existsKeyword QualifiedName '(' TableElementListOpt ')' InheritClauseOpt serverKeyword Name GenericOptionsClauseOpt
 		{
 
 		rv := makeRangeVar($7)
@@ -20912,7 +20450,7 @@ CreateForeignTableStmt:
 		stmt.Options = $14
 		$$ = stmt
 		}
-	| CREATE FOREIGN TABLE QualifiedName PARTITION OF QualifiedName ParenthesizedTypedTableElementListOpt ForValues SERVER Name GenericOptionsClauseOpt
+	| createKeyword foreignKeyword tableKeyword QualifiedName partitionKeyword ofKeyword QualifiedName ParenthesizedTypedTableElementListOpt ForValues serverKeyword Name GenericOptionsClauseOpt
 		{
 
 		rv := makeRangeVar($4)
@@ -20928,7 +20466,7 @@ CreateForeignTableStmt:
 		stmt.Options = $12
 		$$ = stmt
 		}
-	| CREATE FOREIGN TABLE IF_P NOT EXISTS QualifiedName PARTITION OF QualifiedName ParenthesizedTypedTableElementListOpt ForValues SERVER Name GenericOptionsClauseOpt
+	| createKeyword foreignKeyword tableKeyword ifKeyword notKeyword existsKeyword QualifiedName partitionKeyword ofKeyword QualifiedName ParenthesizedTypedTableElementListOpt ForValues serverKeyword Name GenericOptionsClauseOpt
 		{
 
 		rv := makeRangeVar($7)
@@ -20948,7 +20486,7 @@ CreateForeignTableStmt:
 
 // IMPORT FOREIGN SCHEMA
 ImportForeignSchemaStmt:
-	IMPORT_P FOREIGN SCHEMA Name ImportQualificationOpt FROM SERVER Name INTO Name GenericOptionsClauseOpt
+	importKeyword foreignKeyword schemaKeyword Name ImportQualificationOpt fromKeyword serverKeyword Name intoKeyword Name GenericOptionsClauseOpt
 		{
 
 		stmt := &ast.ImportForeignSchemaStmt{}
@@ -20968,11 +20506,11 @@ ImportForeignSchemaStmt:
 	;
 
 ImportQualificationType:
-	LIMIT TO
+	limitKeyword toKeyword
 		{
 		$$ = int64(ast.FDW_IMPORT_SCHEMA_LIMIT_TO)
 		}
-	| EXCEPT
+	| exceptKeyword
 		{
 		$$ = int64(ast.FDW_IMPORT_SCHEMA_EXCEPT)
 		}
@@ -20994,7 +20532,7 @@ ImportQualificationOpt:
 
 // CREATE / ALTER / DROP USER MAPPING
 CreateUserMappingStmt:
-	CREATE USER MAPPING FOR AuthIdent SERVER Name GenericOptionsClauseOpt
+	createKeyword userKeyword mappingKeyword forKeyword AuthIdent serverKeyword Name GenericOptionsClauseOpt
 		{
 
 		stmt := &ast.CreateUserMappingStmt{}
@@ -21004,7 +20542,7 @@ CreateUserMappingStmt:
 		stmt.IfNotExists = false
 		$$ = stmt
 		}
-	| CREATE USER MAPPING IF_P NOT EXISTS FOR AuthIdent SERVER Name GenericOptionsClauseOpt
+	| createKeyword userKeyword mappingKeyword ifKeyword notKeyword existsKeyword forKeyword AuthIdent serverKeyword Name GenericOptionsClauseOpt
 		{
 
 		stmt := &ast.CreateUserMappingStmt{}
@@ -21021,7 +20559,7 @@ AuthIdent:
 		{
 		$$ = $1
 		}
-	| USER
+	| userKeyword
 		{
 
 		role := &ast.RoleSpec{}
@@ -21031,7 +20569,7 @@ AuthIdent:
 	;
 
 DropUserMappingStmt:
-	DROP USER MAPPING FOR AuthIdent SERVER Name
+	dropKeyword userKeyword mappingKeyword forKeyword AuthIdent serverKeyword Name
 		{
 
 		stmt := &ast.DropUserMappingStmt{}
@@ -21040,7 +20578,7 @@ DropUserMappingStmt:
 		stmt.MissingOk = false
 		$$ = stmt
 		}
-	| DROP USER MAPPING IF_P EXISTS FOR AuthIdent SERVER Name
+	| dropKeyword userKeyword mappingKeyword ifKeyword existsKeyword forKeyword AuthIdent serverKeyword Name
 		{
 
 		stmt := &ast.DropUserMappingStmt{}
@@ -21052,7 +20590,7 @@ DropUserMappingStmt:
 	;
 
 AlterUserMappingStmt:
-	ALTER USER MAPPING FOR AuthIdent SERVER Name AlterGenericOptionsClause
+	alterKeyword userKeyword mappingKeyword forKeyword AuthIdent serverKeyword Name AlterGenericOptionsClause
 		{
 
 		stmt := &ast.AlterUserMappingStmt{}
@@ -21065,7 +20603,7 @@ AlterUserMappingStmt:
 
 // CREATE TABLESPACE / DROP TABLESPACE / ALTER TABLESPACE
 CreateTablespaceStmt:
-	CREATE TABLESPACE Name TablespaceOwnerOpt LOCATION SConst RelOptionsClauseOpt
+	createKeyword tablespaceKeyword Name TablespaceOwnerOpt locationKeyword SConst RelOptionsClauseOpt
 		{
 
 		stmt := &ast.CreateTablespaceStmt{}
@@ -21078,7 +20616,7 @@ CreateTablespaceStmt:
 	;
 
 TablespaceOwnerOpt:
-	OWNER RoleSpec
+	ownerKeyword RoleSpec
 		{
 		$$ = $2
 		}
@@ -21089,14 +20627,14 @@ TablespaceOwnerOpt:
 	;
 
 DropServerStmt:
-	DROP SERVER NameList DropBehaviorOpt
+	dropKeyword serverKeyword NameList DropBehaviorOpt
 		{
 
 		stmt := &ast.DropServerStmt{}
 		stmt.Name = firstName($3)
 		$$ = stmt
 		}
-	| DROP SERVER IF_P EXISTS NameList DropBehaviorOpt
+	| dropKeyword serverKeyword ifKeyword existsKeyword NameList DropBehaviorOpt
 		{
 
 		stmt := &ast.DropServerStmt{}
@@ -21107,14 +20645,14 @@ DropServerStmt:
 	;
 
 DropTablespaceStmt:
-	DROP TABLESPACE Name
+	dropKeyword tablespaceKeyword Name
 		{
 
 		stmt := &ast.DropTablespaceStmt{}
 		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt].span)
 		$$ = stmt
 		}
-	| DROP TABLESPACE IF_P EXISTS Name
+	| dropKeyword tablespaceKeyword ifKeyword existsKeyword Name
 		{
 
 		stmt := &ast.DropTablespaceStmt{}
@@ -21125,7 +20663,7 @@ DropTablespaceStmt:
 	;
 
 AlterTablespaceStmt:
-	ALTER TABLESPACE Name SET RelOptions
+	alterKeyword tablespaceKeyword Name setKeyword RelOptions
 		{
 
 		stmt := &ast.AlterTablespaceStmt{}
@@ -21134,7 +20672,7 @@ AlterTablespaceStmt:
 		stmt.Options = $5
 		$$ = stmt
 		}
-	| ALTER TABLESPACE Name RESET RelOptions
+	| alterKeyword tablespaceKeyword Name resetKeyword RelOptions
 		{
 
 		stmt := &ast.AlterTablespaceStmt{}
@@ -21153,7 +20691,7 @@ RelOptions:
 	;
 
 RelOptionsClauseOpt:
-	WITH RelOptions
+	withKeyword RelOptions
 		{
 		$$ = $2
 		}
@@ -21222,7 +20760,7 @@ RelOptionElem:
 
 // CREATE EXTENSION / ALTER EXTENSION
 CreateExtensionStmt:
-	CREATE EXTENSION Name WithKeywordOpt CreateExtensionOptionListOpt
+	createKeyword extensionKeyword Name WithKeywordOpt CreateExtensionOptionListOpt
 		{
 
 		stmt := &ast.CreateExtensionStmt{}
@@ -21230,7 +20768,7 @@ CreateExtensionStmt:
 		stmt.Options = $5
 		$$ = stmt
 		}
-	| CREATE EXTENSION IF_P NOT EXISTS Name WithKeywordOpt CreateExtensionOptionListOpt
+	| createKeyword extensionKeyword ifKeyword notKeyword existsKeyword Name WithKeywordOpt CreateExtensionOptionListOpt
 		{
 
 		stmt := &ast.CreateExtensionStmt{}
@@ -21253,7 +20791,7 @@ CreateExtensionOptionListOpt:
 	;
 
 CreateExtensionOptionItem:
-	SCHEMA Name
+	schemaKeyword Name
 		{
 
 		var name string = "schema"
@@ -21267,7 +20805,7 @@ CreateExtensionOptionItem:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| VERSION_P NonReservedWordOrSConst
+	| versionKeyword NonReservedWordOrSConst
 		{
 
 		var name string = "new_version"
@@ -21281,7 +20819,7 @@ CreateExtensionOptionItem:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| CASCADE
+	| cascadeKeyword
 		{
 
 		var name string = "cascade"
@@ -21299,7 +20837,7 @@ CreateExtensionOptionItem:
 
 // ALTER EXTENSION name UPDATE [ TO version ]
 AlterExtensionStmt:
-	ALTER EXTENSION Name UPDATE AlterExtensionOptionListOpt
+	alterKeyword extensionKeyword Name updateKeyword AlterExtensionOptionListOpt
 		{
 
 		stmt := &ast.AlterExtensionStmt{}
@@ -21321,7 +20859,7 @@ AlterExtensionOptionListOpt:
 	;
 
 AlterExtensionOptionItem:
-	TO NonReservedWordOrSConst
+	toKeyword NonReservedWordOrSConst
 		{
 
 		var name string = "new_version"
@@ -21339,7 +20877,7 @@ AlterExtensionOptionItem:
 
 // ALTER EXTENSION name ADD/DROP object-identifier
 AlterExtensionContentsStmt:
-	ALTER EXTENSION Name AddDrop ObjectTypeName Name
+	alterKeyword extensionKeyword Name AddDrop ObjectTypeName Name
 		{
 
 		stmt := &ast.AlterExtensionContentsStmt{}
@@ -21351,7 +20889,7 @@ AlterExtensionContentsStmt:
 		stmt.Object = object
 		$$ = stmt
 		}
-	| ALTER EXTENSION Name AddDrop ObjectTypeAnyName AnyName
+	| alterKeyword extensionKeyword Name AddDrop ObjectTypeAnyName AnyName
 		{
 
 		stmt := &ast.AlterExtensionContentsStmt{}
@@ -21363,7 +20901,7 @@ AlterExtensionContentsStmt:
 		stmt.Object = object
 		$$ = stmt
 		}
-	| ALTER EXTENSION Name AddDrop AGGREGATE AggregateWithArgTypes
+	| alterKeyword extensionKeyword Name AddDrop aggregateKeyword AggregateWithArgTypes
 		{
 
 		stmt := &ast.AlterExtensionContentsStmt{}
@@ -21375,7 +20913,7 @@ AlterExtensionContentsStmt:
 		stmt.Object = object
 		$$ = stmt
 		}
-	| ALTER EXTENSION Name AddDrop FUNCTION FunctionWithArgTypes
+	| alterKeyword extensionKeyword Name AddDrop functionKeyword FunctionWithArgTypes
 		{
 
 		stmt := &ast.AlterExtensionContentsStmt{}
@@ -21387,7 +20925,7 @@ AlterExtensionContentsStmt:
 		stmt.Object = object
 		$$ = stmt
 		}
-	| ALTER EXTENSION Name AddDrop PROCEDURE FunctionWithArgTypes
+	| alterKeyword extensionKeyword Name AddDrop procedureKeyword FunctionWithArgTypes
 		{
 
 		stmt := &ast.AlterExtensionContentsStmt{}
@@ -21399,7 +20937,7 @@ AlterExtensionContentsStmt:
 		stmt.Object = object
 		$$ = stmt
 		}
-	| ALTER EXTENSION Name AddDrop ROUTINE FunctionWithArgTypes
+	| alterKeyword extensionKeyword Name AddDrop routineKeyword FunctionWithArgTypes
 		{
 
 		stmt := &ast.AlterExtensionContentsStmt{}
@@ -21411,7 +20949,7 @@ AlterExtensionContentsStmt:
 		stmt.Object = object
 		$$ = stmt
 		}
-	| ALTER EXTENSION Name AddDrop OPERATOR OperatorWithArgTypes
+	| alterKeyword extensionKeyword Name AddDrop operatorKeyword OperatorWithArgTypes
 		{
 
 		stmt := &ast.AlterExtensionContentsStmt{}
@@ -21423,7 +20961,7 @@ AlterExtensionContentsStmt:
 		stmt.Object = object
 		$$ = stmt
 		}
-	| ALTER EXTENSION Name AddDrop OPERATOR CLASS AnyName USING Name
+	| alterKeyword extensionKeyword Name AddDrop operatorKeyword classKeyword AnyName usingKeyword Name
 		{
 
 		stmt := &ast.AlterExtensionContentsStmt{}
@@ -21433,7 +20971,7 @@ AlterExtensionContentsStmt:
 		stmt.Object = prependList(&ast.String{Str: $9}, $7)
 		$$ = stmt
 		}
-	| ALTER EXTENSION Name AddDrop OPERATOR FAMILY AnyName USING Name
+	| alterKeyword extensionKeyword Name AddDrop operatorKeyword familyKeyword AnyName usingKeyword Name
 		{
 
 		stmt := &ast.AlterExtensionContentsStmt{}
@@ -21443,7 +20981,7 @@ AlterExtensionContentsStmt:
 		stmt.Object = prependList(&ast.String{Str: $9}, $7)
 		$$ = stmt
 		}
-	| ALTER EXTENSION Name AddDrop DOMAIN_P Typename
+	| alterKeyword extensionKeyword Name AddDrop domainKeyword Typename
 		{
 
 		stmt := &ast.AlterExtensionContentsStmt{}
@@ -21455,7 +20993,7 @@ AlterExtensionContentsStmt:
 		stmt.Object = object
 		$$ = stmt
 		}
-	| ALTER EXTENSION Name AddDrop TYPE_P Typename
+	| alterKeyword extensionKeyword Name AddDrop typeKeyword Typename
 		{
 
 		stmt := &ast.AlterExtensionContentsStmt{}
@@ -21471,7 +21009,7 @@ AlterExtensionContentsStmt:
 
 // CREATE ACCESS METHOD
 CreateAmStmt:
-	CREATE ACCESS METHOD Name TYPE_P AMType HANDLER HandlerName
+	createKeyword accessKeyword methodKeyword Name typeKeyword AMType handlerKeyword HandlerName
 		{
 
 		stmt := &ast.CreateAmStmt{}
@@ -21483,11 +21021,11 @@ CreateAmStmt:
 	;
 
 AMType:
-	INDEX
+	indexKeyword
 		{
 		$$ = ast.AMTYPE_INDEX
 		}
-	| TABLE
+	| tableKeyword
 		{
 		$$ = ast.AMTYPE_TABLE
 		}
@@ -21495,7 +21033,7 @@ AMType:
 
 // CREATE POLICY / ALTER POLICY
 CreatePolicyStmt:
-	CREATE POLICY Name ON QualifiedName RowSecurityModeOpt RowSecurityCommandOpt RowSecurityRolesDefaultPublicOpt RowSecurityUsingClauseOpt RowSecurityWithCheckClauseOpt
+	createKeyword policyKeyword Name onKeyword QualifiedName RowSecurityModeOpt RowSecurityCommandOpt RowSecurityRolesDefaultPublicOpt RowSecurityUsingClauseOpt RowSecurityWithCheckClauseOpt
 		{
 
 		stmt := &ast.CreatePolicyStmt{}
@@ -21511,7 +21049,7 @@ CreatePolicyStmt:
 	;
 
 AlterPolicyStmt:
-	ALTER POLICY Name ON QualifiedName RowSecurityRolesOpt RowSecurityUsingClauseOpt RowSecurityWithCheckClauseOpt
+	alterKeyword policyKeyword Name onKeyword QualifiedName RowSecurityRolesOpt RowSecurityUsingClauseOpt RowSecurityWithCheckClauseOpt
 		{
 
 		stmt := &ast.AlterPolicyStmt{}
@@ -21525,7 +21063,7 @@ AlterPolicyStmt:
 	;
 
 RowSecurityUsingClauseOpt:
-	USING '(' AExpr ')'
+	usingKeyword '(' AExpr ')'
 		{
 		$$ = $3
 		}
@@ -21536,7 +21074,7 @@ RowSecurityUsingClauseOpt:
 	;
 
 RowSecurityWithCheckClauseOpt:
-	WITH CHECK '(' AExpr ')'
+	withKeyword checkKeyword '(' AExpr ')'
 		{
 		$$ = $4
 		}
@@ -21547,7 +21085,7 @@ RowSecurityWithCheckClauseOpt:
 	;
 
 RowSecurityRolesDefaultPublicOpt:
-	TO RoleList
+	toKeyword RoleList
 		{
 		$$ = $2
 		}
@@ -21564,7 +21102,7 @@ RowSecurityRolesDefaultPublicOpt:
 	;
 
 RowSecurityRolesOpt:
-	TO RoleList
+	toKeyword RoleList
 		{
 		$$ = $2
 		}
@@ -21575,7 +21113,7 @@ RowSecurityRolesOpt:
 	;
 
 RowSecurityModeOpt:
-	AS IDENT
+	asKeyword identifierToken
 		{
 		if $2 == "permissive" {
 			$$ = true
@@ -21593,7 +21131,7 @@ RowSecurityModeOpt:
 	;
 
 RowSecurityCommandOpt:
-	FOR RowSecurityCommand
+	forKeyword RowSecurityCommand
 		{
 		$$ = $2
 		}
@@ -21604,23 +21142,23 @@ RowSecurityCommandOpt:
 	;
 
 RowSecurityCommand:
-	ALL
+	allKeyword
 		{
 		$$ = "all"
 		}
-	| SELECT
+	| selectKeyword
 		{
 		$$ = "select"
 		}
-	| INSERT
+	| insertKeyword
 		{
 		$$ = "insert"
 		}
-	| UPDATE
+	| updateKeyword
 		{
 		$$ = "update"
 		}
-	| DELETE_P
+	| deleteKeyword
 		{
 		$$ = "delete"
 		}
@@ -21628,7 +21166,7 @@ RowSecurityCommand:
 
 // CREATE PUBLICATION / ALTER PUBLICATION
 CreatePublicationStmt:
-	CREATE PUBLICATION Name DefinitionOpt
+	createKeyword publicationKeyword Name DefinitionOpt
 		{
 
 		stmt := &ast.CreatePublicationStmt{}
@@ -21636,7 +21174,7 @@ CreatePublicationStmt:
 		stmt.Options = $4
 		$$ = stmt
 		}
-	| CREATE PUBLICATION Name FOR ALL TABLES DefinitionOpt
+	| createKeyword publicationKeyword Name forKeyword allKeyword tablesKeyword DefinitionOpt
 		{
 
 		stmt := &ast.CreatePublicationStmt{}
@@ -21645,7 +21183,7 @@ CreatePublicationStmt:
 		stmt.ForAllTables = true
 		$$ = stmt
 		}
-	| CREATE PUBLICATION Name FOR PubObjList DefinitionOpt
+	| createKeyword publicationKeyword Name forKeyword PubObjList DefinitionOpt
 		{
 
 		stmt := &ast.CreatePublicationStmt{}
@@ -21657,7 +21195,7 @@ CreatePublicationStmt:
 	;
 
 AlterPublicationStmt:
-	ALTER PUBLICATION Name SET Definition
+	alterKeyword publicationKeyword Name setKeyword Definition
 		{
 
 		stmt := &ast.AlterPublicationStmt{}
@@ -21665,7 +21203,7 @@ AlterPublicationStmt:
 		stmt.Options = $5
 		$$ = stmt
 		}
-	| ALTER PUBLICATION Name ADD_P PubObjList
+	| alterKeyword publicationKeyword Name addKeyword PubObjList
 		{
 
 		stmt := &ast.AlterPublicationStmt{}
@@ -21674,7 +21212,7 @@ AlterPublicationStmt:
 		stmt.Action = ast.DEFELEM_ADD
 		$$ = stmt
 		}
-	| ALTER PUBLICATION Name SET PubObjList
+	| alterKeyword publicationKeyword Name setKeyword PubObjList
 		{
 
 		stmt := &ast.AlterPublicationStmt{}
@@ -21683,7 +21221,7 @@ AlterPublicationStmt:
 		stmt.Action = ast.DEFELEM_SET
 		$$ = stmt
 		}
-	| ALTER PUBLICATION Name DROP PubObjList
+	| alterKeyword publicationKeyword Name dropKeyword PubObjList
 		{
 
 		stmt := &ast.AlterPublicationStmt{}
@@ -21695,7 +21233,7 @@ AlterPublicationStmt:
 	;
 
 DefinitionOpt:
-	WITH Definition
+	withKeyword Definition
 		{
 		$$ = $2
 		}
@@ -21706,7 +21244,7 @@ DefinitionOpt:
 	;
 
 PublicationObjSpec:
-	TABLE TableName ParenthesizedColumnListOpt ParenthesizedWhereClauseOpt
+	tableKeyword TableName ParenthesizedColumnListOpt ParenthesizedWhereClauseOpt
 		{
 
 		var cols *ast.List
@@ -21725,7 +21263,7 @@ PublicationObjSpec:
 		publicationObjSpec.Pubtable = pt
 		$$ = publicationObjSpec
 		}
-	| TABLES IN_P SCHEMA ColId
+	| tablesKeyword inKeyword schemaKeyword ColId
 		{
 
 		publicationObjSpec := &ast.PublicationObjSpec{}
@@ -21733,7 +21271,7 @@ PublicationObjSpec:
 		publicationObjSpec.Name = $4
 		$$ = publicationObjSpec
 		}
-	| TABLES IN_P SCHEMA CURRENT_SCHEMA
+	| tablesKeyword inKeyword schemaKeyword currentSchemaKeyword
 		{
 
 		publicationObjSpec := &ast.PublicationObjSpec{}
@@ -21755,7 +21293,7 @@ PublicationObjSpec:
 		publicationObjSpec.Pubtable = pt
 		$$ = publicationObjSpec
 		}
-	| CURRENT_SCHEMA
+	| currentSchemaKeyword
 		{
 
 		publicationObjSpec := &ast.PublicationObjSpec{}
@@ -21765,7 +21303,7 @@ PublicationObjSpec:
 	;
 
 ParenthesizedWhereClauseOpt:
-	WHERE '(' AExpr ')'
+	whereKeyword '(' AExpr ')'
 		{
 		$$ = makeList($3)
 		}
@@ -21788,7 +21326,7 @@ PubObjList:
 
 // CREATE SUBSCRIPTION / ALTER SUBSCRIPTION / DROP SUBSCRIPTION
 CreateSubscriptionStmt:
-	CREATE SUBSCRIPTION Name CONNECTION SConst PUBLICATION NameList DefinitionOpt
+	createKeyword subscriptionKeyword Name connectionKeyword SConst publicationKeyword NameList DefinitionOpt
 		{
 
 		stmt := &ast.CreateSubscriptionStmt{}
@@ -21801,7 +21339,7 @@ CreateSubscriptionStmt:
 	;
 
 AlterSubscriptionStmt:
-	ALTER SUBSCRIPTION Name SET Definition
+	alterKeyword subscriptionKeyword Name setKeyword Definition
 		{
 
 		stmt := &ast.AlterSubscriptionStmt{}
@@ -21810,7 +21348,7 @@ AlterSubscriptionStmt:
 		stmt.Options = $5
 		$$ = stmt
 		}
-	| ALTER SUBSCRIPTION Name CONNECTION SConst
+	| alterKeyword subscriptionKeyword Name connectionKeyword SConst
 		{
 
 		stmt := &ast.AlterSubscriptionStmt{}
@@ -21819,7 +21357,7 @@ AlterSubscriptionStmt:
 		stmt.Conninfo = $5
 		$$ = stmt
 		}
-	| ALTER SUBSCRIPTION Name REFRESH PUBLICATION DefinitionOpt
+	| alterKeyword subscriptionKeyword Name refreshKeyword publicationKeyword DefinitionOpt
 		{
 
 		stmt := &ast.AlterSubscriptionStmt{}
@@ -21828,7 +21366,7 @@ AlterSubscriptionStmt:
 		stmt.Options = $6
 		$$ = stmt
 		}
-	| ALTER SUBSCRIPTION Name ADD_P PUBLICATION NameList DefinitionOpt
+	| alterKeyword subscriptionKeyword Name addKeyword publicationKeyword NameList DefinitionOpt
 		{
 
 		stmt := &ast.AlterSubscriptionStmt{}
@@ -21838,7 +21376,7 @@ AlterSubscriptionStmt:
 		stmt.Options = $7
 		$$ = stmt
 		}
-	| ALTER SUBSCRIPTION Name DROP PUBLICATION NameList DefinitionOpt
+	| alterKeyword subscriptionKeyword Name dropKeyword publicationKeyword NameList DefinitionOpt
 		{
 
 		stmt := &ast.AlterSubscriptionStmt{}
@@ -21848,7 +21386,7 @@ AlterSubscriptionStmt:
 		stmt.Options = $7
 		$$ = stmt
 		}
-	| ALTER SUBSCRIPTION Name SET PUBLICATION NameList DefinitionOpt
+	| alterKeyword subscriptionKeyword Name setKeyword publicationKeyword NameList DefinitionOpt
 		{
 
 		stmt := &ast.AlterSubscriptionStmt{}
@@ -21858,7 +21396,7 @@ AlterSubscriptionStmt:
 		stmt.Options = $7
 		$$ = stmt
 		}
-	| ALTER SUBSCRIPTION Name ENABLE_P
+	| alterKeyword subscriptionKeyword Name enableKeyword
 		{
 
 		stmt := &ast.AlterSubscriptionStmt{}
@@ -21878,7 +21416,7 @@ AlterSubscriptionStmt:
 		stmt.Options = makeList(defElemNode)
 		$$ = stmt
 		}
-	| ALTER SUBSCRIPTION Name DISABLE_P
+	| alterKeyword subscriptionKeyword Name disableKeyword
 		{
 
 		stmt := &ast.AlterSubscriptionStmt{}
@@ -21898,7 +21436,7 @@ AlterSubscriptionStmt:
 		stmt.Options = makeList(defElemNode)
 		$$ = stmt
 		}
-	| ALTER SUBSCRIPTION Name SKIP Definition
+	| alterKeyword subscriptionKeyword Name skipKeyword Definition
 		{
 
 		stmt := &ast.AlterSubscriptionStmt{}
@@ -21910,7 +21448,7 @@ AlterSubscriptionStmt:
 	;
 
 DropSubscriptionStmt:
-	DROP SUBSCRIPTION Name DropBehaviorOpt
+	dropKeyword subscriptionKeyword Name DropBehaviorOpt
 		{
 
 		stmt := &ast.DropSubscriptionStmt{}
@@ -21919,7 +21457,7 @@ DropSubscriptionStmt:
 		stmt.Behavior = ast.DropBehavior($4)
 		$$ = stmt
 		}
-	| DROP SUBSCRIPTION IF_P EXISTS Name DropBehaviorOpt
+	| dropKeyword subscriptionKeyword ifKeyword existsKeyword Name DropBehaviorOpt
 		{
 
 		stmt := &ast.DropSubscriptionStmt{}
@@ -21932,7 +21470,7 @@ DropSubscriptionStmt:
 
 // ALTER ... DEPENDS ON EXTENSION
 AlterObjectDependsStmt:
-	ALTER FUNCTION FunctionWithArgTypes NoOpt DEPENDS ON EXTENSION Name
+	alterKeyword functionKeyword FunctionWithArgTypes NoOpt dependsKeyword onKeyword extensionKeyword Name
 		{
 
 		stmt := &ast.AlterObjectDependsStmt{}
@@ -21944,7 +21482,7 @@ AlterObjectDependsStmt:
 		stmt.Remove = $4
 		$$ = stmt
 		}
-	| ALTER PROCEDURE FunctionWithArgTypes NoOpt DEPENDS ON EXTENSION Name
+	| alterKeyword procedureKeyword FunctionWithArgTypes NoOpt dependsKeyword onKeyword extensionKeyword Name
 		{
 
 		stmt := &ast.AlterObjectDependsStmt{}
@@ -21956,7 +21494,7 @@ AlterObjectDependsStmt:
 		stmt.Remove = $4
 		$$ = stmt
 		}
-	| ALTER ROUTINE FunctionWithArgTypes NoOpt DEPENDS ON EXTENSION Name
+	| alterKeyword routineKeyword FunctionWithArgTypes NoOpt dependsKeyword onKeyword extensionKeyword Name
 		{
 
 		stmt := &ast.AlterObjectDependsStmt{}
@@ -21968,7 +21506,7 @@ AlterObjectDependsStmt:
 		stmt.Remove = $4
 		$$ = stmt
 		}
-	| ALTER TRIGGER Name ON QualifiedName NoOpt DEPENDS ON EXTENSION Name
+	| alterKeyword triggerKeyword Name onKeyword QualifiedName NoOpt dependsKeyword onKeyword extensionKeyword Name
 		{
 
 		stmt := &ast.AlterObjectDependsStmt{}
@@ -21981,7 +21519,7 @@ AlterObjectDependsStmt:
 		stmt.Remove = $6
 		$$ = stmt
 		}
-	| ALTER MATERIALIZED VIEW QualifiedName NoOpt DEPENDS ON EXTENSION Name
+	| alterKeyword materializedKeyword viewKeyword QualifiedName NoOpt dependsKeyword onKeyword extensionKeyword Name
 		{
 
 		stmt := &ast.AlterObjectDependsStmt{}
@@ -21993,7 +21531,7 @@ AlterObjectDependsStmt:
 		stmt.Remove = $5
 		$$ = stmt
 		}
-	| ALTER INDEX QualifiedName NoOpt DEPENDS ON EXTENSION Name
+	| alterKeyword indexKeyword QualifiedName NoOpt dependsKeyword onKeyword extensionKeyword Name
 		{
 
 		stmt := &ast.AlterObjectDependsStmt{}
@@ -22008,7 +21546,7 @@ AlterObjectDependsStmt:
 	;
 
 NoOpt:
-	NO
+	noKeyword
 		{
 		$$ = true
 		}
@@ -22020,7 +21558,7 @@ NoOpt:
 
 // ALTER ... SET SCHEMA
 AlterObjectSchemaStmt:
-	ALTER AGGREGATE AggregateWithArgTypes SET SCHEMA Name
+	alterKeyword aggregateKeyword AggregateWithArgTypes setKeyword schemaKeyword Name
 		{
 
 		stmt := &ast.AlterObjectSchemaStmt{}
@@ -22029,7 +21567,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $6
 		$$ = stmt
 		}
-	| ALTER COLLATION AnyName SET SCHEMA Name
+	| alterKeyword collationKeyword AnyName setKeyword schemaKeyword Name
 		{
 
 		stmt := &ast.AlterObjectSchemaStmt{}
@@ -22038,7 +21576,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $6
 		$$ = stmt
 		}
-	| ALTER CONVERSION_P AnyName SET SCHEMA Name
+	| alterKeyword conversionKeyword AnyName setKeyword schemaKeyword Name
 		{
 
 		stmt := &ast.AlterObjectSchemaStmt{}
@@ -22047,7 +21585,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $6
 		$$ = stmt
 		}
-	| ALTER DOMAIN_P AnyName SET SCHEMA Name
+	| alterKeyword domainKeyword AnyName setKeyword schemaKeyword Name
 		{
 
 		stmt := &ast.AlterObjectSchemaStmt{}
@@ -22056,7 +21594,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $6
 		$$ = stmt
 		}
-	| ALTER EXTENSION Name SET SCHEMA Name
+	| alterKeyword extensionKeyword Name setKeyword schemaKeyword Name
 		{
 
 		stmt := &ast.AlterObjectSchemaStmt{}
@@ -22067,7 +21605,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $6
 		$$ = stmt
 		}
-	| ALTER FUNCTION FunctionWithArgTypes SET SCHEMA Name
+	| alterKeyword functionKeyword FunctionWithArgTypes setKeyword schemaKeyword Name
 		{
 
 		stmt := &ast.AlterObjectSchemaStmt{}
@@ -22076,7 +21614,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $6
 		$$ = stmt
 		}
-	| ALTER OPERATOR OperatorWithArgTypes SET SCHEMA Name
+	| alterKeyword operatorKeyword OperatorWithArgTypes setKeyword schemaKeyword Name
 		{
 
 		stmt := &ast.AlterObjectSchemaStmt{}
@@ -22085,7 +21623,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $6
 		$$ = stmt
 		}
-	| ALTER OPERATOR CLASS AnyName USING Name SET SCHEMA Name
+	| alterKeyword operatorKeyword classKeyword AnyName usingKeyword Name setKeyword schemaKeyword Name
 		{
 
 		stmt := &ast.AlterObjectSchemaStmt{}
@@ -22094,7 +21632,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $9
 		$$ = stmt
 		}
-	| ALTER OPERATOR FAMILY AnyName USING Name SET SCHEMA Name
+	| alterKeyword operatorKeyword familyKeyword AnyName usingKeyword Name setKeyword schemaKeyword Name
 		{
 
 		stmt := &ast.AlterObjectSchemaStmt{}
@@ -22103,7 +21641,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $9
 		$$ = stmt
 		}
-	| ALTER PROCEDURE FunctionWithArgTypes SET SCHEMA Name
+	| alterKeyword procedureKeyword FunctionWithArgTypes setKeyword schemaKeyword Name
 		{
 
 		stmt := &ast.AlterObjectSchemaStmt{}
@@ -22112,7 +21650,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $6
 		$$ = stmt
 		}
-	| ALTER ROUTINE FunctionWithArgTypes SET SCHEMA Name
+	| alterKeyword routineKeyword FunctionWithArgTypes setKeyword schemaKeyword Name
 		{
 
 		stmt := &ast.AlterObjectSchemaStmt{}
@@ -22121,7 +21659,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $6
 		$$ = stmt
 		}
-	| ALTER TABLE TableName SET SCHEMA Name
+	| alterKeyword tableKeyword TableName setKeyword schemaKeyword Name
 		{
 
 		stmt := &ast.AlterObjectSchemaStmt{}
@@ -22130,7 +21668,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $6
 		$$ = stmt
 		}
-	| ALTER TABLE IF_P EXISTS TableName SET SCHEMA Name
+	| alterKeyword tableKeyword ifKeyword existsKeyword TableName setKeyword schemaKeyword Name
 		{
 
 		stmt := &ast.AlterObjectSchemaStmt{}
@@ -22140,7 +21678,7 @@ AlterObjectSchemaStmt:
 		stmt.MissingOk = true
 		$$ = stmt
 		}
-	| ALTER STATISTICS AnyName SET SCHEMA Name
+	| alterKeyword statisticsKeyword AnyName setKeyword schemaKeyword Name
 		{
 
 		stmt := &ast.AlterObjectSchemaStmt{}
@@ -22149,7 +21687,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $6
 		$$ = stmt
 		}
-	| ALTER TEXT_P SEARCH PARSER AnyName SET SCHEMA Name
+	| alterKeyword textKeyword searchKeyword parserKeyword AnyName setKeyword schemaKeyword Name
 		{
 
 		stmt := &ast.AlterObjectSchemaStmt{}
@@ -22158,7 +21696,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $8
 		$$ = stmt
 		}
-	| ALTER TEXT_P SEARCH DICTIONARY AnyName SET SCHEMA Name
+	| alterKeyword textKeyword searchKeyword dictionaryKeyword AnyName setKeyword schemaKeyword Name
 		{
 
 		stmt := &ast.AlterObjectSchemaStmt{}
@@ -22167,7 +21705,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $8
 		$$ = stmt
 		}
-	| ALTER TEXT_P SEARCH TEMPLATE AnyName SET SCHEMA Name
+	| alterKeyword textKeyword searchKeyword templateKeyword AnyName setKeyword schemaKeyword Name
 		{
 
 		stmt := &ast.AlterObjectSchemaStmt{}
@@ -22176,7 +21714,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $8
 		$$ = stmt
 		}
-	| ALTER TEXT_P SEARCH CONFIGURATION AnyName SET SCHEMA Name
+	| alterKeyword textKeyword searchKeyword configurationKeyword AnyName setKeyword schemaKeyword Name
 		{
 
 		stmt := &ast.AlterObjectSchemaStmt{}
@@ -22185,7 +21723,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $8
 		$$ = stmt
 		}
-	| ALTER SEQUENCE QualifiedName SET SCHEMA Name
+	| alterKeyword sequenceKeyword QualifiedName setKeyword schemaKeyword Name
 		{
 
 		rv := makeRangeVarFromAnyName($3)
@@ -22195,7 +21733,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $6
 		$$ = stmt
 		}
-	| ALTER SEQUENCE IF_P EXISTS QualifiedName SET SCHEMA Name
+	| alterKeyword sequenceKeyword ifKeyword existsKeyword QualifiedName setKeyword schemaKeyword Name
 		{
 
 		rv := makeRangeVarFromAnyName($5)
@@ -22206,7 +21744,7 @@ AlterObjectSchemaStmt:
 		stmt.MissingOk = true
 		$$ = stmt
 		}
-	| ALTER VIEW QualifiedName SET SCHEMA Name
+	| alterKeyword viewKeyword QualifiedName setKeyword schemaKeyword Name
 		{
 
 		rv := makeRangeVarFromAnyName($3)
@@ -22216,7 +21754,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $6
 		$$ = stmt
 		}
-	| ALTER VIEW IF_P EXISTS QualifiedName SET SCHEMA Name
+	| alterKeyword viewKeyword ifKeyword existsKeyword QualifiedName setKeyword schemaKeyword Name
 		{
 
 		rv := makeRangeVarFromAnyName($5)
@@ -22227,7 +21765,7 @@ AlterObjectSchemaStmt:
 		stmt.MissingOk = true
 		$$ = stmt
 		}
-	| ALTER MATERIALIZED VIEW QualifiedName SET SCHEMA Name
+	| alterKeyword materializedKeyword viewKeyword QualifiedName setKeyword schemaKeyword Name
 		{
 
 		rv := makeRangeVarFromAnyName($4)
@@ -22237,7 +21775,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $7
 		$$ = stmt
 		}
-	| ALTER MATERIALIZED VIEW IF_P EXISTS QualifiedName SET SCHEMA Name
+	| alterKeyword materializedKeyword viewKeyword ifKeyword existsKeyword QualifiedName setKeyword schemaKeyword Name
 		{
 
 		rv := makeRangeVarFromAnyName($6)
@@ -22248,7 +21786,7 @@ AlterObjectSchemaStmt:
 		stmt.MissingOk = true
 		$$ = stmt
 		}
-	| ALTER FOREIGN TABLE TableName SET SCHEMA Name
+	| alterKeyword foreignKeyword tableKeyword TableName setKeyword schemaKeyword Name
 		{
 
 		stmt := &ast.AlterObjectSchemaStmt{}
@@ -22257,7 +21795,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $7
 		$$ = stmt
 		}
-	| ALTER FOREIGN TABLE IF_P EXISTS TableName SET SCHEMA Name
+	| alterKeyword foreignKeyword tableKeyword ifKeyword existsKeyword TableName setKeyword schemaKeyword Name
 		{
 
 		stmt := &ast.AlterObjectSchemaStmt{}
@@ -22267,7 +21805,7 @@ AlterObjectSchemaStmt:
 		stmt.MissingOk = true
 		$$ = stmt
 		}
-	| ALTER TYPE_P AnyName SET SCHEMA Name
+	| alterKeyword typeKeyword AnyName setKeyword schemaKeyword Name
 		{
 
 		stmt := &ast.AlterObjectSchemaStmt{}
@@ -22280,7 +21818,7 @@ AlterObjectSchemaStmt:
 
 // ALTER OPERATOR ... SET (...)
 AlterOperatorStmt:
-	ALTER OPERATOR OperatorWithArgTypes SET '(' OperatorDefList ')'
+	alterKeyword operatorKeyword OperatorWithArgTypes setKeyword '(' OperatorDefList ')'
 		{
 
 		stmt := &ast.AlterOperatorStmt{}
@@ -22302,7 +21840,7 @@ OperatorDefList:
 	;
 
 OperatorDefElem:
-	ColLabel '=' NONE
+	ColLabel '=' noneKeyword
 		{
 
 		defElem := &ast.DefElem{}
@@ -22365,7 +21903,7 @@ OperatorDefArg:
 
 // ALTER TYPE ... SET (...)
 AlterTypeStmt:
-	ALTER TYPE_P AnyName SET '(' OperatorDefList ')'
+	alterKeyword typeKeyword AnyName setKeyword '(' OperatorDefList ')'
 		{
 
 		stmt := &ast.AlterTypeStmt{}
@@ -22377,7 +21915,7 @@ AlterTypeStmt:
 
 // ALTER ... OWNER TO
 AlterOwnerStmt:
-	ALTER AGGREGATE AggregateWithArgTypes OWNER TO RoleSpec
+	alterKeyword aggregateKeyword AggregateWithArgTypes ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22386,7 +21924,7 @@ AlterOwnerStmt:
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| ALTER COLLATION AnyName OWNER TO RoleSpec
+	| alterKeyword collationKeyword AnyName ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22395,7 +21933,7 @@ AlterOwnerStmt:
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| ALTER CONVERSION_P AnyName OWNER TO RoleSpec
+	| alterKeyword conversionKeyword AnyName ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22404,7 +21942,7 @@ AlterOwnerStmt:
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| ALTER DATABASE Name OWNER TO RoleSpec
+	| alterKeyword databaseKeyword Name ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22415,7 +21953,7 @@ AlterOwnerStmt:
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| ALTER DOMAIN_P AnyName OWNER TO RoleSpec
+	| alterKeyword domainKeyword AnyName ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22424,7 +21962,7 @@ AlterOwnerStmt:
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| ALTER FUNCTION FunctionWithArgTypes OWNER TO RoleSpec
+	| alterKeyword functionKeyword FunctionWithArgTypes ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22433,7 +21971,7 @@ AlterOwnerStmt:
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| ALTER ProceduralOpt LANGUAGE Name OWNER TO RoleSpec
+	| alterKeyword ProceduralOpt languageKeyword Name ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22444,7 +21982,7 @@ AlterOwnerStmt:
 		stmt.Newowner = $7.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| ALTER LARGE_P OBJECT_P NumericOnly OWNER TO RoleSpec
+	| alterKeyword largeKeyword objectKeyword NumericOnly ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22453,7 +21991,7 @@ AlterOwnerStmt:
 		stmt.Newowner = $7.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| ALTER OPERATOR OperatorWithArgTypes OWNER TO RoleSpec
+	| alterKeyword operatorKeyword OperatorWithArgTypes ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22462,7 +22000,7 @@ AlterOwnerStmt:
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| ALTER OPERATOR CLASS AnyName USING Name OWNER TO RoleSpec
+	| alterKeyword operatorKeyword classKeyword AnyName usingKeyword Name ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22471,7 +22009,7 @@ AlterOwnerStmt:
 		stmt.Newowner = $9.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| ALTER OPERATOR FAMILY AnyName USING Name OWNER TO RoleSpec
+	| alterKeyword operatorKeyword familyKeyword AnyName usingKeyword Name ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22480,7 +22018,7 @@ AlterOwnerStmt:
 		stmt.Newowner = $9.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| ALTER PROCEDURE FunctionWithArgTypes OWNER TO RoleSpec
+	| alterKeyword procedureKeyword FunctionWithArgTypes ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22489,7 +22027,7 @@ AlterOwnerStmt:
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| ALTER ROUTINE FunctionWithArgTypes OWNER TO RoleSpec
+	| alterKeyword routineKeyword FunctionWithArgTypes ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22498,7 +22036,7 @@ AlterOwnerStmt:
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| ALTER SCHEMA Name OWNER TO RoleSpec
+	| alterKeyword schemaKeyword Name ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22509,7 +22047,7 @@ AlterOwnerStmt:
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| ALTER TYPE_P AnyName OWNER TO RoleSpec
+	| alterKeyword typeKeyword AnyName ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22518,7 +22056,7 @@ AlterOwnerStmt:
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| ALTER TABLESPACE Name OWNER TO RoleSpec
+	| alterKeyword tablespaceKeyword Name ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22529,7 +22067,7 @@ AlterOwnerStmt:
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| ALTER STATISTICS AnyName OWNER TO RoleSpec
+	| alterKeyword statisticsKeyword AnyName ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22538,7 +22076,7 @@ AlterOwnerStmt:
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| ALTER TEXT_P SEARCH DICTIONARY AnyName OWNER TO RoleSpec
+	| alterKeyword textKeyword searchKeyword dictionaryKeyword AnyName ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22547,7 +22085,7 @@ AlterOwnerStmt:
 		stmt.Newowner = $8.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| ALTER TEXT_P SEARCH CONFIGURATION AnyName OWNER TO RoleSpec
+	| alterKeyword textKeyword searchKeyword configurationKeyword AnyName ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22556,7 +22094,7 @@ AlterOwnerStmt:
 		stmt.Newowner = $8.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| ALTER FOREIGN DATA_P WRAPPER Name OWNER TO RoleSpec
+	| alterKeyword foreignKeyword dataKeyword wrapperKeyword Name ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22567,7 +22105,7 @@ AlterOwnerStmt:
 		stmt.Newowner = $8.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| ALTER SERVER Name OWNER TO RoleSpec
+	| alterKeyword serverKeyword Name ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22578,7 +22116,7 @@ AlterOwnerStmt:
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| ALTER EVENT TRIGGER Name OWNER TO RoleSpec
+	| alterKeyword eventKeyword triggerKeyword Name ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22589,7 +22127,7 @@ AlterOwnerStmt:
 		stmt.Newowner = $7.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| ALTER PUBLICATION Name OWNER TO RoleSpec
+	| alterKeyword publicationKeyword Name ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22600,7 +22138,7 @@ AlterOwnerStmt:
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
 		}
-	| ALTER SUBSCRIPTION Name OWNER TO RoleSpec
+	| alterKeyword subscriptionKeyword Name ownerKeyword toKeyword RoleSpec
 		{
 
 		stmt := &ast.AlterOwnerStmt{}
@@ -22615,7 +22153,7 @@ AlterOwnerStmt:
 
 // ALTER DEFAULT PRIVILEGES
 AlterDefaultPrivilegesStmt:
-	ALTER DEFAULT PRIVILEGES DefACLOptionListOpt DefACLAction
+	alterKeyword defaultKeyword privilegesKeyword DefACLOptionListOpt DefACLAction
 		{
 
 		stmt := &ast.AlterDefaultPrivilegesStmt{}
@@ -22637,7 +22175,7 @@ DefACLOptionListOpt:
 	;
 
 DefACLOption:
-	IN_P SCHEMA NameList
+	inKeyword schemaKeyword NameList
 		{
 
 		defElem := &ast.DefElem{}
@@ -22646,7 +22184,7 @@ DefACLOption:
 		defElem.Location = -1
 		$$ = defElem
 		}
-	| FOR ROLE RoleList
+	| forKeyword roleKeyword RoleList
 		{
 
 		defElem := &ast.DefElem{}
@@ -22655,7 +22193,7 @@ DefACLOption:
 		defElem.Location = -1
 		$$ = defElem
 		}
-	| FOR USER RoleList
+	| forKeyword userKeyword RoleList
 		{
 
 		defElem := &ast.DefElem{}
@@ -22667,7 +22205,7 @@ DefACLOption:
 	;
 
 DefACLAction:
-	GRANT Privileges ON DefaclPrivilegeTarget TO GranteeList WithGrantOptionOpt GrantedByOpt
+	grantKeyword Privileges onKeyword DefaclPrivilegeTarget toKeyword GranteeList WithGrantOptionOpt GrantedByOpt
 		{
 
 		stmt := &ast.GrantStmt{}
@@ -22678,7 +22216,7 @@ DefACLAction:
 		stmt.Grantor = roleSpecOrNil($8)
 		$$ = stmt
 		}
-	| REVOKE Privileges ON DefaclPrivilegeTarget FROM GranteeList GrantedByOpt DropBehaviorOpt
+	| revokeKeyword Privileges onKeyword DefaclPrivilegeTarget fromKeyword GranteeList GrantedByOpt DropBehaviorOpt
 		{
 
 		stmt := &ast.GrantStmt{}
@@ -22690,7 +22228,7 @@ DefACLAction:
 		stmt.Behavior = ast.DropBehavior($8)
 		$$ = stmt
 		}
-	| REVOKE GRANT OPTION FOR Privileges ON DefaclPrivilegeTarget FROM GranteeList GrantedByOpt DropBehaviorOpt
+	| revokeKeyword grantKeyword optionKeyword forKeyword Privileges onKeyword DefaclPrivilegeTarget fromKeyword GranteeList GrantedByOpt DropBehaviorOpt
 		{
 
 		stmt := &ast.GrantStmt{}
@@ -22706,27 +22244,27 @@ DefACLAction:
 	;
 
 DefaclPrivilegeTarget:
-	TABLES
+	tablesKeyword
 		{
 		$$ = int64(ast.OBJECT_TABLE)
 		}
-	| FUNCTIONS
+	| functionsKeyword
 		{
 		$$ = int64(ast.OBJECT_FUNCTION)
 		}
-	| ROUTINES
+	| routinesKeyword
 		{
 		$$ = int64(ast.OBJECT_FUNCTION)
 		}
-	| SEQUENCES
+	| sequencesKeyword
 		{
 		$$ = int64(ast.OBJECT_SEQUENCE)
 		}
-	| TYPES_P
+	| typesKeyword
 		{
 		$$ = int64(ast.OBJECT_TYPE)
 		}
-	| SCHEMAS
+	| schemasKeyword
 		{
 		$$ = int64(ast.OBJECT_SCHEMA)
 		}
@@ -22734,7 +22272,7 @@ DefaclPrivilegeTarget:
 
 // ALTER TEXT SEARCH DICTIONARY
 AlterTSDictionaryStmt:
-	ALTER TEXT_P SEARCH DICTIONARY AnyName Definition
+	alterKeyword textKeyword searchKeyword dictionaryKeyword AnyName Definition
 		{
 
 		stmt := &ast.AlterTSDictionaryStmt{}
@@ -22746,7 +22284,7 @@ AlterTSDictionaryStmt:
 
 // ALTER TEXT SEARCH CONFIGURATION
 AlterTSConfigurationStmt:
-	ALTER TEXT_P SEARCH CONFIGURATION AnyName ADD_P MAPPING FOR NameList WITH AnyNameList
+	alterKeyword textKeyword searchKeyword configurationKeyword AnyName addKeyword mappingKeyword forKeyword NameList withKeyword AnyNameList
 		{
 
 		stmt := &ast.AlterTSConfigurationStmt{}
@@ -22756,7 +22294,7 @@ AlterTSConfigurationStmt:
 		stmt.Dicts = $11
 		$$ = stmt
 		}
-	| ALTER TEXT_P SEARCH CONFIGURATION AnyName ALTER MAPPING FOR NameList WITH AnyNameList
+	| alterKeyword textKeyword searchKeyword configurationKeyword AnyName alterKeyword mappingKeyword forKeyword NameList withKeyword AnyNameList
 		{
 
 		stmt := &ast.AlterTSConfigurationStmt{}
@@ -22767,7 +22305,7 @@ AlterTSConfigurationStmt:
 		stmt.Override = true
 		$$ = stmt
 		}
-	| ALTER TEXT_P SEARCH CONFIGURATION AnyName ALTER MAPPING REPLACE AnyName WITH AnyName
+	| alterKeyword textKeyword searchKeyword configurationKeyword AnyName alterKeyword mappingKeyword replaceKeyword AnyName withKeyword AnyName
 		{
 
 		stmt := &ast.AlterTSConfigurationStmt{}
@@ -22777,7 +22315,7 @@ AlterTSConfigurationStmt:
 		stmt.Replace = true
 		$$ = stmt
 		}
-	| ALTER TEXT_P SEARCH CONFIGURATION AnyName ALTER MAPPING FOR NameList REPLACE AnyName WITH AnyName
+	| alterKeyword textKeyword searchKeyword configurationKeyword AnyName alterKeyword mappingKeyword forKeyword NameList replaceKeyword AnyName withKeyword AnyName
 		{
 
 		stmt := &ast.AlterTSConfigurationStmt{}
@@ -22788,7 +22326,7 @@ AlterTSConfigurationStmt:
 		stmt.Replace = true
 		$$ = stmt
 		}
-	| ALTER TEXT_P SEARCH CONFIGURATION AnyName DROP MAPPING FOR NameList
+	| alterKeyword textKeyword searchKeyword configurationKeyword AnyName dropKeyword mappingKeyword forKeyword NameList
 		{
 
 		stmt := &ast.AlterTSConfigurationStmt{}
@@ -22797,7 +22335,7 @@ AlterTSConfigurationStmt:
 		stmt.Tokentype = $9
 		$$ = stmt
 		}
-	| ALTER TEXT_P SEARCH CONFIGURATION AnyName DROP MAPPING IF_P EXISTS FOR NameList
+	| alterKeyword textKeyword searchKeyword configurationKeyword AnyName dropKeyword mappingKeyword ifKeyword existsKeyword forKeyword NameList
 		{
 
 		stmt := &ast.AlterTSConfigurationStmt{}
@@ -22811,7 +22349,7 @@ AlterTSConfigurationStmt:
 
 // CREATE STATISTICS
 CreateStatsStmt:
-	CREATE STATISTICS AnyNameOpt StatisticsKindListOpt ON StatsParams FROM TableRefs
+	createKeyword statisticsKeyword AnyNameOpt StatisticsKindListOpt onKeyword StatsParams fromKeyword TableRefs
 		{
 
 		stmt := &ast.CreateStatsStmt{}
@@ -22822,7 +22360,7 @@ CreateStatsStmt:
 		stmt.IfNotExists = false
 		$$ = stmt
 		}
-	| CREATE STATISTICS IF_P NOT EXISTS AnyName StatisticsKindListOpt ON StatsParams FROM TableRefs
+	| createKeyword statisticsKeyword ifKeyword notKeyword existsKeyword AnyName StatisticsKindListOpt onKeyword StatsParams fromKeyword TableRefs
 		{
 
 		stmt := &ast.CreateStatsStmt{}
@@ -22894,7 +22432,7 @@ StatsParam:
 
 // ALTER STATISTICS
 AlterStatsStmt:
-	ALTER STATISTICS AnyName SET STATISTICS SetStatisticsValue
+	alterKeyword statisticsKeyword AnyName setKeyword statisticsKeyword SetStatisticsValue
 		{
 
 		stmt := &ast.AlterStatsStmt{}
@@ -22906,7 +22444,7 @@ AlterStatsStmt:
 		}
 		$$ = stmt
 		}
-	| ALTER STATISTICS IF_P EXISTS AnyName SET STATISTICS SetStatisticsValue
+	| alterKeyword statisticsKeyword ifKeyword existsKeyword AnyName setKeyword statisticsKeyword SetStatisticsValue
 		{
 
 		stmt := &ast.AlterStatsStmt{}
@@ -22928,7 +22466,7 @@ SetStatisticsValue:
 		value.Ival = $1
 		$$ = value
 		}
-	| DEFAULT
+	| defaultKeyword
 		{
 		$$ = nil
 		}
@@ -22936,7 +22474,7 @@ SetStatisticsValue:
 
 // CREATE OPERATOR CLASS
 CreateOpClassStmt:
-	CREATE OPERATOR CLASS AnyName DefaultOpt FOR TYPE_P Typename USING Name OpFamilyOpt AS OpClassItemList
+	createKeyword operatorKeyword classKeyword AnyName DefaultOpt forKeyword typeKeyword Typename usingKeyword Name OpFamilyOpt asKeyword OpClassItemList
 		{
 
 		stmt := &ast.CreateOpClassStmt{}
@@ -22962,7 +22500,7 @@ OpClassItemList:
 	;
 
 OpClassItem:
-	OPERATOR IConst AnyOperator OpClassPurposeOpt RecheckOpt
+	operatorKeyword IConst AnyOperator OpClassPurposeOpt RecheckOpt
 		{
 
 		objectWithArgs := &ast.ObjectWithArgs{}
@@ -22975,7 +22513,7 @@ OpClassItem:
 		opClassItem.OrderFamily = $4
 		$$ = opClassItem
 		}
-	| OPERATOR IConst OperatorWithArgTypes OpClassPurposeOpt RecheckOpt
+	| operatorKeyword IConst OperatorWithArgTypes OpClassPurposeOpt RecheckOpt
 		{
 
 		opClassItem := &ast.CreateOpClassItem{}
@@ -22985,7 +22523,7 @@ OpClassItem:
 		opClassItem.OrderFamily = $4
 		$$ = opClassItem
 		}
-	| FUNCTION IConst FunctionWithArgTypes
+	| functionKeyword IConst FunctionWithArgTypes
 		{
 
 		opClassItem := &ast.CreateOpClassItem{}
@@ -22994,7 +22532,7 @@ OpClassItem:
 		opClassItem.Number = int($2)
 		$$ = opClassItem
 		}
-	| FUNCTION IConst '(' TypeList ')' FunctionWithArgTypes
+	| functionKeyword IConst '(' TypeList ')' FunctionWithArgTypes
 		{
 
 		opClassItem := &ast.CreateOpClassItem{}
@@ -23004,7 +22542,7 @@ OpClassItem:
 		opClassItem.ClassArgs = nodeList($4)
 		$$ = opClassItem
 		}
-	| STORAGE Typename
+	| storageKeyword Typename
 		{
 
 		opClassItem := &ast.CreateOpClassItem{}
@@ -23015,7 +22553,7 @@ OpClassItem:
 	;
 
 DefaultOpt:
-	DEFAULT
+	defaultKeyword
 		{
 		$$ = true
 		}
@@ -23026,7 +22564,7 @@ DefaultOpt:
 	;
 
 OpFamilyOpt:
-	FAMILY AnyName
+	familyKeyword AnyName
 		{
 		$$ = $2
 		}
@@ -23037,11 +22575,11 @@ OpFamilyOpt:
 	;
 
 OpClassPurposeOpt:
-	FOR SEARCH
+	forKeyword searchKeyword
 		{
 		$$ = nil
 		}
-	| FOR ORDER BY AnyName
+	| forKeyword orderKeyword byKeyword AnyName
 		{
 		$$ = $4
 		}
@@ -23052,7 +22590,7 @@ OpClassPurposeOpt:
 	;
 
 RecheckOpt:
-	RECHECK
+	recheckKeyword
 		{
 		$$ = true
 		}
@@ -23064,7 +22602,7 @@ RecheckOpt:
 
 // CREATE OPERATOR FAMILY
 CreateOpFamilyStmt:
-	CREATE OPERATOR FAMILY AnyName USING Name
+	createKeyword operatorKeyword familyKeyword AnyName usingKeyword Name
 		{
 
 		stmt := &ast.CreateOpFamilyStmt{}
@@ -23076,7 +22614,7 @@ CreateOpFamilyStmt:
 
 // ALTER OPERATOR FAMILY
 AlterOpFamilyStmt:
-	ALTER OPERATOR FAMILY AnyName USING Name ADD_P OpClassItemList
+	alterKeyword operatorKeyword familyKeyword AnyName usingKeyword Name addKeyword OpClassItemList
 		{
 
 		stmt := &ast.AlterOpFamilyStmt{}
@@ -23086,7 +22624,7 @@ AlterOpFamilyStmt:
 		stmt.Items = $8
 		$$ = stmt
 		}
-	| ALTER OPERATOR FAMILY AnyName USING Name DROP OpClassDropList
+	| alterKeyword operatorKeyword familyKeyword AnyName usingKeyword Name dropKeyword OpClassDropList
 		{
 
 		stmt := &ast.AlterOpFamilyStmt{}
@@ -23110,7 +22648,7 @@ OpClassDropList:
 	;
 
 OpClassDrop:
-	OPERATOR IConst '(' TypeList ')'
+	operatorKeyword IConst '(' TypeList ')'
 		{
 
 		opClassItem := &ast.CreateOpClassItem{}
@@ -23119,7 +22657,7 @@ OpClassDrop:
 		opClassItem.ClassArgs = nodeList($4)
 		$$ = opClassItem
 		}
-	| FUNCTION IConst '(' TypeList ')'
+	| functionKeyword IConst '(' TypeList ')'
 		{
 
 		opClassItem := &ast.CreateOpClassItem{}
@@ -23132,7 +22670,7 @@ OpClassDrop:
 
 // DROP OPERATOR CLASS / FAMILY
 DropOpClassStmt:
-	DROP OPERATOR CLASS AnyName USING Name DropBehaviorOpt
+	dropKeyword operatorKeyword classKeyword AnyName usingKeyword Name DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -23141,7 +22679,7 @@ DropOpClassStmt:
 		stmt.Behavior = int($7)
 		$$ = stmt
 		}
-	| DROP OPERATOR CLASS IF_P EXISTS AnyName USING Name DropBehaviorOpt
+	| dropKeyword operatorKeyword classKeyword ifKeyword existsKeyword AnyName usingKeyword Name DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -23154,7 +22692,7 @@ DropOpClassStmt:
 	;
 
 DropOpFamilyStmt:
-	DROP OPERATOR FAMILY AnyName USING Name DropBehaviorOpt
+	dropKeyword operatorKeyword familyKeyword AnyName usingKeyword Name DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -23163,7 +22701,7 @@ DropOpFamilyStmt:
 		stmt.Behavior = int($7)
 		$$ = stmt
 		}
-	| DROP OPERATOR FAMILY IF_P EXISTS AnyName USING Name DropBehaviorOpt
+	| dropKeyword operatorKeyword familyKeyword ifKeyword existsKeyword AnyName usingKeyword Name DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -23177,7 +22715,7 @@ DropOpFamilyStmt:
 
 // CREATE CAST / DROP CAST
 CreateCastStmt:
-	CREATE CAST '(' Typename AS Typename ')' WITH FUNCTION FunctionWithArgTypes CastContextOpt
+	createKeyword castKeyword '(' Typename asKeyword Typename ')' withKeyword functionKeyword FunctionWithArgTypes CastContextOpt
 		{
 
 		stmt := &ast.CreateCastStmt{}
@@ -23187,7 +22725,7 @@ CreateCastStmt:
 		stmt.Context = ast.CoercionContext($11)
 		$$ = stmt
 		}
-	| CREATE CAST '(' Typename AS Typename ')' WITHOUT FUNCTION CastContextOpt
+	| createKeyword castKeyword '(' Typename asKeyword Typename ')' withoutKeyword functionKeyword CastContextOpt
 		{
 
 		stmt := &ast.CreateCastStmt{}
@@ -23196,7 +22734,7 @@ CreateCastStmt:
 		stmt.Context = ast.CoercionContext($10)
 		$$ = stmt
 		}
-	| CREATE CAST '(' Typename AS Typename ')' WITH INOUT CastContextOpt
+	| createKeyword castKeyword '(' Typename asKeyword Typename ')' withKeyword inoutKeyword CastContextOpt
 		{
 
 		stmt := &ast.CreateCastStmt{}
@@ -23209,11 +22747,11 @@ CreateCastStmt:
 	;
 
 CastContextOpt:
-	AS IMPLICIT_P
+	asKeyword implicitKeyword
 		{
 		$$ = int64(ast.COERCION_IMPLICIT)
 		}
-	| AS ASSIGNMENT
+	| asKeyword assignmentKeyword
 		{
 		$$ = int64(ast.COERCION_ASSIGNMENT)
 		}
@@ -23224,7 +22762,7 @@ CastContextOpt:
 	;
 
 DropCastStmt:
-	DROP CAST IfExistsOpt '(' Typename AS Typename ')' DropBehaviorOpt
+	dropKeyword castKeyword IfExistsOpt '(' Typename asKeyword Typename ')' DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -23249,11 +22787,11 @@ DropCastStmt:
 	;
 
 IfExistsOpt:
-	IF_P EXISTS
+	ifKeyword existsKeyword
 		{
 		$$ = true
 		}
-	| /* EMPTY */ %prec UNBOUNDED
+	| /* EMPTY */ %prec unboundedKeyword
 		{
 		$$ = false
 		}
@@ -23261,7 +22799,7 @@ IfExistsOpt:
 
 // CREATE TRANSFORM / DROP TRANSFORM
 CreateTransformStmt:
-	CREATE OrReplaceOpt TRANSFORM FOR Typename LANGUAGE Name '(' TransformElementList ')'
+	createKeyword OrReplaceOpt transformKeyword forKeyword Typename languageKeyword Name '(' TransformElementList ')'
 		{
 
 		items := $9.Items
@@ -23284,26 +22822,26 @@ CreateTransformStmt:
 	;
 
 TransformElementList:
-	FROM SQL_P WITH FUNCTION FunctionWithArgTypes ',' TO SQL_P WITH FUNCTION FunctionWithArgTypes
+	fromKeyword sqlKeyword withKeyword functionKeyword FunctionWithArgTypes ',' toKeyword sqlKeyword withKeyword functionKeyword FunctionWithArgTypes
 		{
 		$$ = makeList2($5, $11)
 		}
-	| TO SQL_P WITH FUNCTION FunctionWithArgTypes ',' FROM SQL_P WITH FUNCTION FunctionWithArgTypes
+	| toKeyword sqlKeyword withKeyword functionKeyword FunctionWithArgTypes ',' fromKeyword sqlKeyword withKeyword functionKeyword FunctionWithArgTypes
 		{
 		$$ = makeList2($11, $5)
 		}
-	| FROM SQL_P WITH FUNCTION FunctionWithArgTypes
+	| fromKeyword sqlKeyword withKeyword functionKeyword FunctionWithArgTypes
 		{
 		$$ = makeList2($5, nil)
 		}
-	| TO SQL_P WITH FUNCTION FunctionWithArgTypes
+	| toKeyword sqlKeyword withKeyword functionKeyword FunctionWithArgTypes
 		{
 		$$ = makeList2(nil, $5)
 		}
 	;
 
 DropTransformStmt:
-	DROP TRANSFORM IfExistsOpt FOR Typename LANGUAGE Name DropBehaviorOpt
+	dropKeyword transformKeyword IfExistsOpt forKeyword Typename languageKeyword Name DropBehaviorOpt
 		{
 
 		stmt := &ast.DropStmt{}
@@ -23323,7 +22861,7 @@ DropTransformStmt:
 
 // CREATE CONVERSION
 CreateConversionStmt:
-	CREATE DefaultOpt CONVERSION_P AnyName FOR SConst TO SConst FROM AnyName
+	createKeyword DefaultOpt conversionKeyword AnyName forKeyword SConst toKeyword SConst fromKeyword AnyName
 		{
 
 		stmt := &ast.CreateConversionStmt{}
@@ -23338,7 +22876,7 @@ CreateConversionStmt:
 
 // DROP OWNED BY / REASSIGN OWNED BY
 DropOwnedStmt:
-	DROP OWNED BY RoleList DropBehaviorOpt
+	dropKeyword ownedKeyword byKeyword RoleList DropBehaviorOpt
 		{
 
 		stmt := &ast.DropOwnedStmt{}
@@ -23349,7 +22887,7 @@ DropOwnedStmt:
 	;
 
 ReassignOwnedStmt:
-	REASSIGN OWNED BY RoleList TO RoleSpec
+	reassignKeyword ownedKeyword byKeyword RoleList toKeyword RoleSpec
 		{
 
 		stmt := &ast.ReassignOwnedStmt{}
@@ -23361,11 +22899,11 @@ ReassignOwnedStmt:
 
 // CREATE TABLE AS / CREATE MATERIALIZED VIEW
 WithDataOpt:
-	WITH DATA_P
+	withKeyword dataKeyword
 		{
 		$$ = true
 		}
-	| WITH NO DATA_P
+	| withKeyword noKeyword dataKeyword
 		{
 		$$ = false
 		}
@@ -23376,7 +22914,7 @@ WithDataOpt:
 	;
 
 UnloggedOpt:
-	UNLOGGED
+	unloggedKeyword
 		{
 		$$ = int64(ast.RELPERSISTENCE_UNLOGGED)
 		}
@@ -23387,7 +22925,7 @@ UnloggedOpt:
 	;
 
 CreateMatViewStmt:
-	CREATE UnloggedOpt MATERIALIZED VIEW CreateMVTarget AS SelectStmt WithDataOpt
+	createKeyword UnloggedOpt materializedKeyword viewKeyword CreateMVTarget asKeyword SelectStmt WithDataOpt
 		{
 
 		into := $5.(*ast.IntoClause)
@@ -23400,7 +22938,7 @@ CreateMatViewStmt:
 		stmt.IfNotExists = false
 		$$ = stmt
 		}
-	| CREATE UnloggedOpt MATERIALIZED VIEW IF_P NOT EXISTS CreateMVTarget AS SelectStmt WithDataOpt
+	| createKeyword UnloggedOpt materializedKeyword viewKeyword ifKeyword notKeyword existsKeyword CreateMVTarget asKeyword SelectStmt WithDataOpt
 		{
 
 		into := $8.(*ast.IntoClause)
@@ -23432,7 +22970,7 @@ CreateMVTarget:
 
 // REFRESH MATERIALIZED VIEW
 RefreshMatViewStmt:
-	REFRESH MATERIALIZED VIEW ConcurrentlyOpt QualifiedName WithDataOpt
+	refreshKeyword materializedKeyword viewKeyword ConcurrentlyOpt QualifiedName WithDataOpt
 		{
 
 		stmt := &ast.RefreshMatViewStmt{}
@@ -23445,7 +22983,7 @@ RefreshMatViewStmt:
 	;
 
 TypeFunctionName:
-	IDENT
+	identifierToken
 		{
 		$$ = $1
 		}
@@ -23463,7 +23001,7 @@ TypeFunctionName:
 // These lists must match the keyword definitions in keywords.go
 // CREATE / ALTER / DROP RESOURCE GROUP
 ResourceGroupStmt:
-	CREATE RESOURCE GROUP_P Name ResourceGroupType ResourceGroupOptionListOpt
+	createKeyword resourceKeyword groupKeyword Name ResourceGroupType ResourceGroupOptionListOpt
 		{
 
 		stmt := &ast.CreateResourceGroupStmt{}
@@ -23474,7 +23012,7 @@ ResourceGroupStmt:
 		stmt.State = resourceGroupState($6)
 		$$ = stmt
 		}
-	| ALTER RESOURCE GROUP_P Name ResourceGroupOptionListOpt
+	| alterKeyword resourceKeyword groupKeyword Name ResourceGroupOptionListOpt
 		{
 
 		stmt := &ast.AlterResourceGroupStmt{}
@@ -23484,7 +23022,7 @@ ResourceGroupStmt:
 		stmt.State = resourceGroupState($5)
 		$$ = stmt
 		}
-	| DROP RESOURCE GROUP_P Name ForceOpt
+	| dropKeyword resourceKeyword groupKeyword Name ForceOpt
 		{
 
 		stmt := &ast.DropResourceGroupStmt{}
@@ -23495,11 +23033,11 @@ ResourceGroupStmt:
 	;
 
 ResourceGroupType:
-	TYPE_P '=' SYSTEM_P
+	typeKeyword '=' systemKeyword
 		{
 		$$ = true
 		}
-	| TYPE_P '=' USER
+	| typeKeyword '=' userKeyword
 		{
 		$$ = false
 		}
@@ -23528,7 +23066,7 @@ ResourceGroupOptionList:
 	;
 
 ResourceGroupOption:
-	VCPU_P '=' IConst
+	vcpuKeyword '=' IConst
 		{
 
 		var name string = "vcpu"
@@ -23540,7 +23078,7 @@ ResourceGroupOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| VCPU_P '=' IConst '-' IConst
+	| vcpuKeyword '=' IConst '-' IConst
 		{
 
 		var name string = "vcpu"
@@ -23555,7 +23093,7 @@ ResourceGroupOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| THREAD_PRIORITY_P '=' IConst
+	| threadPriorityKeyword '=' IConst
 		{
 
 		var name string = "thread_priority"
@@ -23567,7 +23105,7 @@ ResourceGroupOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| ENABLE_P
+	| enableKeyword
 		{
 
 		var name string = "state"
@@ -23579,7 +23117,7 @@ ResourceGroupOption:
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
 		}
-	| DISABLE_P
+	| disableKeyword
 		{
 
 		var name string = "state"
@@ -23594,7 +23132,7 @@ ResourceGroupOption:
 	;
 
 ForceOpt:
-	FORCE
+	forceKeyword
 		{
 		$$ = true
 		}
@@ -23605,509 +23143,509 @@ ForceOpt:
 	;
 
 UnReservedKeyword:
-	ABORT_P
-	| ABSENT
-	| RESOURCE
-	| VCPU_P
-	| THREAD_PRIORITY_P
-	| ABSOLUTE_P
-	| ACCESS
-	| ACTION
-	| ADD_P
-	| ADMIN
-	| AFTER
-	| AGGREGATE
-	| ALSO
-	| ALTER
-	| ALWAYS
-	| ASENSITIVE
-	| ASSERTION
-	| ASSIGNMENT
-	| AT
-	| ATOMIC
-	| ATTACH
-	| ATTRIBUTE
-	| BACKWARD
-	| BEFORE
-	| BEGIN_P
-	| BREADTH
-	| BY
-	| CACHE
-	| CALL
-	| CALLED
-	| CASCADE
-	| CASCADED
-	| CATALOG_P
-	| CHAIN
-	| CHARACTERISTICS
-	| CHECKPOINT
-	| CLASS
-	| CLOSE
-	| CLUSTER
-	| COLUMNS
-	| COMMENT
-	| COMMENTS
-	| COMMIT
-	| COMMITTED
-	| COMPRESSION
-	| CONDITIONAL
-	| CONFIGURATION
-	| CONFLICT
-	| CONNECTION
-	| CONSTRAINTS
-	| CONTENT_P
-	| CONTINUE_P
-	| CONVERSION_P
-	| COPY
-	| COST
-	| CSV
-	| CUBE
-	| CURRENT_P
-	| CURSOR
-	| CYCLE
-	| DATA_P
-	| DATABASE
-	| DAY_P
-	| DEALLOCATE
-	| DECLARE
-	| DEFAULTS
-	| DEFERRED
-	| DEFINER
-	| DELETE_P
-	| DELIMITER
-	| DELIMITERS
-	| DEPENDS
-	| DEPTH
-	| DETACH
-	| DICTIONARY
-	| DISABLE_P
-	| DISCARD
-	| DOCUMENT_P
-	| DOMAIN_P
-	| DOUBLE_P
-	| DROP
-	| EACH
-	| EMPTY_P
-	| ENABLE_P
-	| ENCODING
-	| ENCRYPTED
-	| ENUM_P
-	| ERROR_P
-	| ESCAPE
-	| EVENT
-	| EXCLUDE
-	| EXCLUDING
-	| EXCLUSIVE
-	| EXECUTE
-	| EXPLAIN
-	| EXPRESSION
-	| EXTENSION
-	| EXTERNAL
-	| FAMILY
-	| FILTER
-	| FINALIZE
-	| FIRST_P
-	| FOLLOWING
-	| FORCE
-	| FORMAT
-	| FORWARD
-	| FUNCTION
-	| FUNCTIONS
-	| GENERATED
-	| GLOBAL
-	| GRANTED
-	| GROUPS
-	| HANDLER
-	| HEADER_P
-	| HOLD
-	| HOUR_P
-	| IDENTITY_P
-	| IF_P
-	| IMMEDIATE
-	| IMMUTABLE
-	| IMPLICIT_P
-	| IMPORT_P
-	| INCLUDE
-	| INCLUDING
-	| INCREMENT
-	| INDENT
-	| INDEX
-	| INDEXES
-	| INHERIT
-	| INHERITS
-	| INLINE_P
-	| INPUT_P
-	| INSENSITIVE
-	| INSERT
-	| INSTEAD
-	| INVOKER
-	| ISOLATION
-	| KEEP
-	| KEY
-	| KEYS
-	| LABEL
-	| LANGUAGE
-	| LARGE_P
-	| LAST_P
-	| LEAKPROOF
-	| LEVEL
-	| LISTEN
-	| LOAD
-	| LOCAL
-	| LOCATION
-	| LOCK_P
-	| LOCKED
-	| LOGGED
-	| MAPPING
-	| MATCH
-	| MATCHED
-	| MATERIALIZED
-	| MAXVALUE
-	| MERGE
-	| METHOD
-	| MINUTE_P
-	| MINVALUE
-	| MODE
-	| MONTH_P
-	| MOVE
-	| NAME_P
-	| NAMES
-	| NESTED
-	| NEW
-	| NEXT
-	| NFC
-	| NFD
-	| NFKC
-	| NFKD
-	| NO
-	| NORMALIZED
-	| NOTHING
-	| NOTIFY
-	| NOWAIT
-	| NULLS_P
-	| OBJECT_P
-	| OF
-	| OFF
-	| OIDS
-	| OLD
-	| OMIT
-	| OPERATOR
-	| OPTION
-	| OPTIONS
-	| ORDINALITY
-	| OTHERS
-	| OVER
-	| OVERRIDING
-	| OWNED
-	| OWNER
-	| PARALLEL
-	| PARAMETER
-	| PARSER
-	| PARTIAL
-	| PARTITION
-	| PASSING
-	| PASSWORD
-	| PATH
-	| PLAN
-	| PLANS
-	| POLICY
-	| PRECEDING
-	| PREPARE
-	| PREPARED
-	| PRESERVE
-	| PRIOR
-	| PRIVILEGES
-	| PROCEDURAL
-	| PROCEDURE
-	| PROCEDURES
-	| PROGRAM
-	| PUBLICATION
-	| QUOTE
-	| QUOTES
-	| RANGE
-	| READ
-	| REASSIGN
-	| RECHECK
-	| RECURSIVE
-	| REF_P
-	| REFERENCING
-	| REFRESH
-	| REINDEX
-	| RELATIVE_P
-	| RELEASE
-	| RENAME
-	| REPEATABLE
-	| REPLACE
-	| REPLICA
-	| RESET
-	| RESTART
-	| RESTRICT
-	| RETURN
-	| RETURNS
-	| REVOKE
-	| ROLE
-	| ROLLBACK
-	| ROLLUP
-	| ROUTINE
-	| ROUTINES
-	| ROWS
-	| RULE
-	| SAVEPOINT
-	| SCALAR
-	| SCHEMA
-	| SCHEMAS
-	| SCROLL
-	| SEARCH
-	| SECOND_P
-	| SECURITY
-	| SEQUENCE
-	| SEQUENCES
-	| SERIALIZABLE
-	| SERVER
-	| SESSION
-	| SET
-	| SETS
-	| SHARE
-	| SHOW
-	| SIMPLE
-	| SKIP
-	| SNAPSHOT
-	| SOURCE
-	| SQL_P
-	| STABLE
-	| STANDALONE_P
-	| START
-	| STATEMENT
-	| STATISTICS
-	| STDIN
-	| STDOUT
-	| STORAGE
-	| STORED
-	| STRICT_P
-	| STRING_P
-	| STRIP_P
-	| SUBSCRIPTION
-	| SUPPORT
-	| SYSID
-	| SYSTEM_P
-	| TABLES
-	| TABLESPACE
-	| TARGET
-	| TEMP
-	| TEMPLATE
-	| TEMPORARY
-	| TEXT_P
-	| TIES
-	| TRANSACTION
-	| TRANSFORM
-	| TRIGGER
-	| TRUNCATE
-	| TRUSTED
-	| TYPE_P
-	| TYPES_P
-	| UESCAPE
-	| UNBOUNDED
-	| UNCOMMITTED
-	| UNCONDITIONAL
-	| UNENCRYPTED
-	| UNKNOWN
-	| UNLISTEN
-	| UNLOGGED
-	| UNTIL
-	| UPDATE
-	| VACUUM
-	| VALID
-	| VALIDATE
-	| VALIDATOR
-	| VALUE_P
-	| VARYING
-	| VERSION_P
-	| VIEW
-	| VIEWS
-	| VOLATILE
-	| WHITESPACE_P
-	| WITHIN
-	| WITHOUT
-	| WORK
-	| WRAPPER
-	| WRITE
-	| XML_P
-	| YEAR_P
-	| YES_P
-	| ZONE
+	abortKeyword
+	| absentKeyword
+	| resourceKeyword
+	| vcpuKeyword
+	| threadPriorityKeyword
+	| absoluteKeyword
+	| accessKeyword
+	| actionKeyword
+	| addKeyword
+	| adminKeyword
+	| afterKeyword
+	| aggregateKeyword
+	| alsoKeyword
+	| alterKeyword
+	| alwaysKeyword
+	| asensitiveKeyword
+	| assertionKeyword
+	| assignmentKeyword
+	| atKeyword
+	| atomicKeyword
+	| attachKeyword
+	| attributeKeyword
+	| backwardKeyword
+	| beforeKeyword
+	| beginKeyword
+	| breadthKeyword
+	| byKeyword
+	| cacheKeyword
+	| callKeyword
+	| calledKeyword
+	| cascadeKeyword
+	| cascadedKeyword
+	| catalogKeyword
+	| chainKeyword
+	| characteristicsKeyword
+	| checkpointKeyword
+	| classKeyword
+	| closeKeyword
+	| clusterKeyword
+	| columnsKeyword
+	| commentKeyword
+	| commentsKeyword
+	| commitKeyword
+	| committedKeyword
+	| compressionKeyword
+	| conditionalKeyword
+	| configurationKeyword
+	| conflictKeyword
+	| connectionKeyword
+	| constraintsKeyword
+	| contentKeyword
+	| continueKeyword
+	| conversionKeyword
+	| copyKeyword
+	| costKeyword
+	| csvKeyword
+	| cubeKeyword
+	| currentKeyword
+	| cursorKeyword
+	| cycleKeyword
+	| dataKeyword
+	| databaseKeyword
+	| dayKeyword
+	| deallocateKeyword
+	| declareKeyword
+	| defaultsKeyword
+	| deferredKeyword
+	| definerKeyword
+	| deleteKeyword
+	| delimiterKeyword
+	| delimitersKeyword
+	| dependsKeyword
+	| depthKeyword
+	| detachKeyword
+	| dictionaryKeyword
+	| disableKeyword
+	| discardKeyword
+	| documentKeyword
+	| domainKeyword
+	| doubleKeyword
+	| dropKeyword
+	| eachKeyword
+	| emptyKeyword
+	| enableKeyword
+	| encodingKeyword
+	| encryptedKeyword
+	| enumKeyword
+	| errorKeyword
+	| escapeKeyword
+	| eventKeyword
+	| excludeKeyword
+	| excludingKeyword
+	| exclusiveKeyword
+	| executeKeyword
+	| explainKeyword
+	| expressionKeyword
+	| extensionKeyword
+	| externalKeyword
+	| familyKeyword
+	| filterKeyword
+	| finalizeKeyword
+	| firstKeyword
+	| followingKeyword
+	| forceKeyword
+	| formatKeyword
+	| forwardKeyword
+	| functionKeyword
+	| functionsKeyword
+	| generatedKeyword
+	| globalKeyword
+	| grantedKeyword
+	| groupsKeyword
+	| handlerKeyword
+	| headerKeyword
+	| holdKeyword
+	| hourKeyword
+	| identityKeyword
+	| ifKeyword
+	| immediateKeyword
+	| immutableKeyword
+	| implicitKeyword
+	| importKeyword
+	| includeKeyword
+	| includingKeyword
+	| incrementKeyword
+	| indentKeyword
+	| indexKeyword
+	| indexesKeyword
+	| inheritKeyword
+	| inheritsKeyword
+	| inlineKeyword
+	| inputKeyword
+	| insensitiveKeyword
+	| insertKeyword
+	| insteadKeyword
+	| invokerKeyword
+	| isolationKeyword
+	| keepKeyword
+	| keyKeyword
+	| keysKeyword
+	| labelKeyword
+	| languageKeyword
+	| largeKeyword
+	| lastKeyword
+	| leakproofKeyword
+	| levelKeyword
+	| listenKeyword
+	| loadKeyword
+	| localKeyword
+	| locationKeyword
+	| lockKeyword
+	| lockedKeyword
+	| loggedKeyword
+	| mappingKeyword
+	| matchKeyword
+	| matchedKeyword
+	| materializedKeyword
+	| maxvalueKeyword
+	| mergeKeyword
+	| methodKeyword
+	| minuteKeyword
+	| minvalueKeyword
+	| modeKeyword
+	| monthKeyword
+	| moveKeyword
+	| nameKeyword
+	| namesKeyword
+	| nestedKeyword
+	| newKeyword
+	| nextKeyword
+	| nfcKeyword
+	| nfdKeyword
+	| nfkcKeyword
+	| nfkdKeyword
+	| noKeyword
+	| normalizedKeyword
+	| nothingKeyword
+	| notifyKeyword
+	| nowaitKeyword
+	| nullsKeyword
+	| objectKeyword
+	| ofKeyword
+	| offKeyword
+	| oidsKeyword
+	| oldKeyword
+	| omitKeyword
+	| operatorKeyword
+	| optionKeyword
+	| optionsKeyword
+	| ordinalityKeyword
+	| othersKeyword
+	| overKeyword
+	| overridingKeyword
+	| ownedKeyword
+	| ownerKeyword
+	| parallelKeyword
+	| parameterKeyword
+	| parserKeyword
+	| partialKeyword
+	| partitionKeyword
+	| passingKeyword
+	| passwordKeyword
+	| pathKeyword
+	| planKeyword
+	| plansKeyword
+	| policyKeyword
+	| precedingKeyword
+	| prepareKeyword
+	| preparedKeyword
+	| preserveKeyword
+	| priorKeyword
+	| privilegesKeyword
+	| proceduralKeyword
+	| procedureKeyword
+	| proceduresKeyword
+	| programKeyword
+	| publicationKeyword
+	| quoteKeyword
+	| quotesKeyword
+	| rangeKeyword
+	| readKeyword
+	| reassignKeyword
+	| recheckKeyword
+	| recursiveKeyword
+	| refKeyword
+	| referencingKeyword
+	| refreshKeyword
+	| reindexKeyword
+	| relativeKeyword
+	| releaseKeyword
+	| renameKeyword
+	| repeatableKeyword
+	| replaceKeyword
+	| replicaKeyword
+	| resetKeyword
+	| restartKeyword
+	| restrictKeyword
+	| returnKeyword
+	| returnsKeyword
+	| revokeKeyword
+	| roleKeyword
+	| rollbackKeyword
+	| rollupKeyword
+	| routineKeyword
+	| routinesKeyword
+	| rowsKeyword
+	| ruleKeyword
+	| savepointKeyword
+	| scalarKeyword
+	| schemaKeyword
+	| schemasKeyword
+	| scrollKeyword
+	| searchKeyword
+	| secondKeyword
+	| securityKeyword
+	| sequenceKeyword
+	| sequencesKeyword
+	| serializableKeyword
+	| serverKeyword
+	| sessionKeyword
+	| setKeyword
+	| setsKeyword
+	| shareKeyword
+	| showKeyword
+	| simpleKeyword
+	| skipKeyword
+	| snapshotKeyword
+	| sourceKeyword
+	| sqlKeyword
+	| stableKeyword
+	| standaloneKeyword
+	| startKeyword
+	| statementKeyword
+	| statisticsKeyword
+	| stdinKeyword
+	| stdoutKeyword
+	| storageKeyword
+	| storedKeyword
+	| strictKeyword
+	| stringKeyword
+	| stripKeyword
+	| subscriptionKeyword
+	| supportKeyword
+	| sysidKeyword
+	| systemKeyword
+	| tablesKeyword
+	| tablespaceKeyword
+	| targetKeyword
+	| tempKeyword
+	| templateKeyword
+	| temporaryKeyword
+	| textKeyword
+	| tiesKeyword
+	| transactionKeyword
+	| transformKeyword
+	| triggerKeyword
+	| truncateKeyword
+	| trustedKeyword
+	| typeKeyword
+	| typesKeyword
+	| uescapeKeyword
+	| unboundedKeyword
+	| uncommittedKeyword
+	| unconditionalKeyword
+	| unencryptedKeyword
+	| unknownKeyword
+	| unlistenKeyword
+	| unloggedKeyword
+	| untilKeyword
+	| updateKeyword
+	| vacuumKeyword
+	| validKeyword
+	| validateKeyword
+	| validatorKeyword
+	| valueKeyword
+	| varyingKeyword
+	| versionKeyword
+	| viewKeyword
+	| viewsKeyword
+	| volatileKeyword
+	| whitespaceKeyword
+	| withinKeyword
+	| withoutKeyword
+	| workKeyword
+	| wrapperKeyword
+	| writeKeyword
+	| xmlKeyword
+	| yearKeyword
+	| yesKeyword
+	| zoneKeyword
 	;
 
 ColNameKeyword:
-	BETWEEN
-	| BIGINT
-	| BIT
-	| BOOLEAN_P
-	| CHAR_P
-	| CHARACTER
-	| COALESCE
-	| DEC
-	| DECIMAL_P
-	| EXISTS
-	| EXTRACT
-	| FLOAT_P
-	| GREATEST
-	| GROUPING
-	| INOUT
-	| INT_P
-	| INTEGER
-	| INTERVAL
-	| JSON
-	| JSON_ARRAY
-	| JSON_ARRAYAGG
-	| JSON_EXISTS
-	| JSON_OBJECT
-	| JSON_OBJECTAGG
-	| JSON_QUERY
-	| JSON_SCALAR
-	| JSON_SERIALIZE
-	| JSON_TABLE
-	| JSON_VALUE
-	| LEAST
-	| MERGE_ACTION
-	| NATIONAL
-	| NCHAR
-	| NONE
-	| NORMALIZE
-	| NULLIF
-	| NUMERIC
-	| OUT_P
-	| OVERLAY
-	| POSITION
-	| PRECISION
-	| REAL
-	| ROW
-	| SETOF
-	| SMALLINT
-	| SUBSTRING
-	| TIME
-	| TIMESTAMP
-	| TREAT
-	| TRIM
-	| VALUES %prec UMINUS
-	| VARCHAR
-	| XMLATTRIBUTES
-	| XMLCONCAT
-	| XMLELEMENT
-	| XMLEXISTS
-	| XMLFOREST
-	| XMLNAMESPACES
-	| XMLPARSE
-	| XMLPI
-	| XMLROOT
-	| XMLSERIALIZE
-	| XMLTABLE
+	betweenKeyword
+	| bigintKeyword
+	| bitKeyword
+	| booleanKeyword
+	| charKeyword
+	| characterKeyword
+	| coalesceKeyword
+	| decKeyword
+	| decimalKeyword
+	| existsKeyword
+	| extractKeyword
+	| floatKeyword
+	| greatestKeyword
+	| groupingKeyword
+	| inoutKeyword
+	| intKeyword
+	| integerKeyword
+	| intervalKeyword
+	| jsonKeyword
+	| jsonArrayKeyword
+	| jsonArrayAggregateKeyword
+	| jsonExistsKeyword
+	| jsonObjectKeyword
+	| jsonObjectAggregateKeyword
+	| jsonQueryKeyword
+	| jsonScalarKeyword
+	| jsonSerializeKeyword
+	| jsonTableKeyword
+	| jsonValueKeyword
+	| leastKeyword
+	| mergeActionKeyword
+	| nationalKeyword
+	| ncharKeyword
+	| noneKeyword
+	| normalizeKeyword
+	| nullifKeyword
+	| numericKeyword
+	| outKeyword
+	| overlayKeyword
+	| positionKeyword
+	| precisionKeyword
+	| realKeyword
+	| rowKeyword
+	| setofKeyword
+	| smallintKeyword
+	| substringKeyword
+	| timeKeyword
+	| timestampKeyword
+	| treatKeyword
+	| trimKeyword
+	| valuesKeyword %prec unaryMinusPrecedence
+	| varcharKeyword
+	| xmlAttributesKeyword
+	| xmlConcatenationKeyword
+	| xmlElementKeyword
+	| xmlExistsKeyword
+	| xmlForestKeyword
+	| xmlNamespacesKeyword
+	| xmlParseKeyword
+	| xmlProcessingInstructionKeyword
+	| xmlRootKeyword
+	| xmlSerializeKeyword
+	| xmlTableKeyword
 	;
 
 TypeFuncNameKeyword:
-	AUTHORIZATION
-	| BINARY
-	| COLLATION
-	| CONCURRENTLY
-	| CROSS
-	| CURRENT_SCHEMA
-	| FREEZE
-	| FULL
-	| ILIKE
-	| INNER_P
-	| IS
-	| ISNULL
-	| JOIN
-	| LEFT
-	| LIKE
-	| NATURAL
-	| NOTNULL
-	| OUTER_P
-	| OVERLAPS
-	| RIGHT
-	| SIMILAR
-	| TABLESAMPLE
-	| VERBOSE
+	authorizationKeyword
+	| binaryKeyword
+	| collationKeyword
+	| concurrentlyKeyword
+	| crossKeyword
+	| currentSchemaKeyword
+	| freezeKeyword
+	| fullKeyword
+	| ilikeKeyword
+	| innerKeyword
+	| isKeyword
+	| isnullKeyword
+	| joinKeyword
+	| leftKeyword
+	| likeKeyword
+	| naturalKeyword
+	| notnullKeyword
+	| outerKeyword
+	| overlapsKeyword
+	| rightKeyword
+	| similarKeyword
+	| tablesampleKeyword
+	| verboseKeyword
 	;
 
 ReservedKeyword:
-	ALL
-	| ANALYSE
-	| ANALYZE
-	| AND
-	| ANY
-	| ARRAY
-	| AS
-	| ASC
-	| ASYMMETRIC
-	| BOTH
-	| CASE
-	| CAST
-	| CHECK
-	| COLLATE
-	| COLUMN
-	| CONSTRAINT
-	| CREATE
-	| CURRENT_CATALOG
-	| CURRENT_DATE
-	| CURRENT_ROLE
-	| CURRENT_TIME
-	| CURRENT_TIMESTAMP
-	| CURRENT_USER
-	| DEFAULT
-	| DEFERRABLE
-	| DESC
-	| DISTINCT
-	| DO
-	| ELSE
-	| END_P
-	| EXCEPT
-	| FALSE_P
-	| FETCH
-	| FOR
-	| FOREIGN
-	| FROM
-	| GRANT
-	| GROUP_P
-	| HAVING
-	| IN_P
-	| INITIALLY
-	| INTERSECT
-	| INTO
-	| LATERAL_P
-	| LEADING
-	| LIMIT
-	| LOCALTIME
-	| LOCALTIMESTAMP
-	| NOT
-	| NULL_P
-	| OFFSET
-	| ON
-	| ONLY
-	| OR
-	| ORDER
-	| PLACING
-	| PRIMARY
-	| REFERENCES
-	| RETURNING
-	| SELECT
-	| SESSION_USER
-	| SOME
-	| SYMMETRIC
-	| SYSTEM_USER
-	| TABLE
-	| THEN
-	| TO
-	| TRAILING
-	| TRUE_P
-	| UNION
-	| UNIQUE
-	| USER
-	| USING
-	| VARIADIC
-	| WHEN
-	| WHERE
-	| WINDOW
-	| WITH
+	allKeyword
+	| analyseKeyword
+	| analyzeKeyword
+	| andKeyword
+	| anyKeyword
+	| arrayKeyword
+	| asKeyword
+	| ascKeyword
+	| asymmetricKeyword
+	| bothKeyword
+	| caseKeyword
+	| castKeyword
+	| checkKeyword
+	| collateKeyword
+	| columnKeyword
+	| constraintKeyword
+	| createKeyword
+	| currentCatalogKeyword
+	| currentDateKeyword
+	| currentRoleKeyword
+	| currentTimeKeyword
+	| currentTimestampKeyword
+	| currentUserKeyword
+	| defaultKeyword
+	| deferrableKeyword
+	| descKeyword
+	| distinctKeyword
+	| doKeyword
+	| elseKeyword
+	| endKeyword
+	| exceptKeyword
+	| falseKeyword
+	| fetchKeyword
+	| forKeyword
+	| foreignKeyword
+	| fromKeyword
+	| grantKeyword
+	| groupKeyword
+	| havingKeyword
+	| inKeyword
+	| initiallyKeyword
+	| intersectKeyword
+	| intoKeyword
+	| lateralKeyword
+	| leadingKeyword
+	| limitKeyword
+	| localtimeKeyword
+	| localtimestampKeyword
+	| notKeyword
+	| nullKeyword
+	| offsetKeyword
+	| onKeyword
+	| onlyKeyword
+	| orKeyword
+	| orderKeyword
+	| placingKeyword
+	| primaryKeyword
+	| referencesKeyword
+	| returningKeyword
+	| selectKeyword
+	| sessionUserKeyword
+	| someKeyword
+	| symmetricKeyword
+	| systemUserKeyword
+	| tableKeyword
+	| thenKeyword
+	| toKeyword
+	| trailingKeyword
+	| trueKeyword
+	| unionKeyword
+	| uniqueKeyword
+	| userKeyword
+	| usingKeyword
+	| variadicKeyword
+	| whenKeyword
+	| whereKeyword
+	| windowKeyword
+	| withKeyword
 	;
 
 %%
