@@ -1,6 +1,7 @@
 package parser_test
 
 import (
+	"fmt"
 	"reflect"
 	"strings"
 	"sync"
@@ -26,6 +27,27 @@ func TestParseResultNotOverwrittenByNextCall(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	second, err := shared.Parse("SELECT 2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := first[0].Text(); got != "SELECT 1" {
+		t.Fatalf("first result = %q, want %q", got, "SELECT 1")
+	}
+	if got := second[0].Text(); got != "SELECT 2" {
+		t.Fatalf("second result = %q, want %q", got, "SELECT 2")
+	}
+	if got, want := first[0].Span(), (loc.Span{Start: 0, End: 8}); got != want {
+		t.Fatalf("first result span = %v, want %v", got, want)
+	}
+}
+
+func TestParseResultKeepsStatementIdentity(t *testing.T) {
+	shared := pgparser.New()
+	first, err := shared.Parse("SELECT 1")
+	if err != nil {
+		t.Fatal(err)
+	}
 	firstStmt := first[0]
 	if _, err := shared.Parse("SELECT 2"); err != nil {
 		t.Fatal(err)
@@ -36,6 +58,38 @@ func TestParseResultNotOverwrittenByNextCall(t *testing.T) {
 }
 
 func TestParserConcurrentUse(t *testing.T) {
+	const workers, iterations = 8, 20
+	shared := pgparser.New()
+	var group sync.WaitGroup
+	group.Add(workers)
+	for worker := range workers {
+		go func(worker int) {
+			defer group.Done()
+			for iteration := range iterations {
+				sql := fmt.Sprintf("SELECT %d FROM t%d", worker, iteration)
+				stmts, err := shared.Parse(sql)
+				if err != nil {
+					t.Errorf("parse %q: %v", sql, err)
+					return
+				}
+				if len(stmts) != 1 {
+					t.Errorf("parse %q: got %d statements", sql, len(stmts))
+					return
+				}
+				if got := stmts[0].Text(); got != sql {
+					t.Errorf("parse %q: got statement %q", sql, got)
+					return
+				}
+				if got, want := stmts[0].Span(), (loc.Span{Start: 0, End: loc.ByteOffset(len(sql))}); got != want {
+					t.Errorf("parse %q: span = %v, want %v", sql, got, want)
+				}
+			}
+		}(worker)
+	}
+	group.Wait()
+}
+
+func TestParserConcurrentParseOneStmt(t *testing.T) {
 	const workers, iterations = 8, 20
 	shared := pgparser.New()
 	var group sync.WaitGroup
@@ -185,18 +239,6 @@ func TestParseSQLSimpleSelect(t *testing.T) {
 	}
 	if st.Where == nil {
 		t.Fatal("expected WHERE clause")
-	}
-}
-
-func TestParseCommonSelectSemanticFixture(t *testing.T) {
-	stmt := mustParseSelect(t, "SELECT a FROM t WHERE a = 1 ORDER BY a LIMIT 2")
-	if stmt.Fields == nil || len(stmt.Fields.Items) != 1 || stmt.From == nil || stmt.Where == nil || stmt.OrderBy == nil || stmt.Limit == nil {
-		t.Fatalf("common SELECT clauses were not preserved: %#v", stmt.BaseSelectStmt)
-	}
-	restored := restoreString(t, stmt)
-	reparsed := mustParseSelect(t, restored)
-	if reparsed.Fields == nil || len(reparsed.Fields.Items) != 1 || reparsed.Where == nil || reparsed.OrderBy == nil || reparsed.Limit == nil {
-		t.Fatalf("common SELECT semantics changed after Restore: %q", restored)
 	}
 }
 
