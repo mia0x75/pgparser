@@ -1,6 +1,6 @@
 GOYACC ?= go run golang.org/x/tools/cmd/goyacc@v0.52.0
 
-.PHONY: all build generate generate-check test testdata vet race lint fmt help
+.PHONY: all build generate generate-check test coverage testdata vet race lint fmt help
 
 all: build vet test lint
 
@@ -35,7 +35,10 @@ generate-check:
 	cmp "$$before" "$$after"
 
 test:
-	go test -race -count=1 -cover ./...
+	go test -race -count=1 -coverpkg=./parser ./...
+
+coverage:
+	go test -count=1 -coverpkg=./parser ./tests
 
 testdata:
 	PGPARSER_TESTDATA=1 go test -v ./tests -run TestParseTestdataSQL
@@ -59,6 +62,7 @@ help:
 	@echo "  generate - Regenerate parser/parser_generated.go from parser/grammar.y"
 	@echo "  generate-check - Fail if generated files differ from the grammar"
 	@echo "  test     - Run tests with race detector and coverage (includes corpus gate)"
+	@echo "  coverage - Measure parser coverage through the external tests package"
 	@echo "  testdata - Run the PostgreSQL corpus gate with per-statement diagnostics"
 	@echo "  vet      - Run go vet"
 	@echo "  race     - Run tests with race detector (no coverage overhead)"

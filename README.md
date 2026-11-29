@@ -129,14 +129,14 @@ make generate
 
 AST 定义、`Accept` / `Restore`、`parser/keywords.go` 词表与 `parser/token_compat.go` 兼容常量均作为普通 Go 源码直接维护，`make generate` 不会改写它们。规约 Span 由公共 `yaccspan` 计算，节点 Span 在文法动作中显式补齐；已有精确 Span 保持不变。
 
-`parser/testdata/keyword_contract.tsv` 冻结已支持的关键词拼写、分类和公开 token 数值，供回归测试使用，不参与源码生成。新增或调整关键词时，应同步审查词表、文法声明、兼容常量及相关契约测试。
+`tests/testdata/keyword_contract.tsv` 冻结已支持的关键词拼写、分类和公开 token 数值，供回归测试使用，不参与源码生成。新增或调整关键词时，应同步审查词表、文法声明、兼容常量及相关契约测试。
 
 ### 测试与检查
 
 ```bash
 make            # build + vet + test + lint
 make generate-check  # Verify generated files match the grammar
-make test       # go test -race -count=1 -cover ./...
+make test       # go test -race -count=1 -coverpkg=./parser ./...
 make vet        # go vet ./...
 make lint       # golangci-lint run
 ```

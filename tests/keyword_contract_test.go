@@ -1,10 +1,12 @@
-package parser
+package parser_test
 
 import (
 	"os"
 	"strconv"
 	"strings"
 	"testing"
+
+	parserpkg "github.com/mia0x75/pgparser/parser"
 )
 
 func TestKeywordContract(t *testing.T) {
@@ -36,14 +38,14 @@ func TestKeywordContract(t *testing.T) {
 				t.Fatal(err)
 			}
 			for _, spelling := range []string{fields[2], strings.ToUpper(fields[2])} {
-				got := LookupKeyword(spelling)
+				got := parserpkg.LookupKeyword(spelling)
 				if got == nil || got.Name != fields[2] || got.Token != token || int(got.Category) != category {
 					t.Fatalf("LookupKeyword(%q) = %#v, want token %d/category %d", spelling, got, token, category)
 				}
 			}
 		})
 	}
-	if count != 494 || len(Keywords) != count {
-		t.Fatalf("keyword rows = %d, lookup entries = %d, want 494", count, len(Keywords))
+	if count != 494 || len(parserpkg.Keywords) != count {
+		t.Fatalf("keyword rows = %d, lookup entries = %d, want 494", count, len(parserpkg.Keywords))
 	}
 }

@@ -1,5 +1,5 @@
 // Keyword data originally imported by pgsema-gen from PostgreSQL kwlist.h.
-// Maintain this table directly; testdata/keyword_contract.tsv freezes its contract.
+// Maintain this table directly; ../tests/testdata/keyword_contract.tsv freezes its contract.
 
 package parser
 
