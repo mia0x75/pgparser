@@ -7,7 +7,8 @@
 ### Changed
 
 - 解析器重写为基于 goyacc 的单一 `parser.y`，移除 ANTLR 运行时与生成代码。
-- AST 以 PostgreSQL 语义为准，独有节点按职责分布在 `ast/` 中，生成节点位于 `ast/nodes_generated.go`。
+- AST 以 PostgreSQL 语义为准，独有节点按职责分布在 `ast/` 中，原生成节点在 `ast/nodes.go` 中直接维护。
+- 退役 `internal/` 生成器：节点 Span 在文法动作中显式补齐，关键词与兼容常量直接维护；解析器生成链统一为 goyacc 和公共 `yaccspan`。
 - 许可证调整为 MIT 与 Anti-996 双协议。
 
 ### Added

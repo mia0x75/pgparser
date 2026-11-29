@@ -17403,8 +17403,8 @@ yydefault:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 135:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -17429,8 +17429,8 @@ yydefault:
 			}
 			insertStmt.SetSpan(yyVAL.span)
 			yyVAL.node = insertStmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 136:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -17463,8 +17463,8 @@ yydefault:
 			tableSource := (*ast.TableSource)(table)
 
 			yyVAL.node = (*ast.TableSource)(tableSource)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 137:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -17500,8 +17500,8 @@ yydefault:
 
 			tableSource.Alias = syntaxIdent(yylex, yyDollar[3].text, yyS[yypt].span)
 			yyVAL.node = tableSource
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 138:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -17509,8 +17509,8 @@ yydefault:
 			stmt := &ast.InsertStmt{}
 			stmt.BaseInsertStmt.Query = yyDollar[1].node.(ast.QueryNode)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 139:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -17518,8 +17518,8 @@ yydefault:
 			stmt := &ast.InsertStmt{}
 			stmt.BaseInsertStmt.Query = yyDollar[4].node.(ast.QueryNode)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 140:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -17528,8 +17528,8 @@ yydefault:
 			stmt.BaseInsertStmt.Columns = yyDollar[2].expressions
 			stmt.BaseInsertStmt.Query = yyDollar[4].node.(ast.QueryNode)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 141:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -17538,14 +17538,14 @@ yydefault:
 			stmt.BaseInsertStmt.Columns = yyDollar[2].expressions
 			stmt.BaseInsertStmt.Query = yyDollar[7].node.(ast.QueryNode)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 142:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.node = &ast.InsertStmt{}
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 143:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -17579,8 +17579,8 @@ yydefault:
 				yyVAL.node = indirection
 
 			}
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 146:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -17588,8 +17588,8 @@ yydefault:
 			onConflictClause := &ast.OnConflictClause{}
 			onConflictClause.DoNothing = true
 			yyVAL.node = onConflictClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 147:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -17598,8 +17598,8 @@ yydefault:
 			onConflictClause.UpdateList = yyDollar[6].assignments
 			onConflictClause.UpdateWhere = yyDollar[7].expression
 			yyVAL.node = onConflictClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 148:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -17608,8 +17608,8 @@ yydefault:
 			onConflictClause.Constraint = yyDollar[5].text
 			onConflictClause.DoNothing = true
 			yyVAL.node = onConflictClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 149:
 		yyDollar = yyS[yypt-10 : yypt+1]
 		{
@@ -17619,8 +17619,8 @@ yydefault:
 			onConflictClause.UpdateList = yyDollar[9].assignments
 			onConflictClause.UpdateWhere = yyDollar[10].expression
 			yyVAL.node = onConflictClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 150:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -17630,8 +17630,8 @@ yydefault:
 			onConflictClause.TargetWhere = yyDollar[6].expression
 			onConflictClause.DoNothing = true
 			yyVAL.node = onConflictClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 151:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
@@ -17642,14 +17642,14 @@ yydefault:
 			onConflictClause.UpdateList = yyDollar[10].assignments
 			onConflictClause.UpdateWhere = yyDollar[11].expression
 			yyVAL.node = onConflictClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 152:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 153:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -17680,8 +17680,8 @@ yydefault:
 			assignment.Target = target
 			assignment.Expr = yyDollar[5].expression
 			yyVAL.node = assignment
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 158:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -17699,8 +17699,8 @@ yydefault:
 
 			assignment.Expr = yyDollar[3].expression
 			yyVAL.node = assignment
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 159:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -17721,8 +17721,8 @@ yydefault:
 			assignment.Target = target
 			assignment.Expr = yyDollar[4].expression
 			yyVAL.node = assignment
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 160:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -17742,8 +17742,8 @@ yydefault:
 				stmt.With = yyDollar[1].node.(*ast.WithClause)
 			}
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 161:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -17762,8 +17762,8 @@ yydefault:
 				stmt.With = yyDollar[1].node.(*ast.WithClause)
 			}
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 162:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -17778,30 +17778,30 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 165:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyDollar[1].node.(*ast.TableSource).Alias = syntaxIdent(yylex, yyDollar[2].text, yyS[yypt].span)
 			yyDollar[1].node.SetSpan(yyVAL.span)
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 166:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyDollar[1].node.(*ast.TableSource).Alias = syntaxIdent(yylex, yyDollar[3].text, yyS[yypt].span)
 			yyDollar[1].node.SetSpan(yyVAL.span)
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 167:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.node = yyDollar[3].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 168:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -17809,8 +17809,8 @@ yydefault:
 			partitionBoundSpec := &ast.PartitionBoundSpec{}
 			partitionBoundSpec.BoundType = "DEFAULT"
 			yyVAL.node = partitionBoundSpec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 169:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -17819,8 +17819,8 @@ yydefault:
 			partitionBoundSpec.BoundType = "IN"
 			partitionBoundSpec.In = yyDollar[3].expressions
 			yyVAL.node = partitionBoundSpec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 170:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -17830,8 +17830,8 @@ yydefault:
 			partitionBoundSpec.From = yyDollar[3].expressions
 			partitionBoundSpec.To = yyDollar[7].expressions
 			yyVAL.node = partitionBoundSpec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 171:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -17850,9 +17850,8 @@ yydefault:
 			secondOption.Arg = secondValue
 			partitionBoundSpec.Options = &ast.List{Items: []ast.Node{firstOption, secondOption}}
 			yyVAL.node = partitionBoundSpec
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 172:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -17862,8 +17861,8 @@ yydefault:
 			expr.DocExpr = exprOrNil(yyDollar[4].node)
 			expr.Columns = xmlTableColumns(yyDollar[6].list)
 			yyVAL.node = expr
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 173:
 		yyDollar = yyS[yypt-12 : yypt+1]
 		{
@@ -17874,20 +17873,20 @@ yydefault:
 			expr.Columns = xmlTableColumns(yyDollar[11].list)
 			expr.Namespaces = xmlNamespaces(yyDollar[5].list)
 			yyVAL.node = expr
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 174:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 175:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 176:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -17896,8 +17895,8 @@ yydefault:
 			column.Name = yyDollar[1].text
 			column.TypeName = yyDollar[2].fieldType
 			yyVAL.node = column
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 177:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -17908,8 +17907,8 @@ yydefault:
 
 			applyXMLTableColumnOptions(column, yyDollar[3].list)
 			yyVAL.node = column
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 178:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -17918,20 +17917,20 @@ yydefault:
 			column.Name = yyDollar[1].text
 			column.ForOrdinality = true
 			yyVAL.node = column
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 179:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 180:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[2].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 181:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -17944,8 +17943,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 182:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -17958,8 +17957,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 183:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -17972,8 +17971,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 184:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -17986,8 +17985,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 185:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -18000,20 +17999,20 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 186:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 187:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 188:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -18022,8 +18021,8 @@ yydefault:
 			namespace.Expr = exprOrNil(yyDollar[1].expression)
 			namespace.Name = yyDollar[3].text
 			yyVAL.node = namespace
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 189:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -18031,8 +18030,8 @@ yydefault:
 			namespace := &ast.XMLTableNamespace{}
 			namespace.Expr = exprOrNil(yyDollar[2].expression)
 			yyVAL.node = namespace
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 190:
 		yyDollar = yyS[yypt-13 : yypt+1]
 		{
@@ -18047,8 +18046,8 @@ yydefault:
 			expr.Columns = jsonTableColumns(yyDollar[10].list)
 			expr.OnError = asJsonBehavior(yyDollar[12].node)
 			yyVAL.node = expr
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 191:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -18063,14 +18062,14 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 194:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 195:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -18079,8 +18078,8 @@ yydefault:
 			column.ColType = "ordinality"
 			column.Name = yyDollar[1].text
 			yyVAL.node = column
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 196:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -18095,8 +18094,8 @@ yydefault:
 
 			column.OnEmpty, column.OnError = splitJsonBehaviorClause(yyDollar[6].node)
 			yyVAL.node = column
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 197:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -18112,8 +18111,8 @@ yydefault:
 
 			column.OnEmpty, column.OnError = splitJsonBehaviorClause(yyDollar[7].node)
 			yyVAL.node = column
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 198:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -18125,8 +18124,8 @@ yydefault:
 			column.PathSpec = jsonTablePathSpec(yyDollar[4].node)
 			column.OnError = asJsonBehavior(yyDollar[5].node)
 			yyVAL.node = column
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 199:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -18139,8 +18138,8 @@ yydefault:
 			column.PathSpec = pathSpec
 			column.Columns = jsonTableColumns(yyDollar[7].list)
 			yyVAL.node = column
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 200:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -18148,14 +18147,14 @@ yydefault:
 			pathSpec := &ast.JSONTablePathSpec{}
 			pathSpec.Expr = ast.NewValueExpr(yyDollar[2].text)
 			yyVAL.node = pathSpec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 201:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 202:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -18189,8 +18188,8 @@ yydefault:
 			stmt.OnCommit = ast.OnCommitAction(yyDollar[12].integerValue)
 			stmt.Tablespace = yyDollar[13].identifier
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 205:
 		yyDollar = yyS[yypt-16 : yypt+1]
 		{
@@ -18215,8 +18214,8 @@ yydefault:
 			stmt.OnCommit = ast.OnCommitAction(yyDollar[15].integerValue)
 			stmt.Tablespace = yyDollar[16].identifier
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 206:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -18243,8 +18242,8 @@ yydefault:
 
 			stmt.PartitionBy = yyDollar[8].partitionSpecification
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 207:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
@@ -18272,8 +18271,8 @@ yydefault:
 
 			stmt.PartitionBy = yyDollar[11].partitionSpecification
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 208:
 		yyDollar = yyS[yypt-14 : yypt+1]
 		{
@@ -18305,8 +18304,8 @@ yydefault:
 			stmt.OnCommit = ast.OnCommitAction(yyDollar[13].integerValue)
 			stmt.Tablespace = yyDollar[14].identifier
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 209:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -18320,8 +18319,8 @@ yydefault:
 			stmt.Table = table
 			stmt.Select = query
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 210:
 		yyDollar = yyS[yypt-10 : yypt+1]
 		{
@@ -18336,8 +18335,8 @@ yydefault:
 			stmt.Table = table
 			stmt.Select = query
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 211:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -18349,8 +18348,8 @@ yydefault:
 			stmt.Table = table
 			stmt.Execute = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 212:
 		yyDollar = yyS[yypt-12 : yypt+1]
 		{
@@ -18363,8 +18362,8 @@ yydefault:
 			stmt.Table = table
 			stmt.Execute = yyDollar[9].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 213:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -18378,8 +18377,8 @@ yydefault:
 			intoClause.OnCommit = ast.OnCommitAction(yyDollar[5].integerValue)
 			intoClause.TableSpaceName = yyDollar[6].identifier
 			yyVAL.node = intoClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 214:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -18414,14 +18413,14 @@ yydefault:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.list = yyDollar[3].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 221:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 222:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -18446,26 +18445,26 @@ yydefault:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 227:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = nil /* deprecated */
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 228:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 229:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 230:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -18510,14 +18509,14 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 238:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 239:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -18528,8 +18527,8 @@ yydefault:
 			partitionElem.Opclass = yyDollar[3].list
 			partitionElem.Location = -1
 			yyVAL.node = partitionElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 240:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -18540,8 +18539,8 @@ yydefault:
 			partitionElem.Opclass = yyDollar[3].list
 			partitionElem.Location = -1
 			yyVAL.node = partitionElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 241:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -18552,20 +18551,20 @@ yydefault:
 			partitionElem.Opclass = yyDollar[5].list
 			partitionElem.Location = -1
 			yyVAL.node = partitionElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 242:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 243:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 244:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -18611,14 +18610,14 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 250:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 251:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -18633,56 +18632,56 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 252:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = yyDollar[1].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 253:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 254:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 255:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 256:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 257:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 258:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 259:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 260:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -18693,8 +18692,8 @@ yydefault:
 			column.Name = name
 			column.Options = yyDollar[2].columnOptions
 			yyVAL.node = column
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 261:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -18705,38 +18704,38 @@ yydefault:
 			column.Name = name
 			column.Options = yyDollar[4].columnOptions
 			yyVAL.node = column
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 262:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 263:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 264:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 265:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 266:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 267:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -18744,8 +18743,8 @@ yydefault:
 			tableLikeClause := &ast.TableLikeClause{}
 			tableLikeClause.Relation = relationName(makeRangeVar(yyDollar[2].list))
 			yyVAL.node = tableLikeClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 268:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -18754,8 +18753,8 @@ yydefault:
 			tableLikeClause.Relation = relationName(makeRangeVar(yyDollar[2].list))
 			tableLikeClause.Options = uint32(yyDollar[3].integerValue)
 			yyVAL.node = tableLikeClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 269:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -18837,8 +18836,8 @@ yydefault:
 			column.Tp = yyDollar[2].fieldType
 			column.Options = yyDollar[3].columnOptions
 			yyVAL.node = column
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 284:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -18863,14 +18862,14 @@ yydefault:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.node = yyDollar[3].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 289:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 290:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -18879,8 +18878,8 @@ yydefault:
 			option.Tp = ast.ColumnOptionCollate
 			option.StrValue = nameListString(yyDollar[2].list)
 			yyVAL.node = option
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 291:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -18889,8 +18888,8 @@ yydefault:
 			option.Tp = ast.ColumnOptionCompression
 			option.StrValue = yyDollar[2].text
 			yyVAL.node = option
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 292:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -18899,8 +18898,8 @@ yydefault:
 			option.Tp = ast.ColumnOptionStorage
 			option.StrValue = yyDollar[2].text
 			yyVAL.node = option
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 293:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -18909,14 +18908,14 @@ yydefault:
 			option.Tp = ast.ColumnOptionForeignOptions
 			option.Options = yyDollar[3].list
 			yyVAL.node = option
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 294:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 295:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -18925,8 +18924,8 @@ yydefault:
 			option.Tp = ast.ColumnOptionNoOption
 			option.StrValue = "deferrable"
 			yyVAL.node = option
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 296:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -18935,8 +18934,8 @@ yydefault:
 			option.Tp = ast.ColumnOptionNoOption
 			option.StrValue = "not deferrable"
 			yyVAL.node = option
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 297:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -18945,8 +18944,8 @@ yydefault:
 			option.Tp = ast.ColumnOptionNoOption
 			option.StrValue = "initially deferred"
 			yyVAL.node = option
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 298:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -18955,8 +18954,8 @@ yydefault:
 			option.Tp = ast.ColumnOptionNoOption
 			option.StrValue = "initially immediate"
 			yyVAL.node = option
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 299:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -18964,8 +18963,8 @@ yydefault:
 			option := &ast.ColumnOption{}
 			option.Tp = ast.ColumnOptionNotNull
 			yyVAL.node = option
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 300:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -18973,8 +18972,8 @@ yydefault:
 			option := &ast.ColumnOption{}
 			option.Tp = ast.ColumnOptionNull
 			yyVAL.node = option
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 301:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -18983,8 +18982,8 @@ yydefault:
 			option.Tp = ast.ColumnOptionUniqKey
 			option.NullsNotDistinct = yyDollar[2].boolean
 			yyVAL.node = option
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 302:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -18992,8 +18991,8 @@ yydefault:
 			option := &ast.ColumnOption{}
 			option.Tp = ast.ColumnOptionPrimaryKey
 			yyVAL.node = option
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 303:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -19002,8 +19001,8 @@ yydefault:
 			option.Tp = ast.ColumnOptionCheck
 			option.Expr = yyDollar[3].expression
 			yyVAL.node = option
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 304:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -19012,8 +19011,8 @@ yydefault:
 			option.Tp = ast.ColumnOptionDefaultValue
 			option.Expr = yyDollar[2].expression
 			yyVAL.node = option
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 305:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -19046,9 +19045,8 @@ yydefault:
 			option.Refer = (*ast.ReferenceDef)(ref)
 
 			yyVAL.node = option
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 306:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -19058,8 +19056,8 @@ yydefault:
 			option.GeneratedWhen = byte('a')
 			option.SequenceOptions = yyDollar[5].list
 			yyVAL.node = option
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 307:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -19069,8 +19067,8 @@ yydefault:
 			option.GeneratedWhen = byte('d')
 			option.SequenceOptions = yyDollar[6].list
 			yyVAL.node = option
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 308:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -19080,8 +19078,8 @@ yydefault:
 			option.Expr = yyDollar[5].expression
 			option.Stored = true
 			yyVAL.node = option
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 309:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -19091,22 +19089,22 @@ yydefault:
 			option.Expr = yyDollar[6].expression
 			option.Stored = true
 			yyVAL.node = option
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 310:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			constraint := yyDollar[3].node.(*ast.Constraint)
 			constraint.Name = syntaxIdent(yylex, yyDollar[2].text, yyS[yypt-1].span)
 			yyVAL.node = constraint
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 311:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 312:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -19135,9 +19133,8 @@ yydefault:
 			}
 
 			yyVAL.node = constraint
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 313:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -19165,23 +19162,22 @@ yydefault:
 			}
 
 			yyVAL.node = constraint
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 314:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			constraint := yyDollar[3].node.(*ast.Constraint)
 			constraint.Name = syntaxIdent(yylex, yyDollar[2].text, yyS[yypt-1].span)
 			yyVAL.node = constraint
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 315:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 316:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -19213,9 +19209,8 @@ yydefault:
 			}
 
 			yyVAL.node = constraint
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 317:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -19244,9 +19239,8 @@ yydefault:
 			}
 
 			yyVAL.node = constraint
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 318:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -19277,9 +19271,8 @@ yydefault:
 			}
 
 			yyVAL.node = constraint
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 319:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -19308,9 +19301,8 @@ yydefault:
 			}
 
 			yyVAL.node = constraint
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 320:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -19339,9 +19331,8 @@ yydefault:
 			}
 
 			yyVAL.node = constraint
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 321:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
@@ -19394,9 +19385,8 @@ yydefault:
 			}
 
 			yyVAL.node = constraint
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 322:
 		yyDollar = yyS[yypt-10 : yypt+1]
 		{
@@ -19424,21 +19414,20 @@ yydefault:
 			}
 
 			yyVAL.node = constraint
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 323:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 324:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 325:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -19448,8 +19437,8 @@ yydefault:
 
 			item.SetSpan(yyS[yypt].span)
 			yyVAL.list = makeList(item)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 326:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -19459,8 +19448,8 @@ yydefault:
 
 			item.SetSpan(yyS[yypt].span)
 			yyVAL.list = appendList(yyDollar[1].list, item)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 327:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -19549,14 +19538,14 @@ yydefault:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.list = yyDollar[3].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 344:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 345:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -19576,26 +19565,26 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].list)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 349:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].list)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 350:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = &ast.List{Items: []ast.Node{yyDollar[1].node, yyDollar[3].list}}
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 351:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
 			yyVAL.list = &ast.List{Items: []ast.Node{yyDollar[1].node, yyDollar[5].list}}
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 352:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -19605,8 +19594,8 @@ yydefault:
 			stmt.Only = yyDollar[3].node.(*ast.TableSource).Only
 			stmt.Specs = alterTableSpecs(yyDollar[4].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 353:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -19617,8 +19606,8 @@ yydefault:
 			stmt.Specs = alterTableSpecs(yyDollar[6].list)
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 354:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -19629,8 +19618,8 @@ yydefault:
 			stmt.Table = relationName(rv)
 			stmt.Specs = alterTableSpecs(yyDollar[4].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 355:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -19642,8 +19631,8 @@ yydefault:
 			stmt.Specs = alterTableSpecs(yyDollar[6].list)
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 356:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -19658,9 +19647,8 @@ yydefault:
 			spec.NewTable = relationName(rvPart)
 			stmt.Specs = []*ast.AlterTableSpec{spec}
 			yyVAL.node = stmt
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 357:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -19671,8 +19659,8 @@ yydefault:
 			stmt.Table = relationName(rv)
 			stmt.Specs = alterTableSpecs(yyDollar[4].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 358:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -19684,8 +19672,8 @@ yydefault:
 			stmt.Specs = alterTableSpecs(yyDollar[6].list)
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 359:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -19696,8 +19684,8 @@ yydefault:
 			stmt.Table = relationName(rv)
 			stmt.Specs = alterTableSpecs(yyDollar[4].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 360:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -19709,8 +19697,8 @@ yydefault:
 			stmt.Specs = alterTableSpecs(yyDollar[6].list)
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 361:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -19721,8 +19709,8 @@ yydefault:
 			stmt.Table = relationName(rv)
 			stmt.Specs = alterTableSpecs(yyDollar[5].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 362:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -19734,8 +19722,8 @@ yydefault:
 			stmt.Specs = alterTableSpecs(yyDollar[7].list)
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 363:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -19746,8 +19734,8 @@ yydefault:
 			stmt.Only = yyDollar[4].node.(*ast.TableSource).Only
 			stmt.Specs = alterTableSpecs(yyDollar[5].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 364:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -19759,8 +19747,8 @@ yydefault:
 			stmt.Specs = alterTableSpecs(yyDollar[7].list)
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 365:
 		yyDollar = yyS[yypt-10 : yypt+1]
 		{
@@ -19770,8 +19758,8 @@ yydefault:
 			stmt.NewTablespacename = yyDollar[9].text
 			stmt.Nowait = yyDollar[10].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 366:
 		yyDollar = yyS[yypt-13 : yypt+1]
 		{
@@ -19782,8 +19770,8 @@ yydefault:
 			stmt.NewTablespacename = yyDollar[12].text
 			stmt.Nowait = yyDollar[13].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 367:
 		yyDollar = yyS[yypt-10 : yypt+1]
 		{
@@ -19793,8 +19781,8 @@ yydefault:
 			stmt.NewTablespacename = yyDollar[9].text
 			stmt.Nowait = yyDollar[10].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 368:
 		yyDollar = yyS[yypt-13 : yypt+1]
 		{
@@ -19805,8 +19793,8 @@ yydefault:
 			stmt.NewTablespacename = yyDollar[12].text
 			stmt.Nowait = yyDollar[13].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 369:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
@@ -19816,8 +19804,8 @@ yydefault:
 			stmt.NewTablespacename = yyDollar[10].text
 			stmt.Nowait = yyDollar[11].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 370:
 		yyDollar = yyS[yypt-14 : yypt+1]
 		{
@@ -19828,20 +19816,20 @@ yydefault:
 			stmt.NewTablespacename = yyDollar[13].text
 			stmt.Nowait = yyDollar[14].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 371:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 372:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 373:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -19850,8 +19838,8 @@ yydefault:
 			spec.Tp = ast.AlterTableAddColumns
 			spec.NewColumns = []*ast.ColumnDef{yyDollar[2].node.(*ast.ColumnDef)}
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 374:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -19860,8 +19848,8 @@ yydefault:
 			spec.Tp = ast.AlterTableAddColumns
 			spec.NewColumns = []*ast.ColumnDef{yyDollar[3].node.(*ast.ColumnDef)}
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 375:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -19871,8 +19859,8 @@ yydefault:
 			spec.NewColumns = []*ast.ColumnDef{yyDollar[6].node.(*ast.ColumnDef)}
 			spec.MissingOk = true
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 376:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -19884,8 +19872,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.Behavior = ast.DropBehavior(int(yyDollar[4].integerValue))
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 377:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -19898,8 +19886,8 @@ yydefault:
 			spec.Behavior = ast.DropBehavior(int(yyDollar[6].integerValue))
 			spec.MissingOk = true
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 378:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -19911,8 +19899,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.Def = yyDollar[6].expression
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 379:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -19923,8 +19911,8 @@ yydefault:
 			oldColumnName.Name = yyDollar[3].text
 			spec.OldColumnName = oldColumnName
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 380:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -19935,8 +19923,8 @@ yydefault:
 			oldColumnName.Name = yyDollar[3].text
 			spec.OldColumnName = oldColumnName
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 381:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -19947,8 +19935,8 @@ yydefault:
 			oldColumnName.Name = yyDollar[3].text
 			spec.OldColumnName = oldColumnName
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 382:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -19970,9 +19958,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.NewColumns = []*ast.ColumnDef{coldef}
 			yyVAL.node = spec
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 383:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -19981,8 +19968,8 @@ yydefault:
 			spec.Tp = ast.AlterTableAddConstraint
 			spec.Constraint = yyDollar[2].node.(*ast.Constraint)
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 384:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -19992,8 +19979,8 @@ yydefault:
 			spec.Name = yyDollar[3].text
 			spec.Behavior = ast.DropBehavior(int(yyDollar[4].integerValue))
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 385:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -20004,8 +19991,8 @@ yydefault:
 			spec.Behavior = ast.DropBehavior(int(yyDollar[6].integerValue))
 			spec.MissingOk = true
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 386:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -20014,8 +20001,8 @@ yydefault:
 			spec.Tp = ast.AlterTableOwner
 			spec.Owner = yyDollar[3].node.(*ast.RoleSpec)
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 387:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -20037,9 +20024,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.NewColumns = []*ast.ColumnDef{coldef}
 			yyVAL.node = spec
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 388:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -20062,9 +20048,8 @@ yydefault:
 			spec.NewColumns = []*ast.ColumnDef{coldef}
 			spec.Def = yyDollar[8].expression
 			yyVAL.node = spec
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 389:
 		yyDollar = yyS[yypt-10 : yypt+1]
 		{
@@ -20087,9 +20072,8 @@ yydefault:
 			spec.NewColumns = []*ast.ColumnDef{coldef}
 			spec.Def = yyDollar[10].expression
 			yyVAL.node = spec
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 390:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -20111,9 +20095,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.NewColumns = []*ast.ColumnDef{coldef}
 			yyVAL.node = spec
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 391:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -20135,9 +20118,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.NewColumns = []*ast.ColumnDef{coldef}
 			yyVAL.node = spec
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 392:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -20160,9 +20142,8 @@ yydefault:
 			spec.NewColumns = []*ast.ColumnDef{coldef}
 			spec.Def = yyDollar[9].expression
 			yyVAL.node = spec
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 393:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -20174,8 +20155,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.Def = yyDollar[5].expression
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 394:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -20186,8 +20167,8 @@ yydefault:
 			oldColumnName.Name = yyDollar[2].text
 			spec.OldColumnName = oldColumnName
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 395:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -20198,8 +20179,8 @@ yydefault:
 			oldColumnName.Name = yyDollar[2].text
 			spec.OldColumnName = oldColumnName
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 396:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -20210,8 +20191,8 @@ yydefault:
 			oldColumnName.Name = yyDollar[2].text
 			spec.OldColumnName = oldColumnName
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 397:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -20234,9 +20215,8 @@ yydefault:
 			spec.NewColumns = []*ast.ColumnDef{coldef}
 			spec.Def = yyDollar[7].expression
 			yyVAL.node = spec
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 398:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -20248,8 +20228,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.Def = yyDollar[4].list
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 399:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -20261,8 +20241,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.Def = yyDollar[3].list
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 400:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -20271,8 +20251,8 @@ yydefault:
 			spec.Tp = ast.AlterTableValidateConstraint
 			spec.Name = yyDollar[3].text
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 401:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -20282,8 +20262,8 @@ yydefault:
 			spec.Name = yyDollar[3].text
 			spec.ConstraintOptions = constraintOptions(yyDollar[4].integerValue)
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 402:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -20292,8 +20272,8 @@ yydefault:
 			spec.Tp = ast.AlterTableInherit
 			spec.NewTable = tableNameFromList(yyDollar[2].list)
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 403:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -20302,8 +20282,8 @@ yydefault:
 			spec.Tp = ast.AlterTableNoInherit
 			spec.NewTable = tableNameFromList(yyDollar[3].list)
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 404:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -20313,8 +20293,8 @@ yydefault:
 			spec.NewTable = tableNameFromList(yyDollar[3].list)
 			spec.PartitionBound = yyDollar[4].partitionBound
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 405:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -20323,8 +20303,8 @@ yydefault:
 			spec.Tp = ast.AlterTableDetachPartition
 			spec.NewTable = tableNameFromList(yyDollar[3].list)
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 406:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -20334,8 +20314,8 @@ yydefault:
 			spec.NewTable = tableNameFromList(yyDollar[3].list)
 			spec.Concurrent = true
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 407:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -20345,8 +20325,8 @@ yydefault:
 			spec.NewTable = tableNameFromList(yyDollar[3].list)
 			spec.Finalize = true
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 408:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -20356,8 +20336,8 @@ yydefault:
 			spec.Name = yyDollar[3].text
 			spec.TriggerMode = "DEFAULT"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 409:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -20367,8 +20347,8 @@ yydefault:
 			spec.Name = yyDollar[4].text
 			spec.TriggerMode = "ALWAYS"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 410:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -20378,8 +20358,8 @@ yydefault:
 			spec.Name = yyDollar[4].text
 			spec.TriggerMode = "REPLICA"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 411:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -20389,8 +20369,8 @@ yydefault:
 			spec.Name = yyDollar[3].text
 			spec.TriggerMode = "DEFAULT"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 412:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -20400,8 +20380,8 @@ yydefault:
 			spec.Name = "ALL"
 			spec.TriggerMode = "ALL"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 413:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -20411,8 +20391,8 @@ yydefault:
 			spec.Name = "ALL"
 			spec.TriggerMode = "ALL"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 414:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -20422,8 +20402,8 @@ yydefault:
 			spec.Name = "USER"
 			spec.TriggerMode = "USER"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 415:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -20433,8 +20413,8 @@ yydefault:
 			spec.Name = "USER"
 			spec.TriggerMode = "USER"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 416:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -20444,8 +20424,8 @@ yydefault:
 			spec.Name = yyDollar[3].text
 			spec.TriggerMode = "RULE"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 417:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -20455,8 +20435,8 @@ yydefault:
 			spec.Name = yyDollar[4].text
 			spec.TriggerMode = "ALWAYS"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 418:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -20466,8 +20446,8 @@ yydefault:
 			spec.Name = yyDollar[4].text
 			spec.TriggerMode = "REPLICA"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 419:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -20477,8 +20457,8 @@ yydefault:
 			spec.Name = yyDollar[3].text
 			spec.TriggerMode = "RULE"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 420:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -20487,8 +20467,8 @@ yydefault:
 			spec.Tp = ast.AlterTableRowLevelSecurity
 			spec.RowLevelSecurity = "ENABLE"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 421:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -20497,8 +20477,8 @@ yydefault:
 			spec.Tp = ast.AlterTableRowLevelSecurity
 			spec.RowLevelSecurity = "DISABLE"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 422:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -20507,8 +20487,8 @@ yydefault:
 			spec.Tp = ast.AlterTableRowLevelSecurity
 			spec.RowLevelSecurity = "FORCE"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 423:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -20517,8 +20497,8 @@ yydefault:
 			spec.Tp = ast.AlterTableRowLevelSecurity
 			spec.RowLevelSecurity = "NO FORCE"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 424:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -20527,8 +20507,8 @@ yydefault:
 			spec.Tp = ast.AlterTableSetCluster
 			spec.Name = yyDollar[3].text
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 425:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -20536,8 +20516,8 @@ yydefault:
 			spec := &ast.AlterTableSpec{}
 			spec.Tp = ast.AlterTableSetWithoutCluster
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 426:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -20545,8 +20525,8 @@ yydefault:
 			spec := &ast.AlterTableSpec{}
 			spec.Tp = ast.AlterTableSetLogged
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 427:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -20554,8 +20534,8 @@ yydefault:
 			spec := &ast.AlterTableSpec{}
 			spec.Tp = ast.AlterTableSetUnlogged
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 428:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -20564,8 +20544,8 @@ yydefault:
 			spec.Tp = ast.AlterTableGeneric
 			spec.Name = yyDollar[4].text
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 429:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -20574,8 +20554,8 @@ yydefault:
 			spec.Tp = ast.AlterTableGeneric
 			spec.Name = ""
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 430:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -20584,8 +20564,8 @@ yydefault:
 			spec.Tp = ast.AlterTableSetRelOptions
 			spec.RelOptions = yyDollar[2].list
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 431:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -20594,8 +20574,8 @@ yydefault:
 			spec.Tp = ast.AlterTableResetRelOptions
 			spec.RelOptions = yyDollar[2].list
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 432:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -20605,8 +20585,8 @@ yydefault:
 			spec.NewColumns = []*ast.ColumnDef{yyDollar[5].node.(*ast.ColumnDef)}
 			spec.MissingOk = true
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 433:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -20618,8 +20598,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.Behavior = ast.DropBehavior(int(yyDollar[3].integerValue))
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 434:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -20632,8 +20612,8 @@ yydefault:
 			spec.Behavior = ast.DropBehavior(int(yyDollar[5].integerValue))
 			spec.MissingOk = true
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 435:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -20642,8 +20622,8 @@ yydefault:
 			spec.Tp = ast.AlterTableReplicaIdentity
 			spec.ReplicaIdentity = "DEFAULT"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 436:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -20652,8 +20632,8 @@ yydefault:
 			spec.Tp = ast.AlterTableReplicaIdentity
 			spec.ReplicaIdentity = "FULL"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 437:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -20662,8 +20642,8 @@ yydefault:
 			spec.Tp = ast.AlterTableReplicaIdentity
 			spec.ReplicaIdentity = "NOTHING"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 438:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -20673,8 +20653,8 @@ yydefault:
 			spec.Name = yyDollar[5].text
 			spec.ReplicaIdentity = "USING INDEX"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 439:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -20686,8 +20666,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.Storage = yyDollar[6].text
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 440:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -20699,8 +20679,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.Storage = "default"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 441:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -20712,8 +20692,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.Storage = yyDollar[5].text
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 442:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -20725,8 +20705,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.Storage = "default"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 443:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -20738,8 +20718,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.Num = yyDollar[6].integerValue
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 444:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -20751,8 +20731,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.Num = yyDollar[5].integerValue
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 445:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -20762,8 +20742,8 @@ yydefault:
 			spec.Num = yyDollar[6].integerValue
 			spec.Def = makeIntConst(yyDollar[3].integerValue)
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 446:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -20773,8 +20753,8 @@ yydefault:
 			spec.Num = yyDollar[5].integerValue
 			spec.Def = makeIntConst(yyDollar[2].integerValue)
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 447:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -20788,8 +20768,8 @@ yydefault:
 			def.Str = yyDollar[5].text
 			spec.Def = def
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 448:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -20803,8 +20783,8 @@ yydefault:
 			def.Str = yyDollar[4].text
 			spec.Def = def
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 449:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -20816,8 +20796,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.Def = yyDollar[8].expression
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 450:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -20829,8 +20809,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.Def = yyDollar[7].expression
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 451:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -20841,8 +20821,8 @@ yydefault:
 			oldColumnName.Name = yyDollar[3].text
 			spec.OldColumnName = oldColumnName
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 452:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -20854,8 +20834,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.MissingOk = true
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 453:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -20866,8 +20846,8 @@ yydefault:
 			oldColumnName.Name = yyDollar[3].text
 			spec.OldColumnName = oldColumnName
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 454:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
@@ -20878,8 +20858,8 @@ yydefault:
 			oldColumnName.Name = yyDollar[3].text
 			spec.OldColumnName = oldColumnName
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 455:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -20890,8 +20870,8 @@ yydefault:
 			oldColumnName.Name = yyDollar[3].text
 			spec.OldColumnName = oldColumnName
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 456:
 		yyDollar = yyS[yypt-12 : yypt+1]
 		{
@@ -20902,8 +20882,8 @@ yydefault:
 			oldColumnName.Name = yyDollar[3].text
 			spec.OldColumnName = oldColumnName
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 457:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -20914,8 +20894,8 @@ yydefault:
 			oldColumnName.Name = yyDollar[3].text
 			spec.OldColumnName = oldColumnName
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 458:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -20927,8 +20907,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.MissingOk = true
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 459:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -20944,8 +20924,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.Def = c
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 460:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -20957,8 +20937,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.Def = yyDollar[4].list
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 461:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -20970,8 +20950,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.RelOptions = yyDollar[6].list
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 462:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -20983,8 +20963,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.RelOptions = yyDollar[6].list
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 463:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -20994,8 +20974,8 @@ yydefault:
 			spec.Name = "with"
 			spec.SetValue = "oids"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 464:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -21005,8 +20985,8 @@ yydefault:
 			spec.Name = "without"
 			spec.SetValue = "oids"
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 465:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -21015,8 +20995,8 @@ yydefault:
 			spec.Tp = ast.AlterTableSetTablespace
 			spec.Name = yyDollar[3].text
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 466:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -21025,8 +21005,8 @@ yydefault:
 			spec.Tp = ast.AlterTableForeignOptions
 			spec.Def = yyDollar[1].list
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 467:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -21035,8 +21015,8 @@ yydefault:
 			spec.Tp = ast.AlterTableOf
 			spec.NewTable = tableNameFromList(yyDollar[2].list)
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 468:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -21044,8 +21024,8 @@ yydefault:
 			spec := &ast.AlterTableSpec{}
 			spec.Tp = ast.AlterTableNotOf
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 469:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -21080,8 +21060,8 @@ yydefault:
 			stmt.Relation = relationName(yyDollar[3].node)
 			stmt.Newname = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 475:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -21092,8 +21072,8 @@ yydefault:
 			stmt.Newname = yyDollar[8].text
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 476:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -21105,8 +21085,8 @@ yydefault:
 			stmt.Subname = yyDollar[6].text
 			stmt.Newname = yyDollar[8].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 477:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -21118,8 +21098,8 @@ yydefault:
 			stmt.Subname = yyDollar[5].text
 			stmt.Newname = yyDollar[7].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 478:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -21134,9 +21114,8 @@ yydefault:
 			spec.NewColumnName = columnName
 			stmt.Specs = []*ast.AlterTableSpec{spec}
 			yyVAL.node = stmt
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 479:
 		yyDollar = yyS[yypt-10 : yypt+1]
 		{
@@ -21149,8 +21128,8 @@ yydefault:
 			stmt.Newname = yyDollar[10].text
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 480:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -21163,8 +21142,8 @@ yydefault:
 			stmt.Newname = yyDollar[9].text
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 481:
 		yyDollar = yyS[yypt-10 : yypt+1]
 		{
@@ -21180,9 +21159,8 @@ yydefault:
 			stmt.Specs = []*ast.AlterTableSpec{spec}
 			stmt.MissingOk = true
 			yyVAL.node = stmt
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 482:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21193,8 +21171,8 @@ yydefault:
 			stmt.Relation = relationName(rv)
 			stmt.Newname = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 483:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -21206,8 +21184,8 @@ yydefault:
 			stmt.Newname = yyDollar[8].text
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 484:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21218,8 +21196,8 @@ yydefault:
 			stmt.Relation = relationName(rv)
 			stmt.Newname = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 485:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -21231,8 +21209,8 @@ yydefault:
 			stmt.Newname = yyDollar[8].text
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 486:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21243,8 +21221,8 @@ yydefault:
 			stmt.Relation = relationName(rv)
 			stmt.Newname = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 487:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -21256,8 +21234,8 @@ yydefault:
 			stmt.Newname = yyDollar[8].text
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 488:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -21270,8 +21248,8 @@ yydefault:
 			stmt.Subname = yyDollar[6].text
 			stmt.Newname = yyDollar[8].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 489:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -21284,8 +21262,8 @@ yydefault:
 			stmt.Subname = yyDollar[5].text
 			stmt.Newname = yyDollar[7].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 490:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -21296,8 +21274,8 @@ yydefault:
 			stmt.Relation = relationName(rv)
 			stmt.Newname = yyDollar[7].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 491:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -21309,8 +21287,8 @@ yydefault:
 			stmt.Newname = yyDollar[9].text
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 492:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -21323,8 +21301,8 @@ yydefault:
 			stmt.Subname = yyDollar[7].text
 			stmt.Newname = yyDollar[9].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 493:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -21337,8 +21315,8 @@ yydefault:
 			stmt.Subname = yyDollar[6].text
 			stmt.Newname = yyDollar[8].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 494:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21348,8 +21326,8 @@ yydefault:
 			stmt.Object = yyDollar[3].node
 			stmt.Newname = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 495:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21359,8 +21337,8 @@ yydefault:
 			stmt.Object = yyDollar[3].node
 			stmt.Newname = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 496:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21370,8 +21348,8 @@ yydefault:
 			stmt.Object = yyDollar[3].node
 			stmt.Newname = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 497:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21381,8 +21359,8 @@ yydefault:
 			stmt.Object = yyDollar[3].node
 			stmt.Newname = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 498:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21392,8 +21370,8 @@ yydefault:
 			stmt.Object = yyDollar[3].list
 			stmt.Newname = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 499:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21403,8 +21381,8 @@ yydefault:
 			stmt.Object = yyDollar[3].list
 			stmt.Newname = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 500:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21414,8 +21392,8 @@ yydefault:
 			stmt.Object = yyDollar[3].list
 			stmt.Newname = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 501:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -21426,8 +21404,8 @@ yydefault:
 			stmt.Subname = yyDollar[6].text
 			stmt.Newname = yyDollar[8].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 502:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21437,8 +21415,8 @@ yydefault:
 			stmt.Subname = yyDollar[3].text
 			stmt.Newname = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 503:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21450,8 +21428,8 @@ yydefault:
 			stmt.Object = object
 			stmt.Newname = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 504:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -21463,8 +21441,8 @@ yydefault:
 			stmt.Object = object
 			stmt.Newname = yyDollar[8].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 505:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21474,8 +21452,8 @@ yydefault:
 			stmt.Object = yyDollar[3].list
 			stmt.Newname = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 506:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -21488,8 +21466,8 @@ yydefault:
 			stmt.Newname = yyDollar[8].text
 			stmt.Behavior = ast.DropBehavior(yyDollar[9].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 507:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -21499,8 +21477,8 @@ yydefault:
 			stmt.Relation = relationName(yyDollar[4].node)
 			stmt.Newname = yyDollar[7].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 508:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -21511,8 +21489,8 @@ yydefault:
 			stmt.Newname = yyDollar[9].text
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 509:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -21524,8 +21502,8 @@ yydefault:
 			stmt.Subname = yyDollar[7].text
 			stmt.Newname = yyDollar[9].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 510:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -21537,8 +21515,8 @@ yydefault:
 			stmt.Subname = yyDollar[6].text
 			stmt.Newname = yyDollar[8].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 511:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
@@ -21551,8 +21529,8 @@ yydefault:
 			stmt.Newname = yyDollar[11].text
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 512:
 		yyDollar = yyS[yypt-10 : yypt+1]
 		{
@@ -21565,8 +21543,8 @@ yydefault:
 			stmt.Newname = yyDollar[10].text
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 513:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -21576,8 +21554,8 @@ yydefault:
 			stmt.Object = prependList(&ast.String{Str: yyDollar[6].text}, yyDollar[4].list)
 			stmt.Newname = yyDollar[9].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 514:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -21587,8 +21565,8 @@ yydefault:
 			stmt.Object = prependList(&ast.String{Str: yyDollar[6].text}, yyDollar[4].list)
 			stmt.Newname = yyDollar[9].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 515:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -21598,8 +21576,8 @@ yydefault:
 			stmt.Object = yyDollar[5].list
 			stmt.Newname = yyDollar[8].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 516:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -21609,8 +21587,8 @@ yydefault:
 			stmt.Object = yyDollar[5].list
 			stmt.Newname = yyDollar[8].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 517:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -21620,8 +21598,8 @@ yydefault:
 			stmt.Object = yyDollar[5].list
 			stmt.Newname = yyDollar[8].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 518:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -21631,8 +21609,8 @@ yydefault:
 			stmt.Object = yyDollar[5].list
 			stmt.Newname = yyDollar[8].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 519:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21644,8 +21622,8 @@ yydefault:
 			stmt.Object = object
 			stmt.Newname = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 520:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21657,8 +21635,8 @@ yydefault:
 			stmt.Object = object
 			stmt.Newname = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 521:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -21669,8 +21647,8 @@ yydefault:
 			stmt.Subname = yyDollar[3].text
 			stmt.Newname = yyDollar[8].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 522:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -21681,8 +21659,8 @@ yydefault:
 			stmt.Subname = yyDollar[3].text
 			stmt.Newname = yyDollar[8].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 523:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -21694,8 +21672,8 @@ yydefault:
 			stmt.Object = object
 			stmt.Newname = yyDollar[7].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 524:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21705,8 +21683,8 @@ yydefault:
 			stmt.Object = yyDollar[3].list
 			stmt.Newname = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 525:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -21717,8 +21695,8 @@ yydefault:
 			stmt.Subname = yyDollar[3].text
 			stmt.Newname = yyDollar[8].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 526:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -21730,8 +21708,8 @@ yydefault:
 			stmt.Object = object
 			stmt.Newname = yyDollar[7].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 527:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21740,8 +21718,8 @@ yydefault:
 			stmt.Name = syntaxIdent(yylex, yyDollar[3].text, yyS[yypt-3].span)
 			stmt.RenameTo = syntaxIdent(yylex, yyDollar[6].text, yyS[yypt].span)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 528:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21750,8 +21728,8 @@ yydefault:
 			stmt.Name = syntaxIdent(yylex, yyDollar[3].text, yyS[yypt-3].span)
 			stmt.RenameTo = syntaxIdent(yylex, yyDollar[6].text, yyS[yypt].span)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 529:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21761,8 +21739,8 @@ yydefault:
 			stmt.Subname = yyDollar[3].node.(*ast.RoleSpec).Rolename.Name
 			stmt.Newname = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 530:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21772,8 +21750,8 @@ yydefault:
 			stmt.Subname = yyDollar[3].node.(*ast.RoleSpec).Rolename.Name
 			stmt.Newname = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 531:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21842,8 +21820,8 @@ yydefault:
 
 			}
 			yyVAL.node = (ast.Node)(stmt)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 532:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -21912,8 +21890,8 @@ yydefault:
 
 			}
 			yyVAL.node = (ast.Node)(stmt)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 533:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -21923,8 +21901,8 @@ yydefault:
 			stmt.RemoveType = int(ast.OBJECT_TYPE)
 			stmt.Behavior = int(yyDollar[4].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 534:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21935,8 +21913,8 @@ yydefault:
 			stmt.Behavior = int(yyDollar[6].integerValue)
 			stmt.Missing_ok = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 535:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -21946,8 +21924,8 @@ yydefault:
 			stmt.RemoveType = int(ast.OBJECT_DOMAIN)
 			stmt.Behavior = int(yyDollar[4].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 536:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21958,8 +21936,8 @@ yydefault:
 			stmt.Behavior = int(yyDollar[6].integerValue)
 			stmt.Missing_ok = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 537:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -21969,8 +21947,8 @@ yydefault:
 			stmt.RemoveType = int(ast.OBJECT_SCHEMA)
 			stmt.Behavior = int(yyDollar[4].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 538:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -21981,8 +21959,8 @@ yydefault:
 			stmt.Behavior = int(yyDollar[6].integerValue)
 			stmt.Missing_ok = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 539:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -21992,8 +21970,8 @@ yydefault:
 			stmt.RemoveType = int(ast.OBJECT_EXTENSION)
 			stmt.Behavior = int(yyDollar[4].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 540:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -22004,8 +21982,8 @@ yydefault:
 			stmt.Behavior = int(yyDollar[6].integerValue)
 			stmt.Missing_ok = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 541:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -22039,8 +22017,8 @@ yydefault:
 			stmt.Name = (*ast.TableName)(tableName)
 
 			yyVAL.node = (ast.Node)(stmt)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 542:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -22074,8 +22052,8 @@ yydefault:
 			stmt.Name = (*ast.TableName)(tableName)
 
 			yyVAL.node = (ast.Node)(stmt)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 543:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -22085,8 +22063,8 @@ yydefault:
 			stmt.RemoveType = int(ast.OBJECT_POLICY)
 			stmt.Behavior = int(yyDollar[6].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 544:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -22097,8 +22075,8 @@ yydefault:
 			stmt.Behavior = int(yyDollar[8].integerValue)
 			stmt.Missing_ok = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 545:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -22108,8 +22086,8 @@ yydefault:
 			stmt.RemoveType = int(ast.OBJECT_RULE)
 			stmt.Behavior = int(yyDollar[6].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 546:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -22120,8 +22098,8 @@ yydefault:
 			stmt.Behavior = int(yyDollar[8].integerValue)
 			stmt.Missing_ok = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 547:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -22131,8 +22109,8 @@ yydefault:
 			stmt.RemoveType = int(ast.OBJECT_EVENT_TRIGGER)
 			stmt.Behavior = int(yyDollar[5].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 548:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -22143,8 +22121,8 @@ yydefault:
 			stmt.Behavior = int(yyDollar[7].integerValue)
 			stmt.Missing_ok = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 549:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -22154,8 +22132,8 @@ yydefault:
 			stmt.RemoveType = int(ast.OBJECT_LANGUAGE)
 			stmt.Behavior = int(yyDollar[4].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 550:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -22166,8 +22144,8 @@ yydefault:
 			stmt.Behavior = int(yyDollar[6].integerValue)
 			stmt.Missing_ok = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 551:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -22177,8 +22155,8 @@ yydefault:
 			stmt.RemoveType = int(ast.OBJECT_PUBLICATION)
 			stmt.Behavior = int(yyDollar[4].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 552:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -22189,8 +22167,8 @@ yydefault:
 			stmt.Behavior = int(yyDollar[6].integerValue)
 			stmt.Missing_ok = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 553:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -22214,8 +22192,8 @@ yydefault:
 				yyVAL.node = dropStmt
 
 			}
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 554:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -22225,8 +22203,8 @@ yydefault:
 			stmt.RemoveType = int(ast.OBJECT_FDW)
 			stmt.Behavior = int(yyDollar[6].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 555:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -22237,8 +22215,8 @@ yydefault:
 			stmt.Behavior = int(yyDollar[8].integerValue)
 			stmt.Missing_ok = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 556:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -22313,15 +22291,15 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = &ast.List{Items: []ast.Node{yyDollar[1].list}}
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 571:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyDollar[1].list.Items = append(yyDollar[1].list.Items, yyDollar[3].list)
 			yyVAL.list = yyDollar[1].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 572:
 		yyDollar = yyS[yypt-19 : yypt+1]
 		{
@@ -22340,8 +22318,8 @@ yydefault:
 			stmt.Tablespace = yyDollar[18].identifier
 			stmt.Where = exprOrNil(yyDollar[19].expression)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 573:
 		yyDollar = yyS[yypt-16 : yypt+1]
 		{
@@ -22359,44 +22337,44 @@ yydefault:
 			stmt.Tablespace = yyDollar[15].identifier
 			stmt.Where = exprOrNil(yyDollar[16].expression)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 574:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = yyDollar[1].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 575:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 576:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.list = yyDollar[3].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 577:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 578:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 579:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 580:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -22441,14 +22419,14 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 589:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 590:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -22460,8 +22438,8 @@ yydefault:
 			indexElem.Ordering = ast.SortByDir(yyDollar[4].integerValue)
 			indexElem.NullsOrdering = ast.SortByNulls(yyDollar[5].integerValue)
 			yyVAL.node = indexElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 591:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -22474,8 +22452,8 @@ yydefault:
 			indexElem.Ordering = ast.SortByDir(yyDollar[5].integerValue)
 			indexElem.NullsOrdering = ast.SortByNulls(yyDollar[6].integerValue)
 			yyVAL.node = indexElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 592:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -22487,8 +22465,8 @@ yydefault:
 			indexElem.Ordering = ast.SortByDir(yyDollar[4].integerValue)
 			indexElem.NullsOrdering = ast.SortByNulls(yyDollar[5].integerValue)
 			yyVAL.node = indexElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 593:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -22501,8 +22479,8 @@ yydefault:
 			indexElem.Ordering = ast.SortByDir(yyDollar[5].integerValue)
 			indexElem.NullsOrdering = ast.SortByNulls(yyDollar[6].integerValue)
 			yyVAL.node = indexElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 594:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -22514,8 +22492,8 @@ yydefault:
 			indexElem.Ordering = ast.SortByDir(yyDollar[6].integerValue)
 			indexElem.NullsOrdering = ast.SortByNulls(yyDollar[7].integerValue)
 			yyVAL.node = indexElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 595:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -22528,8 +22506,8 @@ yydefault:
 			indexElem.Ordering = ast.SortByDir(yyDollar[7].integerValue)
 			indexElem.NullsOrdering = ast.SortByNulls(yyDollar[8].integerValue)
 			yyVAL.node = indexElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 596:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -22567,8 +22545,8 @@ yydefault:
 			stmt.HasCheckOption = yyDollar[9].integerValue != 0
 			stmt.CheckOption = viewCheckOption(yyDollar[9].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 600:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
@@ -22592,8 +22570,8 @@ yydefault:
 			stmt.HasCheckOption = yyDollar[11].integerValue != 0
 			stmt.CheckOption = viewCheckOption(yyDollar[11].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 601:
 		yyDollar = yyS[yypt-12 : yypt+1]
 		{
@@ -22676,8 +22654,8 @@ yydefault:
 			createViewStmt.HasCheckOption = yyDollar[12].integerValue != 0
 			createViewStmt.CheckOption = viewCheckOption(yyDollar[12].integerValue)
 			yyVAL.node = createViewStmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 602:
 		yyDollar = yyS[yypt-14 : yypt+1]
 		{
@@ -22761,8 +22739,8 @@ yydefault:
 			createViewStmt.HasCheckOption = yyDollar[14].integerValue != 0
 			createViewStmt.CheckOption = viewCheckOption(yyDollar[14].integerValue)
 			yyVAL.node = createViewStmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 603:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -22795,8 +22773,8 @@ yydefault:
 			stmt.Options = defElems(yyDollar[8].list)
 			stmt.Body = yyDollar[9].node
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 608:
 		yyDollar = yyS[yypt-12 : yypt+1]
 		{
@@ -22809,8 +22787,8 @@ yydefault:
 			stmt.Options = defElems(yyDollar[11].list)
 			stmt.Body = yyDollar[12].node
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 609:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -22822,8 +22800,8 @@ yydefault:
 			stmt.Options = defElems(yyDollar[6].list)
 			stmt.Body = yyDollar[7].node
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 610:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -22836,8 +22814,8 @@ yydefault:
 			stmt.Options = defElems(yyDollar[6].list)
 			stmt.Body = yyDollar[7].node
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 611:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -22852,48 +22830,48 @@ yydefault:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 614:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 615:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 616:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 617:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 618:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			param := yyDollar[1].node.(*ast.FunctionParameter)
 			param.Defexpr = yyDollar[3].expression
 			yyVAL.node = param
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 619:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			param := yyDollar[1].node.(*ast.FunctionParameter)
 			param.Defexpr = yyDollar[3].expression
 			yyVAL.node = param
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 620:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -22903,8 +22881,8 @@ yydefault:
 			param.ArgType = yyDollar[3].fieldType
 			param.Mode = ast.FunctionParameterMode(yyDollar[1].integerValue)
 			yyVAL.node = param
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 621:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -22914,8 +22892,8 @@ yydefault:
 			param.ArgType = yyDollar[3].fieldType
 			param.Mode = ast.FunctionParameterMode(yyDollar[2].integerValue)
 			yyVAL.node = param
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 622:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -22925,8 +22903,8 @@ yydefault:
 			param.ArgType = yyDollar[2].fieldType
 			param.Mode = ast.FUNC_PARAM_IN
 			yyVAL.node = param
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 623:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -22935,8 +22913,8 @@ yydefault:
 			param.ArgType = yyDollar[2].fieldType
 			param.Mode = ast.FunctionParameterMode(yyDollar[1].integerValue)
 			yyVAL.node = param
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 624:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -22945,8 +22923,8 @@ yydefault:
 			param.ArgType = yyDollar[1].fieldType
 			param.Mode = ast.FUNC_PARAM_IN
 			yyVAL.node = param
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 625:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -22986,14 +22964,14 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 633:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 634:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -23003,8 +22981,8 @@ yydefault:
 			param.ArgType = yyDollar[2].fieldType
 			param.Mode = ast.FUNC_PARAM_TABLE
 			yyVAL.node = param
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 635:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -23027,32 +23005,32 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = yyDollar[1].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 639:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 640:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 641:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[2].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 642:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 643:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -23060,14 +23038,14 @@ yydefault:
 			stmt := &ast.BeginAtomicStmt{}
 			stmt.List = yyDollar[3].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 644:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 645:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -23076,26 +23054,26 @@ yydefault:
 			} else {
 				yyVAL.list = yyDollar[1].list
 			}
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 646:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 647:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 648:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 649:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -23103,8 +23081,8 @@ yydefault:
 			stmt := &ast.ReturnStmt{}
 			stmt.Expr = yyDollar[2].expression
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 650:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -23113,8 +23091,8 @@ yydefault:
 			defElem.Defname = "as"
 			defElem.Arg = yyDollar[2].list
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 651:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -23125,8 +23103,8 @@ yydefault:
 			arg.Str = yyDollar[2].text
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 652:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -23135,8 +23113,8 @@ yydefault:
 			defElem.Defname = "transform"
 			defElem.Arg = yyDollar[2].list
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 653:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -23147,26 +23125,26 @@ yydefault:
 			arg.Ival = 1
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 654:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 655:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(&ast.String{Str: yyDollar[1].text})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 656:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = makeList2(&ast.String{Str: yyDollar[1].text}, &ast.String{Str: yyDollar[3].text})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 657:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -23178,8 +23156,8 @@ yydefault:
 			dataTypeNode := (ast.Node)(dataType)
 
 			yyVAL.list = makeList(dataTypeNode)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 658:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -23191,8 +23169,8 @@ yydefault:
 			dataTypeNode := (ast.Node)(dataType)
 
 			yyVAL.list = appendList(yyDollar[1].list, dataTypeNode)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 659:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -23203,8 +23181,8 @@ yydefault:
 			arg.Str = "immutable"
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 660:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -23215,8 +23193,8 @@ yydefault:
 			arg.Str = "stable"
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 661:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -23227,8 +23205,8 @@ yydefault:
 			arg.Str = "volatile"
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 662:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -23239,8 +23217,8 @@ yydefault:
 			arg.Ival = 1
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 663:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -23251,8 +23229,8 @@ yydefault:
 			arg.Ival = 0
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 664:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -23263,8 +23241,8 @@ yydefault:
 			arg.Ival = 1
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 665:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -23275,8 +23253,8 @@ yydefault:
 			arg.Ival = 1
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 666:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -23287,8 +23265,8 @@ yydefault:
 			arg.Ival = 0
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 667:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -23299,8 +23277,8 @@ yydefault:
 			arg.Ival = 1
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 668:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -23311,8 +23289,8 @@ yydefault:
 			arg.Ival = 0
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 669:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -23321,8 +23299,8 @@ yydefault:
 			defElem.Defname = "cost"
 			defElem.Arg = yyDollar[2].node
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 670:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -23331,8 +23309,8 @@ yydefault:
 			defElem.Defname = "rows"
 			defElem.Arg = yyDollar[2].node
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 671:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -23343,8 +23321,8 @@ yydefault:
 			arg.Str = yyDollar[2].text
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 672:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -23353,8 +23331,8 @@ yydefault:
 			defElem.Defname = "set"
 			defElem.Arg = yyDollar[2].node
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 673:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -23363,8 +23341,8 @@ yydefault:
 			defElem.Defname = "set"
 			defElem.Arg = yyDollar[1].node
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 674:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -23373,14 +23351,14 @@ yydefault:
 			defElem.Defname = "support"
 			defElem.Arg = yyDollar[2].list
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 675:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.node = &ast.RollbackStmt{}
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 676:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -23391,8 +23369,8 @@ yydefault:
 			stmt.ReadOnly = readOnly
 			stmt.Deferrable = deferrable
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 677:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -23401,8 +23379,8 @@ yydefault:
 			stmt.Kind = ast.TRANS_STMT_PREPARE
 			stmt.Gid = yyDollar[3].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 678:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -23411,8 +23389,8 @@ yydefault:
 			stmt.Kind = ast.TRANS_STMT_COMMIT_PREPARED
 			stmt.Gid = yyDollar[3].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 679:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -23421,20 +23399,20 @@ yydefault:
 			stmt.Kind = ast.TRANS_STMT_ROLLBACK_PREPARED
 			stmt.Gid = yyDollar[3].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 680:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.node = &ast.CommitStmt{}
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 681:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.node = &ast.RollbackStmt{}
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 682:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -23442,8 +23420,8 @@ yydefault:
 			stmt := &ast.RollbackStmt{}
 			stmt.SavepointName = yyDollar[5].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 683:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -23451,8 +23429,8 @@ yydefault:
 			stmt := &ast.RollbackStmt{}
 			stmt.SavepointName = yyDollar[4].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 684:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -23460,8 +23438,8 @@ yydefault:
 			stmt := &ast.SavepointStmt{}
 			stmt.Name = yyDollar[2].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 685:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -23469,8 +23447,8 @@ yydefault:
 			stmt := &ast.ReleaseSavepointStmt{}
 			stmt.Name = yyDollar[3].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 686:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -23478,8 +23456,8 @@ yydefault:
 			stmt := &ast.ReleaseSavepointStmt{}
 			stmt.Name = yyDollar[2].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 687:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -23490,14 +23468,14 @@ yydefault:
 			stmt.ReadOnly = readOnly
 			stmt.Deferrable = deferrable
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 688:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.node = &ast.CommitStmt{}
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 689:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -23535,8 +23513,8 @@ yydefault:
 			stmt := &ast.ExplainStmt{}
 			stmt.Stmt = yyDollar[2].node.(ast.StmtNode)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 696:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -23546,8 +23524,8 @@ yydefault:
 			stmt.Analyze = true
 			stmt.Options = []string{"analyze"}
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 697:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -23556,8 +23534,8 @@ yydefault:
 			stmt.Stmt = yyDollar[3].node.(ast.StmtNode)
 			stmt.Options = []string{"verbose"}
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 698:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -23567,8 +23545,8 @@ yydefault:
 			stmt.Analyze = true
 			stmt.Options = []string{"analyze", "verbose"}
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 699:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -23583,74 +23561,74 @@ yydefault:
 			stmt.Options = options
 			stmt.Format = format
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 700:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 701:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 702:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 703:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 704:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 705:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 706:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 707:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 708:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 709:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 710:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 711:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
@@ -23679,8 +23657,8 @@ yydefault:
 			opts = concatLists(opts, yyDollar[10].list)
 			stmt.Options = defElems(opts)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 712:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -23698,8 +23676,8 @@ yydefault:
 				yylex.Error("COPY PROGRAM requires a file name")
 			}
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 713:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -23749,26 +23727,26 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = yyDollar[1].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 723:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 724:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[2].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 725:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 726:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -23779,8 +23757,8 @@ yydefault:
 			arg.Str = "binary"
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 727:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -23791,8 +23769,8 @@ yydefault:
 			arg.Boolval = true
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 728:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -23803,8 +23781,8 @@ yydefault:
 			arg.Str = yyDollar[3].text
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 729:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -23815,8 +23793,8 @@ yydefault:
 			arg.Str = yyDollar[3].text
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 730:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -23827,8 +23805,8 @@ yydefault:
 			arg.Str = "csv"
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 731:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -23839,8 +23817,8 @@ yydefault:
 			arg.Boolval = true
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 732:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -23851,8 +23829,8 @@ yydefault:
 			arg.Str = yyDollar[3].text
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 733:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -23863,8 +23841,8 @@ yydefault:
 			arg.Str = yyDollar[3].text
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 734:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -23873,8 +23851,8 @@ yydefault:
 			defElem.Defname = "force_quote"
 			defElem.Arg = yyDollar[3].list
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 735:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -23883,8 +23861,8 @@ yydefault:
 			defElem.Defname = "force_quote"
 			defElem.Arg = &ast.A_Star{}
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 736:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -23893,8 +23871,8 @@ yydefault:
 			defElem.Defname = "force_not_null"
 			defElem.Arg = yyDollar[4].list
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 737:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -23903,8 +23881,8 @@ yydefault:
 			defElem.Defname = "force_not_null"
 			defElem.Arg = &ast.A_Star{}
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 738:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -23913,8 +23891,8 @@ yydefault:
 			defElem.Defname = "force_null"
 			defElem.Arg = yyDollar[3].list
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 739:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -23923,8 +23901,8 @@ yydefault:
 			defElem.Defname = "force_null"
 			defElem.Arg = &ast.A_Star{}
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 740:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -23935,8 +23913,8 @@ yydefault:
 			arg.Str = yyDollar[2].text
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 741:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -23947,14 +23925,14 @@ yydefault:
 			arg.Str = "binary"
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 742:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 743:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -23965,26 +23943,26 @@ yydefault:
 			arg.Str = yyDollar[3].text
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 744:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 747:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 748:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 749:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -23993,8 +23971,8 @@ yydefault:
 			defElem.Defname = yyDollar[1].text
 			defElem.Arg = yyDollar[2].node
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 750:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -24027,20 +24005,20 @@ yydefault:
 			value := &ast.String{}
 			value.Str = yyDollar[1].text
 			yyVAL.node = value
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 756:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 757:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = &ast.A_Star{}
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 758:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -24048,32 +24026,32 @@ yydefault:
 			value := &ast.String{}
 			value.Str = "default"
 			yyVAL.node = value
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 759:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.node = yyDollar[2].list
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 760:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 761:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(&ast.String{Str: yyDollar[1].text})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 762:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, &ast.String{Str: yyDollar[3].text})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 763:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -24101,8 +24079,8 @@ yydefault:
 			value := &ast.Float{}
 			value.Fval = yyDollar[1].text
 			yyVAL.node = value
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 768:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -24110,8 +24088,8 @@ yydefault:
 			value := &ast.Float{}
 			value.Fval = yyDollar[2].text
 			yyVAL.node = value
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 769:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -24121,8 +24099,8 @@ yydefault:
 
 			doNegateFloat(value)
 			yyVAL.node = value
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 770:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -24130,20 +24108,20 @@ yydefault:
 			value := &ast.Integer{}
 			value.Ival = int64(yyDollar[1].integerValue)
 			yyVAL.node = value
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 771:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 772:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 773:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -24203,8 +24181,8 @@ yydefault:
 			stmt.GrantOption = yyDollar[7].boolean
 			stmt.Grantor = roleSpecOrNil(yyDollar[8].node)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 783:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -24219,8 +24197,8 @@ yydefault:
 			stmt.Behavior = ast.DropBehavior(yyDollar[8].integerValue)
 			stmt.Grantor = roleSpecOrNil(yyDollar[7].node)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 784:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
@@ -24236,8 +24214,8 @@ yydefault:
 			stmt.GrantOption = true
 			stmt.Grantor = roleSpecOrNil(yyDollar[10].node)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 785:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -24246,8 +24224,8 @@ yydefault:
 			privilegeTarget.ObjectType = ast.ObjectTypeTable
 			privilegeTarget.Objects = tableNamesFromNameList(yyDollar[1].list)
 			yyVAL.node = privilegeTarget
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 786:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -24256,8 +24234,8 @@ yydefault:
 			privilegeTarget.ObjectType = ast.ObjectTypeTable
 			privilegeTarget.Objects = tableNamesFromNameList(yyDollar[2].list)
 			yyVAL.node = privilegeTarget
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 787:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -24266,8 +24244,8 @@ yydefault:
 			privilegeTarget.ObjectType = ast.ObjectTypeSequence
 			privilegeTarget.Objects = tableNamesFromNameList(yyDollar[2].list)
 			yyVAL.node = privilegeTarget
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 788:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -24276,8 +24254,8 @@ yydefault:
 			privilegeTarget.ObjectType = ast.ObjectTypeForeignDataWrapper
 			privilegeTarget.Objects = tableNamesFromNameList(yyDollar[4].list)
 			yyVAL.node = privilegeTarget
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 789:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -24286,8 +24264,8 @@ yydefault:
 			privilegeTarget.ObjectType = ast.ObjectTypeForeignServer
 			privilegeTarget.Objects = tableNamesFromNameList(yyDollar[3].list)
 			yyVAL.node = privilegeTarget
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 790:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -24297,8 +24275,8 @@ yydefault:
 			privilegeTarget.Objects = objectWithArgsNames(yyDollar[2].list)
 			privilegeTarget.TargetNodes = yyDollar[2].list
 			yyVAL.node = privilegeTarget
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 791:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -24308,8 +24286,8 @@ yydefault:
 			privilegeTarget.Objects = objectWithArgsNames(yyDollar[2].list)
 			privilegeTarget.TargetNodes = yyDollar[2].list
 			yyVAL.node = privilegeTarget
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 792:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -24319,8 +24297,8 @@ yydefault:
 			privilegeTarget.Objects = objectWithArgsNames(yyDollar[2].list)
 			privilegeTarget.TargetNodes = yyDollar[2].list
 			yyVAL.node = privilegeTarget
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 793:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -24329,8 +24307,8 @@ yydefault:
 			privilegeTarget.ObjectType = ast.ObjectTypeUserType
 			privilegeTarget.Objects = tableNamesFromNameList(yyDollar[2].list)
 			yyVAL.node = privilegeTarget
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 794:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -24339,8 +24317,8 @@ yydefault:
 			privilegeTarget.ObjectType = ast.ObjectTypeDomain
 			privilegeTarget.Objects = tableNamesFromNameList(yyDollar[2].list)
 			yyVAL.node = privilegeTarget
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 795:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -24349,8 +24327,8 @@ yydefault:
 			privilegeTarget.ObjectType = ast.ObjectTypeLanguage
 			privilegeTarget.Objects = tableNamesFromNameList(yyDollar[2].list)
 			yyVAL.node = privilegeTarget
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 796:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -24359,8 +24337,8 @@ yydefault:
 			privilegeTarget.ObjectType = ast.ObjectTypeLargeObject
 			privilegeTarget.TargetNodes = yyDollar[3].list
 			yyVAL.node = privilegeTarget
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 797:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -24369,8 +24347,8 @@ yydefault:
 			privilegeTarget.ObjectType = ast.ObjectTypeSchema
 			privilegeTarget.Objects = tableNamesFromNameList(yyDollar[2].list)
 			yyVAL.node = privilegeTarget
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 798:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -24379,8 +24357,8 @@ yydefault:
 			privilegeTarget.ObjectType = ast.ObjectTypeDatabase
 			privilegeTarget.Objects = tableNamesFromNameList(yyDollar[2].list)
 			yyVAL.node = privilegeTarget
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 799:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -24389,8 +24367,8 @@ yydefault:
 			privilegeTarget.ObjectType = ast.ObjectTypeTablespace
 			privilegeTarget.Objects = tableNamesFromNameList(yyDollar[2].list)
 			yyVAL.node = privilegeTarget
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 800:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -24399,8 +24377,8 @@ yydefault:
 			privilegeTarget.ObjectType = ast.ObjectTypeAllTablesInSchema
 			privilegeTarget.Objects = tableNamesFromNameList(yyDollar[5].list)
 			yyVAL.node = privilegeTarget
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 801:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -24409,8 +24387,8 @@ yydefault:
 			privilegeTarget.ObjectType = ast.ObjectTypeAllSequencesInSchema
 			privilegeTarget.Objects = tableNamesFromNameList(yyDollar[5].list)
 			yyVAL.node = privilegeTarget
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 802:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -24419,8 +24397,8 @@ yydefault:
 			privilegeTarget.ObjectType = ast.ObjectTypeAllFunctionsInSchema
 			privilegeTarget.Objects = tableNamesFromNameList(yyDollar[5].list)
 			yyVAL.node = privilegeTarget
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 803:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -24429,8 +24407,8 @@ yydefault:
 			privilegeTarget.ObjectType = ast.ObjectTypeAllProceduresInSchema
 			privilegeTarget.Objects = tableNamesFromNameList(yyDollar[5].list)
 			yyVAL.node = privilegeTarget
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 804:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -24439,8 +24417,8 @@ yydefault:
 			privilegeTarget.ObjectType = ast.ObjectTypeAllRoutinesInSchema
 			privilegeTarget.Objects = tableNamesFromNameList(yyDollar[5].list)
 			yyVAL.node = privilegeTarget
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 805:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -24449,8 +24427,8 @@ yydefault:
 			accessPriv.Cols = yyDollar[4].list
 
 			yyVAL.list = makeList(accessPriv)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 806:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -24459,38 +24437,38 @@ yydefault:
 			accessPriv.Cols = yyDollar[3].list
 
 			yyVAL.list = makeList(accessPriv)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 807:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 808:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 809:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = yyDollar[1].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 810:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 811:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 812:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -24499,8 +24477,8 @@ yydefault:
 			accessPriv.PrivName = "select"
 			accessPriv.Cols = yyDollar[2].list
 			yyVAL.node = accessPriv
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 813:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -24509,8 +24487,8 @@ yydefault:
 			accessPriv.PrivName = "references"
 			accessPriv.Cols = yyDollar[2].list
 			yyVAL.node = accessPriv
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 814:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -24519,8 +24497,8 @@ yydefault:
 			accessPriv.PrivName = "create"
 			accessPriv.Cols = yyDollar[2].list
 			yyVAL.node = accessPriv
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 815:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -24528,8 +24506,8 @@ yydefault:
 			accessPriv := &ast.AccessPriv{}
 			accessPriv.PrivName = "alter system"
 			yyVAL.node = accessPriv
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 816:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -24538,32 +24516,32 @@ yydefault:
 			accessPriv.PrivName = yyDollar[1].text
 			accessPriv.Cols = yyDollar[2].list
 			yyVAL.node = accessPriv
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 817:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 818:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 819:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 820:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.node = yyDollar[2].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 821:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -24576,8 +24554,8 @@ yydefault:
 			if yyDollar[1].text == "public" && yyVAL.node.(*ast.RoleSpec).Rolename.Quote == lex.QuoteUnquoted {
 				yyVAL.node.(*ast.RoleSpec).Roletype = int(ast.ROLESPEC_PUBLIC)
 			}
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 822:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -24585,8 +24563,8 @@ yydefault:
 			role := &ast.RoleSpec{}
 			role.Roletype = int(ast.ROLESPEC_CURRENT_ROLE)
 			yyVAL.node = role
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 823:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -24594,8 +24572,8 @@ yydefault:
 			role := &ast.RoleSpec{}
 			role.Roletype = int(ast.ROLESPEC_CURRENT_USER)
 			yyVAL.node = role
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 824:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -24603,8 +24581,8 @@ yydefault:
 			role := &ast.RoleSpec{}
 			role.Roletype = int(ast.ROLESPEC_SESSION_USER)
 			yyVAL.node = role
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 825:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -24624,8 +24602,8 @@ yydefault:
 			stmt.Users = yyDollar[4].list
 			stmt.Grantor = roleSpecOrNil(yyDollar[5].node)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 828:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -24636,8 +24614,8 @@ yydefault:
 			stmt.Options = yyDollar[6].list
 			stmt.Grantor = roleSpecOrNil(yyDollar[7].node)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 829:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -24648,8 +24626,8 @@ yydefault:
 			stmt.Grantor = roleSpecOrNil(yyDollar[5].node)
 			stmt.Behavior = ast.DropBehavior(yyDollar[6].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 830:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -24661,20 +24639,20 @@ yydefault:
 			stmt.Grantor = roleSpecOrNil(yyDollar[8].node)
 			stmt.Behavior = ast.DropBehavior(yyDollar[9].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 831:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 832:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 833:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -24687,8 +24665,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 834:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -24696,8 +24674,8 @@ yydefault:
 			value := &ast.Boolean{}
 			value.Boolval = true
 			yyVAL.node = value
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 835:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -24705,8 +24683,8 @@ yydefault:
 			value := &ast.Boolean{}
 			value.Boolval = true
 			yyVAL.node = value
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 836:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -24714,20 +24692,20 @@ yydefault:
 			value := &ast.Boolean{}
 			value.Boolval = false
 			yyVAL.node = value
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 837:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.node = yyDollar[3].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 838:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 839:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -24752,8 +24730,8 @@ yydefault:
 			roleSpec.Rolename = name
 			stmt.Role = roleSpec
 			yyVAL.node = (ast.Node)(stmt)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 840:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -24778,8 +24756,8 @@ yydefault:
 			roleSpec.Rolename = name
 			stmt.Role = roleSpec
 			yyVAL.node = (ast.Node)(stmt)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 841:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -24789,8 +24767,8 @@ yydefault:
 			stmt.Role = yyDollar[3].text
 			stmt.Options = yyDollar[5].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 842:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -24810,26 +24788,26 @@ yydefault:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[2].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 846:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 847:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[2].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 848:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 849:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -24844,8 +24822,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 850:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -24858,8 +24836,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 851:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -24874,15 +24852,15 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 852:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yylex.Error("UNENCRYPTED PASSWORD is no longer supported")
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 853:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -24897,8 +24875,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 854:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -24913,8 +24891,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 855:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -24929,8 +24907,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 856:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -24943,8 +24921,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 857:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -25110,14 +25088,14 @@ yydefault:
 				yylex.Error("unrecognized role option \"" + yyDollar[1].text + "\"")
 				yyVAL.node = nil
 			}
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 858:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 859:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -25132,8 +25110,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 860:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -25146,8 +25124,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 861:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -25160,8 +25138,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 862:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -25174,8 +25152,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 863:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -25188,8 +25166,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 864:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -25214,9 +25192,8 @@ yydefault:
 				stmt.CurrentAuth = opt
 			}
 			yyVAL.node = (ast.Node)(stmt)
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 865:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -25241,9 +25218,8 @@ yydefault:
 				stmt.CurrentAuth = opt
 			}
 			yyVAL.node = (ast.Node)(stmt)
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 866:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -25268,9 +25244,8 @@ yydefault:
 				stmt.CurrentAuth = opt
 			}
 			yyVAL.node = (ast.Node)(stmt)
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 867:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -25295,9 +25270,8 @@ yydefault:
 				stmt.CurrentAuth = opt
 			}
 			yyVAL.node = (ast.Node)(stmt)
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 868:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -25322,9 +25296,8 @@ yydefault:
 				stmt.CurrentAuth = opt
 			}
 			yyVAL.node = (ast.Node)(stmt)
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 869:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -25349,9 +25322,8 @@ yydefault:
 				stmt.CurrentAuth = opt
 			}
 			yyVAL.node = (ast.Node)(stmt)
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 870:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -25376,9 +25348,8 @@ yydefault:
 				stmt.CurrentAuth = opt
 			}
 			yyVAL.node = (ast.Node)(stmt)
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 871:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -25387,8 +25358,8 @@ yydefault:
 			stmt.Role = yyDollar[3].node.(*ast.RoleSpec)
 			stmt.Setstmt = yyDollar[4].node
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 872:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -25398,8 +25369,8 @@ yydefault:
 			stmt.Database = yyDollar[6].text
 			stmt.Setstmt = yyDollar[7].node
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 873:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -25407,8 +25378,8 @@ yydefault:
 			stmt := &ast.AlterRoleSetStmt{}
 			stmt.Setstmt = yyDollar[4].node
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 874:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -25417,8 +25388,8 @@ yydefault:
 			stmt.Database = yyDollar[6].text
 			stmt.Setstmt = yyDollar[7].node
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 875:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -25427,8 +25398,8 @@ yydefault:
 			stmt.Role = yyDollar[3].node.(*ast.RoleSpec)
 			stmt.Setstmt = yyDollar[4].node
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 876:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -25438,8 +25409,8 @@ yydefault:
 			stmt.Database = yyDollar[6].text
 			stmt.Setstmt = yyDollar[7].node
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 877:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -25447,8 +25418,8 @@ yydefault:
 			stmt := &ast.AlterRoleSetStmt{}
 			stmt.Setstmt = yyDollar[4].node
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 878:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -25457,20 +25428,20 @@ yydefault:
 			stmt.Database = yyDollar[6].text
 			stmt.Setstmt = yyDollar[7].node
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 879:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.node = yyDollar[2].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 880:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 881:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -25494,8 +25465,8 @@ yydefault:
 				}
 			}
 			yyVAL.node = (ast.Node)(stmt)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 882:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -25519,8 +25490,8 @@ yydefault:
 				}
 			}
 			yyVAL.node = (ast.Node)(stmt)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 883:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -25544,8 +25515,8 @@ yydefault:
 				}
 			}
 			yyVAL.node = (ast.Node)(stmt)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 884:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -25569,8 +25540,8 @@ yydefault:
 				}
 			}
 			yyVAL.node = (ast.Node)(stmt)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 885:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -25594,8 +25565,8 @@ yydefault:
 				}
 			}
 			yyVAL.node = (ast.Node)(stmt)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 886:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -25619,8 +25590,8 @@ yydefault:
 				}
 			}
 			yyVAL.node = (ast.Node)(stmt)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 887:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -25639,8 +25610,8 @@ yydefault:
 
 			stmt.Options = makeList(defElemNode)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 888:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -25659,8 +25630,8 @@ yydefault:
 			stmt.Name = syntaxIdent(yylex, yyDollar[3].text, yyS[yypt-2].span)
 			stmt.Options = databaseOptions(yyDollar[5].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 891:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -25670,32 +25641,32 @@ yydefault:
 			stmt.Options = databaseOptions(yyDollar[8].list)
 			stmt.IfNotExists = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 892:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = yyDollar[1].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 893:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 894:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 895:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[2].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 896:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -25708,8 +25679,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 897:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -25724,8 +25695,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 898:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -25738,8 +25709,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 899:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -25793,8 +25764,8 @@ yydefault:
 			stmt.Name = syntaxIdent(yylex, yyDollar[3].text, yyS[yypt-2].span)
 			stmt.Options = defElemsToDatabaseOptions(yyDollar[5].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 909:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -25803,8 +25774,8 @@ yydefault:
 			stmt.Name = syntaxIdent(yylex, yyDollar[3].text, yyS[yypt-1].span)
 			stmt.Options = defElemsToDatabaseOptions(yyDollar[4].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 910:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -25813,8 +25784,8 @@ yydefault:
 			stmt.Name = syntaxIdent(yylex, yyDollar[3].text, yyS[yypt-3].span)
 			stmt.Tablespace = syntaxIdent(yylex, yyDollar[6].text, yyS[yypt].span)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 911:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -25823,8 +25794,8 @@ yydefault:
 			stmt.Dbname = syntaxIdent(yylex, yyDollar[3].text, yyS[yypt-1].span)
 			stmt.Setstmt = yyDollar[4].node
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 912:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -25833,8 +25804,8 @@ yydefault:
 			stmt.Dbname = syntaxIdent(yylex, yyDollar[3].text, yyS[yypt].span)
 			stmt.MissingOk = false
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 913:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -25843,8 +25814,8 @@ yydefault:
 			stmt.Dbname = syntaxIdent(yylex, yyDollar[5].text, yyS[yypt].span)
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 914:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -25854,8 +25825,8 @@ yydefault:
 			stmt.MissingOk = false
 			stmt.Options = yyDollar[6].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 915:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -25865,20 +25836,20 @@ yydefault:
 			stmt.MissingOk = true
 			stmt.Options = yyDollar[8].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 916:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 917:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 918:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -25891,8 +25862,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 919:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -25900,8 +25871,8 @@ yydefault:
 			stmt := &ast.AlterSystemStmt{}
 			stmt.Setstmt = yyDollar[4].node
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 920:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -25909,8 +25880,8 @@ yydefault:
 			stmt := &ast.AlterSystemStmt{}
 			stmt.Setstmt = yyDollar[4].node
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 921:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -25919,8 +25890,8 @@ yydefault:
 			stmt.Name = syntaxIdent(yylex, yyDollar[3].text, yyS[yypt-3].span)
 			stmt.Authorization = yyDollar[5].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 922:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -25928,8 +25899,8 @@ yydefault:
 			stmt := &ast.CreateSchemaStmt{}
 			stmt.Name = syntaxIdent(yylex, yyDollar[3].text, yyS[yypt-1].span)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 923:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -25939,8 +25910,8 @@ yydefault:
 			stmt.Authorization = yyDollar[8].node.(*ast.RoleSpec)
 			stmt.IfNotExists = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 924:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -25949,56 +25920,56 @@ yydefault:
 			stmt.Name = syntaxIdent(yylex, yyDollar[6].text, yyS[yypt-1].span)
 			stmt.IfNotExists = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 925:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[2].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 926:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 927:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 928:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 929:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 930:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 931:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 932:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 933:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -26009,8 +25980,8 @@ yydefault:
 			stmt.Name = relationName(rv)
 			stmt.Options = yyDollar[5].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 934:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -26022,8 +25993,8 @@ yydefault:
 			stmt.Options = yyDollar[8].list
 			stmt.IfNotExists = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 935:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -26033,8 +26004,8 @@ yydefault:
 			stmt.Sequence = relationName(rv)
 			stmt.Options = yyDollar[4].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 936:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -26045,44 +26016,44 @@ yydefault:
 			stmt.Options = yyDollar[6].list
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 937:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 938:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 939:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = yyDollar[1].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 940:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 941:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 942:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[2].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 943:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -26099,8 +26070,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 944:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -26113,8 +26084,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 945:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -26129,8 +26100,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 946:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -26145,8 +26116,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 947:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -26159,8 +26130,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 948:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -26173,8 +26144,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 949:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -26187,8 +26158,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 950:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -26201,8 +26172,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 951:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -26215,8 +26186,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 952:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -26229,8 +26200,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 953:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -26243,8 +26214,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 954:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -26257,8 +26228,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 955:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -26271,8 +26242,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 956:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -26285,8 +26256,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 957:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -26301,8 +26272,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 958:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -26317,8 +26288,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 959:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -26343,14 +26314,14 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 964:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[2].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 965:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -26363,8 +26334,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 966:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -26377,14 +26348,14 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 967:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.node = yyDollar[2].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 968:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -26397,8 +26368,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 969:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -26408,8 +26379,8 @@ yydefault:
 			stmt.Typname = yyDollar[5].fieldType
 			stmt.Constraints = yyDollar[6].columnOptions
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 970:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -26426,8 +26397,8 @@ yydefault:
 			stmt := yyDollar[4].node.(*ast.AlterDomainStmt)
 			stmt.Typname = yyDollar[3].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 973:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -26436,8 +26407,8 @@ yydefault:
 			stmt.Subtype = 'N'
 			stmt.Typname = yyDollar[3].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 974:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -26446,8 +26417,8 @@ yydefault:
 			stmt.Subtype = 'O'
 			stmt.Typname = yyDollar[3].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 975:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -26457,8 +26428,8 @@ yydefault:
 			stmt.Typname = yyDollar[3].list
 			stmt.Def = yyDollar[5].node
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 976:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -26469,8 +26440,8 @@ yydefault:
 			stmt.Name = yyDollar[6].text
 			stmt.Behavior = ast.DropBehavior(yyDollar[7].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 977:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -26482,8 +26453,8 @@ yydefault:
 			stmt.Behavior = ast.DropBehavior(yyDollar[9].integerValue)
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 978:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -26493,8 +26464,8 @@ yydefault:
 			stmt.Typname = yyDollar[3].list
 			stmt.Name = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 979:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -26503,8 +26474,8 @@ yydefault:
 			stmt.Subtype = 'T'
 			stmt.Def = yyDollar[3].expression
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 980:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -26512,8 +26483,8 @@ yydefault:
 			stmt := &ast.AlterDomainStmt{}
 			stmt.Subtype = 'T'
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 981:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -26523,8 +26494,8 @@ yydefault:
 			stmt.Newval = yyDollar[7].text
 			stmt.SkipIfNewvalExists = yyDollar[6].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 982:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -26536,8 +26507,8 @@ yydefault:
 			stmt.NewvalIsAfter = false
 			stmt.SkipIfNewvalExists = yyDollar[6].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 983:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -26549,8 +26520,8 @@ yydefault:
 			stmt.NewvalIsAfter = true
 			stmt.SkipIfNewvalExists = yyDollar[6].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 984:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -26560,8 +26531,8 @@ yydefault:
 			stmt.Oldval = yyDollar[6].text
 			stmt.Newval = yyDollar[8].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 985:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -26579,8 +26550,8 @@ yydefault:
 			stmt := &ast.AlterCollationStmt{}
 			stmt.Collname = yyDollar[3].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 988:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -26609,20 +26580,20 @@ yydefault:
 			stmt.Table = relationName(rv)
 			stmt.Specs = alterTableSpecs(yyDollar[4].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 989:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 990:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 991:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -26633,8 +26604,8 @@ yydefault:
 			spec.NewColumns = []*ast.ColumnDef{yyDollar[3].node.(*ast.ColumnDef)}
 			spec.Behavior = ast.DropBehavior(int(yyDollar[4].integerValue))
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 992:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -26647,8 +26618,8 @@ yydefault:
 			spec.OldColumnName = oldColumnName
 			spec.Behavior = ast.DropBehavior(int(yyDollar[4].integerValue))
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 993:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -26662,8 +26633,8 @@ yydefault:
 			spec.Behavior = ast.DropBehavior(int(yyDollar[6].integerValue))
 			spec.MissingOk = true
 			yyVAL.node = spec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 994:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -26690,9 +26661,8 @@ yydefault:
 			spec.NewColumns = []*ast.ColumnDef{coldef}
 			spec.Behavior = ast.DropBehavior(int(yyDollar[9].integerValue))
 			yyVAL.node = spec
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 995:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -26719,9 +26689,8 @@ yydefault:
 			spec.NewColumns = []*ast.ColumnDef{coldef}
 			spec.Behavior = ast.DropBehavior(int(yyDollar[7].integerValue))
 			yyVAL.node = spec
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 996:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -26740,9 +26709,8 @@ yydefault:
 				column.Options = append(existingOptions, collationOption)
 			}
 			yyVAL.node = column
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 997:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -26751,14 +26719,14 @@ yydefault:
 			collateClause.Collname = yyDollar[2].list
 			collateClause.Location = -1
 			yyVAL.node = collateClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 998:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 999:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -26771,8 +26739,8 @@ yydefault:
 			stmt.Args = nodeList(yyDollar[5].list)
 			stmt.Definition = yyDollar[6].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1000:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -26784,8 +26752,8 @@ yydefault:
 			stmt.Defnames = yyDollar[4].list
 			stmt.Definition = yyDollar[5].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1001:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -26795,8 +26763,8 @@ yydefault:
 			stmt.Defnames = yyDollar[3].list
 			stmt.Definition = yyDollar[4].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1002:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -26806,8 +26774,8 @@ yydefault:
 			stmt.Defnames = yyDollar[3].list
 			stmt.Definition = yyDollar[4].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1003:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -26817,8 +26785,8 @@ yydefault:
 			stmt.Kind = ast.OBJECT_TYPE
 			stmt.Defnames = yyDollar[3].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1004:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -26828,8 +26796,8 @@ yydefault:
 			stmt.Defnames = yyDollar[5].list
 			stmt.Definition = yyDollar[6].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1005:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -26839,8 +26807,8 @@ yydefault:
 			stmt.Defnames = yyDollar[5].list
 			stmt.Definition = yyDollar[6].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1006:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -26850,8 +26818,8 @@ yydefault:
 			stmt.Defnames = yyDollar[5].list
 			stmt.Definition = yyDollar[6].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1007:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -26861,8 +26829,8 @@ yydefault:
 			stmt.Defnames = yyDollar[5].list
 			stmt.Definition = yyDollar[6].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1008:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -26872,8 +26840,8 @@ yydefault:
 			stmt.Defnames = yyDollar[3].list
 			stmt.Definition = yyDollar[4].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1009:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -26884,8 +26852,8 @@ yydefault:
 			stmt.Definition = yyDollar[7].list
 			stmt.IfNotExists = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1010:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -26904,8 +26872,8 @@ yydefault:
 
 			stmt.Definition = makeList(defElemNode)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1011:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -26925,8 +26893,8 @@ yydefault:
 			stmt.Definition = makeList(defElemNode)
 			stmt.IfNotExists = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1012:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -26935,8 +26903,8 @@ yydefault:
 			stmt.Typevar = makeRangeVarFromAnyName(yyDollar[3].list)
 			stmt.Coldeflist = yyDollar[6].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1013:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -26945,8 +26913,8 @@ yydefault:
 			stmt.TypeName = tableNameFromList(yyDollar[3].list)
 			stmt.Vals = yyDollar[7].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1014:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -26955,26 +26923,26 @@ yydefault:
 			stmt.TypeName = tableNameFromList(yyDollar[3].list)
 			stmt.Params = yyDollar[6].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1015:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1016:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1017:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1018:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -26987,8 +26955,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1019:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -27001,8 +26969,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1020:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -27012,8 +26980,8 @@ yydefault:
 			dataType := &ast.DataType{}
 			dataType.Type = tp
 			yyVAL.node = (ast.Node)(dataType)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1021:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -27021,20 +26989,20 @@ yydefault:
 			value := &ast.String{}
 			value.Str = yyDollar[1].text
 			yyVAL.node = value
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1022:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].list
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1023:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1024:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -27042,8 +27010,8 @@ yydefault:
 			value := &ast.String{}
 			value.Str = yyDollar[1].text
 			yyVAL.node = value
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1025:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -27051,26 +27019,26 @@ yydefault:
 			value := &ast.String{}
 			value.Str = "none"
 			yyVAL.node = value
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1026:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1027:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1028:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1029:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -27083,114 +27051,114 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1030:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = yyDollar[1].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1031:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1032:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(&ast.String{Str: yyDollar[1].text})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1033:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, &ast.String{Str: yyDollar[3].text})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1034:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = yyDollar[1].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1035:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1036:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1037:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1038:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			/* agg(*) - returns 2-element list: [nil, Integer{-1}] */
 			yyVAL.list = makeList2(nil, &ast.Integer{Ival: -1})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1039:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			/* normal args - returns 2-element list: [args, Integer{-1}] */
 			yyVAL.list = makeList2(yyDollar[2].list, &ast.Integer{Ival: -1})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1040:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
 			/* ordered-set agg with no direct args - returns 2-element list: [args, Integer{0}] */
 			yyVAL.list = makeList2(yyDollar[4].list, &ast.Integer{Ival: 0})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1041:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
 			/* ordered-set agg with direct args and ordered args */
 			yyVAL.list = makeOrderedSetArgs(yyDollar[2].list, yyDollar[5].list)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1042:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1043:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1044:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1045:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(&ast.String{Str: yyDollar[1].text})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1046:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = prependList(&ast.String{Str: yyDollar[1].text}, yyDollar[3].list)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1047:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -27265,26 +27233,26 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(&ast.String{Str: yyDollar[1].text})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1062:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.list = makeList(&ast.String{Str: qualifiedOperatorName(yyDollar[3].list)})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1063:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(&ast.String{Str: yyDollar[1].text})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1064:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.list = makeList(&ast.String{Str: qualifiedOperatorName(yyDollar[3].list)})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1065:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -27298,62 +27266,62 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1067:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1068:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1069:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1070:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.node = inBraces(yyDollar[2].node)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1071:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.node = inBraces(yyDollar[2].node)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1072:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1073:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.node = setSelectOptions(yyDollar[1].node, yyDollar[2].node, nil, nil)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1074:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.node = setSelectOptions(yyDollar[1].node, yyDollar[2].node, yyDollar[3].list, yyDollar[4].selectLimit)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1075:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.node = setSelectOptions(yyDollar[1].node, yyDollar[2].node, yyDollar[4].list, yyDollar[3].selectLimit)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1076:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -27373,9 +27341,8 @@ yydefault:
 				}
 			}
 			yyVAL.node = (ast.Node)(query)
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1077:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -27397,9 +27364,8 @@ yydefault:
 			queryTarget := (ast.Node)(query)
 
 			yyVAL.node = setSelectOptions(queryTarget, yyDollar[3].node, nil, nil)
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1078:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -27421,9 +27387,8 @@ yydefault:
 			queryTarget := (ast.Node)(query)
 
 			yyVAL.node = setSelectOptions(queryTarget, yyDollar[3].node, yyDollar[4].list, yyDollar[5].selectLimit)
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1079:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -27445,21 +27410,20 @@ yydefault:
 			queryTarget := (ast.Node)(query)
 
 			yyVAL.node = setSelectOptions(queryTarget, yyDollar[3].node, yyDollar[5].list, yyDollar[4].selectLimit)
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1080:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1081:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1082:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -27504,9 +27468,8 @@ yydefault:
 				stmt.IntoTable = yyDollar[4].node.(*ast.IntoClause)
 			}
 			yyVAL.node = stmt
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1083:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -27553,9 +27516,8 @@ yydefault:
 				stmt.IntoTable = yyDollar[4].node.(*ast.IntoClause)
 			}
 			yyVAL.node = stmt
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1084:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -27574,8 +27536,8 @@ yydefault:
 			stmt.BaseSetOperation.Right = queryNodeOf(rarg)
 			stmt.BaseSetOperation.Operator = operator
 			yyVAL.node = (ast.Node)(stmt)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1085:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -27594,8 +27556,8 @@ yydefault:
 			stmt.BaseSetOperation.Right = queryNodeOf(rarg)
 			stmt.BaseSetOperation.Operator = operator
 			yyVAL.node = (ast.Node)(stmt)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1086:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -27614,14 +27576,14 @@ yydefault:
 			stmt.BaseSetOperation.Right = queryNodeOf(rarg)
 			stmt.BaseSetOperation.Operator = operator
 			yyVAL.node = (ast.Node)(stmt)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1087:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1088:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -27629,8 +27591,8 @@ yydefault:
 			stmt := &ast.TableStmt{}
 			stmt.Table = tableNameFromSource(yyDollar[2].node)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1089:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -27640,9 +27602,8 @@ yydefault:
 			row.Items = yyDollar[3].expressions
 			stmt.Rows = []*ast.RowExpr{row}
 			yyVAL.node = stmt
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1090:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -27653,9 +27614,8 @@ yydefault:
 			row.Items = yyDollar[4].expressions
 			stmt.Rows = append(rows, row)
 			yyVAL.node = stmt
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1091:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -27695,14 +27655,14 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1099:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1100:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -27710,8 +27670,8 @@ yydefault:
 			withClause := &ast.WithClause{}
 			withClause.BaseWithClause.CTEs = yyDollar[2].commonTableExpressions
 			yyVAL.node = withClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1101:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -27719,8 +27679,8 @@ yydefault:
 			withClause := &ast.WithClause{}
 			withClause.BaseWithClause.CTEs = yyDollar[2].commonTableExpressions
 			yyVAL.node = withClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1102:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -27729,8 +27689,8 @@ yydefault:
 			withClause.BaseWithClause.CTEs = yyDollar[3].commonTableExpressions
 			withClause.BaseWithClause.IsRecursive = true
 			yyVAL.node = withClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1103:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -27753,8 +27713,8 @@ yydefault:
 			cte.Search = cteSearchClause(yyDollar[7].node)
 			cte.Cycle = cteCycleClause(yyDollar[8].node)
 			yyVAL.node = cte
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1106:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
@@ -27768,8 +27728,8 @@ yydefault:
 			cte.Search = cteSearchClause(yyDollar[10].node)
 			cte.Cycle = cteCycleClause(yyDollar[11].node)
 			yyVAL.node = cte
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1107:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -27795,8 +27755,8 @@ yydefault:
 			cteSearchClause.SearchSeqColumn = yyDollar[7].text
 			cteSearchClause.Location = -1
 			yyVAL.node = cteSearchClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1111:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -27807,14 +27767,14 @@ yydefault:
 			cteSearchClause.SearchSeqColumn = yyDollar[7].text
 			cteSearchClause.Location = -1
 			yyVAL.node = cteSearchClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1112:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1113:
 		yyDollar = yyS[yypt-10 : yypt+1]
 		{
@@ -27827,8 +27787,8 @@ yydefault:
 			cteCycleClause.CyclePathColumn = yyDollar[10].text
 			cteCycleClause.Location = -1
 			yyVAL.node = cteCycleClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1114:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -27841,14 +27801,14 @@ yydefault:
 			cteCycleClause.CyclePathColumn = yyDollar[6].text
 			cteCycleClause.Location = -1
 			yyVAL.node = cteCycleClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1115:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1116:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -27867,82 +27827,82 @@ yydefault:
 			intoClause.Rel = relationName(yyDollar[2].node)
 			intoClause.OnCommit = ast.ONCOMMIT_NOOP
 			yyVAL.node = intoClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1119:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1120:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			rv := makeRangeVar(yyDollar[3].list)
 			rv.(*ast.RangeVar).Relpersistence = 't'
 			yyVAL.node = rv
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1121:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			rv := makeRangeVar(yyDollar[3].list)
 			rv.(*ast.RangeVar).Relpersistence = 't'
 			yyVAL.node = rv
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1122:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			rv := makeRangeVar(yyDollar[4].list)
 			rv.(*ast.RangeVar).Relpersistence = 't'
 			yyVAL.node = rv
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1123:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			rv := makeRangeVar(yyDollar[4].list)
 			rv.(*ast.RangeVar).Relpersistence = 't'
 			yyVAL.node = rv
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1124:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			rv := makeRangeVar(yyDollar[4].list)
 			rv.(*ast.RangeVar).Relpersistence = 't'
 			yyVAL.node = rv
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1125:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			rv := makeRangeVar(yyDollar[4].list)
 			rv.(*ast.RangeVar).Relpersistence = 't'
 			yyVAL.node = rv
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1126:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			rv := makeRangeVar(yyDollar[3].list)
 			rv.(*ast.RangeVar).Relpersistence = 'u'
 			yyVAL.node = rv
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1127:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.node = makeRangeVar(yyDollar[2].list)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1128:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = makeRangeVar(yyDollar[1].list)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1129:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -27968,8 +27928,8 @@ yydefault:
 
 			selectItem.SetSpan(resultSpan)
 			yyVAL.node = (*ast.SelectItem)(selectItem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1132:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -27984,8 +27944,8 @@ yydefault:
 
 			selectItem.SetSpan(resultSpan)
 			yyVAL.node = (*ast.SelectItem)(selectItem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1133:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -28000,8 +27960,8 @@ yydefault:
 
 			selectItem.SetSpan(resultSpan)
 			yyVAL.node = (*ast.SelectItem)(selectItem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1134:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -28024,8 +27984,8 @@ yydefault:
 
 			selectItem.SetSpan(itemSpan)
 			yyVAL.node = (*ast.SelectItem)(selectItem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1135:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -28062,9 +28022,8 @@ yydefault:
 
 			tableSource.SetSpan(yyVAL.span)
 			yyVAL.node = tableSource
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1140:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -28089,15 +28048,15 @@ yydefault:
 			}
 
 			yyVAL.node = tableSource
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1141:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
 			yyVAL.node.SetSpan(yyVAL.span)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1142:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -28115,9 +28074,8 @@ yydefault:
 			tableSource.TableSample = yyDollar[3].node.(*ast.TableSample)
 			tableSource.SetSpan(yyVAL.span)
 			yyVAL.node = tableSource
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1143:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -28134,9 +28092,8 @@ yydefault:
 
 			tableSource.SetSpan(yyVAL.span)
 			yyVAL.node = tableSource
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1144:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -28154,9 +28111,8 @@ yydefault:
 
 			tableSource.SetSpan(yyVAL.span)
 			yyVAL.node = tableSource
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1145:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -28182,8 +28138,8 @@ yydefault:
 			}
 
 			yyVAL.node = tableSource
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1146:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -28208,8 +28164,8 @@ yydefault:
 			}
 
 			yyVAL.node = tableSource
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1147:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -28234,8 +28190,8 @@ yydefault:
 			}
 
 			yyVAL.node = tableSource
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1148:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -28261,8 +28217,8 @@ yydefault:
 			}
 
 			yyVAL.node = tableSource
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1149:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -28287,8 +28243,8 @@ yydefault:
 			}
 
 			yyVAL.node = tableSource
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1150:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -28314,8 +28270,8 @@ yydefault:
 			}
 
 			yyVAL.node = tableSource
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1151:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -28338,8 +28294,8 @@ yydefault:
 				join.UsingAlias = qual.alias
 			}
 			yyVAL.node = (ast.Node)(join)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1152:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -28362,8 +28318,8 @@ yydefault:
 				join.UsingAlias = qual.alias
 			}
 			yyVAL.node = (ast.Node)(join)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1153:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -28386,8 +28342,8 @@ yydefault:
 				join.UsingAlias = qual.alias
 			}
 			yyVAL.node = (ast.Node)(join)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1154:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -28410,8 +28366,8 @@ yydefault:
 				join.UsingAlias = qual.alias
 			}
 			yyVAL.node = (ast.Node)(join)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1155:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -28434,8 +28390,8 @@ yydefault:
 				join.UsingAlias = qual.alias
 			}
 			yyVAL.node = (ast.Node)(join)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1156:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -28515,8 +28471,8 @@ yydefault:
 			tableSource := (*ast.TableSource)(table)
 
 			yyVAL.node = (*ast.TableSource)(tableSource)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1165:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -28549,8 +28505,8 @@ yydefault:
 			tableSource := (*ast.TableSource)(table)
 
 			yyVAL.node = (*ast.TableSource)(tableSource)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1166:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -28586,8 +28542,8 @@ yydefault:
 
 			tableSource.Only = true
 			yyVAL.node = tableSource
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1167:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -28623,8 +28579,8 @@ yydefault:
 
 			tableSource.Only = true
 			yyVAL.node = tableSource
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1168:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -28697,8 +28653,8 @@ yydefault:
 
 			tableSource.SetSpan(resultSpan)
 			yyVAL.node = (*ast.TableSource)(tableSource)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1180:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -28716,20 +28672,20 @@ yydefault:
 
 			tableSource.SetSpan(resultSpan)
 			yyVAL.node = (*ast.TableSource)(tableSource)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1181:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1182:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1183:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -28741,20 +28697,20 @@ yydefault:
 				tableFunction.ColDefs = tableFuncElementDefs(yyDollar[2].list)
 			}
 			yyVAL.node = tableFunction
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1184:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.list = yyDollar[3].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1185:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1186:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -28775,38 +28731,38 @@ yydefault:
 			tableSample.Args = exprsFromList(yyDollar[4].expressions)
 			tableSample.Repeatable = yyDollar[6].expression
 			yyVAL.node = tableSample
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1189:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[3].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1190:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.expression = nil
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1191:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[2].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1192:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.expression = nil
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1193:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[2].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1194:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -28814,14 +28770,14 @@ yydefault:
 			expr := &ast.CurrentOfExpr{}
 			expr.CursorName = yyDollar[4].text
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1195:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.expression = nil
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1196:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -28839,14 +28795,14 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1199:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1200:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -28854,8 +28810,8 @@ yydefault:
 			groupItem := &ast.GroupItem{}
 			groupItem.BaseGroupItem.Expr = yyDollar[1].expression
 			yyVAL.node = groupItem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1201:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -28863,8 +28819,8 @@ yydefault:
 			groupItem := &ast.GroupItem{}
 			groupItem.GroupingSet = yyDollar[1].node.(*ast.GroupingSet)
 			yyVAL.node = groupItem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1202:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -28872,8 +28828,8 @@ yydefault:
 			groupItem := &ast.GroupItem{}
 			groupItem.GroupingSet = yyDollar[1].node.(*ast.GroupingSet)
 			yyVAL.node = groupItem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1203:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -28881,8 +28837,8 @@ yydefault:
 			groupItem := &ast.GroupItem{}
 			groupItem.GroupingSet = yyDollar[1].node.(*ast.GroupingSet)
 			yyVAL.node = groupItem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1204:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -28890,8 +28846,8 @@ yydefault:
 			groupItem := &ast.GroupItem{}
 			groupItem.GroupingSet = yyDollar[1].node.(*ast.GroupingSet)
 			yyVAL.node = groupItem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1205:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -28899,8 +28855,8 @@ yydefault:
 			groupingSet := &ast.GroupingSet{}
 			groupingSet.Type = ast.GroupingSetEmpty
 			yyVAL.node = groupingSet
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1206:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -28909,8 +28865,8 @@ yydefault:
 			groupingSet.Type = ast.GroupingSetCube
 			groupingSet.Sets = [][]ast.ExprNode{yyDollar[3].expressions}
 			yyVAL.node = groupingSet
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1207:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -28919,8 +28875,8 @@ yydefault:
 			groupingSet.Type = ast.GroupingSetRollup
 			groupingSet.Sets = [][]ast.ExprNode{yyDollar[3].expressions}
 			yyVAL.node = groupingSet
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1208:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -28929,50 +28885,50 @@ yydefault:
 			groupingSet.Type = ast.GroupingSetSets
 			groupingSet.Sets = groupingSetsFromList(yyDollar[4].list)
 			yyVAL.node = groupingSet
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1209:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[2].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1210:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.expression = nil
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1211:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.node = orderByFromList(yyDollar[3].list)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1212:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1213:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1214:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1215:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1216:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -28988,8 +28944,8 @@ yydefault:
 				orderItem.NullOrder = 2
 			}
 			yyVAL.node = orderItem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1217:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29007,8 +28963,8 @@ yydefault:
 				orderItem.NullOrder = 2
 			}
 			yyVAL.node = orderItem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1218:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -29108,50 +29064,50 @@ yydefault:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[2].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1232:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[2].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1237:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[1].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1238:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = nil
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1239:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[1].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1240:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[1].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1241:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[2].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1242:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.expression = negateExpr(yyDollar[2].expression)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1243:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -29166,38 +29122,38 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = yyDollar[1].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1246:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1247:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = yyDollar[1].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1248:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1249:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1250:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[2].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1251:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29207,8 +29163,8 @@ yydefault:
 			lockingClause.Strength = int(yyDollar[1].integerValue)
 			lockingClause.WaitPolicy = int(yyDollar[3].integerValue)
 			yyVAL.node = lockingClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1252:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -29233,14 +29189,14 @@ yydefault:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1257:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1258:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -29260,8 +29216,8 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[1].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1262:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29278,8 +29234,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1263:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29296,8 +29252,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1264:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29314,8 +29270,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1265:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29332,8 +29288,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1266:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29350,8 +29306,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1267:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29368,8 +29324,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1268:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29386,8 +29342,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1269:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29404,8 +29360,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1270:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29422,8 +29378,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1271:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29440,8 +29396,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1272:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29458,8 +29414,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1273:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29476,8 +29432,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1274:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29528,8 +29484,8 @@ yydefault:
 
 			}
 			yyVAL.expression = (ast.ExprNode)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1275:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -29540,8 +29496,8 @@ yydefault:
 			expr.OpName = name
 			expr.BaseUnaryExpr.Expr = v
 			yyVAL.expression = (*ast.UnaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1276:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29558,8 +29514,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1277:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29576,8 +29532,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1278:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -29588,8 +29544,8 @@ yydefault:
 			expr.Op = op
 			expr.BaseUnaryExpr.Expr = v
 			yyVAL.expression = (*ast.UnaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1279:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -29600,8 +29556,8 @@ yydefault:
 			expr.Op = op
 			expr.BaseUnaryExpr.Expr = v
 			yyVAL.expression = (*ast.UnaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1280:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29616,8 +29572,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.IsNullExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1281:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -29632,8 +29588,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.IsNullExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1282:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29650,8 +29606,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.IsTruthExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1283:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29668,8 +29624,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.IsTruthExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1284:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -29686,8 +29642,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.IsTruthExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1285:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -29704,8 +29660,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.IsTruthExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1286:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29722,8 +29678,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.IsTruthExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1287:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -29740,8 +29696,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.IsTruthExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1288:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -29756,8 +29712,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.IsNullExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1289:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -29772,8 +29728,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.IsNullExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1290:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -29786,8 +29742,8 @@ yydefault:
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1291:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -29800,8 +29756,8 @@ yydefault:
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1292:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29823,8 +29779,8 @@ yydefault:
 			expr.BaseCallExpr.Name = qualifiedName
 			expr.BaseCallExpr.Args = callArgs
 			yyVAL.expression = (*ast.FuncCallExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1293:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29834,8 +29790,8 @@ yydefault:
 			expr.Args = makeList(yyDollar[1].expression)
 			expr.Location = -1
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1294:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -29851,8 +29807,8 @@ yydefault:
 			expr.Op = op
 			expr.BaseUnaryExpr.Expr = v
 			yyVAL.expression = (*ast.UnaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1295:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -29863,8 +29819,8 @@ yydefault:
 			jsonIsPredicate.UniqueKeys = yyDollar[4].integerValue != 0
 			jsonIsPredicate.Location = -1
 			yyVAL.expression = jsonIsPredicate
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1296:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -29881,8 +29837,8 @@ yydefault:
 			expr.Op = op
 			expr.BaseUnaryExpr.Expr = v
 			yyVAL.expression = (*ast.UnaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1297:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -29903,8 +29859,8 @@ yydefault:
 			expr.BaseCallExpr.Name = qualifiedName
 			expr.BaseCallExpr.Args = args
 			yyVAL.expression = (*ast.FuncCallExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1298:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -29931,8 +29887,8 @@ yydefault:
 			expr.Op = op
 			expr.BaseUnaryExpr.Expr = v
 			yyVAL.expression = (*ast.UnaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1299:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29953,8 +29909,8 @@ yydefault:
 			expr.BaseCallExpr.Name = qualifiedName
 			expr.BaseCallExpr.Args = args
 			yyVAL.expression = (*ast.FuncCallExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1300:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -29981,8 +29937,8 @@ yydefault:
 			expr.Op = op
 			expr.BaseUnaryExpr.Expr = v
 			yyVAL.expression = (*ast.UnaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1301:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -29991,8 +29947,8 @@ yydefault:
 			expr.Expr = yyDollar[1].expression
 			expr.Pattern = yyDollar[3].expression
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1302:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -30002,8 +29958,8 @@ yydefault:
 			expr.Pattern = yyDollar[3].expression
 			expr.Escape = yyDollar[5].expression
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1303:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -30013,8 +29969,8 @@ yydefault:
 			expr.Pattern = yyDollar[4].expression
 			expr.Not = true
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1304:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -30025,8 +29981,8 @@ yydefault:
 			expr.Not = true
 			expr.Escape = yyDollar[6].expression
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1305:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -30036,8 +29992,8 @@ yydefault:
 			expr.Pattern = yyDollar[3].expression
 			expr.ILike = true
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1306:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -30048,8 +30004,8 @@ yydefault:
 			expr.ILike = true
 			expr.Escape = yyDollar[5].expression
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1307:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -30060,8 +30016,8 @@ yydefault:
 			expr.Not = true
 			expr.ILike = true
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1308:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -30073,8 +30029,8 @@ yydefault:
 			expr.ILike = true
 			expr.Escape = yyDollar[6].expression
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1309:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -30083,8 +30039,8 @@ yydefault:
 			expr.Expr = yyDollar[1].expression
 			expr.Pattern = yyDollar[4].expression
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1310:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -30094,8 +30050,8 @@ yydefault:
 			expr.Pattern = yyDollar[4].expression
 			expr.Escape = yyDollar[6].expression
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1311:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -30105,8 +30061,8 @@ yydefault:
 			expr.Pattern = yyDollar[5].expression
 			expr.Not = true
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1312:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -30117,8 +30073,8 @@ yydefault:
 			expr.Not = true
 			expr.Escape = yyDollar[7].expression
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1313:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -30137,8 +30093,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BetweenExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1314:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -30157,8 +30113,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BetweenExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1315:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -30169,8 +30125,8 @@ yydefault:
 			expr.Right = yyDollar[6].expression
 			expr.Symmetric = true
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1316:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -30182,8 +30138,8 @@ yydefault:
 			expr.Not = true
 			expr.Symmetric = true
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1317:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -30202,8 +30158,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.PatternInExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1318:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -30222,8 +30178,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.PatternInExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1319:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -30245,8 +30201,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.PatternInExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1320:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -30268,8 +30224,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.PatternInExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1321:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -30284,8 +30240,8 @@ yydefault:
 			expr.R = r
 			expr.All = yyDollar[3].integerValue == int64(ast.ALL_SUBLINK)
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1322:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -30298,15 +30254,15 @@ yydefault:
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1323:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yylex.Error("UNIQUE predicate is not yet implemented")
 			yyVAL.expression = nil
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1324:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -30315,8 +30271,8 @@ yydefault:
 			expr.Expr = yyDollar[1].expression
 			expr.Collation = nameListString(yyDollar[3].list)
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1325:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -30337,8 +30293,8 @@ yydefault:
 			expr.BaseCallExpr.Name = qualifiedName
 			expr.BaseCallExpr.Args = args
 			yyVAL.expression = (*ast.FuncCallExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1326:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -30359,14 +30315,14 @@ yydefault:
 			expr.BaseCallExpr.Name = qualifiedName
 			expr.BaseCallExpr.Args = args
 			yyVAL.expression = (*ast.FuncCallExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1327:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = &ast.DefaultExpr{}
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1328:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -30377,9 +30333,8 @@ yydefault:
 			indices.Uidx = yyDollar[3].expression
 			indirection.Indirection = makeList(indices)
 			yyVAL.expression = indirection
-
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1329:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -30392,9 +30347,8 @@ yydefault:
 			indices.Uidx = yyDollar[5].expression
 			indirection.Indirection = makeList(indices)
 			yyVAL.expression = indirection
-
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1330:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -30406,20 +30360,20 @@ yydefault:
 			expr.Tp = tp
 			expr.FunctionType = ast.CastFunction
 			yyVAL.expression = (*ast.FuncCastExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1331:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[2].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1332:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.expression = negateExpr(yyDollar[2].expression)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1333:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -30449,38 +30403,38 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(&ast.String{Str: yyDollar[1].text})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1339:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.list = makeList(&ast.String{Str: qualifiedOperatorName(yyDollar[3].list)})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1340:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(&ast.String{Str: "~~"})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1341:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = makeList(&ast.String{Str: "!~~"})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1342:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(&ast.String{Str: "~~*"})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1343:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = makeList(&ast.String{Str: "!~~*"})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1344:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -30490,20 +30444,20 @@ yydefault:
 			expr.WhenClauses = whenClauses(yyDollar[3].list)
 			expr.ElseClause = yyDollar[4].expression
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1345:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1346:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[2].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1347:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -30512,32 +30466,32 @@ yydefault:
 			whenClause.Expr = yyDollar[2].expression
 			whenClause.Result = yyDollar[4].expression
 			yyVAL.node = whenClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1348:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[2].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1349:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.expression = nil
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1350:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[1].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1351:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.expression = nil
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1352:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -30546,8 +30500,8 @@ yydefault:
 			expr := &ast.ArrayExpr{}
 			expr.Elements = elements
 			yyVAL.expression = (*ast.ArrayExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1353:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -30556,8 +30510,8 @@ yydefault:
 			expr := &ast.ArrayExpr{}
 			expr.Elements = elements
 			yyVAL.expression = (*ast.ArrayExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1354:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -30566,8 +30520,8 @@ yydefault:
 			expr := &ast.ArrayExpr{}
 			expr.Elements = elements
 			yyVAL.expression = (*ast.ArrayExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1355:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -30582,8 +30536,8 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[1].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1358:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -30591,8 +30545,8 @@ yydefault:
 			expr := &ast.RowExpr{}
 			expr.Items = yyDollar[1].expressions
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1359:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -30600,14 +30554,14 @@ yydefault:
 			expr := &ast.RowExpr{}
 			expr.Items = yyDollar[3].expressions
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1360:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.expression = &ast.RowExpr{}
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1361:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -30617,8 +30571,8 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[1].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1363:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -30635,8 +30589,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1364:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -30653,8 +30607,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1365:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -30671,8 +30625,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1366:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -30689,8 +30643,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1367:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -30707,8 +30661,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1368:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -30725,8 +30679,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1369:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -30743,8 +30697,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1370:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -30761,8 +30715,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1371:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -30779,8 +30733,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1372:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -30797,8 +30751,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1373:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -30815,8 +30769,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1374:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -30833,8 +30787,8 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1375:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -30847,8 +30801,8 @@ yydefault:
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1376:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -30859,8 +30813,8 @@ yydefault:
 			expr.OpName = name
 			expr.BaseUnaryExpr.Expr = v
 			yyVAL.expression = (*ast.UnaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1377:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -30873,8 +30827,8 @@ yydefault:
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1378:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -30887,8 +30841,8 @@ yydefault:
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 			yyVAL.expression = (*ast.BinaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1379:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -30898,8 +30852,8 @@ yydefault:
 			expr.Args = makeList(yyDollar[1].expression)
 			expr.Location = -1
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1380:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -30915,8 +30869,8 @@ yydefault:
 			expr.Op = op
 			expr.BaseUnaryExpr.Expr = v
 			yyVAL.expression = (*ast.UnaryOperationExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1381:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -30928,32 +30882,32 @@ yydefault:
 			expr.Tp = tp
 			expr.FunctionType = ast.CastFunction
 			yyVAL.expression = (*ast.FuncCastExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1382:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[2].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1383:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.expression = negateExpr(yyDollar[2].expression)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1384:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[1].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1385:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[1].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1386:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -30970,8 +30924,8 @@ yydefault:
 
 			}
 			yyVAL.expression = (ast.ExprNode)(result)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1387:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -30992,14 +30946,14 @@ yydefault:
 
 			}
 			yyVAL.expression = (ast.ExprNode)(result)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1388:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[1].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1389:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -31007,8 +30961,8 @@ yydefault:
 			expr := &ast.SubqueryExpr{}
 			expr.Query = yyDollar[1].node.(ast.ResultSetNode)
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1390:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -31018,14 +30972,14 @@ yydefault:
 			sel.Query = yyDollar[2].node.(ast.ResultSetNode)
 			expr.Sel = sel
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1391:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[1].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1392:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -31034,20 +30988,20 @@ yydefault:
 			expr.Query = yyDollar[2].node.(ast.ResultSetNode)
 			expr.Array = true
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1393:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[2].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1394:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[1].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1395:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -31055,8 +31009,8 @@ yydefault:
 			expr := &ast.RowExpr{}
 			expr.Items = yyDollar[1].expressions
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1396:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -31102,14 +31056,14 @@ yydefault:
 			} else {
 				yyVAL.expression = callExpr
 			}
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1397:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[1].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1398:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -31120,56 +31074,56 @@ yydefault:
 				}
 			}
 			yyVAL.expression = yyDollar[1].node.(ast.ExprNode)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1399:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].expression
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1400:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].expression
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1401:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1402:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
 			yyVAL.node = yyDollar[4].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1403:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1404:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[4].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1405:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.expression = nil
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1406:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.node = yyDollar[2].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1407:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -31178,46 +31132,46 @@ yydefault:
 			windowSpec.Name = syntaxIdent(yylex, yyDollar[2].text, yyS[yypt].span)
 			windowSpec.OnlyAlias = true
 			yyVAL.node = windowSpec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1408:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1409:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1410:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1411:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1412:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1413:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			windowSpec := yyDollar[3].node.(*ast.WindowSpec)
 			windowSpec.Name = syntaxIdent(yylex, yyDollar[1].text, yyS[yypt-2].span)
 			yyVAL.node = windowSpec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1414:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -31238,8 +31192,8 @@ yydefault:
 				windowSpec.BaseWindowSpec.Frame = windowSpec.Frame
 			}
 			yyVAL.node = windowSpec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1415:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -31269,8 +31223,8 @@ yydefault:
 			frame.BaseWindowFrameClause.Extent = yyDollar[2].windowFrame
 			frame.BaseWindowFrameClause.Exclusion = yyDollar[3].windowFrameExclusion
 			yyVAL.node = frame
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1420:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -31280,8 +31234,8 @@ yydefault:
 			frame.BaseWindowFrameClause.Extent = yyDollar[2].windowFrame
 			frame.BaseWindowFrameClause.Exclusion = yyDollar[3].windowFrameExclusion
 			yyVAL.node = frame
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1421:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -31291,14 +31245,14 @@ yydefault:
 			frame.BaseWindowFrameClause.Extent = yyDollar[2].windowFrame
 			frame.BaseWindowFrameClause.Exclusion = yyDollar[3].windowFrameExclusion
 			yyVAL.node = frame
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1422:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1423:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -31327,8 +31281,8 @@ yydefault:
 			bound.Type = ast.Preceding
 			bound.Unbounded = true
 			yyVAL.windowFrameBound = bound
+			setSyntaxSpan(yyVAL.windowFrameBound, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.windowFrameBound, yyVAL.span)
 	case 1426:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -31337,8 +31291,8 @@ yydefault:
 			bound.Type = ast.Following
 			bound.Unbounded = true
 			yyVAL.windowFrameBound = bound
+			setSyntaxSpan(yyVAL.windowFrameBound, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.windowFrameBound, yyVAL.span)
 	case 1427:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -31346,8 +31300,8 @@ yydefault:
 			bound := &ast.FrameBound{}
 			bound.Type = ast.CurrentRow
 			yyVAL.windowFrameBound = bound
+			setSyntaxSpan(yyVAL.windowFrameBound, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.windowFrameBound, yyVAL.span)
 	case 1428:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -31356,8 +31310,8 @@ yydefault:
 			bound.Type = ast.Preceding
 			bound.Expr = yyDollar[1].expression
 			yyVAL.windowFrameBound = bound
+			setSyntaxSpan(yyVAL.windowFrameBound, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.windowFrameBound, yyVAL.span)
 	case 1429:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -31366,8 +31320,8 @@ yydefault:
 			bound.Type = ast.Following
 			bound.Expr = yyDollar[1].expression
 			yyVAL.windowFrameBound = bound
+			setSyntaxSpan(yyVAL.windowFrameBound, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.windowFrameBound, yyVAL.span)
 	case 1430:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -31412,8 +31366,8 @@ yydefault:
 			expr.BaseCallExpr.Name = name
 			expr.BaseCallExpr.Args = args
 			yyVAL.expression = (*ast.FuncCallExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1436:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -31437,8 +31391,8 @@ yydefault:
 			if yyDollar[4].node != nil {
 				yyVAL.expression.(*ast.FuncCallExpr).OrderBy = yyDollar[4].node.(*ast.OrderByClause)
 			}
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1437:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -31458,8 +31412,8 @@ yydefault:
 			expr.BaseCallExpr.Name = name
 			expr.BaseCallExpr.Args = args
 			yyVAL.expression = (*ast.FuncCallExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1438:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -31480,8 +31434,8 @@ yydefault:
 			expr.BaseCallExpr.Name = name
 			expr.BaseCallExpr.Args = callArgs
 			yyVAL.expression = (*ast.FuncCallExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1439:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -31504,8 +31458,8 @@ yydefault:
 
 			expr.Star = true
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1440:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -31530,8 +31484,8 @@ yydefault:
 			if yyDollar[5].node != nil {
 				yyVAL.expression.(*ast.FuncCallExpr).OrderBy = yyDollar[5].node.(*ast.OrderByClause)
 			}
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1441:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -31555,8 +31509,8 @@ yydefault:
 			if yyDollar[5].node != nil {
 				yyVAL.expression.(*ast.FuncCallExpr).OrderBy = yyDollar[5].node.(*ast.OrderByClause)
 			}
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1442:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -31567,8 +31521,8 @@ yydefault:
 			funcCall.FuncFormat = int(ast.COERCE_SQL_SYNTAX)
 			funcCall.Location = -1
 			yyVAL.expression = funcCall
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1443:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -31586,8 +31540,8 @@ yydefault:
 			sqlValueFunction.Typmod = int32(typmod)
 			sqlValueFunction.Location = -1
 			yyVAL.expression = (ast.ExprNode)(sqlValueFunction)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1444:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -31605,8 +31559,8 @@ yydefault:
 			sqlValueFunction.Typmod = int32(typmod)
 			sqlValueFunction.Location = -1
 			yyVAL.expression = (ast.ExprNode)(sqlValueFunction)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1445:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -31624,8 +31578,8 @@ yydefault:
 			sqlValueFunction.Typmod = int32(typmod)
 			sqlValueFunction.Location = -1
 			yyVAL.expression = (ast.ExprNode)(sqlValueFunction)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1446:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -31643,8 +31597,8 @@ yydefault:
 			sqlValueFunction.Typmod = int32(typmod)
 			sqlValueFunction.Location = -1
 			yyVAL.expression = (ast.ExprNode)(sqlValueFunction)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1447:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -31662,8 +31616,8 @@ yydefault:
 			sqlValueFunction.Typmod = int32(typmod)
 			sqlValueFunction.Location = -1
 			yyVAL.expression = (ast.ExprNode)(sqlValueFunction)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1448:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -31681,8 +31635,8 @@ yydefault:
 			sqlValueFunction.Typmod = int32(typmod)
 			sqlValueFunction.Location = -1
 			yyVAL.expression = (ast.ExprNode)(sqlValueFunction)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1449:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -31700,8 +31654,8 @@ yydefault:
 			sqlValueFunction.Typmod = int32(typmod)
 			sqlValueFunction.Location = -1
 			yyVAL.expression = (ast.ExprNode)(sqlValueFunction)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1450:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -31719,8 +31673,8 @@ yydefault:
 			sqlValueFunction.Typmod = int32(typmod)
 			sqlValueFunction.Location = -1
 			yyVAL.expression = (ast.ExprNode)(sqlValueFunction)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1451:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -31738,8 +31692,8 @@ yydefault:
 			sqlValueFunction.Typmod = int32(typmod)
 			sqlValueFunction.Location = -1
 			yyVAL.expression = (ast.ExprNode)(sqlValueFunction)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1452:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -31757,8 +31711,8 @@ yydefault:
 			sqlValueFunction.Typmod = int32(typmod)
 			sqlValueFunction.Location = -1
 			yyVAL.expression = (ast.ExprNode)(sqlValueFunction)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1453:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -31776,8 +31730,8 @@ yydefault:
 			sqlValueFunction.Typmod = int32(typmod)
 			sqlValueFunction.Location = -1
 			yyVAL.expression = (ast.ExprNode)(sqlValueFunction)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1454:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -31795,8 +31749,8 @@ yydefault:
 			sqlValueFunction.Typmod = int32(typmod)
 			sqlValueFunction.Location = -1
 			yyVAL.expression = (ast.ExprNode)(sqlValueFunction)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1455:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -31806,8 +31760,8 @@ yydefault:
 			funcCall.FuncFormat = int(ast.COERCE_SQL_SYNTAX)
 			funcCall.Location = -1
 			yyVAL.expression = funcCall
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1456:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -31825,8 +31779,8 @@ yydefault:
 			sqlValueFunction.Typmod = int32(typmod)
 			sqlValueFunction.Location = -1
 			yyVAL.expression = (ast.ExprNode)(sqlValueFunction)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1457:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -31844,8 +31798,8 @@ yydefault:
 			sqlValueFunction.Typmod = int32(typmod)
 			sqlValueFunction.Location = -1
 			yyVAL.expression = (ast.ExprNode)(sqlValueFunction)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1458:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -31863,8 +31817,8 @@ yydefault:
 			sqlValueFunction.Typmod = int32(typmod)
 			sqlValueFunction.Location = -1
 			yyVAL.expression = (ast.ExprNode)(sqlValueFunction)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1459:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -31882,8 +31836,8 @@ yydefault:
 				c.Collate = collationName(yyDollar[6].list)
 			}
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1460:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -31904,8 +31858,8 @@ yydefault:
 			expr.BaseCallExpr.Name = qualifiedName
 			expr.BaseCallExpr.Args = args
 			yyVAL.expression = (*ast.FuncCallExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1461:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -31926,8 +31880,8 @@ yydefault:
 			expr.BaseCallExpr.Name = qualifiedName
 			expr.BaseCallExpr.Args = args
 			yyVAL.expression = (*ast.FuncCallExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1462:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -31948,8 +31902,8 @@ yydefault:
 			expr.BaseCallExpr.Name = qualifiedName
 			expr.BaseCallExpr.Args = args
 			yyVAL.expression = (*ast.FuncCallExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1463:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -31970,8 +31924,8 @@ yydefault:
 			expr.BaseCallExpr.Name = qualifiedName
 			expr.BaseCallExpr.Args = args
 			yyVAL.expression = (*ast.FuncCallExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1464:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -31995,8 +31949,8 @@ yydefault:
 
 			expr.KeywordForm = true
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1465:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -32007,8 +31961,8 @@ yydefault:
 			funcCall.FuncFormat = int(ast.COERCE_SQL_SYNTAX)
 			funcCall.Location = -1
 			yyVAL.expression = funcCall
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1466:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -32019,8 +31973,8 @@ yydefault:
 			funcCall.FuncFormat = int(ast.COERCE_SQL_SYNTAX)
 			funcCall.Location = -1
 			yyVAL.expression = funcCall
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1467:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -32041,8 +31995,8 @@ yydefault:
 			expr.BaseCallExpr.Name = qualifiedName
 			expr.BaseCallExpr.Args = args
 			yyVAL.expression = (*ast.FuncCallExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1468:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -32063,8 +32017,8 @@ yydefault:
 			expr.BaseCallExpr.Name = qualifiedName
 			expr.BaseCallExpr.Args = args
 			yyVAL.expression = (*ast.FuncCallExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1469:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -32085,8 +32039,8 @@ yydefault:
 			expr.BaseCallExpr.Name = qualifiedName
 			expr.BaseCallExpr.Args = args
 			yyVAL.expression = (*ast.FuncCallExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1470:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -32107,8 +32061,8 @@ yydefault:
 			expr.BaseCallExpr.Name = qualifiedName
 			expr.BaseCallExpr.Args = args
 			yyVAL.expression = (*ast.FuncCallExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1471:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -32129,8 +32083,8 @@ yydefault:
 			expr.BaseCallExpr.Name = qualifiedName
 			expr.BaseCallExpr.Args = args
 			yyVAL.expression = (*ast.FuncCallExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1472:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -32142,8 +32096,8 @@ yydefault:
 			funcCall.FuncFormat = int(ast.COERCE_EXPLICIT_CALL)
 			funcCall.Location = -1
 			yyVAL.expression = funcCall
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1473:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -32164,8 +32118,8 @@ yydefault:
 			expr.BaseCallExpr.Name = qualifiedName
 			expr.BaseCallExpr.Args = args
 			yyVAL.expression = (*ast.FuncCallExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1474:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -32186,8 +32140,8 @@ yydefault:
 			expr.BaseCallExpr.Name = qualifiedName
 			expr.BaseCallExpr.Args = args
 			yyVAL.expression = (*ast.FuncCallExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1475:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -32208,8 +32162,8 @@ yydefault:
 			expr.BaseCallExpr.Name = qualifiedName
 			expr.BaseCallExpr.Args = args
 			yyVAL.expression = (*ast.FuncCallExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1476:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -32230,8 +32184,8 @@ yydefault:
 			expr.BaseCallExpr.Name = qualifiedName
 			expr.BaseCallExpr.Args = args
 			yyVAL.expression = (*ast.FuncCallExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1477:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -32240,8 +32194,8 @@ yydefault:
 			groupingFunc.Args = nodeList(yyDollar[3].expressions)
 			groupingFunc.Location = -1
 			yyVAL.expression = groupingFunc
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1478:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -32251,8 +32205,8 @@ yydefault:
 			expr.Args = nodeList(yyDollar[3].expressions)
 			expr.Location = -1
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1479:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -32262,8 +32216,8 @@ yydefault:
 			expr.Name = yyDollar[4].text
 			expr.Location = -1
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1480:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -32274,8 +32228,8 @@ yydefault:
 			expr.NamedArgs = nodeList(yyDollar[6].list)
 			expr.Location = -1
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1481:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -32286,8 +32240,8 @@ yydefault:
 			expr.Args = nodeList(yyDollar[6].expressions)
 			expr.Location = -1
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1482:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -32299,8 +32253,8 @@ yydefault:
 			expr.Args = nodeList(yyDollar[8].expressions)
 			expr.Location = -1
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1483:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -32312,8 +32266,8 @@ yydefault:
 			funcCall.FuncFormat = int(ast.COERCE_SQL_SYNTAX)
 			funcCall.Location = -1
 			yyVAL.expression = funcCall
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1484:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -32323,8 +32277,8 @@ yydefault:
 			expr.NamedArgs = nodeList(yyDollar[3].list)
 			expr.Location = -1
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1485:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -32336,8 +32290,8 @@ yydefault:
 			expr.Location = -1
 
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1486:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -32347,8 +32301,8 @@ yydefault:
 			expr.Name = yyDollar[4].text
 			expr.Location = -1
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1487:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -32359,8 +32313,8 @@ yydefault:
 			expr.Args = makeList(yyDollar[6].expression)
 			expr.Location = -1
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1488:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -32370,8 +32324,8 @@ yydefault:
 			expr.Args = &ast.List{Items: []ast.Node{yyDollar[3].expression, yyDollar[5].node, yyDollar[6].node}}
 			expr.Location = -1
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1489:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -32383,8 +32337,8 @@ yydefault:
 			xmlSerialize.Indent = yyDollar[7].integerValue != 0
 			xmlSerialize.Location = -1
 			yyVAL.expression = xmlSerialize
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1490:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -32406,8 +32360,8 @@ yydefault:
 			expr.BaseCallExpr.Name = qualifiedName
 			expr.BaseCallExpr.Args = args
 			yyVAL.expression = (*ast.FuncCallExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1491:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -32419,8 +32373,8 @@ yydefault:
 			jsonObjectConstructor.UniqueKeys = yyDollar[5].integerValue != 0
 			jsonObjectConstructor.Location = -1
 			yyVAL.expression = jsonObjectConstructor
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1492:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -32429,8 +32383,8 @@ yydefault:
 			jsonObjectConstructor.Output = asJsonOutput(yyDollar[3].node)
 			jsonObjectConstructor.Location = -1
 			yyVAL.expression = jsonObjectConstructor
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1493:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -32441,8 +32395,8 @@ yydefault:
 			jsonArrayConstructor.Output = asJsonOutput(yyDollar[5].node)
 			jsonArrayConstructor.Location = -1
 			yyVAL.expression = jsonArrayConstructor
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1494:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -32453,8 +32407,8 @@ yydefault:
 			jsonArrayQueryConstructor.FormatClause = asJsonFormat(yyDollar[4].node)
 			jsonArrayQueryConstructor.Location = -1
 			yyVAL.expression = jsonArrayQueryConstructor
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1495:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -32463,8 +32417,8 @@ yydefault:
 			jsonArrayConstructor.Output = asJsonOutput(yyDollar[3].node)
 			jsonArrayConstructor.Location = -1
 			yyVAL.expression = jsonArrayConstructor
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1496:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -32474,8 +32428,8 @@ yydefault:
 			expr.UniqueKeys = yyDollar[4].integerValue != 0
 			expr.Location = -1
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1497:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -32484,8 +32438,8 @@ yydefault:
 			expr.Expr = yyDollar[3].expression
 			expr.Location = -1
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1498:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -32495,8 +32449,8 @@ yydefault:
 			expr.Output = asJsonOutput(yyDollar[4].node)
 			expr.Location = -1
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1499:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
@@ -32514,8 +32468,8 @@ yydefault:
 			expr.OnError = onError
 			expr.Location = -1
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1500:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -32528,8 +32482,8 @@ yydefault:
 			expr.OnError = asJsonBehavior(yyDollar[7].node)
 			expr.Location = -1
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1501:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -32545,8 +32499,8 @@ yydefault:
 			expr.OnError = onError
 			expr.Location = -1
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1502:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -32555,8 +32509,8 @@ yydefault:
 			funcCall.Funcname = makeFuncName("merge_action")
 			funcCall.Location = -1
 			yyVAL.expression = funcCall
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1503:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -32691,56 +32645,56 @@ yydefault:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.node = yyDollar[2].expression
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1529:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.node = makeNullAConst()
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1530:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.node = makeIntConst(int64(ast.XML_STANDALONE_YES))
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1531:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.node = makeIntConst(int64(ast.XML_STANDALONE_NO))
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1532:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.node = makeIntConst(int64(ast.XML_STANDALONE_NO_VALUE))
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1533:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = makeIntConst(int64(ast.XML_STANDALONE_OMITTED))
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1534:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.list = yyDollar[3].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1535:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1536:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1537:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -32750,8 +32704,8 @@ yydefault:
 			resTarget.Val = yyDollar[1].expression
 			resTarget.Location = -1
 			yyVAL.node = resTarget
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1538:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -32760,8 +32714,8 @@ yydefault:
 			resTarget.Val = yyDollar[1].expression
 			resTarget.Location = -1
 			yyVAL.node = resTarget
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1539:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -32806,26 +32760,26 @@ yydefault:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.node = yyDollar[2].expression
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1548:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.node = yyDollar[2].expression
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1549:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.node = yyDollar[3].expression
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1550:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.node = yyDollar[3].expression
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1553:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -32834,8 +32788,8 @@ yydefault:
 			expr.RawExpr = yyDollar[1].expression
 			expr.FormatClause = asJsonFormat(yyDollar[2].node)
 			yyVAL.node = expr
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1554:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -32844,8 +32798,8 @@ yydefault:
 			jsonFormat.FormatType = ast.JS_FORMAT_JSON
 			jsonFormat.Location = -1
 			yyVAL.node = jsonFormat
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1555:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -32865,20 +32819,20 @@ yydefault:
 				yylex.Error("unsupported JSON encoding")
 			}
 			yyVAL.node = jsonFormat
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1556:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1557:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1558:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -32892,15 +32846,14 @@ yydefault:
 				output.Returning = returning
 			}
 			yyVAL.node = output
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1559:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1560:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -32910,8 +32863,8 @@ yydefault:
 			behavior.Expr = yyDollar[2].expression
 			behavior.Location = -1
 			yyVAL.node = behavior
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1561:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -32920,8 +32873,8 @@ yydefault:
 			behavior.Btype = ast.JsonBehaviorType(yyDollar[1].integerValue)
 			behavior.Location = -1
 			yyVAL.node = behavior
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1562:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -32967,38 +32920,38 @@ yydefault:
 		{
 			/* Returns a list of 2: [on_empty, on_error] */
 			yyVAL.node = &ast.List{Items: []ast.Node{yyDollar[1].node, yyDollar[4].node}}
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1571:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.node = &ast.List{Items: []ast.Node{yyDollar[1].node, nil}}
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1572:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.node = &ast.List{Items: []ast.Node{nil, yyDollar[1].node}}
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1573:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1574:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1575:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1576:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -33132,8 +33085,8 @@ yydefault:
 			jsonObjectAgg.AbsentOnNull = yyDollar[4].integerValue != 0
 			jsonObjectAgg.UniqueKeys = yyDollar[5].integerValue != 0
 			yyVAL.node = jsonObjectAgg
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1601:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -33147,32 +33100,32 @@ yydefault:
 			jsonArrayAgg.Arg = yyDollar[3].node.(*ast.JsonValueExpr)
 			jsonArrayAgg.AbsentOnNull = yyDollar[5].integerValue != 0
 			yyVAL.node = jsonArrayAgg
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1602:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = yyDollar[3].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1603:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1604:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1605:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1606:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -33181,8 +33134,8 @@ yydefault:
 			jsonKeyValue.Key = yyDollar[1].expression
 			jsonKeyValue.Value = yyDollar[3].node.(*ast.JsonValueExpr)
 			yyVAL.node = jsonKeyValue
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1607:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -33191,8 +33144,8 @@ yydefault:
 			jsonKeyValue.Key = yyDollar[1].expression
 			jsonKeyValue.Value = yyDollar[3].node.(*ast.JsonValueExpr)
 			yyVAL.node = jsonKeyValue
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1608:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -33227,38 +33180,38 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1615:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1616:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1617:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1618:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1619:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1620:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -33267,38 +33220,38 @@ yydefault:
 			jsonArgument.Val = yyDollar[1].node.(*ast.JsonValueExpr)
 			jsonArgument.Name = yyDollar[3].text
 			yyVAL.node = jsonArgument
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1621:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].expression)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1622:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].expression)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1623:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = yyDollar[1].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1624:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1625:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[1].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1626:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -33309,8 +33262,8 @@ yydefault:
 			expr.Argnumber = -1
 			expr.Location = -1
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1627:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -33321,14 +33274,14 @@ yydefault:
 			expr.Argnumber = -1
 			expr.Location = -1
 			yyVAL.expression = expr
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1628:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(&ast.String{Str: yyDollar[1].text})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1629:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -33340,8 +33293,8 @@ yydefault:
 				}
 			}
 			yyVAL.list = list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1630:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -33354,26 +33307,26 @@ yydefault:
 
 			expr.SetSpan(resultSpan)
 			yyVAL.expression = (*ast.ColumnNameExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1631:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.expression = columnRefWithIndirection(yylex, syntaxIdent(yylex, yyDollar[1].text, yyS[yypt-1].span), yyDollar[2].list, yyVAL.span)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1632:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1633:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[2].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1634:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -33383,15 +33336,15 @@ yydefault:
 			yyVAL.node = value
 
 			yyVAL.node.SetSpan(yyS[yypt].span)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1635:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.node = &ast.A_Star{}
 			yyVAL.node.SetSpan(yyVAL.span)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1636:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -33399,8 +33352,8 @@ yydefault:
 			indices := &ast.A_Indices{}
 			indices.Uidx = yyDollar[2].expression
 			yyVAL.node = indices
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1637:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -33410,92 +33363,92 @@ yydefault:
 			indices.Lidx = yyDollar[2].expression
 			indices.Uidx = yyDollar[4].expression
 			yyVAL.node = indices
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1638:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[1].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1639:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.expression = nil
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1640:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = yyDollar[1].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1641:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1642:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = makeList(&ast.String{Str: yyDollar[2].text})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1643:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, &ast.String{Str: yyDollar[3].text})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1644:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = syntaxLiteral(yylex, pkast.LiteralInteger, strconv.FormatInt(yyDollar[1].integerValue, 10), yyS[yypt].span)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1645:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = numericLiteral(yylex, yyDollar[1].text, yyS[yypt].span)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1646:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = syntaxLiteral(yylex, pkast.LiteralString, yyDollar[1].text, yyS[yypt].span)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1647:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = bitStringLiteral(yylex, yyDollar[1].text, yyS[yypt].span)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1648:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = hexStringLiteral(yylex, yyDollar[1].text, yyS[yypt].span)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1649:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = syntaxLiteral(yylex, pkast.LiteralBoolean, "true", yyS[yypt].span)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1650:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = syntaxLiteral(yylex, pkast.LiteralBoolean, "false", yyS[yypt].span)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1651:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.expression = syntaxLiteral(yylex, pkast.LiteralNull, "", yyS[yypt].span)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1652:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -33507,8 +33460,8 @@ yydefault:
 			expr.Tp = tp
 			expr.FunctionType = ast.CastFunction
 			yyVAL.expression = (*ast.FuncCastExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1653:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -33527,8 +33480,8 @@ yydefault:
 			expr.Tp = fieldType
 			expr.FunctionType = ast.CastFunction
 			yyVAL.expression = (*ast.FuncCastExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1654:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -33540,8 +33493,8 @@ yydefault:
 			expr.Tp = tp
 			expr.FunctionType = ast.CastFunction
 			yyVAL.expression = (*ast.FuncCastExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1655:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -33554,8 +33507,8 @@ yydefault:
 			expr.Tp = tp
 			expr.FunctionType = ast.CastFunction
 			yyVAL.expression = (*ast.FuncCastExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1656:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -33568,8 +33521,8 @@ yydefault:
 			expr.Tp = tp
 			expr.FunctionType = ast.CastFunction
 			yyVAL.expression = (*ast.FuncCastExpr)(expr)
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 1657:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -33629,8 +33582,8 @@ yydefault:
 
 			name.SetSpan(yyS[yypt].span)
 			yyVAL.list = makeList(name)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1668:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -33648,8 +33601,8 @@ yydefault:
 					yylex.Error("invalid indirection in relation name")
 				}
 			}
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1669:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -33659,8 +33612,8 @@ yydefault:
 
 			part.SetSpan(yyS[yypt].span)
 			yyVAL.list = makeList(part)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1670:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -33670,8 +33623,8 @@ yydefault:
 
 			part.SetSpan(yyS[yypt-2].span)
 			yyVAL.list = prependList(part, yyDollar[3].list)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1671:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -33681,8 +33634,8 @@ yydefault:
 
 			name.SetSpan(yyS[yypt].span)
 			yyVAL.list = makeList(name)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1672:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -33692,8 +33645,8 @@ yydefault:
 
 			name.SetSpan(yyS[yypt].span)
 			yyVAL.list = appendList(yyDollar[1].list, name)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1673:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -33747,20 +33700,20 @@ yydefault:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, &ast.Integer{Ival: -1})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1682:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, &ast.Integer{Ival: yyDollar[3].integerValue})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1683:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1684:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -34251,107 +34204,107 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(makeIntConst(int64(ast.INTERVAL_MASK_YEAR)))
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1755:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(makeIntConst(int64(ast.INTERVAL_MASK_MONTH)))
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1756:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(makeIntConst(int64(ast.INTERVAL_MASK_DAY)))
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1757:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(makeIntConst(int64(ast.INTERVAL_MASK_HOUR)))
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1758:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(makeIntConst(int64(ast.INTERVAL_MASK_MINUTE)))
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1759:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = yyDollar[1].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1760:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = makeList(makeIntConst(int64(ast.INTERVAL_MASK_YEAR | ast.INTERVAL_MASK_MONTH)))
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1761:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = makeList(makeIntConst(int64(ast.INTERVAL_MASK_DAY | ast.INTERVAL_MASK_HOUR)))
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1762:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = makeList(makeIntConst(int64(ast.INTERVAL_MASK_DAY | ast.INTERVAL_MASK_HOUR | ast.INTERVAL_MASK_MINUTE)))
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1763:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = yyDollar[3].list
 			yyVAL.list.Items[0] = makeIntConst(int64(ast.INTERVAL_MASK_DAY | ast.INTERVAL_MASK_HOUR | ast.INTERVAL_MASK_MINUTE | ast.INTERVAL_MASK_SECOND))
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1764:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = makeList(makeIntConst(int64(ast.INTERVAL_MASK_HOUR | ast.INTERVAL_MASK_MINUTE)))
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1765:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = yyDollar[3].list
 			yyVAL.list.Items[0] = makeIntConst(int64(ast.INTERVAL_MASK_HOUR | ast.INTERVAL_MASK_MINUTE | ast.INTERVAL_MASK_SECOND))
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1766:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = yyDollar[3].list
 			yyVAL.list.Items[0] = makeIntConst(int64(ast.INTERVAL_MASK_MINUTE | ast.INTERVAL_MASK_SECOND))
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1767:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1768:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(makeIntConst(int64(ast.INTERVAL_MASK_SECOND)))
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1769:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.list = makeList2(makeIntConst(int64(ast.INTERVAL_MASK_SECOND)), makeIntConst(yyDollar[3].integerValue))
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1770:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = &ast.CheckpointStmt{}
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1771:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -34359,8 +34312,8 @@ yydefault:
 			stmt := &ast.DiscardStmt{}
 			stmt.Mode = "ALL"
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1772:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -34368,8 +34321,8 @@ yydefault:
 			stmt := &ast.DiscardStmt{}
 			stmt.Mode = "TEMP"
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1773:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -34377,8 +34330,8 @@ yydefault:
 			stmt := &ast.DiscardStmt{}
 			stmt.Mode = "TEMP"
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1774:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -34386,8 +34339,8 @@ yydefault:
 			stmt := &ast.DiscardStmt{}
 			stmt.Mode = "PLANS"
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1775:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -34395,8 +34348,8 @@ yydefault:
 			stmt := &ast.DiscardStmt{}
 			stmt.Mode = "SEQUENCES"
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1776:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -34404,8 +34357,8 @@ yydefault:
 			stmt := &ast.ListenStmt{}
 			stmt.Channel = yyDollar[2].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1777:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -34413,8 +34366,8 @@ yydefault:
 			stmt := &ast.UnlistenStmt{}
 			stmt.Channel = yyDollar[2].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1778:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -34422,8 +34375,8 @@ yydefault:
 			stmt := &ast.UnlistenStmt{}
 			stmt.All = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1779:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -34431,8 +34384,8 @@ yydefault:
 			stmt := &ast.NotifyStmt{}
 			stmt.Channel = yyDollar[2].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1780:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -34441,8 +34394,8 @@ yydefault:
 			stmt.Channel = yyDollar[2].text
 			stmt.Payload = yyDollar[4].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1781:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -34450,8 +34403,8 @@ yydefault:
 			stmt := &ast.LoadStmt{}
 			stmt.Path = yyDollar[2].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1782:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -34464,8 +34417,8 @@ yydefault:
 			stmt := &ast.CloseCursorStmt{}
 			stmt.Name = yyDollar[2].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1784:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -34473,8 +34426,8 @@ yydefault:
 			stmt := &ast.CloseCursorStmt{}
 			stmt.All = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1785:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -34488,20 +34441,20 @@ yydefault:
 			stmt.Constraints = columnOptions(yyDollar[3].list)
 			stmt.Deferred = yyDollar[4].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1787:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1788:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = yyDollar[1].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1789:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -34516,20 +34469,20 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(makeRangeVar(yyDollar[1].list))
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1792:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, makeRangeVar(yyDollar[3].list))
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1793:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.node = yyDollar[2].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1794:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -34540,15 +34493,14 @@ yydefault:
 				variableSetStmt.IsLocal = true
 			}
 			yyVAL.node = (ast.Node)(stmt)
-
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1795:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.node = yyDollar[3].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1796:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -34558,8 +34510,8 @@ yydefault:
 			stmt.Name = "TRANSACTION"
 			stmt.Args = nodeList(yyDollar[2].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1797:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -34569,14 +34521,14 @@ yydefault:
 			stmt.Name = "SESSION CHARACTERISTICS"
 			stmt.Args = nodeList(yyDollar[5].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1798:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1799:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -34586,8 +34538,8 @@ yydefault:
 			stmt.Name = yyDollar[1].text
 			stmt.Args = yyDollar[3].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1800:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -34597,8 +34549,8 @@ yydefault:
 			stmt.Name = yyDollar[1].text
 			stmt.Args = yyDollar[3].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1801:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -34607,8 +34559,8 @@ yydefault:
 			stmt.Kind = ast.VAR_SET_DEFAULT
 			stmt.Name = yyDollar[1].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1802:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -34617,14 +34569,14 @@ yydefault:
 			stmt.Kind = ast.VAR_SET_DEFAULT
 			stmt.Name = yyDollar[1].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1803:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1804:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -34633,8 +34585,8 @@ yydefault:
 			stmt.Kind = ast.VAR_SET_CURRENT
 			stmt.Name = yyDollar[1].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1805:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -34649,15 +34601,15 @@ yydefault:
 				stmt.Kind = ast.VAR_SET_DEFAULT
 			}
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1806:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yylex.Error("current database cannot be changed")
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1807:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -34667,8 +34619,8 @@ yydefault:
 			stmt.Name = "search_path"
 			stmt.Args = makeList(makeStringConst(yyDollar[2].text))
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1808:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -34683,8 +34635,8 @@ yydefault:
 				stmt.Kind = ast.VAR_SET_DEFAULT
 			}
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1809:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -34694,8 +34646,8 @@ yydefault:
 			stmt.Name = "role"
 			stmt.Args = makeList(makeStringConst(yyDollar[2].text))
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1810:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -34704,8 +34656,8 @@ yydefault:
 			stmt.Kind = ast.VAR_SET_DEFAULT
 			stmt.Name = "role"
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1811:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -34715,8 +34667,8 @@ yydefault:
 			stmt.Name = "session_authorization"
 			stmt.Args = makeList(makeStringConst(yyDollar[3].text))
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1812:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -34725,8 +34677,8 @@ yydefault:
 			stmt.Kind = ast.VAR_SET_DEFAULT
 			stmt.Name = "session_authorization"
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1813:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -34742,8 +34694,8 @@ yydefault:
 			stmt.Name = "xmloption"
 			stmt.Args = makeList(makeStringConst(val))
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1814:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -34753,8 +34705,8 @@ yydefault:
 			stmt.Name = "TRANSACTION SNAPSHOT"
 			stmt.Args = makeList(makeStringConst(yyDollar[3].text))
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1815:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -34769,20 +34721,20 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1818:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1819:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = makeStringConst(yyDollar[1].text)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1820:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -34790,20 +34742,20 @@ yydefault:
 			constant := &ast.A_Const{}
 			constant.Val = yyDollar[1].node
 			yyVAL.node = constant
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1821:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = makeStringConst(yyDollar[1].text)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1822:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = makeStringConst(yyDollar[1].text)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1823:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -34811,20 +34763,20 @@ yydefault:
 			constant := &ast.A_Const{}
 			constant.Val = yyDollar[1].node
 			yyVAL.node = constant
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1824:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1825:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1826:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -34872,8 +34824,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1834:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -34886,8 +34838,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1835:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -34900,8 +34852,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1836:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -34914,8 +34866,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1837:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -34928,38 +34880,38 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1838:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1839:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1840:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[2].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1841:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = yyDollar[1].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1842:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1843:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -34968,8 +34920,8 @@ yydefault:
 			stmt.Tp = showStmtType(yyDollar[2].text)
 			stmt.DBName = yyDollar[2].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1844:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -34978,8 +34930,8 @@ yydefault:
 			stmt.Tp = ast.ShowVariables
 			stmt.DBName = "timezone"
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1845:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -34988,8 +34940,8 @@ yydefault:
 			stmt.Tp = ast.ShowVariables
 			stmt.DBName = "transaction_isolation"
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1846:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -34998,8 +34950,8 @@ yydefault:
 			stmt.Tp = ast.ShowVariables
 			stmt.DBName = "session_authorization"
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1847:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -35008,20 +34960,20 @@ yydefault:
 			stmt.Tp = ast.ShowVariables
 			stmt.DBName = "all"
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1848:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.node = yyDollar[2].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1849:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1850:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -35030,8 +34982,8 @@ yydefault:
 			stmt.Kind = ast.VAR_RESET
 			stmt.Name = "timezone"
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1851:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -35040,8 +34992,8 @@ yydefault:
 			stmt.Kind = ast.VAR_RESET
 			stmt.Name = "transaction_isolation"
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1852:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -35050,8 +35002,8 @@ yydefault:
 			stmt.Kind = ast.VAR_RESET
 			stmt.Name = "session_authorization"
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1853:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -35060,8 +35012,8 @@ yydefault:
 			stmt.Kind = ast.VAR_RESET
 			stmt.Name = yyDollar[1].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1854:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -35069,8 +35021,8 @@ yydefault:
 			stmt := &ast.VariableSetStmt{}
 			stmt.Kind = ast.VAR_RESET_ALL
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1855:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -35080,8 +35032,8 @@ yydefault:
 			stmt.Params = yyDollar[3].fieldTypes
 			stmt.Stmt = yyDollar[5].node.(ast.StmtNode)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1856:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -35106,32 +35058,32 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1861:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1862:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1863:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1864:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1865:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -35140,8 +35092,8 @@ yydefault:
 			stmt.Name = syntaxIdent(yylex, yyDollar[2].text, yyS[yypt-1].span)
 			stmt.Args = exprsFromList(yyDollar[3].expressions)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1866:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -35159,8 +35111,8 @@ yydefault:
 			stmt := &ast.DeallocateStmt{}
 			stmt.Name = syntaxIdent(yylex, yyDollar[2].text, yyS[yypt].span)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1869:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -35168,8 +35120,8 @@ yydefault:
 			stmt := &ast.DeallocateStmt{}
 			stmt.Name = syntaxIdent(yylex, yyDollar[3].text, yyS[yypt].span)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1870:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -35177,8 +35129,8 @@ yydefault:
 			stmt := &ast.DeallocateStmt{}
 			stmt.All = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1871:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -35186,8 +35138,8 @@ yydefault:
 			stmt := &ast.DeallocateStmt{}
 			stmt.All = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1872:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -35202,8 +35154,8 @@ yydefault:
 				stmt.Table = tables[0]
 			}
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1873:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -35233,14 +35185,14 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1879:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1880:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -35250,8 +35202,8 @@ yydefault:
 			stmt.Mode = int(yyDollar[4].integerValue)
 			stmt.Nowait = yyDollar[5].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1881:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -35370,8 +35322,8 @@ yydefault:
 			}
 			stmt.Options = opts
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1894:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -35380,8 +35332,8 @@ yydefault:
 			stmt.Options = yyDollar[3].list
 			stmt.Relations = yyDollar[5].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1895:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -35402,8 +35354,8 @@ yydefault:
 				stmt.Options = makeList(defElemNode)
 			}
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1896:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -35412,8 +35364,8 @@ yydefault:
 			stmt.Options = yyDollar[3].list
 			stmt.Relations = yyDollar[5].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1899:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -35462,32 +35414,32 @@ yydefault:
 			vacuumRelation.Relation = tableNameFromList(yyDollar[1].list)
 			vacuumRelation.VaCols = yyDollar[2].list
 			yyVAL.node = vacuumRelation
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1908:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1909:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1910:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = yyDollar[1].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1911:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1912:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -35497,8 +35449,8 @@ yydefault:
 			stmt.Index = indexName(yyDollar[6].text)
 			stmt.Verbose = hasDefElem(yyDollar[3].list, "verbose")
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1913:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -35506,8 +35458,8 @@ yydefault:
 			stmt := &ast.ClusterStmt{}
 			stmt.Verbose = hasDefElem(yyDollar[3].list, "verbose")
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1914:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -35517,8 +35469,8 @@ yydefault:
 			stmt.Index = indexName(yyDollar[4].text)
 			stmt.Verbose = yyDollar[2].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1915:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -35526,8 +35478,8 @@ yydefault:
 			stmt := &ast.ClusterStmt{}
 			stmt.Verbose = yyDollar[2].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1916:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -35537,8 +35489,8 @@ yydefault:
 			stmt.Index = indexName(yyDollar[3].text)
 			stmt.Verbose = yyDollar[2].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1917:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -35559,8 +35511,8 @@ yydefault:
 			stmt.Concurrently = yyDollar[4].boolean
 			stmt.Verbose = hasDefElem(yyDollar[2].list, "verbose")
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1920:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -35571,8 +35523,8 @@ yydefault:
 			stmt.Concurrently = yyDollar[4].boolean
 			stmt.Verbose = hasDefElem(yyDollar[2].list, "verbose")
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1921:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -35583,8 +35535,8 @@ yydefault:
 			stmt.Concurrently = yyDollar[4].boolean
 			stmt.Verbose = hasDefElem(yyDollar[2].list, "verbose")
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1922:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -35619,14 +35571,14 @@ yydefault:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1929:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1930:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -35636,8 +35588,8 @@ yydefault:
 			stmt.ObjectName = commentNameParts(yyDollar[4].list)
 			stmt.Comment = commentPtr(yyDollar[6].text)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1931:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -35647,8 +35599,8 @@ yydefault:
 			stmt.ObjectName = commentNameParts(yyDollar[4].expression)
 			stmt.Comment = commentPtr(yyDollar[6].text)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1932:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -35658,8 +35610,8 @@ yydefault:
 			stmt.ObjectName = commentNameParts(&ast.String{Str: yyDollar[4].text})
 			stmt.Comment = commentPtr(yyDollar[6].text)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1933:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -35669,8 +35621,8 @@ yydefault:
 			stmt.ObjectName = commentNameParts(yyDollar[4].list)
 			stmt.Comment = commentPtr(yyDollar[6].text)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1934:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -35680,8 +35632,8 @@ yydefault:
 			stmt.ObjectName = commentNameParts(yyDollar[4].list)
 			stmt.Comment = commentPtr(yyDollar[6].text)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1935:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -35692,8 +35644,8 @@ yydefault:
 			stmt.Suffix = commentArgsSuffix(yyDollar[4].node)
 			stmt.Comment = commentPtr(yyDollar[6].text)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1936:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -35704,8 +35656,8 @@ yydefault:
 			stmt.Suffix = commentArgsSuffix(yyDollar[4].node)
 			stmt.Comment = commentPtr(yyDollar[6].text)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1937:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -35716,8 +35668,8 @@ yydefault:
 			stmt.Suffix = commentArgsSuffix(yyDollar[4].node)
 			stmt.Comment = commentPtr(yyDollar[6].text)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1938:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -35728,8 +35680,8 @@ yydefault:
 			stmt.Suffix = commentArgsSuffix(yyDollar[4].node)
 			stmt.Comment = commentPtr(yyDollar[6].text)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1939:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -35740,8 +35692,8 @@ yydefault:
 			stmt.Suffix = commentArgsSuffix(yyDollar[4].node)
 			stmt.Comment = commentPtr(yyDollar[6].text)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1940:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -35752,8 +35704,8 @@ yydefault:
 			stmt.ParentName = commentNameParts(yyDollar[6].list)
 			stmt.Comment = commentPtr(yyDollar[8].text)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1941:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -35764,8 +35716,8 @@ yydefault:
 			stmt.ParentName = commentNameParts(yyDollar[7].list)
 			stmt.Comment = commentPtr(yyDollar[9].text)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1942:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -35776,8 +35728,8 @@ yydefault:
 			stmt.ParentName = commentNameParts(yyDollar[6].list)
 			stmt.Comment = commentPtr(yyDollar[8].text)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1943:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -35794,8 +35746,8 @@ yydefault:
 			stmt.ExtraName = []string{yyDollar[7].text}
 			stmt.Comment = commentPtr(yyDollar[9].text)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1944:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -35806,8 +35758,8 @@ yydefault:
 			stmt.ExtraName = []string{yyDollar[7].text}
 			stmt.Comment = commentPtr(yyDollar[9].text)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1945:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -35818,8 +35770,8 @@ yydefault:
 			stmt.ExtraName = []string{yyDollar[7].text}
 			stmt.Comment = commentPtr(yyDollar[9].text)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1946:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -35829,8 +35781,8 @@ yydefault:
 			stmt.ObjectName = commentNameParts(yyDollar[5].node)
 			stmt.Comment = commentPtr(yyDollar[7].text)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1947:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -35840,8 +35792,8 @@ yydefault:
 			stmt.ObjectName = commentNameParts(&ast.String{Str: yyDollar[6].text})
 			stmt.Comment = commentPtr(yyDollar[8].text)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1948:
 		yyDollar = yyS[yypt-10 : yypt+1]
 		{
@@ -35857,8 +35809,8 @@ yydefault:
 			stmt.Suffix = fromComment + " AS " + toComment
 			stmt.Comment = commentPtr(yyDollar[10].text)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1949:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -35868,8 +35820,8 @@ yydefault:
 			stmt.ObjectName = commentNameParts(&ast.String{Str: yyDollar[5].text})
 			stmt.Comment = commentPtr(yyDollar[7].text)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1950:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -35940,8 +35892,8 @@ yydefault:
 			stmt.ObjectName = nameListString(yyDollar[6].list)
 			stmt.Label = yyDollar[8].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1963:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -35952,8 +35904,8 @@ yydefault:
 			stmt.ObjectName = nameListString(yyDollar[6].list)
 			stmt.Label = yyDollar[8].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1964:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -35964,8 +35916,8 @@ yydefault:
 			stmt.ObjectName = yyDollar[6].text
 			stmt.Label = yyDollar[8].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1965:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -35979,8 +35931,8 @@ yydefault:
 			stmt.Hold = yyDollar[5].integerValue&ast.CURSOR_OPT_HOLD != 0
 			stmt.Select = yyDollar[7].node.(ast.StmtNode)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1966:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
@@ -36032,16 +35984,16 @@ yydefault:
 			stmt := yyDollar[2].node.(*ast.FetchCursorStmt)
 			stmt.IsMove = false
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1976:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			stmt := yyDollar[2].node.(*ast.FetchCursorStmt)
 			stmt.IsMove = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1977:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -36051,8 +36003,8 @@ yydefault:
 			stmt.Count = 1
 			stmt.Name = yyDollar[1].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1978:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -36062,8 +36014,8 @@ yydefault:
 			stmt.Count = 1
 			stmt.Name = yyDollar[2].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1979:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -36073,8 +36025,8 @@ yydefault:
 			stmt.Count = 1
 			stmt.Name = yyDollar[3].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1980:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -36084,8 +36036,8 @@ yydefault:
 			stmt.Count = 1
 			stmt.Name = yyDollar[3].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1981:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -36095,8 +36047,8 @@ yydefault:
 			stmt.Count = 1
 			stmt.Name = yyDollar[3].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1982:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -36106,8 +36058,8 @@ yydefault:
 			stmt.Count = 1
 			stmt.Name = yyDollar[3].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1983:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -36117,8 +36069,8 @@ yydefault:
 			stmt.Count = yyDollar[2].integerValue
 			stmt.Name = yyDollar[4].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1984:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -36128,8 +36080,8 @@ yydefault:
 			stmt.Count = yyDollar[2].integerValue
 			stmt.Name = yyDollar[4].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1985:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -36139,8 +36091,8 @@ yydefault:
 			stmt.Count = yyDollar[1].integerValue
 			stmt.Name = yyDollar[3].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1986:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -36150,8 +36102,8 @@ yydefault:
 			stmt.Count = ast.FETCH_ALL
 			stmt.Name = yyDollar[3].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1987:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -36161,8 +36113,8 @@ yydefault:
 			stmt.Count = 1
 			stmt.Name = yyDollar[3].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1988:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -36172,8 +36124,8 @@ yydefault:
 			stmt.Count = ast.FETCH_ALL
 			stmt.Name = yyDollar[4].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1989:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -36183,8 +36135,8 @@ yydefault:
 			stmt.Count = yyDollar[2].integerValue
 			stmt.Name = yyDollar[4].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1990:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -36194,8 +36146,8 @@ yydefault:
 			stmt.Count = 1
 			stmt.Name = yyDollar[3].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1991:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -36205,8 +36157,8 @@ yydefault:
 			stmt.Count = yyDollar[2].integerValue
 			stmt.Name = yyDollar[4].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1992:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -36216,8 +36168,8 @@ yydefault:
 			stmt.Count = ast.FETCH_ALL
 			stmt.Name = yyDollar[4].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1997:
 		yyDollar = yyS[yypt-10 : yypt+1]
 		{
@@ -36247,20 +36199,20 @@ yydefault:
 				stmt.With = yyDollar[1].node.(*ast.WithClause)
 			}
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 1998:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 1999:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[2].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2000:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -36268,8 +36220,8 @@ yydefault:
 			mergeWhenClause.Matched = true
 			mergeWhenClause.Condition = yyDollar[2].expression
 			yyVAL.node = mergeWhenClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2001:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -36277,8 +36229,8 @@ yydefault:
 			mergeWhenClause.Matched = true
 			mergeWhenClause.Condition = yyDollar[2].expression
 			yyVAL.node = mergeWhenClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2002:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -36286,8 +36238,8 @@ yydefault:
 			mergeWhenClause.Matched = false
 			mergeWhenClause.Condition = yyDollar[2].expression
 			yyVAL.node = mergeWhenClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2003:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -36295,8 +36247,8 @@ yydefault:
 			mergeWhenClause.Matched = false
 			mergeWhenClause.Condition = yyDollar[2].expression
 			yyVAL.node = mergeWhenClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2004:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -36304,8 +36256,8 @@ yydefault:
 			mergeWhenClause.Matched = true
 			mergeWhenClause.Condition = yyDollar[2].expression
 			yyVAL.node = mergeWhenClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2005:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -36313,8 +36265,8 @@ yydefault:
 			mergeWhenClause.Matched = false
 			mergeWhenClause.Condition = yyDollar[2].expression
 			yyVAL.node = mergeWhenClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2006:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -36323,8 +36275,8 @@ yydefault:
 			mergeWhenClause.Matched = true
 			mergeWhenClause.Condition = yyDollar[2].expression
 			yyVAL.node = mergeWhenClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2007:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -36333,8 +36285,8 @@ yydefault:
 			mergeWhenClause.Matched = false
 			mergeWhenClause.Condition = yyDollar[2].expression
 			yyVAL.node = mergeWhenClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2008:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -36359,14 +36311,14 @@ yydefault:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.expression = yyDollar[2].expression
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 2013:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.expression = nil
+			setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 	case 2014:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -36375,8 +36327,8 @@ yydefault:
 			mergeWhenClause.Tp = ast.MergeWhenMatchedUpdate
 			mergeWhenClause.UpdateList = yyDollar[3].assignments
 			yyVAL.node = mergeWhenClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2015:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -36384,8 +36336,8 @@ yydefault:
 			mergeWhenClause := &ast.MergeWhenClause{}
 			mergeWhenClause.Tp = ast.MergeWhenMatchedDelete
 			yyVAL.node = mergeWhenClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2016:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -36394,8 +36346,8 @@ yydefault:
 			mergeWhenClause.Tp = ast.MergeWhenNotMatchedInsert
 			mergeWhenClause.Values = yyDollar[2].expressions
 			yyVAL.node = mergeWhenClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2017:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -36404,8 +36356,8 @@ yydefault:
 			mergeWhenClause.Tp = ast.MergeWhenNotMatchedInsert
 			mergeWhenClause.Values = yyDollar[5].expressions
 			yyVAL.node = mergeWhenClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2018:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -36415,8 +36367,8 @@ yydefault:
 			mergeWhenClause.Columns = yyDollar[3].expressions
 			mergeWhenClause.Values = yyDollar[5].expressions
 			yyVAL.node = mergeWhenClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2019:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -36426,8 +36378,8 @@ yydefault:
 			mergeWhenClause.Columns = yyDollar[3].expressions
 			mergeWhenClause.Values = yyDollar[8].expressions
 			yyVAL.node = mergeWhenClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2020:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -36435,8 +36387,8 @@ yydefault:
 			mergeWhenClause := &ast.MergeWhenClause{}
 			mergeWhenClause.Tp = ast.MergeWhenNotMatchedInsert
 			yyVAL.node = mergeWhenClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2021:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -36459,8 +36411,8 @@ yydefault:
 			stmt := &ast.CallStmt{}
 			stmt.Proc = yyDollar[2].expression.(*ast.FuncCallExpr)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2025:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -36472,20 +36424,20 @@ yydefault:
 			stmt.Exprs = doExprs(yyDollar[2].list)
 			stmt.Language = doLanguage(yyDollar[2].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2026:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2027:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[2].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2028:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -36496,8 +36448,8 @@ yydefault:
 			arg.Str = yyDollar[1].text
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2029:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -36508,8 +36460,8 @@ yydefault:
 			arg.Str = yyDollar[2].text
 			defElem.Arg = arg
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2030:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -36529,8 +36481,8 @@ yydefault:
 			stmt.Func = yyDollar[3].node
 			stmt.Actions = defElems(yyDollar[4].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2033:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -36540,8 +36492,8 @@ yydefault:
 			stmt.Func = yyDollar[3].node
 			stmt.Actions = defElems(yyDollar[4].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2034:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -36551,20 +36503,20 @@ yydefault:
 			stmt.Func = yyDollar[3].node
 			stmt.Actions = defElems(yyDollar[4].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2035:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2036:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[2].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2039:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -36584,8 +36536,8 @@ yydefault:
 				stmt.Behavior = ast.DropBehavior(behavior)
 			}
 			yyVAL.node = (ast.Node)(stmt)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2040:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -36605,8 +36557,8 @@ yydefault:
 				stmt.Behavior = ast.DropBehavior(behavior)
 			}
 			yyVAL.node = (ast.Node)(stmt)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2041:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -36626,8 +36578,8 @@ yydefault:
 				stmt.Behavior = ast.DropBehavior(behavior)
 			}
 			yyVAL.node = (ast.Node)(stmt)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2042:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -36647,8 +36599,8 @@ yydefault:
 				stmt.Behavior = ast.DropBehavior(behavior)
 			}
 			yyVAL.node = (ast.Node)(stmt)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2043:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -36664,8 +36616,8 @@ yydefault:
 			stmt.Missing_ok = ifExists
 			stmt.Behavior = behavior
 			yyVAL.node = (ast.Node)(stmt)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2044:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -36681,8 +36633,8 @@ yydefault:
 			stmt.Missing_ok = ifExists
 			stmt.Behavior = behavior
 			yyVAL.node = (ast.Node)(stmt)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2045:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -36693,8 +36645,8 @@ yydefault:
 			stmt.Behavior = int(yyDollar[4].integerValue)
 			stmt.Missing_ok = false
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2046:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -36705,8 +36657,8 @@ yydefault:
 			stmt.Behavior = int(yyDollar[6].integerValue)
 			stmt.Missing_ok = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2047:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -36717,8 +36669,8 @@ yydefault:
 			stmt.Behavior = int(yyDollar[4].integerValue)
 			stmt.Missing_ok = false
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2048:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -36729,20 +36681,20 @@ yydefault:
 			stmt.Behavior = int(yyDollar[6].integerValue)
 			stmt.Missing_ok = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2049:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2050:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2051:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -36751,8 +36703,8 @@ yydefault:
 			objectWithArgs.Objname = yyDollar[1].list
 			objectWithArgs.Objargs = extractArgTypes(yyDollar[2].list)
 			yyVAL.node = objectWithArgs
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2052:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -36761,8 +36713,8 @@ yydefault:
 			objectWithArgs.Objname = &ast.List{Items: []ast.Node{&ast.String{Str: yyDollar[1].text}}}
 			objectWithArgs.ArgsUnspecified = true
 			yyVAL.node = objectWithArgs
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2053:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -36771,8 +36723,8 @@ yydefault:
 			objectWithArgs.Objname = &ast.List{Items: []ast.Node{&ast.String{Str: yyDollar[1].text}}}
 			objectWithArgs.ArgsUnspecified = true
 			yyVAL.node = objectWithArgs
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2054:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -36781,32 +36733,32 @@ yydefault:
 			objectWithArgs.Objname = checkFuncName(prependList(&ast.String{Str: yyDollar[1].text}, yyDollar[2].list))
 			objectWithArgs.ArgsUnspecified = true
 			yyVAL.node = objectWithArgs
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2055:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2056:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2057:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2058:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2059:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -36815,44 +36767,44 @@ yydefault:
 			objectWithArgs.Objname = yyDollar[1].list
 			objectWithArgs.Objargs = extractAggrArgTypes(yyDollar[2].list)
 			yyVAL.node = objectWithArgs
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2061:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = makeList(&ast.String{Str: yyDollar[1].text})
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2062:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.node = checkFuncName(prependList(&ast.String{Str: yyDollar[1].text}, yyDollar[2].list))
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2063:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2064:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2065:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2066:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2067:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -36861,15 +36813,15 @@ yydefault:
 			objectWithArgs.Objname = yyDollar[1].list
 			objectWithArgs.Objargs = yyDollar[2].list
 			yyVAL.node = objectWithArgs
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2068:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yylex.Error("missing argument, use NONE to denote the missing argument of a unary operator")
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2069:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -36887,8 +36839,8 @@ yydefault:
 			rightTypeNode := (ast.Node)(rightDataType)
 
 			yyVAL.list = &ast.List{Items: []ast.Node{leftTypeNode, rightTypeNode}}
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2070:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -36901,8 +36853,8 @@ yydefault:
 			dataTypeNode := (ast.Node)(dataType)
 
 			yyVAL.list = &ast.List{Items: []ast.Node{nil, dataTypeNode}}
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2071:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -36915,8 +36867,8 @@ yydefault:
 			dataTypeNode := (ast.Node)(dataType)
 
 			yyVAL.list = &ast.List{Items: []ast.Node{dataTypeNode, nil}}
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2072:
 		yyDollar = yyS[yypt-17 : yypt+1]
 		{
@@ -36942,8 +36894,8 @@ yydefault:
 			stmt.Deferrable = false
 			stmt.Initdeferred = false
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2073:
 		yyDollar = yyS[yypt-21 : yypt+1]
 		{
@@ -36976,8 +36928,8 @@ yydefault:
 			stmt.Initdeferred = initdeferred
 			stmt.Constrrel = constrrel
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2074:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -36997,8 +36949,8 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = yyDollar[1].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2078:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -37020,8 +36972,8 @@ yydefault:
 				&ast.Integer{Ival: leftEvents | rightEvents},
 				mergedColsNode,
 			}}
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2079:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -37029,8 +36981,8 @@ yydefault:
 				&ast.Integer{Ival: int64(ast.TRIGGER_TYPE_INSERT)},
 				nil,
 			}}
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2080:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -37038,8 +36990,8 @@ yydefault:
 				&ast.Integer{Ival: int64(ast.TRIGGER_TYPE_DELETE)},
 				nil,
 			}}
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2081:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -37047,8 +36999,8 @@ yydefault:
 				&ast.Integer{Ival: int64(ast.TRIGGER_TYPE_UPDATE)},
 				nil,
 			}}
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2082:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -37056,8 +37008,8 @@ yydefault:
 				&ast.Integer{Ival: int64(ast.TRIGGER_TYPE_UPDATE)},
 				yyDollar[3].list,
 			}}
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2083:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -37065,32 +37017,32 @@ yydefault:
 				&ast.Integer{Ival: int64(ast.TRIGGER_TYPE_TRUNCATE)},
 				nil,
 			}}
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2084:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2085:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2086:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2087:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[2].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2088:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -37100,8 +37052,8 @@ yydefault:
 			triggerTransition.IsNew = yyDollar[1].boolean
 			triggerTransition.IsTable = yyDollar[2].boolean
 			yyVAL.node = triggerTransition
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2089:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -37151,32 +37103,32 @@ yydefault:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.node = yyDollar[3].expression
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2101:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2104:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2105:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2106:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2107:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -37184,8 +37136,8 @@ yydefault:
 			value := &ast.String{}
 			value.Str = intToString(yyDollar[1].integerValue)
 			yyVAL.node = value
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2108:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -37193,8 +37145,8 @@ yydefault:
 			value := &ast.String{}
 			value.Str = yyDollar[1].text
 			yyVAL.node = value
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2109:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -37202,8 +37154,8 @@ yydefault:
 			value := &ast.String{}
 			value.Str = yyDollar[1].text
 			yyVAL.node = value
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2110:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -37211,20 +37163,20 @@ yydefault:
 			value := &ast.String{}
 			value.Str = yyDollar[1].text
 			yyVAL.node = value
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2111:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.node = makeRangeVar(yyDollar[2].list)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2112:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2113:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
@@ -37299,8 +37251,8 @@ yydefault:
 			stmt.Eventname = yyDollar[6].text
 			stmt.Funcname = yyDollar[9].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2127:
 		yyDollar = yyS[yypt-13 : yypt+1]
 		{
@@ -37311,20 +37263,20 @@ yydefault:
 			stmt.Whenclause = yyDollar[8].list
 			stmt.Funcname = yyDollar[11].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2128:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2129:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2130:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -37333,20 +37285,20 @@ yydefault:
 			defElem.Defname = yyDollar[1].text
 			defElem.Arg = yyDollar[4].list
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2131:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(&ast.String{Str: yyDollar[1].text})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2132:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, &ast.String{Str: yyDollar[3].text})
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2133:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -37355,8 +37307,8 @@ yydefault:
 			stmt.Trigname = yyDollar[4].text
 			stmt.Tgenabled = byte(yyDollar[5].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2134:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -37390,26 +37342,26 @@ yydefault:
 			stmt.Instead = yyDollar[12].boolean
 			stmt.Actions = yyDollar[13].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2139:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2140:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2141:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2142:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -37418,8 +37370,8 @@ yydefault:
 			} else {
 				yyVAL.list = yyDollar[1].list
 			}
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2143:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -37428,50 +37380,50 @@ yydefault:
 			} else {
 				yyVAL.list = nil
 			}
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2144:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2145:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2146:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2147:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2148:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2149:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2150:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2151:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -37517,8 +37469,8 @@ yydefault:
 			stmt.Plname = yyDollar[6].text
 			stmt.Pltrusted = yyDollar[3].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2159:
 		yyDollar = yyS[yypt-10 : yypt+1]
 		{
@@ -37531,8 +37483,8 @@ yydefault:
 			stmt.Plvalidator = yyDollar[10].list
 			stmt.Pltrusted = yyDollar[3].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2160:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -37547,44 +37499,44 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = &ast.List{Items: []ast.Node{&ast.String{Str: yyDollar[1].text}}}
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2163:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = prependList(&ast.String{Str: yyDollar[1].text}, yyDollar[2].list)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2164:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2165:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2166:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2167:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2168:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2171:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -37594,8 +37546,8 @@ yydefault:
 			stmt.FuncOptions = yyDollar[6].list
 			stmt.Options = yyDollar[7].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2172:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -37608,8 +37560,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2173:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -37622,8 +37574,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2174:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -37636,8 +37588,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2175:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -37650,32 +37602,32 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2176:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2177:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[2].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2178:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = yyDollar[1].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2179:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2180:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -37685,8 +37637,8 @@ yydefault:
 			stmt.FuncOptions = yyDollar[6].list
 			stmt.Options = yyDollar[7].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2181:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -37695,72 +37647,72 @@ yydefault:
 			stmt.Fdwname = yyDollar[5].text
 			stmt.FuncOptions = yyDollar[6].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2182:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.list = yyDollar[3].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2183:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2184:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2185:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2186:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.list = yyDollar[3].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2187:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2188:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2189:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2190:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			defElem := yyDollar[2].node.(*ast.DefElem)
 			defElem.Defaction = int(ast.DEFELEM_SET)
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2191:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			defElem := yyDollar[2].node.(*ast.DefElem)
 			defElem.Defaction = int(ast.DEFELEM_ADD)
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2192:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -37770,8 +37722,8 @@ yydefault:
 			defElem.Defaction = int(ast.DEFELEM_DROP)
 			defElem.Location = -1
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2193:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -37780,8 +37732,8 @@ yydefault:
 			defElem.Defname = yyDollar[1].text
 			defElem.Location = -1
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2194:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -37791,8 +37743,8 @@ yydefault:
 			defElem.Arg = yyDollar[2].node
 			defElem.Location = -1
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2195:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -37805,8 +37757,8 @@ yydefault:
 			value := &ast.String{}
 			value.Str = yyDollar[1].text
 			yyVAL.node = value
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2197:
 		yyDollar = yyS[yypt-10 : yypt+1]
 		{
@@ -37818,8 +37770,8 @@ yydefault:
 			stmt.Wrapper = yyDollar[9].text
 			stmt.Options = serverOptions(yyDollar[10].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2198:
 		yyDollar = yyS[yypt-13 : yypt+1]
 		{
@@ -37831,8 +37783,8 @@ yydefault:
 			stmt.Wrapper = yyDollar[12].text
 			stmt.Options = serverOptions(yyDollar[13].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2199:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -37872,8 +37824,8 @@ yydefault:
 			stmt.Version = yyDollar[4].text
 			stmt.Options = serverOptions(yyDollar[5].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2206:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -37882,8 +37834,8 @@ yydefault:
 			stmt.Name = yyDollar[3].text
 			stmt.Version = yyDollar[4].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2207:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -37892,8 +37844,8 @@ yydefault:
 			stmt.Name = yyDollar[3].text
 			stmt.Options = serverOptions(yyDollar[4].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2208:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
@@ -37908,8 +37860,8 @@ yydefault:
 			stmt.Servername = yyDollar[10].text
 			stmt.Options = yyDollar[11].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2209:
 		yyDollar = yyS[yypt-14 : yypt+1]
 		{
@@ -37924,8 +37876,8 @@ yydefault:
 			stmt.Servername = yyDollar[13].text
 			stmt.Options = yyDollar[14].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2210:
 		yyDollar = yyS[yypt-12 : yypt+1]
 		{
@@ -37942,8 +37894,8 @@ yydefault:
 			stmt.Servername = yyDollar[11].text
 			stmt.Options = yyDollar[12].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2211:
 		yyDollar = yyS[yypt-15 : yypt+1]
 		{
@@ -37960,8 +37912,8 @@ yydefault:
 			stmt.Servername = yyDollar[14].text
 			stmt.Options = yyDollar[15].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2212:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
@@ -37979,8 +37931,8 @@ yydefault:
 				importForeignSchemaStmt.ListType = yyDollar[5].importQualification.listType
 				importForeignSchemaStmt.TableList = yyDollar[5].importQualification.tableList
 			}
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2213:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -38014,8 +37966,8 @@ yydefault:
 			stmt.Options = yyDollar[8].list
 			stmt.IfNotExists = false
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2218:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
@@ -38026,14 +37978,14 @@ yydefault:
 			stmt.Options = yyDollar[11].list
 			stmt.IfNotExists = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2219:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2220:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -38041,8 +37993,8 @@ yydefault:
 			role := &ast.RoleSpec{}
 			role.Roletype = int(ast.ROLESPEC_CURRENT_USER)
 			yyVAL.node = role
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2221:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -38052,8 +38004,8 @@ yydefault:
 			stmt.Servername = yyDollar[7].text
 			stmt.MissingOk = false
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2222:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -38063,8 +38015,8 @@ yydefault:
 			stmt.Servername = yyDollar[9].text
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2223:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -38074,8 +38026,8 @@ yydefault:
 			stmt.Servername = yyDollar[7].text
 			stmt.Options = yyDollar[8].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2224:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -38086,20 +38038,20 @@ yydefault:
 			stmt.Location = yyDollar[6].text
 			stmt.Options = yyDollar[7].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2225:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.node = yyDollar[2].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2226:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2227:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -38107,8 +38059,8 @@ yydefault:
 			stmt := &ast.DropServerStmt{}
 			stmt.Name = firstName(yyDollar[3].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2228:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -38117,8 +38069,8 @@ yydefault:
 			stmt.Name = firstName(yyDollar[5].list)
 			stmt.IfExists = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2229:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -38126,8 +38078,8 @@ yydefault:
 			stmt := &ast.DropTablespaceStmt{}
 			stmt.Name = syntaxIdent(yylex, yyDollar[3].text, yyS[yypt].span)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2230:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -38136,8 +38088,8 @@ yydefault:
 			stmt.Name = syntaxIdent(yylex, yyDollar[5].text, yyS[yypt].span)
 			stmt.IfExists = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2231:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -38147,8 +38099,8 @@ yydefault:
 			stmt.Action = "SET"
 			stmt.Options = yyDollar[5].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2232:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -38158,38 +38110,38 @@ yydefault:
 			stmt.Action = "RESET"
 			stmt.Options = yyDollar[5].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2233:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2234:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2235:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2236:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2237:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2238:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -38202,8 +38154,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2239:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -38216,8 +38168,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2240:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -38228,8 +38180,8 @@ yydefault:
 			defElem.Arg = yyDollar[5].node
 			defElem.Location = -1
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2241:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -38239,8 +38191,8 @@ yydefault:
 			defElem.Defname = yyDollar[3].text
 			defElem.Location = -1
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2242:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -38249,8 +38201,8 @@ yydefault:
 			stmt.Extname = yyDollar[3].text
 			stmt.Options = yyDollar[5].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2243:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -38260,20 +38212,20 @@ yydefault:
 			stmt.IfNotExists = true
 			stmt.Options = yyDollar[8].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2244:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[2].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2245:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2246:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -38288,8 +38240,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2247:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -38304,8 +38256,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2248:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -38320,8 +38272,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2249:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -38330,20 +38282,20 @@ yydefault:
 			stmt.Extname = yyDollar[3].text
 			stmt.Options = yyDollar[5].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2250:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[2].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2251:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2252:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -38358,8 +38310,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2253:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -38372,8 +38324,8 @@ yydefault:
 			object.Str = yyDollar[6].text
 			stmt.Object = object
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2254:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -38386,8 +38338,8 @@ yydefault:
 			object.Str = yyDollar[2].text
 			stmt.Object = object
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2255:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -38400,8 +38352,8 @@ yydefault:
 			object.Str = yyDollar[2].text
 			stmt.Object = object
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2256:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -38414,8 +38366,8 @@ yydefault:
 			object.Str = yyDollar[2].text
 			stmt.Object = object
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2257:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -38428,8 +38380,8 @@ yydefault:
 			object.Str = yyDollar[2].text
 			stmt.Object = object
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2258:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -38442,8 +38394,8 @@ yydefault:
 			object.Str = yyDollar[2].text
 			stmt.Object = object
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2259:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -38456,8 +38408,8 @@ yydefault:
 			object.Str = yyDollar[2].text
 			stmt.Object = object
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2260:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -38468,8 +38420,8 @@ yydefault:
 			stmt.Objtype = "OBJECT"
 			stmt.Object = prependList(&ast.String{Str: yyDollar[9].text}, yyDollar[7].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2261:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -38480,8 +38432,8 @@ yydefault:
 			stmt.Objtype = "OBJECT"
 			stmt.Object = prependList(&ast.String{Str: yyDollar[9].text}, yyDollar[7].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2262:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -38494,8 +38446,8 @@ yydefault:
 			object.Str = yyDollar[2].text
 			stmt.Object = object
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2263:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -38508,8 +38460,8 @@ yydefault:
 			object.Str = yyDollar[2].text
 			stmt.Object = object
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2264:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -38519,8 +38471,8 @@ yydefault:
 			stmt.Amtype = byte(yyDollar[6].integerValue)
 			stmt.HandlerName = yyDollar[8].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2265:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -38544,8 +38496,8 @@ yydefault:
 			stmt.Qual = yyDollar[9].node
 			stmt.WithCheck = yyDollar[10].node
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2268:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -38557,38 +38509,38 @@ yydefault:
 			stmt.Qual = yyDollar[7].node
 			stmt.WithCheck = yyDollar[8].node
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2269:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.node = yyDollar[3].expression
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2270:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2271:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
 			yyVAL.node = yyDollar[4].expression
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2272:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2273:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2274:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
@@ -38598,21 +38550,20 @@ yydefault:
 			role.Roletype = int(ast.ROLESPEC_PUBLIC)
 			role.Location = -1
 			yyVAL.list = makeList(role)
-
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2275:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2276:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2277:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -38673,8 +38624,8 @@ yydefault:
 			stmt.Pubname = yyDollar[3].text
 			stmt.Options = yyDollar[4].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2287:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -38684,8 +38635,8 @@ yydefault:
 			stmt.Options = yyDollar[7].list
 			stmt.ForAllTables = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2288:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -38695,8 +38646,8 @@ yydefault:
 			stmt.Options = yyDollar[6].list
 			stmt.Pubobjects = yyDollar[5].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2289:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -38705,8 +38656,8 @@ yydefault:
 			stmt.Pubname = yyDollar[3].text
 			stmt.Options = yyDollar[5].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2290:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -38716,8 +38667,8 @@ yydefault:
 			stmt.Pubobjects = yyDollar[5].list
 			stmt.Action = ast.DEFELEM_ADD
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2291:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -38727,8 +38678,8 @@ yydefault:
 			stmt.Pubobjects = yyDollar[5].list
 			stmt.Action = ast.DEFELEM_SET
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2292:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -38738,20 +38689,20 @@ yydefault:
 			stmt.Pubobjects = yyDollar[5].list
 			stmt.Action = ast.DEFELEM_DROP
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2293:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2294:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2295:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -38771,8 +38722,8 @@ yydefault:
 			publicationObjSpec.Pubobjtype = ast.PUBLICATIONOBJ_TABLE
 			publicationObjSpec.Pubtable = pt
 			yyVAL.node = publicationObjSpec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2296:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -38781,8 +38732,8 @@ yydefault:
 			publicationObjSpec.Pubobjtype = ast.PUBLICATIONOBJ_TABLES_IN_SCHEMA
 			publicationObjSpec.Name = yyDollar[4].text
 			yyVAL.node = publicationObjSpec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2297:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -38790,8 +38741,8 @@ yydefault:
 			publicationObjSpec := &ast.PublicationObjSpec{}
 			publicationObjSpec.Pubobjtype = ast.PUBLICATIONOBJ_TABLES_IN_CUR_SCHEMA
 			yyVAL.node = publicationObjSpec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2298:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -38807,8 +38758,8 @@ yydefault:
 			publicationObjSpec.Pubobjtype = ast.PUBLICATIONOBJ_CONTINUATION
 			publicationObjSpec.Pubtable = pt
 			yyVAL.node = publicationObjSpec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2299:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -38816,32 +38767,32 @@ yydefault:
 			publicationObjSpec := &ast.PublicationObjSpec{}
 			publicationObjSpec.Pubobjtype = ast.PUBLICATIONOBJ_CONTINUATION
 			yyVAL.node = publicationObjSpec
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2300:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[3].expression)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2301:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2302:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2303:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2304:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -38852,8 +38803,8 @@ yydefault:
 			stmt.Publication = yyDollar[7].list
 			stmt.Options = yyDollar[8].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2305:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -38863,8 +38814,8 @@ yydefault:
 			stmt.Subname = yyDollar[3].text
 			stmt.Options = yyDollar[5].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2306:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -38874,8 +38825,8 @@ yydefault:
 			stmt.Subname = yyDollar[3].text
 			stmt.Conninfo = yyDollar[5].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2307:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -38885,8 +38836,8 @@ yydefault:
 			stmt.Subname = yyDollar[3].text
 			stmt.Options = yyDollar[6].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2308:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -38897,8 +38848,8 @@ yydefault:
 			stmt.Publication = yyDollar[6].list
 			stmt.Options = yyDollar[7].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2309:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -38909,8 +38860,8 @@ yydefault:
 			stmt.Publication = yyDollar[6].list
 			stmt.Options = yyDollar[7].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2310:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -38921,8 +38872,8 @@ yydefault:
 			stmt.Publication = yyDollar[6].list
 			stmt.Options = yyDollar[7].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2311:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -38943,8 +38894,8 @@ yydefault:
 
 			stmt.Options = makeList(defElemNode)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2312:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -38965,8 +38916,8 @@ yydefault:
 
 			stmt.Options = makeList(defElemNode)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2313:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -38976,8 +38927,8 @@ yydefault:
 			stmt.Subname = yyDollar[3].text
 			stmt.Options = yyDollar[5].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2314:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
@@ -38987,8 +38938,8 @@ yydefault:
 			stmt.MissingOk = false
 			stmt.Behavior = ast.DropBehavior(yyDollar[4].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2315:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -38998,8 +38949,8 @@ yydefault:
 			stmt.MissingOk = true
 			stmt.Behavior = ast.DropBehavior(yyDollar[6].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2316:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -39012,8 +38963,8 @@ yydefault:
 			stmt.Extname = extname
 			stmt.Remove = yyDollar[4].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2317:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -39026,8 +38977,8 @@ yydefault:
 			stmt.Extname = extname
 			stmt.Remove = yyDollar[4].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2318:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -39040,8 +38991,8 @@ yydefault:
 			stmt.Extname = extname
 			stmt.Remove = yyDollar[4].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2319:
 		yyDollar = yyS[yypt-10 : yypt+1]
 		{
@@ -39055,8 +39006,8 @@ yydefault:
 			stmt.Extname = extname
 			stmt.Remove = yyDollar[6].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2320:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -39069,8 +39020,8 @@ yydefault:
 			stmt.Extname = extname
 			stmt.Remove = yyDollar[5].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2321:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -39083,8 +39034,8 @@ yydefault:
 			stmt.Extname = extname
 			stmt.Remove = yyDollar[4].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2322:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -39104,8 +39055,8 @@ yydefault:
 			stmt.Object = yyDollar[3].node
 			stmt.Newschema = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2325:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39115,8 +39066,8 @@ yydefault:
 			stmt.Object = yyDollar[3].list
 			stmt.Newschema = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2326:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39126,8 +39077,8 @@ yydefault:
 			stmt.Object = yyDollar[3].list
 			stmt.Newschema = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2327:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39137,8 +39088,8 @@ yydefault:
 			stmt.Object = yyDollar[3].list
 			stmt.Newschema = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2328:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39150,8 +39101,8 @@ yydefault:
 			stmt.Object = object
 			stmt.Newschema = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2329:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39161,8 +39112,8 @@ yydefault:
 			stmt.Object = yyDollar[3].node
 			stmt.Newschema = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2330:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39172,8 +39123,8 @@ yydefault:
 			stmt.Object = yyDollar[3].node
 			stmt.Newschema = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2331:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -39183,8 +39134,8 @@ yydefault:
 			stmt.Object = prependList(&ast.String{Str: yyDollar[6].text}, yyDollar[4].list)
 			stmt.Newschema = yyDollar[9].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2332:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -39194,8 +39145,8 @@ yydefault:
 			stmt.Object = prependList(&ast.String{Str: yyDollar[6].text}, yyDollar[4].list)
 			stmt.Newschema = yyDollar[9].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2333:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39205,8 +39156,8 @@ yydefault:
 			stmt.Object = yyDollar[3].node
 			stmt.Newschema = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2334:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39216,8 +39167,8 @@ yydefault:
 			stmt.Object = yyDollar[3].node
 			stmt.Newschema = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2335:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39227,8 +39178,8 @@ yydefault:
 			stmt.Relation = relationName(yyDollar[3].node)
 			stmt.Newschema = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2336:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -39239,8 +39190,8 @@ yydefault:
 			stmt.Newschema = yyDollar[8].text
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2337:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39250,8 +39201,8 @@ yydefault:
 			stmt.Object = yyDollar[3].list
 			stmt.Newschema = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2338:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -39261,8 +39212,8 @@ yydefault:
 			stmt.Object = yyDollar[5].list
 			stmt.Newschema = yyDollar[8].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2339:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -39272,8 +39223,8 @@ yydefault:
 			stmt.Object = yyDollar[5].list
 			stmt.Newschema = yyDollar[8].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2340:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -39283,8 +39234,8 @@ yydefault:
 			stmt.Object = yyDollar[5].list
 			stmt.Newschema = yyDollar[8].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2341:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -39294,8 +39245,8 @@ yydefault:
 			stmt.Object = yyDollar[5].list
 			stmt.Newschema = yyDollar[8].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2342:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39306,8 +39257,8 @@ yydefault:
 			stmt.Relation = relationName(rv)
 			stmt.Newschema = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2343:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -39319,8 +39270,8 @@ yydefault:
 			stmt.Newschema = yyDollar[8].text
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2344:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39331,8 +39282,8 @@ yydefault:
 			stmt.Relation = relationName(rv)
 			stmt.Newschema = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2345:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -39344,8 +39295,8 @@ yydefault:
 			stmt.Newschema = yyDollar[8].text
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2346:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -39356,8 +39307,8 @@ yydefault:
 			stmt.Relation = relationName(rv)
 			stmt.Newschema = yyDollar[7].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2347:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -39369,8 +39320,8 @@ yydefault:
 			stmt.Newschema = yyDollar[9].text
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2348:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -39380,8 +39331,8 @@ yydefault:
 			stmt.Relation = relationName(yyDollar[4].node)
 			stmt.Newschema = yyDollar[7].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2349:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -39392,8 +39343,8 @@ yydefault:
 			stmt.Newschema = yyDollar[9].text
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2350:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39403,8 +39354,8 @@ yydefault:
 			stmt.Object = yyDollar[3].list
 			stmt.Newschema = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2351:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -39413,20 +39364,20 @@ yydefault:
 			stmt.Opername = yyDollar[3].node.(*ast.ObjectWithArgs)
 			stmt.Options = yyDollar[6].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2352:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2353:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2354:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -39435,8 +39386,8 @@ yydefault:
 			defElem.Defname = yyDollar[1].text
 			defElem.Location = -1
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2355:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -39446,8 +39397,8 @@ yydefault:
 			defElem.Arg = yyDollar[3].node
 			defElem.Location = -1
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2356:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -39456,8 +39407,8 @@ yydefault:
 			defElem.Defname = yyDollar[1].text
 			defElem.Location = -1
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2357:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -39467,8 +39418,8 @@ yydefault:
 			dataType := &ast.DataType{}
 			dataType.Type = tp
 			yyVAL.node = (ast.Node)(dataType)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2358:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -39476,20 +39427,20 @@ yydefault:
 			value := &ast.String{}
 			value.Str = yyDollar[1].text
 			yyVAL.node = value
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2359:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].list
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2360:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = yyDollar[1].node
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2361:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -39497,8 +39448,8 @@ yydefault:
 			value := &ast.String{}
 			value.Str = yyDollar[1].text
 			yyVAL.node = value
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2362:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -39507,8 +39458,8 @@ yydefault:
 			stmt.TypeName = tableNameFromList(yyDollar[3].list)
 			stmt.Options = yyDollar[6].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2363:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39518,8 +39469,8 @@ yydefault:
 			stmt.Object = yyDollar[3].node
 			stmt.Newowner = yyDollar[6].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2364:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39529,8 +39480,8 @@ yydefault:
 			stmt.Object = yyDollar[3].list
 			stmt.Newowner = yyDollar[6].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2365:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39540,8 +39491,8 @@ yydefault:
 			stmt.Object = yyDollar[3].list
 			stmt.Newowner = yyDollar[6].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2366:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39553,8 +39504,8 @@ yydefault:
 			stmt.Object = object
 			stmt.Newowner = yyDollar[6].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2367:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39564,8 +39515,8 @@ yydefault:
 			stmt.Object = yyDollar[3].list
 			stmt.Newowner = yyDollar[6].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2368:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39575,8 +39526,8 @@ yydefault:
 			stmt.Object = yyDollar[3].node
 			stmt.Newowner = yyDollar[6].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2369:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -39588,8 +39539,8 @@ yydefault:
 			stmt.Object = object
 			stmt.Newowner = yyDollar[7].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2370:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -39599,8 +39550,8 @@ yydefault:
 			stmt.Object = yyDollar[4].node
 			stmt.Newowner = yyDollar[7].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2371:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39610,8 +39561,8 @@ yydefault:
 			stmt.Object = yyDollar[3].node
 			stmt.Newowner = yyDollar[6].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2372:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -39621,8 +39572,8 @@ yydefault:
 			stmt.Object = prependList(&ast.String{Str: yyDollar[6].text}, yyDollar[4].list)
 			stmt.Newowner = yyDollar[9].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2373:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -39632,8 +39583,8 @@ yydefault:
 			stmt.Object = prependList(&ast.String{Str: yyDollar[6].text}, yyDollar[4].list)
 			stmt.Newowner = yyDollar[9].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2374:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39643,8 +39594,8 @@ yydefault:
 			stmt.Object = yyDollar[3].node
 			stmt.Newowner = yyDollar[6].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2375:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39654,8 +39605,8 @@ yydefault:
 			stmt.Object = yyDollar[3].node
 			stmt.Newowner = yyDollar[6].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2376:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39667,8 +39618,8 @@ yydefault:
 			stmt.Object = object
 			stmt.Newowner = yyDollar[6].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2377:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39678,8 +39629,8 @@ yydefault:
 			stmt.Object = yyDollar[3].list
 			stmt.Newowner = yyDollar[6].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2378:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39691,8 +39642,8 @@ yydefault:
 			stmt.Object = object
 			stmt.Newowner = yyDollar[6].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2379:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39702,8 +39653,8 @@ yydefault:
 			stmt.Object = yyDollar[3].list
 			stmt.Newowner = yyDollar[6].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2380:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -39713,8 +39664,8 @@ yydefault:
 			stmt.Object = yyDollar[5].list
 			stmt.Newowner = yyDollar[8].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2381:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -39724,8 +39675,8 @@ yydefault:
 			stmt.Object = yyDollar[5].list
 			stmt.Newowner = yyDollar[8].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2382:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -39737,8 +39688,8 @@ yydefault:
 			stmt.Object = object
 			stmt.Newowner = yyDollar[8].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2383:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39750,8 +39701,8 @@ yydefault:
 			stmt.Object = object
 			stmt.Newowner = yyDollar[6].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2384:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -39763,8 +39714,8 @@ yydefault:
 			stmt.Object = object
 			stmt.Newowner = yyDollar[7].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2385:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39776,8 +39727,8 @@ yydefault:
 			stmt.Object = object
 			stmt.Newowner = yyDollar[6].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2386:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -39789,8 +39740,8 @@ yydefault:
 			stmt.Object = object
 			stmt.Newowner = yyDollar[6].node.(*ast.RoleSpec)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2387:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -39799,20 +39750,20 @@ yydefault:
 			stmt.Options = yyDollar[4].list
 			stmt.Action = yyDollar[5].node.(*ast.GrantStmt)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2388:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[2].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2389:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2390:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -39822,8 +39773,8 @@ yydefault:
 			defElem.Arg = yyDollar[3].list
 			defElem.Location = -1
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2391:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -39833,8 +39784,8 @@ yydefault:
 			defElem.Arg = yyDollar[3].list
 			defElem.Location = -1
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2392:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -39844,8 +39795,8 @@ yydefault:
 			defElem.Arg = yyDollar[3].list
 			defElem.Location = -1
 			yyVAL.node = defElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2393:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -39857,8 +39808,8 @@ yydefault:
 			stmt.GrantOption = yyDollar[7].boolean
 			stmt.Grantor = roleSpecOrNil(yyDollar[8].node)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2394:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -39871,8 +39822,8 @@ yydefault:
 			stmt.Grantor = roleSpecOrNil(yyDollar[7].node)
 			stmt.Behavior = ast.DropBehavior(yyDollar[8].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2395:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
@@ -39886,8 +39837,8 @@ yydefault:
 			stmt.Grantor = roleSpecOrNil(yyDollar[10].node)
 			stmt.Behavior = ast.DropBehavior(yyDollar[11].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2396:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -39926,8 +39877,8 @@ yydefault:
 			stmt.Dictname = yyDollar[5].list
 			stmt.Options = yyDollar[6].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2403:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
@@ -39938,8 +39889,8 @@ yydefault:
 			stmt.Tokentype = yyDollar[9].list
 			stmt.Dicts = yyDollar[11].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2404:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
@@ -39951,8 +39902,8 @@ yydefault:
 			stmt.Dicts = yyDollar[11].list
 			stmt.Override = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2405:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
@@ -39963,8 +39914,8 @@ yydefault:
 			stmt.Dicts = makeList2(yyDollar[9].list, yyDollar[11].list)
 			stmt.Replace = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2406:
 		yyDollar = yyS[yypt-13 : yypt+1]
 		{
@@ -39976,8 +39927,8 @@ yydefault:
 			stmt.Dicts = makeList2(yyDollar[11].list, yyDollar[13].list)
 			stmt.Replace = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2407:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -39987,8 +39938,8 @@ yydefault:
 			stmt.Cfgname = yyDollar[5].list
 			stmt.Tokentype = yyDollar[9].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2408:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
@@ -39999,8 +39950,8 @@ yydefault:
 			stmt.Tokentype = yyDollar[11].list
 			stmt.MissingOk = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2409:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -40012,8 +39963,8 @@ yydefault:
 			stmt.Relations = nodeList(yyDollar[8].tableSources)
 			stmt.IfNotExists = false
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2410:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
@@ -40025,44 +39976,44 @@ yydefault:
 			stmt.Relations = nodeList(yyDollar[11].tableSources)
 			stmt.IfNotExists = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2411:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = yyDollar[1].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2412:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2413:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2414:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2415:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2416:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2417:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -40070,8 +40021,8 @@ yydefault:
 			statsElem := &ast.StatsElem{}
 			statsElem.Name = yyDollar[1].text
 			yyVAL.node = statsElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2418:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -40079,8 +40030,8 @@ yydefault:
 			statsElem := &ast.StatsElem{}
 			statsElem.Expr = yyDollar[1].node
 			yyVAL.node = statsElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2419:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -40088,8 +40039,8 @@ yydefault:
 			statsElem := &ast.StatsElem{}
 			statsElem.Expr = yyDollar[2].expression
 			yyVAL.node = statsElem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2420:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -40102,8 +40053,8 @@ yydefault:
 				stmt.Stxstattarget = int(iv.Ival)
 			}
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2421:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -40116,8 +40067,8 @@ yydefault:
 				stmt.Stxstattarget = int(iv.Ival)
 			}
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2422:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -40125,14 +40076,14 @@ yydefault:
 			value := &ast.Integer{}
 			value.Ival = yyDollar[1].integerValue
 			yyVAL.node = value
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2423:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.node = nil
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2424:
 		yyDollar = yyS[yypt-13 : yypt+1]
 		{
@@ -40145,20 +40096,20 @@ yydefault:
 			stmt.Opfamilyname = yyDollar[11].list
 			stmt.Items = yyDollar[13].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2425:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2426:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2427:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -40172,8 +40123,8 @@ yydefault:
 			opClassItem.Number = int(yyDollar[2].integerValue)
 			opClassItem.OrderFamily = yyDollar[4].list
 			yyVAL.node = opClassItem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2428:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -40184,8 +40135,8 @@ yydefault:
 			opClassItem.Number = int(yyDollar[2].integerValue)
 			opClassItem.OrderFamily = yyDollar[4].list
 			yyVAL.node = opClassItem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2429:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -40195,8 +40146,8 @@ yydefault:
 			opClassItem.Name = yyDollar[3].node.(*ast.ObjectWithArgs)
 			opClassItem.Number = int(yyDollar[2].integerValue)
 			yyVAL.node = opClassItem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2430:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -40207,8 +40158,8 @@ yydefault:
 			opClassItem.Number = int(yyDollar[2].integerValue)
 			opClassItem.ClassArgs = nodeList(yyDollar[4].fieldTypes)
 			yyVAL.node = opClassItem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2431:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -40217,8 +40168,8 @@ yydefault:
 			opClassItem.Itemtype = ast.OPCLASS_ITEM_STORAGETYPE
 			opClassItem.Storedtype = yyDollar[2].fieldType
 			yyVAL.node = opClassItem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2432:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -40233,32 +40184,32 @@ yydefault:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = yyDollar[2].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2435:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2436:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2437:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.list = yyDollar[4].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2438:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2439:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -40277,8 +40228,8 @@ yydefault:
 			stmt.Opfamilyname = yyDollar[4].list
 			stmt.Amname = yyDollar[6].text
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2442:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -40289,8 +40240,8 @@ yydefault:
 			stmt.IsDrop = false
 			stmt.Items = yyDollar[8].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2443:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -40301,20 +40252,20 @@ yydefault:
 			stmt.IsDrop = true
 			stmt.Items = yyDollar[8].list
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2444:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2445:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[3].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2446:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -40324,8 +40275,8 @@ yydefault:
 			opClassItem.Number = int(yyDollar[2].integerValue)
 			opClassItem.ClassArgs = nodeList(yyDollar[4].fieldTypes)
 			yyVAL.node = opClassItem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2447:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -40335,8 +40286,8 @@ yydefault:
 			opClassItem.Number = int(yyDollar[2].integerValue)
 			opClassItem.ClassArgs = nodeList(yyDollar[4].fieldTypes)
 			yyVAL.node = opClassItem
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2448:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -40346,8 +40297,8 @@ yydefault:
 			stmt.RemoveType = int(ast.OBJECT_OPCLASS)
 			stmt.Behavior = int(yyDollar[7].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2449:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -40358,8 +40309,8 @@ yydefault:
 			stmt.Behavior = int(yyDollar[9].integerValue)
 			stmt.Missing_ok = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2450:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
@@ -40369,8 +40320,8 @@ yydefault:
 			stmt.RemoveType = int(ast.OBJECT_OPFAMILY)
 			stmt.Behavior = int(yyDollar[7].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2451:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
@@ -40381,8 +40332,8 @@ yydefault:
 			stmt.Behavior = int(yyDollar[9].integerValue)
 			stmt.Missing_ok = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2452:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
@@ -40393,8 +40344,8 @@ yydefault:
 			stmt.Func = yyDollar[10].node.(*ast.ObjectWithArgs)
 			stmt.Context = ast.CoercionContext(yyDollar[11].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2453:
 		yyDollar = yyS[yypt-10 : yypt+1]
 		{
@@ -40404,8 +40355,8 @@ yydefault:
 			stmt.Targettype = yyDollar[6].fieldType
 			stmt.Context = ast.CoercionContext(yyDollar[10].integerValue)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2454:
 		yyDollar = yyS[yypt-10 : yypt+1]
 		{
@@ -40416,8 +40367,8 @@ yydefault:
 			stmt.Context = ast.CoercionContext(yyDollar[10].integerValue)
 			stmt.Inout = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2455:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -40455,8 +40406,8 @@ yydefault:
 			stmt.Behavior = int(yyDollar[9].integerValue)
 			stmt.Missing_ok = yyDollar[3].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2459:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -40487,32 +40438,32 @@ yydefault:
 			stmt.Fromsql = fromsql
 			stmt.Tosql = tosql
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2462:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
 			yyVAL.list = makeList2(yyDollar[5].node, yyDollar[11].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2463:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
 			yyVAL.list = makeList2(yyDollar[11].node, yyDollar[5].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2464:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
 			yyVAL.list = makeList2(yyDollar[5].node, nil)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2465:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
 			yyVAL.list = makeList2(nil, yyDollar[5].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2466:
 		yyDollar = yyS[yypt-8 : yypt+1]
 		{
@@ -40529,8 +40480,8 @@ yydefault:
 			stmt.Behavior = int(yyDollar[8].integerValue)
 			stmt.Missing_ok = yyDollar[3].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2467:
 		yyDollar = yyS[yypt-10 : yypt+1]
 		{
@@ -40542,8 +40493,8 @@ yydefault:
 			stmt.FuncName = yyDollar[10].list
 			stmt.Def = yyDollar[2].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2468:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -40552,8 +40503,8 @@ yydefault:
 			stmt.Roles = roleIdentities(yyDollar[4].list)
 			stmt.Cascade = ast.DropBehavior(yyDollar[5].integerValue) == ast.DROP_CASCADE
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2469:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -40562,8 +40513,8 @@ yydefault:
 			stmt.Roles = roleIdentities(yyDollar[4].list)
 			stmt.NewRole = roleIdentity(yyDollar[6].node)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2470:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
@@ -40602,8 +40553,8 @@ yydefault:
 			stmt.Objtype = "OBJECT"
 			stmt.IfNotExists = false
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2476:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
@@ -40617,8 +40568,8 @@ yydefault:
 			stmt.Objtype = "OBJECT"
 			stmt.IfNotExists = true
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2477:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -40631,8 +40582,8 @@ yydefault:
 			intoClause.Options = yyDollar[4].list
 			intoClause.TableSpaceName = yyDollar[5].identifier
 			yyVAL.node = intoClause
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2478:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
@@ -40643,8 +40594,8 @@ yydefault:
 			stmt.NoData = !yyDollar[6].boolean
 			stmt.DataSpecified = !yyDollar[6].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2479:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -40671,8 +40622,8 @@ yydefault:
 			stmt.ThreadPriority = resourceGroupThreadPriority(yyDollar[6].list, yylex)
 			stmt.State = resourceGroupState(yyDollar[6].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2483:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -40683,8 +40634,8 @@ yydefault:
 			stmt.ThreadPriority = resourceGroupThreadPriority(yyDollar[5].list, yylex)
 			stmt.State = resourceGroupState(yyDollar[5].list)
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2484:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -40693,8 +40644,8 @@ yydefault:
 			stmt.Name = yyDollar[4].text
 			stmt.Force = yyDollar[5].boolean
 			yyVAL.node = stmt
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2485:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -40709,26 +40660,26 @@ yydefault:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.list = nil
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2488:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = yyDollar[1].list
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2489:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.list = makeList(yyDollar[1].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2490:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.list = appendList(yyDollar[1].list, yyDollar[2].node)
+			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 	case 2491:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -40741,8 +40692,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2492:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
@@ -40758,8 +40709,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2493:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
@@ -40772,8 +40723,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2494:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -40786,8 +40737,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2495:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
@@ -40800,8 +40751,8 @@ yydefault:
 			defElem.Arg = arg
 			defElem.Location = -1
 			yyVAL.node = (ast.Node)(defElem)
+			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
-		setSyntaxSpan(yyVAL.node, yyVAL.span)
 	case 2496:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{

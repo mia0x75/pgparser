@@ -8,8 +8,6 @@ build:
 	go build ./...
 
 generate:
-	go run ./internal/keywordgen
-	go run ./internal/astgen
 	@set -eu; \
 	output=$$(mktemp); \
 	tables=$$(mktemp); \
@@ -26,7 +24,6 @@ generate:
 		echo 'Grammar must have no conflicts or unreduced rules.'; exit 1; \
 	fi
 	go run github.com/mia0x75/parserkit/cmd/yaccspan parser/parser_generated.go
-	go run ./internal/astgen parser
 
 generate-check:
 	@set -eu; \
@@ -59,7 +56,7 @@ fmt:
 help:
 	@echo "Available targets:"
 	@echo "  build    - Compile all packages"
-	@echo "  generate - Regenerate parser/parser_generated.go and AST from parser/grammar.y"
+	@echo "  generate - Regenerate parser/parser_generated.go from parser/grammar.y"
 	@echo "  generate-check - Fail if generated files differ from the grammar"
 	@echo "  test     - Run tests with race detector and coverage (includes corpus gate)"
 	@echo "  testdata - Run the PostgreSQL corpus gate with per-statement diagnostics"

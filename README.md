@@ -6,7 +6,7 @@
 
 - 覆盖 PostgreSQL 主要语句族：`SELECT`、`INSERT`、`UPDATE`、`DELETE`、`MERGE`、DDL、权限、事务、游标、`COPY`、`EXPLAIN`、`VACUUM` 等。
 - 建模 `WITH`/CTE、集合运算、窗口函数、`GROUPING SETS`/`ROLLUP`/`CUBE`、`ON CONFLICT`、分区、`XMLTABLE`、`JSON_TABLE`、JSON 聚合等。
-- PostgreSQL 特有节点按职责分布在 `ast/` 中，生成节点位于 `ast/nodes_generated.go`；语法解析与 SQL 恢复的支持范围不同。
+- PostgreSQL 特有节点按职责分布在 `ast/` 中，原生成节点在 `ast/nodes.go` 中直接维护；语法解析与 SQL 恢复的支持范围不同。
 - 单文件语法定义：所有产生式集中在 `parser/grammar.y`，便于对照 PostgreSQL `gram.y` 维护。
 - 无 cgo、无外部解析器运行时依赖。
 
@@ -110,7 +110,6 @@ parser/grammar.y    语法定义（goyacc），单文件包含全部产生式
 parser/parser_generated.go 由 grammar.y 生成的解析器（勿手工修改）
 ast/                语法树节点与 Restore/Accept
 tests/              解析器黑盒单测与 PostgreSQL 官方 SQL 回归语料门禁
-internal/astgen/    AST visitor 代码生成工具（make generate 调用）
 ```
 
 ## 开发
@@ -122,11 +121,15 @@ internal/astgen/    AST visitor 代码生成工具（make generate 调用）
 ```bash
 make generate
 # 等价于：
-#   go run ./internal/astgen            # 重新生成 AST visitor
 #   go tool goyacc -o parser/parser_generated.go -l -p yy parser/grammar.y   # go.mod pins v0.52.0
+#   go run github.com/mia0x75/parserkit/cmd/yaccspan parser/parser_generated.go
 ```
 
 不要在提交中手工修改 `parser/parser_generated.go`。若需查看冲突，可附加 `-v y.output`（该文件已被忽略）。
+
+AST 定义、`Accept` / `Restore`、`parser/keywords.go` 词表与 `parser/token_compat.go` 兼容常量均作为普通 Go 源码直接维护，`make generate` 不会改写它们。规约 Span 由公共 `yaccspan` 计算，节点 Span 在文法动作中显式补齐；已有精确 Span 保持不变。
+
+`parser/testdata/keyword_contract.tsv` 冻结已支持的关键词拼写、分类和公开 token 数值，供回归测试使用，不参与源码生成。新增或调整关键词时，应同步审查词表、文法声明、兼容常量及相关契约测试。
 
 ### 测试与检查
 

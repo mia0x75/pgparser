@@ -1462,6 +1462,7 @@ StatementWithoutBeginEndTransactions:
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -1491,6 +1492,7 @@ InsertStmt:
 		}
 		insertStmt.SetSpan(yyVAL.span)
 		$$ = insertStmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -1526,6 +1528,7 @@ InsertTarget:
 		tableSource := (*ast.TableSource)(table)
 
 		$$ = (*ast.TableSource)(tableSource)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| QualifiedName asKeyword ColId
 		{
@@ -1561,6 +1564,7 @@ InsertTarget:
 
 		tableSource.Alias = syntaxIdent(yylex, $3, yyS[yypt].span)
 		$$ = tableSource
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -1571,6 +1575,7 @@ InsertRest:
 		stmt := &ast.InsertStmt{}
 		stmt.BaseInsertStmt.Query = $1.(ast.QueryNode)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| overridingKeyword OverrideKind valueKeyword SelectStmt
 		{
@@ -1578,6 +1583,7 @@ InsertRest:
 		stmt := &ast.InsertStmt{}
 		stmt.BaseInsertStmt.Query = $4.(ast.QueryNode)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| '(' InsertColumnList ')' SelectStmt
 		{
@@ -1586,6 +1592,7 @@ InsertRest:
 		stmt.BaseInsertStmt.Columns = $2
 		stmt.BaseInsertStmt.Query = $4.(ast.QueryNode)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| '(' InsertColumnList ')' overridingKeyword OverrideKind valueKeyword SelectStmt
 		{
@@ -1594,10 +1601,12 @@ InsertRest:
 		stmt.BaseInsertStmt.Columns = $2
 		stmt.BaseInsertStmt.Query = $7.(ast.QueryNode)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| defaultKeyword valuesKeyword
 		{
 		$$ = &ast.InsertStmt{}
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -1635,6 +1644,7 @@ InsertColumnItem:
 			$$ = indirection
 
 		}
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -1645,6 +1655,7 @@ OnConflictClauseOpt:
 		onConflictClause := &ast.OnConflictClause{}
 		onConflictClause.DoNothing = true
 		$$ = onConflictClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| onKeyword conflictKeyword doKeyword updateKeyword setKeyword AssignmentList WhereClauseOpt
 		{
@@ -1653,6 +1664,7 @@ OnConflictClauseOpt:
 		onConflictClause.UpdateList = $6
 		onConflictClause.UpdateWhere = $7
 		$$ = onConflictClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| onKeyword conflictKeyword onKeyword constraintKeyword Name doKeyword nothingKeyword
 		{
@@ -1661,6 +1673,7 @@ OnConflictClauseOpt:
 		onConflictClause.Constraint = $5
 		onConflictClause.DoNothing = true
 		$$ = onConflictClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| onKeyword conflictKeyword onKeyword constraintKeyword Name doKeyword updateKeyword setKeyword AssignmentList WhereClauseOpt
 		{
@@ -1670,6 +1683,7 @@ OnConflictClauseOpt:
 		onConflictClause.UpdateList = $9
 		onConflictClause.UpdateWhere = $10
 		$$ = onConflictClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| onKeyword conflictKeyword '(' IndexParams ')' WhereClauseOpt doKeyword nothingKeyword
 		{
@@ -1679,6 +1693,7 @@ OnConflictClauseOpt:
 		onConflictClause.TargetWhere = $6
 		onConflictClause.DoNothing = true
 		$$ = onConflictClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| onKeyword conflictKeyword '(' IndexParams ')' WhereClauseOpt doKeyword updateKeyword setKeyword AssignmentList WhereClauseOpt
 		{
@@ -1689,10 +1704,12 @@ OnConflictClauseOpt:
 		onConflictClause.UpdateList = $10
 		onConflictClause.UpdateWhere = $11
 		$$ = onConflictClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -1728,6 +1745,7 @@ Assignment:
 		assignment.Target = target
 		assignment.Expr = $5
 		$$ = assignment
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ColId '=' AExpr
 		{
@@ -1745,6 +1763,7 @@ Assignment:
 
 		assignment.Expr = $3
 		$$ = assignment
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ColId Indirection '=' AExpr
 		{
@@ -1765,6 +1784,7 @@ Assignment:
 		assignment.Target = target
 		assignment.Expr = $4
 		$$ = assignment
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -1788,6 +1808,7 @@ UpdateStmt:
 			stmt.With = $1.(*ast.WithClause)
 		}
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -1810,6 +1831,7 @@ DeleteStmt:
 			stmt.With = $1.(*ast.WithClause)
 		}
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -1828,18 +1850,21 @@ RelationExprWithOptionalAlias:
 	TableName %prec unaryMinusPrecedence
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| TableName ColId
 		{
 		$1.(*ast.TableSource).Alias = syntaxIdent(yylex, $2, yyS[yypt].span)
 		$1.SetSpan(yyVAL.span)
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| TableName asKeyword ColId
 		{
 		$1.(*ast.TableSource).Alias = syntaxIdent(yylex, $3, yyS[yypt].span)
 		$1.SetSpan(yyVAL.span)
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -1848,6 +1873,7 @@ PartitionBoundSpecClause:
 	forKeyword valuesKeyword PartitionBoundExpr
 		{
 		$$ = $3
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| defaultKeyword
 		{
@@ -1855,6 +1881,7 @@ PartitionBoundSpecClause:
 		partitionBoundSpec := &ast.PartitionBoundSpec{}
 		partitionBoundSpec.BoundType = "DEFAULT"
 		$$ = partitionBoundSpec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -1866,6 +1893,7 @@ PartitionBoundExpr:
 		partitionBoundSpec.BoundType = "IN"
 		partitionBoundSpec.In = $3
 		$$ = partitionBoundSpec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| fromKeyword '(' ExpressionList ')' toKeyword '(' ExpressionList ')'
 		{
@@ -1875,6 +1903,7 @@ PartitionBoundExpr:
 		partitionBoundSpec.From = $3
 		partitionBoundSpec.To = $7
 		$$ = partitionBoundSpec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| withKeyword '(' ColId IConst ',' ColId IConst ')'
 		{
@@ -1893,7 +1922,7 @@ PartitionBoundExpr:
 		secondOption.Arg = secondValue
 		partitionBoundSpec.Options = &ast.List{Items: []ast.Node{firstOption, secondOption}}
 		$$ = partitionBoundSpec
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -1906,6 +1935,7 @@ XMLTable:
 		expr.DocExpr = exprOrNil($4)
 		expr.Columns = xmlTableColumns($6)
 		$$ = expr
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| xmlTableKeyword '(' xmlNamespacesKeyword '(' XMLNamespaceList ')' ',' CExpr XMLExistsArgument columnsKeyword XMLTableColumnList ')'
 		{
@@ -1916,6 +1946,7 @@ XMLTable:
 		expr.Columns = xmlTableColumns($11)
 		expr.Namespaces = xmlNamespaces($5)
 		$$ = expr
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -1923,10 +1954,12 @@ XMLTableColumnList:
 	XMLTableColumn
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| XMLTableColumnList ',' XMLTableColumn
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -1938,6 +1971,7 @@ XMLTableColumn:
 		column.Name = $1
 		column.TypeName = $2
 		$$ = column
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ColId Typename XMLTableColumnOptionList
 		{
@@ -1948,6 +1982,7 @@ XMLTableColumn:
 
 		applyXMLTableColumnOptions(column, $3)
 		$$ = column
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ColId forKeyword ordinalityKeyword
 		{
@@ -1956,6 +1991,7 @@ XMLTableColumn:
 		column.Name = $1
 		column.ForOrdinality = true
 		$$ = column
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -1963,10 +1999,12 @@ XMLTableColumnOptionList:
 	XMLTableColumnOption
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| XMLTableColumnOptionList XMLTableColumnOption
 		{
 		$$ = appendList($1, $2)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -1982,6 +2020,7 @@ XMLTableColumnOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| defaultKeyword BExpr
 		{
@@ -1994,6 +2033,7 @@ XMLTableColumnOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| notKeyword nullKeyword
 		{
@@ -2006,6 +2046,7 @@ XMLTableColumnOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| nullKeyword
 		{
@@ -2018,6 +2059,7 @@ XMLTableColumnOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| pathKeyword BExpr
 		{
@@ -2030,6 +2072,7 @@ XMLTableColumnOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -2037,10 +2080,12 @@ XMLNamespaceList:
 	XMLNamespace
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| XMLNamespaceList ',' XMLNamespace
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -2052,6 +2097,7 @@ XMLNamespace:
 		namespace.Expr = exprOrNil($1)
 		namespace.Name = $3
 		$$ = namespace
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| defaultKeyword BExpr
 		{
@@ -2059,6 +2105,7 @@ XMLNamespace:
 		namespace := &ast.XMLTableNamespace{}
 		namespace.Expr = exprOrNil($2)
 		$$ = namespace
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -2076,6 +2123,7 @@ JSONTableExpr:
 		expr.Columns = jsonTableColumns($10)
 		expr.OnError = asJsonBehavior($12)
 		$$ = expr
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -2094,10 +2142,12 @@ JSONTableColumnList:
 	JSONTableColumn
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| JSONTableColumnList ',' JSONTableColumn
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -2109,6 +2159,7 @@ JSONTableColumn:
 		column.ColType = "ordinality"
 		column.Name = $1
 		$$ = column
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ColId Typename JSONTablePathOpt JSONWrapperBehaviorOpt JSONQuotesClauseOpt JSONBehaviorClauseOpt
 		{
@@ -2123,6 +2174,7 @@ JSONTableColumn:
 
 		column.OnEmpty, column.OnError = splitJsonBehaviorClause($6)
 		$$ = column
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ColId Typename JSONFormatClause JSONTablePathOpt JSONWrapperBehaviorOpt JSONQuotesClauseOpt JSONBehaviorClauseOpt
 		{
@@ -2138,6 +2190,7 @@ JSONTableColumn:
 
 		column.OnEmpty, column.OnError = splitJsonBehaviorClause($7)
 		$$ = column
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ColId Typename existsKeyword JSONTablePathOpt JSONTableOnErrorOpt
 		{
@@ -2149,6 +2202,7 @@ JSONTableColumn:
 		column.PathSpec = jsonTablePathSpec($4)
 		column.OnError = asJsonBehavior($5)
 		$$ = column
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| nestedKeyword PathOpt SConst JSONTablePathNameOpt columnsKeyword '(' JSONTableColumnList ')'
 		{
@@ -2161,6 +2215,7 @@ JSONTableColumn:
 		column.PathSpec = pathSpec
 		column.Columns = jsonTableColumns($7)
 		$$ = column
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -2171,10 +2226,12 @@ JSONTablePathOpt:
 		pathSpec := &ast.JSONTablePathSpec{}
 		pathSpec.Expr = ast.NewValueExpr($2)
 		$$ = pathSpec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -2213,6 +2270,7 @@ CreateTableStmt:
 		stmt.OnCommit = ast.OnCommitAction($12)
 		stmt.Tablespace = $13
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword TablePersistenceOpt tableKeyword ifKeyword notKeyword existsKeyword QualifiedName '(' TableElementListOpt ')' InheritClauseOpt PartitionSpecOpt TableAccessMethodClauseOpt TableStorageOptionsOpt OnCommitClauseOpt TablespaceOpt
 		{
@@ -2237,6 +2295,7 @@ CreateTableStmt:
 		stmt.OnCommit = ast.OnCommitAction($15)
 		stmt.Tablespace = $16
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword TablePersistenceOpt tableKeyword QualifiedName ofKeyword AnyName ParenthesizedTypedTableElementListOpt PartitionSpecOpt
 		{
@@ -2263,6 +2322,7 @@ CreateTableStmt:
 
 		stmt.PartitionBy = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword TablePersistenceOpt tableKeyword ifKeyword notKeyword existsKeyword QualifiedName ofKeyword AnyName ParenthesizedTypedTableElementListOpt PartitionSpecOpt
 		{
@@ -2290,6 +2350,7 @@ CreateTableStmt:
 
 		stmt.PartitionBy = $11
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword TablePersistenceOpt tableKeyword QualifiedName partitionKeyword ofKeyword QualifiedName ParenthesizedTypedTableElementListOpt PartitionBoundSpecClause PartitionSpecOpt TableAccessMethodClauseOpt TableStorageOptionsOpt OnCommitClauseOpt TablespaceOpt
 		{
@@ -2321,6 +2382,7 @@ CreateTableStmt:
 		stmt.OnCommit = ast.OnCommitAction($13)
 		stmt.Tablespace = $14
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -2337,6 +2399,7 @@ CreateAsStmt:
 		stmt.Table = table
 		stmt.Select = query
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword TablePersistenceOpt tableKeyword ifKeyword notKeyword existsKeyword CreateAsTarget asKeyword SelectStmt WithDataOpt
 		{
@@ -2351,6 +2414,7 @@ CreateAsStmt:
 		stmt.Table = table
 		stmt.Select = query
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword TablePersistenceOpt tableKeyword CreateAsTarget asKeyword executeKeyword Name ExecuteParamClauseOpt WithDataOpt
 		{
@@ -2362,6 +2426,7 @@ CreateAsStmt:
 		stmt.Table = table
 		stmt.Execute = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword TablePersistenceOpt tableKeyword ifKeyword notKeyword existsKeyword CreateAsTarget asKeyword executeKeyword Name ExecuteParamClauseOpt WithDataOpt
 		{
@@ -2374,6 +2439,7 @@ CreateAsStmt:
 		stmt.Table = table
 		stmt.Execute = $9
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -2390,6 +2456,7 @@ CreateAsTarget:
 		intoClause.OnCommit = ast.OnCommitAction($5)
 		intoClause.TableSpaceName = $6
 		$$ = intoClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -2424,10 +2491,12 @@ InheritClauseOpt:
 	inheritsKeyword '(' QualifiedNameList ')'
 		{
 		$$ = $3
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -2457,18 +2526,22 @@ TableStorageOptionsOpt:
 	withKeyword RelOptions
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| withKeyword oidsKeyword
 		{
 		$$ = nil /* deprecated */
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| withoutKeyword oidsKeyword
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -2518,10 +2591,12 @@ PartParams:
 	PartElem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| PartParams ',' PartElem
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -2535,6 +2610,7 @@ PartElem:
 		partitionElem.Opclass = $3
 		partitionElem.Location = -1
 		$$ = partitionElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| FuncExprWindowless CollationNameClauseOpt AnyNameOpt
 		{
@@ -2545,6 +2621,7 @@ PartElem:
 		partitionElem.Opclass = $3
 		partitionElem.Location = -1
 		$$ = partitionElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| '(' AExpr ')' CollationNameClauseOpt AnyNameOpt
 		{
@@ -2555,6 +2632,7 @@ PartElem:
 		partitionElem.Opclass = $5
 		partitionElem.Location = -1
 		$$ = partitionElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -2562,10 +2640,12 @@ CollationNameClauseOpt:
 	collateKeyword AnyName
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -2617,10 +2697,12 @@ HashPartbound:
 	HashPartboundElem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| HashPartbound ',' HashPartboundElem
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -2638,6 +2720,7 @@ HashPartboundElem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -2645,10 +2728,12 @@ TableElementListOpt:
 	TableElementList
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -2656,10 +2741,12 @@ ParenthesizedTypedTableElementListOpt:
 	'(' TypedTableElementList ')'
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -2667,10 +2754,12 @@ TypedTableElementList:
 	TypedTableElement
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| TypedTableElementList ',' TypedTableElement
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -2678,10 +2767,12 @@ TypedTableElement:
 	ColumnOptions
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| TableConstraint
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -2695,6 +2786,7 @@ ColumnOptions:
 		column.Name = name
 		column.Options = $2
 		$$ = column
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ColId withKeyword optionsKeyword ColumnConstraintListOpt
 		{
@@ -2705,6 +2797,7 @@ ColumnOptions:
 		column.Name = name
 		column.Options = $4
 		$$ = column
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -2712,10 +2805,12 @@ TableElementList:
 	TableElement
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| TableElementList ',' TableElement
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -2723,14 +2818,17 @@ TableElement:
 	ColumnDef
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| TableConstraint
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| TableLikeClause
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -2741,6 +2839,7 @@ TableLikeClause:
 		tableLikeClause := &ast.TableLikeClause{}
 		tableLikeClause.Relation = relationName(makeRangeVar($2))
 		$$ = tableLikeClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| likeKeyword QualifiedName TableLikeOptionList
 		{
@@ -2749,6 +2848,7 @@ TableLikeClause:
 		tableLikeClause.Relation = relationName(makeRangeVar($2))
 		tableLikeClause.Options = uint32($3)
 		$$ = tableLikeClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -2825,6 +2925,7 @@ ColumnDef:
 		column.Tp = $2
 		column.Options = $3
 		$$ = column
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -2854,10 +2955,12 @@ ColConstraint:
 	constraintKeyword Name ColConstraintElem
 		{
 		$$ = $3
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ColConstraintElem
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| collateKeyword AnyName
 		{
@@ -2866,6 +2969,7 @@ ColConstraint:
 		option.Tp = ast.ColumnOptionCollate
 		option.StrValue = nameListString($2)
 		$$ = option
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| compressionKeyword ColId
 		{
@@ -2874,6 +2978,7 @@ ColConstraint:
 		option.Tp = ast.ColumnOptionCompression
 		option.StrValue = $2
 		$$ = option
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| storageKeyword ColId
 		{
@@ -2882,6 +2987,7 @@ ColConstraint:
 		option.Tp = ast.ColumnOptionStorage
 		option.StrValue = $2
 		$$ = option
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| optionsKeyword '(' GenericOptionList ')'
 		{
@@ -2890,10 +2996,12 @@ ColConstraint:
 		option.Tp = ast.ColumnOptionForeignOptions
 		option.Options = $3
 		$$ = option
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ConstraintAttr
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -2905,6 +3013,7 @@ ConstraintAttr:
 		option.Tp = ast.ColumnOptionNoOption
 		option.StrValue = "deferrable"
 		$$ = option
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| notKeyword deferrableKeyword
 		{
@@ -2913,6 +3022,7 @@ ConstraintAttr:
 		option.Tp = ast.ColumnOptionNoOption
 		option.StrValue = "not deferrable"
 		$$ = option
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| initiallyKeyword deferredKeyword
 		{
@@ -2921,6 +3031,7 @@ ConstraintAttr:
 		option.Tp = ast.ColumnOptionNoOption
 		option.StrValue = "initially deferred"
 		$$ = option
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| initiallyKeyword immediateKeyword
 		{
@@ -2929,6 +3040,7 @@ ConstraintAttr:
 		option.Tp = ast.ColumnOptionNoOption
 		option.StrValue = "initially immediate"
 		$$ = option
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -2939,6 +3051,7 @@ ColConstraintElem:
 		option := &ast.ColumnOption{}
 		option.Tp = ast.ColumnOptionNotNull
 		$$ = option
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| nullKeyword
 		{
@@ -2946,6 +3059,7 @@ ColConstraintElem:
 		option := &ast.ColumnOption{}
 		option.Tp = ast.ColumnOptionNull
 		$$ = option
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| uniqueKeyword UniqueNullTreatmentOpt DefinitionOpt ConstraintIndexTablespaceOpt
 		{
@@ -2954,6 +3068,7 @@ ColConstraintElem:
 		option.Tp = ast.ColumnOptionUniqKey
 		option.NullsNotDistinct = $2
 		$$ = option
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| primaryKeyword keyKeyword DefinitionOpt ConstraintIndexTablespaceOpt
 		{
@@ -2961,6 +3076,7 @@ ColConstraintElem:
 		option := &ast.ColumnOption{}
 		option.Tp = ast.ColumnOptionPrimaryKey
 		$$ = option
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| checkKeyword '(' AExpr ')' NoInheritOpt
 		{
@@ -2969,6 +3085,7 @@ ColConstraintElem:
 		option.Tp = ast.ColumnOptionCheck
 		option.Expr = $3
 		$$ = option
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| defaultKeyword BExpr
 		{
@@ -2977,6 +3094,7 @@ ColConstraintElem:
 		option.Tp = ast.ColumnOptionDefaultValue
 		option.Expr = $2
 		$$ = option
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| referencesKeyword QualifiedName ParenthesizedColumnListOpt KeyMatchOpt KeyActionsOpt
 		{
@@ -3009,7 +3127,7 @@ ColConstraintElem:
 		option.Refer = (*ast.ReferenceDef)(ref)
 
 		$$ = option
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| generatedKeyword alwaysKeyword asKeyword identityKeyword ParenthesizedSequenceOptionListOpt
 		{
@@ -3019,6 +3137,7 @@ ColConstraintElem:
 		option.GeneratedWhen = byte('a')
 		option.SequenceOptions = $5
 		$$ = option
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| generatedKeyword byKeyword defaultKeyword asKeyword identityKeyword ParenthesizedSequenceOptionListOpt
 		{
@@ -3028,6 +3147,7 @@ ColConstraintElem:
 		option.GeneratedWhen = byte('d')
 		option.SequenceOptions = $6
 		$$ = option
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| generatedKeyword alwaysKeyword asKeyword '(' AExpr ')' storedKeyword
 		{
@@ -3037,6 +3157,7 @@ ColConstraintElem:
 		option.Expr = $5
 		option.Stored = true
 		$$ = option
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| generatedKeyword byKeyword defaultKeyword asKeyword '(' AExpr ')' storedKeyword
 		{
@@ -3046,6 +3167,7 @@ ColConstraintElem:
 		option.Expr = $6
 		option.Stored = true
 		$$ = option
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -3055,10 +3177,12 @@ DomainConstraint:
 		constraint := $3.(*ast.Constraint)
 		constraint.Name = syntaxIdent(yylex, $2, yyS[yypt-1].span)
 		$$ = constraint
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| DomainConstraintElem
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -3090,7 +3214,7 @@ DomainConstraintElem:
 		}
 
 		$$ = constraint
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| notKeyword nullKeyword ConstraintAttributeSpecOpt
 		{
@@ -3118,7 +3242,7 @@ DomainConstraintElem:
 		}
 
 		$$ = constraint
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -3128,10 +3252,12 @@ TableConstraint:
 		constraint := $3.(*ast.Constraint)
 		constraint.Name = syntaxIdent(yylex, $2, yyS[yypt-1].span)
 		$$ = constraint
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ConstraintElem
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -3166,7 +3292,7 @@ ConstraintElem:
 		}
 
 		$$ = constraint
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| uniqueKeyword ExistingIndex ConstraintAttributeSpecOpt
 		{
@@ -3195,7 +3321,7 @@ ConstraintElem:
 		}
 
 		$$ = constraint
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| primaryKeyword keyKeyword '(' ColumnList ')' ConstraintIncludeClauseOpt DefinitionOpt ConstraintIndexTablespaceOpt ConstraintAttributeSpecOpt
 		{
@@ -3226,7 +3352,7 @@ ConstraintElem:
 		}
 
 		$$ = constraint
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| primaryKeyword keyKeyword ExistingIndex ConstraintAttributeSpecOpt
 		{
@@ -3255,7 +3381,7 @@ ConstraintElem:
 		}
 
 		$$ = constraint
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| checkKeyword '(' AExpr ')' ConstraintAttributeSpecOpt
 		{
@@ -3284,7 +3410,7 @@ ConstraintElem:
 		}
 
 		$$ = constraint
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| foreignKeyword keyKeyword '(' ColumnList ')' referencesKeyword QualifiedName ParenthesizedColumnListOpt KeyMatchOpt KeyActionsOpt ConstraintAttributeSpecOpt
 		{
@@ -3337,7 +3463,7 @@ ConstraintElem:
 		}
 
 		$$ = constraint
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| excludeKeyword IndexAccessMethodClauseOpt '(' ExclusionConstraintList ')' ConstraintIncludeClauseOpt DefinitionOpt ConstraintIndexTablespaceOpt WhereClauseOpt ConstraintAttributeSpecOpt
 		{
@@ -3365,7 +3491,7 @@ ConstraintElem:
 		}
 
 		$$ = constraint
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -3373,10 +3499,12 @@ ParenthesizedColumnListOpt:
 	'(' ColumnList ')'
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -3389,6 +3517,7 @@ ColumnList:
 
 		item.SetSpan(yyS[yypt].span)
 		$$ = makeList(item)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| ColumnList ',' Name
 		{
@@ -3398,6 +3527,7 @@ ColumnList:
 
 		item.SetSpan(yyS[yypt].span)
 		$$ = appendList($1, item)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -3488,10 +3618,12 @@ ConstraintIncludeClauseOpt:
 	includeKeyword '(' ColumnList ')'
 		{
 		$$ = $3
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -3517,10 +3649,12 @@ ExclusionConstraintList:
 	ExclusionConstraintElem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| ExclusionConstraintList ',' ExclusionConstraintElem
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -3528,10 +3662,12 @@ ExclusionConstraintElem:
 	IndexElem withKeyword AnyOperator
 		{
 		$$ = &ast.List{Items: []ast.Node{$1, $3}}
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| IndexElem withKeyword operatorKeyword '(' AnyOperator ')'
 		{
 		$$ = &ast.List{Items: []ast.Node{$1, $5}}
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -3546,6 +3682,7 @@ AlterTableStmt:
 		stmt.Only = $3.(*ast.TableSource).Only
 		stmt.Specs = alterTableSpecs($4)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword tableKeyword ifKeyword existsKeyword TableName AlterTableCmds
 		{
@@ -3556,6 +3693,7 @@ AlterTableStmt:
 		stmt.Specs = alterTableSpecs($6)
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword indexKeyword QualifiedName AlterTableCmds
 		{
@@ -3566,6 +3704,7 @@ AlterTableStmt:
 		stmt.Table = relationName(rv)
 		stmt.Specs = alterTableSpecs($4)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword indexKeyword ifKeyword existsKeyword QualifiedName AlterTableCmds
 		{
@@ -3577,6 +3716,7 @@ AlterTableStmt:
 		stmt.Specs = alterTableSpecs($6)
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword indexKeyword QualifiedName attachKeyword partitionKeyword QualifiedName
 		{
@@ -3591,7 +3731,7 @@ AlterTableStmt:
 		spec.NewTable = relationName(rvPart)
 		stmt.Specs = []*ast.AlterTableSpec{spec}
 		$$ = stmt
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword sequenceKeyword QualifiedName AlterTableCmds
 		{
@@ -3602,6 +3742,7 @@ AlterTableStmt:
 		stmt.Table = relationName(rv)
 		stmt.Specs = alterTableSpecs($4)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword sequenceKeyword ifKeyword existsKeyword QualifiedName AlterTableCmds
 		{
@@ -3613,6 +3754,7 @@ AlterTableStmt:
 		stmt.Specs = alterTableSpecs($6)
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword viewKeyword QualifiedName AlterTableCmds
 		{
@@ -3623,6 +3765,7 @@ AlterTableStmt:
 		stmt.Table = relationName(rv)
 		stmt.Specs = alterTableSpecs($4)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword viewKeyword ifKeyword existsKeyword QualifiedName AlterTableCmds
 		{
@@ -3634,6 +3777,7 @@ AlterTableStmt:
 		stmt.Specs = alterTableSpecs($6)
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword materializedKeyword viewKeyword QualifiedName AlterTableCmds
 		{
@@ -3644,6 +3788,7 @@ AlterTableStmt:
 		stmt.Table = relationName(rv)
 		stmt.Specs = alterTableSpecs($5)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword materializedKeyword viewKeyword ifKeyword existsKeyword QualifiedName AlterTableCmds
 		{
@@ -3655,6 +3800,7 @@ AlterTableStmt:
 		stmt.Specs = alterTableSpecs($7)
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword foreignKeyword tableKeyword TableName AlterTableCmds
 		{
@@ -3665,6 +3811,7 @@ AlterTableStmt:
 		stmt.Only = $4.(*ast.TableSource).Only
 		stmt.Specs = alterTableSpecs($5)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword foreignKeyword tableKeyword ifKeyword existsKeyword TableName AlterTableCmds
 		{
@@ -3676,6 +3823,7 @@ AlterTableStmt:
 		stmt.Specs = alterTableSpecs($7)
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* ALTER TABLE ALL IN TABLESPACE ... SET TABLESPACE ... */
 	| alterKeyword tableKeyword allKeyword inKeyword tablespaceKeyword Name setKeyword tablespaceKeyword Name NowaitOpt
@@ -3686,6 +3834,7 @@ AlterTableStmt:
 		stmt.NewTablespacename = $9
 		stmt.Nowait = $10
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword tableKeyword allKeyword inKeyword tablespaceKeyword Name ownedKeyword byKeyword RoleList setKeyword tablespaceKeyword Name NowaitOpt
 		{
@@ -3696,6 +3845,7 @@ AlterTableStmt:
 		stmt.NewTablespacename = $12
 		stmt.Nowait = $13
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword indexKeyword allKeyword inKeyword tablespaceKeyword Name setKeyword tablespaceKeyword Name NowaitOpt
 		{
@@ -3705,6 +3855,7 @@ AlterTableStmt:
 		stmt.NewTablespacename = $9
 		stmt.Nowait = $10
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword indexKeyword allKeyword inKeyword tablespaceKeyword Name ownedKeyword byKeyword RoleList setKeyword tablespaceKeyword Name NowaitOpt
 		{
@@ -3715,6 +3866,7 @@ AlterTableStmt:
 		stmt.NewTablespacename = $12
 		stmt.Nowait = $13
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword materializedKeyword viewKeyword allKeyword inKeyword tablespaceKeyword Name setKeyword tablespaceKeyword Name NowaitOpt
 		{
@@ -3724,6 +3876,7 @@ AlterTableStmt:
 		stmt.NewTablespacename = $10
 		stmt.Nowait = $11
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword materializedKeyword viewKeyword allKeyword inKeyword tablespaceKeyword Name ownedKeyword byKeyword RoleList setKeyword tablespaceKeyword Name NowaitOpt
 		{
@@ -3734,6 +3887,7 @@ AlterTableStmt:
 		stmt.NewTablespacename = $13
 		stmt.Nowait = $14
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -3741,10 +3895,12 @@ AlterTableCmds:
 	AlterTableCmd
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| AlterTableCmds ',' AlterTableCmd
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -3756,6 +3912,7 @@ AlterTableCmd:
 		spec.Tp = ast.AlterTableAddColumns
 		spec.NewColumns = []*ast.ColumnDef{$2.(*ast.ColumnDef)}
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| addKeyword columnKeyword ColumnDef
 		{
@@ -3764,6 +3921,7 @@ AlterTableCmd:
 		spec.Tp = ast.AlterTableAddColumns
 		spec.NewColumns = []*ast.ColumnDef{$3.(*ast.ColumnDef)}
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| addKeyword columnKeyword ifKeyword notKeyword existsKeyword ColumnDef
 		{
@@ -3773,6 +3931,7 @@ AlterTableCmd:
 		spec.NewColumns = []*ast.ColumnDef{$6.(*ast.ColumnDef)}
 		spec.MissingOk = true
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword columnKeyword ColId DropBehaviorOpt
 		{
@@ -3784,6 +3943,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.Behavior = ast.DropBehavior(int($4))
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword columnKeyword ifKeyword existsKeyword ColId DropBehaviorOpt
 		{
@@ -3796,6 +3956,7 @@ AlterTableCmd:
 		spec.Behavior = ast.DropBehavior(int($6))
 		spec.MissingOk = true
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword columnKeyword ColId setKeyword defaultKeyword AExpr
 		{
@@ -3807,6 +3968,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.Def = $6
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword columnKeyword ColId dropKeyword defaultKeyword
 		{
@@ -3817,6 +3979,7 @@ AlterTableCmd:
 		oldColumnName.Name = $3
 		spec.OldColumnName = oldColumnName
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword columnKeyword ColId setKeyword notKeyword nullKeyword
 		{
@@ -3827,6 +3990,7 @@ AlterTableCmd:
 		oldColumnName.Name = $3
 		spec.OldColumnName = oldColumnName
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword columnKeyword ColId dropKeyword notKeyword nullKeyword
 		{
@@ -3837,6 +4001,7 @@ AlterTableCmd:
 		oldColumnName.Name = $3
 		spec.OldColumnName = oldColumnName
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword columnKeyword ColId typeKeyword Typename CollationClauseOpt
 		{
@@ -3858,7 +4023,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.NewColumns = []*ast.ColumnDef{coldef}
 		$$ = spec
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| addKeyword TableConstraint
 		{
@@ -3867,6 +4032,7 @@ AlterTableCmd:
 		spec.Tp = ast.AlterTableAddConstraint
 		spec.Constraint = $2.(*ast.Constraint)
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword constraintKeyword Name DropBehaviorOpt
 		{
@@ -3876,6 +4042,7 @@ AlterTableCmd:
 		spec.Name = $3
 		spec.Behavior = ast.DropBehavior(int($4))
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword constraintKeyword ifKeyword existsKeyword Name DropBehaviorOpt
 		{
@@ -3886,6 +4053,7 @@ AlterTableCmd:
 		spec.Behavior = ast.DropBehavior(int($6))
 		spec.MissingOk = true
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ownerKeyword toKeyword RoleSpec
 		{
@@ -3894,6 +4062,7 @@ AlterTableCmd:
 		spec.Tp = ast.AlterTableOwner
 		spec.Owner = $3.(*ast.RoleSpec)
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* ALTER COLUMN ... TYPE ... USING */
 	| alterKeyword columnKeyword ColId setKeyword dataKeyword typeKeyword Typename CollationClauseOpt
@@ -3916,7 +4085,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.NewColumns = []*ast.ColumnDef{coldef}
 		$$ = spec
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword columnKeyword ColId typeKeyword Typename CollationClauseOpt usingKeyword AExpr
 		{
@@ -3939,7 +4108,7 @@ AlterTableCmd:
 		spec.NewColumns = []*ast.ColumnDef{coldef}
 		spec.Def = $8
 		$$ = spec
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword columnKeyword ColId setKeyword dataKeyword typeKeyword Typename CollationClauseOpt usingKeyword AExpr
 		{
@@ -3962,7 +4131,7 @@ AlterTableCmd:
 		spec.NewColumns = []*ast.ColumnDef{coldef}
 		spec.Def = $10
 		$$ = spec
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword ColId typeKeyword Typename CollationClauseOpt
 		{
@@ -3984,7 +4153,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.NewColumns = []*ast.ColumnDef{coldef}
 		$$ = spec
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword ColId setKeyword dataKeyword typeKeyword Typename CollationClauseOpt
 		{
@@ -4006,7 +4175,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.NewColumns = []*ast.ColumnDef{coldef}
 		$$ = spec
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword ColId setKeyword dataKeyword typeKeyword Typename CollationClauseOpt usingKeyword AExpr
 		{
@@ -4029,7 +4198,7 @@ AlterTableCmd:
 		spec.NewColumns = []*ast.ColumnDef{coldef}
 		spec.Def = $9
 		$$ = spec
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword ColId setKeyword defaultKeyword AExpr
 		{
@@ -4041,6 +4210,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.Def = $5
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword ColId dropKeyword defaultKeyword
 		{
@@ -4051,6 +4221,7 @@ AlterTableCmd:
 		oldColumnName.Name = $2
 		spec.OldColumnName = oldColumnName
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword ColId setKeyword notKeyword nullKeyword
 		{
@@ -4061,6 +4232,7 @@ AlterTableCmd:
 		oldColumnName.Name = $2
 		spec.OldColumnName = oldColumnName
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword ColId dropKeyword notKeyword nullKeyword
 		{
@@ -4071,6 +4243,7 @@ AlterTableCmd:
 		oldColumnName.Name = $2
 		spec.OldColumnName = oldColumnName
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword ColId typeKeyword Typename CollationClauseOpt usingKeyword AExpr
 		{
@@ -4093,7 +4266,7 @@ AlterTableCmd:
 		spec.NewColumns = []*ast.ColumnDef{coldef}
 		spec.Def = $7
 		$$ = spec
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* ALTER FOREIGN TABLE <name> ALTER [COLUMN] <colname> OPTIONS */
 	| alterKeyword columnKeyword ColId AlterGenericOptionsClause
@@ -4106,6 +4279,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.Def = $4
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword ColId AlterGenericOptionsClause
 		{
@@ -4117,6 +4291,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.Def = $3
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* VALIDATE CONSTRAINT */
 	| validateKeyword constraintKeyword Name
@@ -4126,6 +4301,7 @@ AlterTableCmd:
 		spec.Tp = ast.AlterTableValidateConstraint
 		spec.Name = $3
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* ALTER CONSTRAINT */
 	| alterKeyword constraintKeyword Name ConstraintAttributeSpecOpt
@@ -4136,6 +4312,7 @@ AlterTableCmd:
 		spec.Name = $3
 		spec.ConstraintOptions = constraintOptions($4)
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* INHERIT / NO INHERIT */
 	| inheritKeyword QualifiedName
@@ -4145,6 +4322,7 @@ AlterTableCmd:
 		spec.Tp = ast.AlterTableInherit
 		spec.NewTable = tableNameFromList($2)
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| noKeyword inheritKeyword QualifiedName
 		{
@@ -4153,6 +4331,7 @@ AlterTableCmd:
 		spec.Tp = ast.AlterTableNoInherit
 		spec.NewTable = tableNameFromList($3)
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* ATTACH / DETACH PARTITION */
 	| attachKeyword partitionKeyword QualifiedName ForValues
@@ -4163,6 +4342,7 @@ AlterTableCmd:
 		spec.NewTable = tableNameFromList($3)
 		spec.PartitionBound = $4
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| detachKeyword partitionKeyword QualifiedName
 		{
@@ -4171,6 +4351,7 @@ AlterTableCmd:
 		spec.Tp = ast.AlterTableDetachPartition
 		spec.NewTable = tableNameFromList($3)
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| detachKeyword partitionKeyword QualifiedName concurrentlyKeyword
 		{
@@ -4180,6 +4361,7 @@ AlterTableCmd:
 		spec.NewTable = tableNameFromList($3)
 		spec.Concurrent = true
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| detachKeyword partitionKeyword QualifiedName finalizeKeyword
 		{
@@ -4189,6 +4371,7 @@ AlterTableCmd:
 		spec.NewTable = tableNameFromList($3)
 		spec.Finalize = true
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* ENABLE/DISABLE TRIGGER */
 	| enableKeyword triggerKeyword Name
@@ -4199,6 +4382,7 @@ AlterTableCmd:
 		spec.Name = $3
 		spec.TriggerMode = "DEFAULT"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| enableKeyword alwaysKeyword triggerKeyword Name
 		{
@@ -4208,6 +4392,7 @@ AlterTableCmd:
 		spec.Name = $4
 		spec.TriggerMode = "ALWAYS"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| enableKeyword replicaKeyword triggerKeyword Name
 		{
@@ -4217,6 +4402,7 @@ AlterTableCmd:
 		spec.Name = $4
 		spec.TriggerMode = "REPLICA"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| disableKeyword triggerKeyword Name
 		{
@@ -4226,6 +4412,7 @@ AlterTableCmd:
 		spec.Name = $3
 		spec.TriggerMode = "DEFAULT"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| enableKeyword triggerKeyword allKeyword
 		{
@@ -4235,6 +4422,7 @@ AlterTableCmd:
 		spec.Name = "ALL"
 		spec.TriggerMode = "ALL"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| disableKeyword triggerKeyword allKeyword
 		{
@@ -4244,6 +4432,7 @@ AlterTableCmd:
 		spec.Name = "ALL"
 		spec.TriggerMode = "ALL"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| enableKeyword triggerKeyword userKeyword
 		{
@@ -4253,6 +4442,7 @@ AlterTableCmd:
 		spec.Name = "USER"
 		spec.TriggerMode = "USER"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| disableKeyword triggerKeyword userKeyword
 		{
@@ -4262,6 +4452,7 @@ AlterTableCmd:
 		spec.Name = "USER"
 		spec.TriggerMode = "USER"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* ENABLE/DISABLE RULE */
 	| enableKeyword ruleKeyword Name
@@ -4272,6 +4463,7 @@ AlterTableCmd:
 		spec.Name = $3
 		spec.TriggerMode = "RULE"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| enableKeyword alwaysKeyword ruleKeyword Name
 		{
@@ -4281,6 +4473,7 @@ AlterTableCmd:
 		spec.Name = $4
 		spec.TriggerMode = "ALWAYS"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| enableKeyword replicaKeyword ruleKeyword Name
 		{
@@ -4290,6 +4483,7 @@ AlterTableCmd:
 		spec.Name = $4
 		spec.TriggerMode = "REPLICA"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| disableKeyword ruleKeyword Name
 		{
@@ -4299,6 +4493,7 @@ AlterTableCmd:
 		spec.Name = $3
 		spec.TriggerMode = "RULE"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* ENABLE/DISABLE/FORCE ROW LEVEL SECURITY */
 	| enableKeyword rowKeyword levelKeyword securityKeyword
@@ -4308,6 +4503,7 @@ AlterTableCmd:
 		spec.Tp = ast.AlterTableRowLevelSecurity
 		spec.RowLevelSecurity = "ENABLE"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| disableKeyword rowKeyword levelKeyword securityKeyword
 		{
@@ -4316,6 +4512,7 @@ AlterTableCmd:
 		spec.Tp = ast.AlterTableRowLevelSecurity
 		spec.RowLevelSecurity = "DISABLE"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| forceKeyword rowKeyword levelKeyword securityKeyword
 		{
@@ -4324,6 +4521,7 @@ AlterTableCmd:
 		spec.Tp = ast.AlterTableRowLevelSecurity
 		spec.RowLevelSecurity = "FORCE"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| noKeyword forceKeyword rowKeyword levelKeyword securityKeyword
 		{
@@ -4332,6 +4530,7 @@ AlterTableCmd:
 		spec.Tp = ast.AlterTableRowLevelSecurity
 		spec.RowLevelSecurity = "NO FORCE"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* CLUSTER ON / SET WITHOUT CLUSTER */
 	| clusterKeyword onKeyword Name
@@ -4341,6 +4540,7 @@ AlterTableCmd:
 		spec.Tp = ast.AlterTableSetCluster
 		spec.Name = $3
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| setKeyword withoutKeyword clusterKeyword
 		{
@@ -4348,6 +4548,7 @@ AlterTableCmd:
 		spec := &ast.AlterTableSpec{}
 		spec.Tp = ast.AlterTableSetWithoutCluster
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* SET LOGGED / SET UNLOGGED */
 	| setKeyword loggedKeyword
@@ -4356,6 +4557,7 @@ AlterTableCmd:
 		spec := &ast.AlterTableSpec{}
 		spec.Tp = ast.AlterTableSetLogged
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| setKeyword unloggedKeyword
 		{
@@ -4363,6 +4565,7 @@ AlterTableCmd:
 		spec := &ast.AlterTableSpec{}
 		spec.Tp = ast.AlterTableSetUnlogged
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* SET ACCESS METHOD */
 	| setKeyword accessKeyword methodKeyword Name
@@ -4372,6 +4575,7 @@ AlterTableCmd:
 		spec.Tp = ast.AlterTableGeneric
 		spec.Name = $4
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| setKeyword accessKeyword methodKeyword defaultKeyword
 		{
@@ -4380,6 +4584,7 @@ AlterTableCmd:
 		spec.Tp = ast.AlterTableGeneric
 		spec.Name = ""
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* SET/RESET storage params */
 	| setKeyword RelOptions
@@ -4389,6 +4594,7 @@ AlterTableCmd:
 		spec.Tp = ast.AlterTableSetRelOptions
 		spec.RelOptions = $2
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| resetKeyword RelOptions
 		{
@@ -4397,6 +4603,7 @@ AlterTableCmd:
 		spec.Tp = ast.AlterTableResetRelOptions
 		spec.RelOptions = $2
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* ADD COLUMN IF NOT EXISTS (without COLUMN keyword) */
 	| addKeyword ifKeyword notKeyword existsKeyword ColumnDef
@@ -4407,6 +4614,7 @@ AlterTableCmd:
 		spec.NewColumns = []*ast.ColumnDef{$5.(*ast.ColumnDef)}
 		spec.MissingOk = true
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* DROP (without COLUMN keyword) */
 	| dropKeyword ColId DropBehaviorOpt
@@ -4419,6 +4627,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.Behavior = ast.DropBehavior(int($3))
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword ifKeyword existsKeyword ColId DropBehaviorOpt
 		{
@@ -4431,6 +4640,7 @@ AlterTableCmd:
 		spec.Behavior = ast.DropBehavior(int($5))
 		spec.MissingOk = true
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* REPLICA IDENTITY */
 	| replicaKeyword identityKeyword defaultKeyword
@@ -4440,6 +4650,7 @@ AlterTableCmd:
 		spec.Tp = ast.AlterTableReplicaIdentity
 		spec.ReplicaIdentity = "DEFAULT"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| replicaKeyword identityKeyword fullKeyword
 		{
@@ -4448,6 +4659,7 @@ AlterTableCmd:
 		spec.Tp = ast.AlterTableReplicaIdentity
 		spec.ReplicaIdentity = "FULL"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| replicaKeyword identityKeyword nothingKeyword
 		{
@@ -4456,6 +4668,7 @@ AlterTableCmd:
 		spec.Tp = ast.AlterTableReplicaIdentity
 		spec.ReplicaIdentity = "NOTHING"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| replicaKeyword identityKeyword usingKeyword indexKeyword Name
 		{
@@ -4465,6 +4678,7 @@ AlterTableCmd:
 		spec.Name = $5
 		spec.ReplicaIdentity = "USING INDEX"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* SET STORAGE */
 	| alterKeyword columnKeyword ColId setKeyword storageKeyword ColId
@@ -4477,6 +4691,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.Storage = $6
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword columnKeyword ColId setKeyword storageKeyword defaultKeyword
 		{
@@ -4488,6 +4703,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.Storage = "default"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword ColId setKeyword storageKeyword ColId
 		{
@@ -4499,6 +4715,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.Storage = $5
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword ColId setKeyword storageKeyword defaultKeyword
 		{
@@ -4510,6 +4727,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.Storage = "default"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* SET STATISTICS */
 	| alterKeyword columnKeyword ColId setKeyword statisticsKeyword SignedIconst
@@ -4522,6 +4740,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.Num = $6
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword ColId setKeyword statisticsKeyword SignedIconst
 		{
@@ -4533,6 +4752,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.Num = $5
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword columnKeyword IConst setKeyword statisticsKeyword SignedIconst
 		{
@@ -4542,6 +4762,7 @@ AlterTableCmd:
 		spec.Num = $6
 		spec.Def = makeIntConst($3)
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword IConst setKeyword statisticsKeyword SignedIconst
 		{
@@ -4551,6 +4772,7 @@ AlterTableCmd:
 		spec.Num = $5
 		spec.Def = makeIntConst($2)
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* SET COMPRESSION */
 	| alterKeyword columnKeyword ColId setKeyword ColumnCompression
@@ -4565,6 +4787,7 @@ AlterTableCmd:
 		def.Str = $5
 		spec.Def = def
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword ColId setKeyword ColumnCompression
 		{
@@ -4578,6 +4801,7 @@ AlterTableCmd:
 		def.Str = $4
 		spec.Def = def
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* SET/DROP EXPRESSION */
 	| alterKeyword columnKeyword ColId setKeyword expressionKeyword asKeyword '(' AExpr ')'
@@ -4590,6 +4814,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.Def = $8
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword ColId setKeyword expressionKeyword asKeyword '(' AExpr ')'
 		{
@@ -4601,6 +4826,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.Def = $7
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword columnKeyword ColId dropKeyword expressionKeyword
 		{
@@ -4611,6 +4837,7 @@ AlterTableCmd:
 		oldColumnName.Name = $3
 		spec.OldColumnName = oldColumnName
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword columnKeyword ColId dropKeyword expressionKeyword ifKeyword existsKeyword
 		{
@@ -4622,6 +4849,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.MissingOk = true
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* Keep the explicit COLUMN actions and empty-option syntax selected by the former AS conflicts. */
 	| alterKeyword columnKeyword ColId addKeyword generatedKeyword alwaysKeyword asKeyword identityKeyword
@@ -4633,6 +4861,7 @@ AlterTableCmd:
 		oldColumnName.Name = $3
 		spec.OldColumnName = oldColumnName
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword columnKeyword ColId addKeyword generatedKeyword alwaysKeyword asKeyword identityKeyword '(' SequenceOptionListOpt ')'
 		{
@@ -4643,6 +4872,7 @@ AlterTableCmd:
 		oldColumnName.Name = $3
 		spec.OldColumnName = oldColumnName
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword columnKeyword ColId addKeyword generatedKeyword byKeyword defaultKeyword asKeyword identityKeyword
 		{
@@ -4653,6 +4883,7 @@ AlterTableCmd:
 		oldColumnName.Name = $3
 		spec.OldColumnName = oldColumnName
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword columnKeyword ColId addKeyword generatedKeyword byKeyword defaultKeyword asKeyword identityKeyword '(' SequenceOptionListOpt ')'
 		{
@@ -4663,6 +4894,7 @@ AlterTableCmd:
 		oldColumnName.Name = $3
 		spec.OldColumnName = oldColumnName
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* DROP/SET IDENTITY */
 	| alterKeyword columnKeyword ColId dropKeyword identityKeyword
@@ -4674,6 +4906,7 @@ AlterTableCmd:
 		oldColumnName.Name = $3
 		spec.OldColumnName = oldColumnName
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword columnKeyword ColId dropKeyword identityKeyword ifKeyword existsKeyword
 		{
@@ -4685,6 +4918,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.MissingOk = true
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword ColId addKeyword generatedKeyword GeneratedWhen asKeyword identityKeyword ParenthesizedSequenceOptionListOpt
 		{
@@ -4700,6 +4934,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.Def = c
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* SET GENERATED / identity options */
 	| alterKeyword columnKeyword ColId AlterIdentityColumnOptionList
@@ -4712,6 +4947,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.Def = $4
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* ALTER COLUMN ... SET (options) / RESET (options) */
 	| alterKeyword columnKeyword ColId setKeyword '(' DefList ')'
@@ -4724,6 +4960,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.RelOptions = $6
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword columnKeyword ColId resetKeyword '(' DefList ')'
 		{
@@ -4735,6 +4972,7 @@ AlterTableCmd:
 		spec.OldColumnName = oldColumnName
 		spec.RelOptions = $6
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* SET WITH/WITHOUT OIDS (deprecated but still parsed) */
 	| setKeyword withKeyword oidsKeyword
@@ -4745,6 +4983,7 @@ AlterTableCmd:
 		spec.Name = "with"
 		spec.SetValue = "oids"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| setKeyword withoutKeyword oidsKeyword
 		{
@@ -4754,6 +4993,7 @@ AlterTableCmd:
 		spec.Name = "without"
 		spec.SetValue = "oids"
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* SET TABLESPACE */
 	| setKeyword tablespaceKeyword Name
@@ -4763,6 +5003,7 @@ AlterTableCmd:
 		spec.Tp = ast.AlterTableSetTablespace
 		spec.Name = $3
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* OPTIONS for foreign tables */
 	| AlterGenericOptionsClause
@@ -4772,6 +5013,7 @@ AlterTableCmd:
 		spec.Tp = ast.AlterTableForeignOptions
 		spec.Def = $1
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* OF typename */
 	| ofKeyword AnyName
@@ -4781,6 +5023,7 @@ AlterTableCmd:
 		spec.Tp = ast.AlterTableOf
 		spec.NewTable = tableNameFromList($2)
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* NOT OF */
 	| notKeyword ofKeyword
@@ -4789,6 +5032,7 @@ AlterTableCmd:
 		spec := &ast.AlterTableSpec{}
 		spec.Tp = ast.AlterTableNotOf
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -4829,6 +5073,7 @@ RenameStmt:
 		stmt.Relation = relationName($3)
 		stmt.Newname = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword tableKeyword ifKeyword existsKeyword TableName renameKeyword toKeyword Name
 		{
@@ -4839,6 +5084,7 @@ RenameStmt:
 		stmt.Newname = $8
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword tableKeyword TableName renameKeyword columnKeyword ColId toKeyword Name
 		{
@@ -4850,6 +5096,7 @@ RenameStmt:
 		stmt.Subname = $6
 		stmt.Newname = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword tableKeyword TableName renameKeyword ColId toKeyword Name
 		{
@@ -4861,6 +5108,7 @@ RenameStmt:
 		stmt.Subname = $5
 		stmt.Newname = $7
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword tableKeyword TableName renameKeyword constraintKeyword Name toKeyword Name
 		{
@@ -4875,7 +5123,7 @@ RenameStmt:
 		spec.NewColumnName = columnName
 		stmt.Specs = []*ast.AlterTableSpec{spec}
 		$$ = stmt
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword tableKeyword ifKeyword existsKeyword TableName renameKeyword columnKeyword ColId toKeyword Name
 		{
@@ -4888,6 +5136,7 @@ RenameStmt:
 		stmt.Newname = $10
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword tableKeyword ifKeyword existsKeyword TableName renameKeyword ColId toKeyword Name
 		{
@@ -4900,6 +5149,7 @@ RenameStmt:
 		stmt.Newname = $9
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword tableKeyword ifKeyword existsKeyword TableName renameKeyword constraintKeyword Name toKeyword Name
 		{
@@ -4915,7 +5165,7 @@ RenameStmt:
 		stmt.Specs = []*ast.AlterTableSpec{spec}
 		stmt.MissingOk = true
 		$$ = stmt
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* RENAME INDEX */
 	| alterKeyword indexKeyword QualifiedName renameKeyword toKeyword Name
@@ -4927,6 +5177,7 @@ RenameStmt:
 		stmt.Relation = relationName(rv)
 		stmt.Newname = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword indexKeyword ifKeyword existsKeyword QualifiedName renameKeyword toKeyword Name
 		{
@@ -4938,6 +5189,7 @@ RenameStmt:
 		stmt.Newname = $8
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* RENAME SEQUENCE */
 	| alterKeyword sequenceKeyword QualifiedName renameKeyword toKeyword Name
@@ -4949,6 +5201,7 @@ RenameStmt:
 		stmt.Relation = relationName(rv)
 		stmt.Newname = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword sequenceKeyword ifKeyword existsKeyword QualifiedName renameKeyword toKeyword Name
 		{
@@ -4960,6 +5213,7 @@ RenameStmt:
 		stmt.Newname = $8
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* RENAME VIEW */
 	| alterKeyword viewKeyword QualifiedName renameKeyword toKeyword Name
@@ -4971,6 +5225,7 @@ RenameStmt:
 		stmt.Relation = relationName(rv)
 		stmt.Newname = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword viewKeyword ifKeyword existsKeyword QualifiedName renameKeyword toKeyword Name
 		{
@@ -4982,6 +5237,7 @@ RenameStmt:
 		stmt.Newname = $8
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword viewKeyword QualifiedName renameKeyword columnKeyword ColId toKeyword Name
 		{
@@ -4994,6 +5250,7 @@ RenameStmt:
 		stmt.Subname = $6
 		stmt.Newname = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword viewKeyword QualifiedName renameKeyword ColId toKeyword Name
 		{
@@ -5006,6 +5263,7 @@ RenameStmt:
 		stmt.Subname = $5
 		stmt.Newname = $7
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* RENAME MATERIALIZED VIEW */
 	| alterKeyword materializedKeyword viewKeyword QualifiedName renameKeyword toKeyword Name
@@ -5017,6 +5275,7 @@ RenameStmt:
 		stmt.Relation = relationName(rv)
 		stmt.Newname = $7
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword materializedKeyword viewKeyword ifKeyword existsKeyword QualifiedName renameKeyword toKeyword Name
 		{
@@ -5028,6 +5287,7 @@ RenameStmt:
 		stmt.Newname = $9
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword materializedKeyword viewKeyword QualifiedName renameKeyword columnKeyword ColId toKeyword Name
 		{
@@ -5040,6 +5300,7 @@ RenameStmt:
 		stmt.Subname = $7
 		stmt.Newname = $9
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword materializedKeyword viewKeyword QualifiedName renameKeyword ColId toKeyword Name
 		{
@@ -5052,6 +5313,7 @@ RenameStmt:
 		stmt.Subname = $6
 		stmt.Newname = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* RENAME FUNCTION / PROCEDURE / ROUTINE */
 	| alterKeyword functionKeyword FunctionWithArgTypes renameKeyword toKeyword Name
@@ -5062,6 +5324,7 @@ RenameStmt:
 		stmt.Object = $3
 		stmt.Newname = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword procedureKeyword FunctionWithArgTypes renameKeyword toKeyword Name
 		{
@@ -5071,6 +5334,7 @@ RenameStmt:
 		stmt.Object = $3
 		stmt.Newname = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword routineKeyword FunctionWithArgTypes renameKeyword toKeyword Name
 		{
@@ -5080,6 +5344,7 @@ RenameStmt:
 		stmt.Object = $3
 		stmt.Newname = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* RENAME AGGREGATE */
 	| alterKeyword aggregateKeyword AggregateWithArgTypes renameKeyword toKeyword Name
@@ -5090,6 +5355,7 @@ RenameStmt:
 		stmt.Object = $3
 		stmt.Newname = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* RENAME COLLATION */
 	| alterKeyword collationKeyword AnyName renameKeyword toKeyword Name
@@ -5100,6 +5366,7 @@ RenameStmt:
 		stmt.Object = $3
 		stmt.Newname = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* RENAME CONVERSION */
 	| alterKeyword conversionKeyword AnyName renameKeyword toKeyword Name
@@ -5110,6 +5377,7 @@ RenameStmt:
 		stmt.Object = $3
 		stmt.Newname = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* RENAME DOMAIN */
 	| alterKeyword domainKeyword AnyName renameKeyword toKeyword Name
@@ -5120,6 +5388,7 @@ RenameStmt:
 		stmt.Object = $3
 		stmt.Newname = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword domainKeyword AnyName renameKeyword constraintKeyword Name toKeyword Name
 		{
@@ -5130,6 +5399,7 @@ RenameStmt:
 		stmt.Subname = $6
 		stmt.Newname = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* RENAME SCHEMA */
 	| alterKeyword schemaKeyword Name renameKeyword toKeyword Name
@@ -5140,6 +5410,7 @@ RenameStmt:
 		stmt.Subname = $3
 		stmt.Newname = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* RENAME SERVER */
 	| alterKeyword serverKeyword Name renameKeyword toKeyword Name
@@ -5152,6 +5423,7 @@ RenameStmt:
 		stmt.Object = object
 		stmt.Newname = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* RENAME FOREIGN DATA WRAPPER */
 	| alterKeyword foreignKeyword dataKeyword wrapperKeyword Name renameKeyword toKeyword Name
@@ -5164,6 +5436,7 @@ RenameStmt:
 		stmt.Object = object
 		stmt.Newname = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* RENAME TYPE */
 	| alterKeyword typeKeyword AnyName renameKeyword toKeyword Name
@@ -5174,6 +5447,7 @@ RenameStmt:
 		stmt.Object = $3
 		stmt.Newname = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword typeKeyword AnyName renameKeyword attributeKeyword Name toKeyword Name DropBehaviorOpt
 		{
@@ -5186,6 +5460,7 @@ RenameStmt:
 		stmt.Newname = $8
 		stmt.Behavior = ast.DropBehavior($9)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* RENAME FOREIGN TABLE */
 	| alterKeyword foreignKeyword tableKeyword TableName renameKeyword toKeyword Name
@@ -5196,6 +5471,7 @@ RenameStmt:
 		stmt.Relation = relationName($4)
 		stmt.Newname = $7
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword foreignKeyword tableKeyword ifKeyword existsKeyword TableName renameKeyword toKeyword Name
 		{
@@ -5206,6 +5482,7 @@ RenameStmt:
 		stmt.Newname = $9
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword foreignKeyword tableKeyword TableName renameKeyword columnKeyword ColId toKeyword Name
 		{
@@ -5217,6 +5494,7 @@ RenameStmt:
 		stmt.Subname = $7
 		stmt.Newname = $9
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword foreignKeyword tableKeyword TableName renameKeyword ColId toKeyword Name
 		{
@@ -5228,6 +5506,7 @@ RenameStmt:
 		stmt.Subname = $6
 		stmt.Newname = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword foreignKeyword tableKeyword ifKeyword existsKeyword TableName renameKeyword columnKeyword ColId toKeyword Name
 		{
@@ -5240,6 +5519,7 @@ RenameStmt:
 		stmt.Newname = $11
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword foreignKeyword tableKeyword ifKeyword existsKeyword TableName renameKeyword ColId toKeyword Name
 		{
@@ -5252,6 +5532,7 @@ RenameStmt:
 		stmt.Newname = $10
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* RENAME OPERATOR CLASS / FAMILY */
 	| alterKeyword operatorKeyword classKeyword AnyName usingKeyword Name renameKeyword toKeyword Name
@@ -5262,6 +5543,7 @@ RenameStmt:
 		stmt.Object = prependList(&ast.String{Str: $6}, $4)
 		stmt.Newname = $9
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword operatorKeyword familyKeyword AnyName usingKeyword Name renameKeyword toKeyword Name
 		{
@@ -5271,6 +5553,7 @@ RenameStmt:
 		stmt.Object = prependList(&ast.String{Str: $6}, $4)
 		stmt.Newname = $9
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* RENAME TEXT SEARCH */
 	| alterKeyword textKeyword searchKeyword parserKeyword AnyName renameKeyword toKeyword Name
@@ -5281,6 +5564,7 @@ RenameStmt:
 		stmt.Object = $5
 		stmt.Newname = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword textKeyword searchKeyword dictionaryKeyword AnyName renameKeyword toKeyword Name
 		{
@@ -5290,6 +5574,7 @@ RenameStmt:
 		stmt.Object = $5
 		stmt.Newname = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword textKeyword searchKeyword templateKeyword AnyName renameKeyword toKeyword Name
 		{
@@ -5299,6 +5584,7 @@ RenameStmt:
 		stmt.Object = $5
 		stmt.Newname = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword textKeyword searchKeyword configurationKeyword AnyName renameKeyword toKeyword Name
 		{
@@ -5308,6 +5594,7 @@ RenameStmt:
 		stmt.Object = $5
 		stmt.Newname = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* RENAME PUBLICATION / SUBSCRIPTION */
 	| alterKeyword publicationKeyword Name renameKeyword toKeyword Name
@@ -5320,6 +5607,7 @@ RenameStmt:
 		stmt.Object = object
 		stmt.Newname = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword subscriptionKeyword Name renameKeyword toKeyword Name
 		{
@@ -5331,6 +5619,7 @@ RenameStmt:
 		stmt.Object = object
 		stmt.Newname = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* RENAME RULE */
 	| alterKeyword ruleKeyword Name onKeyword QualifiedName renameKeyword toKeyword Name
@@ -5342,6 +5631,7 @@ RenameStmt:
 		stmt.Subname = $3
 		stmt.Newname = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* RENAME TRIGGER */
 	| alterKeyword triggerKeyword Name onKeyword QualifiedName renameKeyword toKeyword Name
@@ -5353,6 +5643,7 @@ RenameStmt:
 		stmt.Subname = $3
 		stmt.Newname = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* RENAME EVENT TRIGGER */
 	| alterKeyword eventKeyword triggerKeyword Name renameKeyword toKeyword Name
@@ -5365,6 +5656,7 @@ RenameStmt:
 		stmt.Object = object
 		stmt.Newname = $7
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* RENAME STATISTICS */
 	| alterKeyword statisticsKeyword AnyName renameKeyword toKeyword Name
@@ -5375,6 +5667,7 @@ RenameStmt:
 		stmt.Object = $3
 		stmt.Newname = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* RENAME POLICY */
 	| alterKeyword policyKeyword Name onKeyword QualifiedName renameKeyword toKeyword Name
@@ -5386,6 +5679,7 @@ RenameStmt:
 		stmt.Subname = $3
 		stmt.Newname = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* RENAME LANGUAGE / DATABASE / TABLESPACE / ROLE */
 	| alterKeyword ProceduralOpt languageKeyword Name renameKeyword toKeyword Name
@@ -5398,6 +5692,7 @@ RenameStmt:
 		stmt.Object = object
 		stmt.Newname = $7
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword databaseKeyword Name renameKeyword toKeyword Name
 		{
@@ -5406,6 +5701,7 @@ RenameStmt:
 		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt-3].span)
 		stmt.RenameTo = syntaxIdent(yylex, $6, yyS[yypt].span)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword tablespaceKeyword Name renameKeyword toKeyword Name
 		{
@@ -5414,6 +5710,7 @@ RenameStmt:
 		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt-3].span)
 		stmt.RenameTo = syntaxIdent(yylex, $6, yyS[yypt].span)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword roleKeyword RoleSpec renameKeyword toKeyword Name
 		{
@@ -5423,6 +5720,7 @@ RenameStmt:
 		stmt.Subname = $3.(*ast.RoleSpec).Rolename.Name
 		stmt.Newname = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword userKeyword RoleSpec renameKeyword toKeyword Name
 		{
@@ -5432,6 +5730,7 @@ RenameStmt:
 		stmt.Subname = $3.(*ast.RoleSpec).Rolename.Name
 		stmt.Newname = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -5505,6 +5804,7 @@ DropStmt:
 
 		}
 		$$ = (ast.Node)(stmt)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword ObjectTypeAnyName AnyNameList DropBehaviorOpt
 		{
@@ -5573,6 +5873,7 @@ DropStmt:
 
 		}
 		$$ = (ast.Node)(stmt)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* DROP TYPE / DROP DOMAIN */
 	| dropKeyword typeKeyword AnyNameList DropBehaviorOpt
@@ -5583,6 +5884,7 @@ DropStmt:
 		stmt.RemoveType = int(ast.OBJECT_TYPE)
 		stmt.Behavior = int($4)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword typeKeyword ifKeyword existsKeyword AnyNameList DropBehaviorOpt
 		{
@@ -5593,6 +5895,7 @@ DropStmt:
 		stmt.Behavior = int($6)
 		stmt.Missing_ok = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword domainKeyword AnyNameList DropBehaviorOpt
 		{
@@ -5602,6 +5905,7 @@ DropStmt:
 		stmt.RemoveType = int(ast.OBJECT_DOMAIN)
 		stmt.Behavior = int($4)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword domainKeyword ifKeyword existsKeyword AnyNameList DropBehaviorOpt
 		{
@@ -5612,6 +5916,7 @@ DropStmt:
 		stmt.Behavior = int($6)
 		stmt.Missing_ok = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* DROP SCHEMA / EXTENSION / LANGUAGE / PUBLICATION / SUBSCRIPTION */
 	| dropKeyword schemaKeyword NameList DropBehaviorOpt
@@ -5622,6 +5927,7 @@ DropStmt:
 		stmt.RemoveType = int(ast.OBJECT_SCHEMA)
 		stmt.Behavior = int($4)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword schemaKeyword ifKeyword existsKeyword NameList DropBehaviorOpt
 		{
@@ -5632,6 +5938,7 @@ DropStmt:
 		stmt.Behavior = int($6)
 		stmt.Missing_ok = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword extensionKeyword NameList DropBehaviorOpt
 		{
@@ -5641,6 +5948,7 @@ DropStmt:
 		stmt.RemoveType = int(ast.OBJECT_EXTENSION)
 		stmt.Behavior = int($4)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword extensionKeyword ifKeyword existsKeyword NameList DropBehaviorOpt
 		{
@@ -5651,6 +5959,7 @@ DropStmt:
 		stmt.Behavior = int($6)
 		stmt.Missing_ok = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* DROP TRIGGER / POLICY / RULE ON relation */
 	| dropKeyword triggerKeyword Name onKeyword AnyName DropBehaviorOpt
@@ -5685,6 +5994,7 @@ DropStmt:
 		stmt.Name = (*ast.TableName)(tableName)
 
 		$$ = (ast.Node)(stmt)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword triggerKeyword ifKeyword existsKeyword Name onKeyword AnyName DropBehaviorOpt
 		{
@@ -5718,6 +6028,7 @@ DropStmt:
 		stmt.Name = (*ast.TableName)(tableName)
 
 		$$ = (ast.Node)(stmt)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword policyKeyword Name onKeyword AnyName DropBehaviorOpt
 		{
@@ -5727,6 +6038,7 @@ DropStmt:
 		stmt.RemoveType = int(ast.OBJECT_POLICY)
 		stmt.Behavior = int($6)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword policyKeyword ifKeyword existsKeyword Name onKeyword AnyName DropBehaviorOpt
 		{
@@ -5737,6 +6049,7 @@ DropStmt:
 		stmt.Behavior = int($8)
 		stmt.Missing_ok = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword ruleKeyword Name onKeyword AnyName DropBehaviorOpt
 		{
@@ -5746,6 +6059,7 @@ DropStmt:
 		stmt.RemoveType = int(ast.OBJECT_RULE)
 		stmt.Behavior = int($6)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword ruleKeyword ifKeyword existsKeyword Name onKeyword AnyName DropBehaviorOpt
 		{
@@ -5756,6 +6070,7 @@ DropStmt:
 		stmt.Behavior = int($8)
 		stmt.Missing_ok = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* DROP EVENT TRIGGER */
 	| dropKeyword eventKeyword triggerKeyword Name DropBehaviorOpt
@@ -5766,6 +6081,7 @@ DropStmt:
 		stmt.RemoveType = int(ast.OBJECT_EVENT_TRIGGER)
 		stmt.Behavior = int($5)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword eventKeyword triggerKeyword ifKeyword existsKeyword Name DropBehaviorOpt
 		{
@@ -5776,6 +6092,7 @@ DropStmt:
 		stmt.Behavior = int($7)
 		stmt.Missing_ok = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* DROP LANGUAGE / PUBLICATION / SUBSCRIPTION */
 	| dropKeyword languageKeyword Name DropBehaviorOpt
@@ -5786,6 +6103,7 @@ DropStmt:
 		stmt.RemoveType = int(ast.OBJECT_LANGUAGE)
 		stmt.Behavior = int($4)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword languageKeyword ifKeyword existsKeyword Name DropBehaviorOpt
 		{
@@ -5796,6 +6114,7 @@ DropStmt:
 		stmt.Behavior = int($6)
 		stmt.Missing_ok = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword publicationKeyword NameList DropBehaviorOpt
 		{
@@ -5805,6 +6124,7 @@ DropStmt:
 		stmt.RemoveType = int(ast.OBJECT_PUBLICATION)
 		stmt.Behavior = int($4)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword publicationKeyword ifKeyword existsKeyword NameList DropBehaviorOpt
 		{
@@ -5815,6 +6135,7 @@ DropStmt:
 		stmt.Behavior = int($6)
 		stmt.Missing_ok = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* DROP INDEX CONCURRENTLY */
 	| dropKeyword indexKeyword concurrentlyKeyword IfExistsOpt AnyNameList DropBehaviorOpt
@@ -5839,6 +6160,7 @@ DropStmt:
 			$$ = dropStmt
 
 		}
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* DROP FOREIGN DATA WRAPPER / DROP SERVER */
 	| dropKeyword foreignKeyword dataKeyword wrapperKeyword NameList DropBehaviorOpt
@@ -5849,6 +6171,7 @@ DropStmt:
 		stmt.RemoveType = int(ast.OBJECT_FDW)
 		stmt.Behavior = int($6)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword foreignKeyword dataKeyword wrapperKeyword ifKeyword existsKeyword NameList DropBehaviorOpt
 		{
@@ -5859,6 +6182,7 @@ DropStmt:
 		stmt.Behavior = int($8)
 		stmt.Missing_ok = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -5925,11 +6249,13 @@ AnyNameList:
 	AnyName
 		{
 		$$ = &ast.List{Items: []ast.Node{$1}}
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| AnyNameList ',' AnyName
 		{
 		$1.Items = append($1.Items, $3)
 		$$ = $1
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -5953,6 +6279,7 @@ CreateIndexStmt:
 		stmt.Tablespace = $18
 		stmt.Where = exprOrNil($19)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword UniqueOpt indexKeyword ConcurrentlyOpt IndexNameOpt onKeyword TableName IndexAccessMethodClauseOpt '(' IndexParams ')' IncludeOpt UniqueNullTreatmentOpt RelOptionsClauseOpt TablespaceOpt WhereClauseOpt
 		{
@@ -5970,6 +6297,7 @@ CreateIndexStmt:
 		stmt.Tablespace = $15
 		stmt.Where = exprOrNil($16)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -5977,10 +6305,12 @@ IndexNameOpt:
 	QualifiedName
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -5988,10 +6318,12 @@ IncludeOpt:
 	includeKeyword '(' IndexIncludingParams ')'
 		{
 		$$ = $3
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -5999,10 +6331,12 @@ IndexIncludingParams:
 	IndexElem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| IndexIncludingParams ',' IndexElem
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -6054,10 +6388,12 @@ IndexParams:
 	IndexElem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| IndexParams ',' IndexElem
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -6072,6 +6408,7 @@ IndexElem:
 		indexElem.Ordering = ast.SortByDir($4)
 		indexElem.NullsOrdering = ast.SortByNulls($5)
 		$$ = indexElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ColId CollationNameClauseOpt AnyName RelOptions SortDirectionOpt NullsOrderOpt
 		{
@@ -6084,6 +6421,7 @@ IndexElem:
 		indexElem.Ordering = ast.SortByDir($5)
 		indexElem.NullsOrdering = ast.SortByNulls($6)
 		$$ = indexElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| FuncExprWindowless CollationNameClauseOpt AnyNameOpt SortDirectionOpt NullsOrderOpt
 		{
@@ -6095,6 +6433,7 @@ IndexElem:
 		indexElem.Ordering = ast.SortByDir($4)
 		indexElem.NullsOrdering = ast.SortByNulls($5)
 		$$ = indexElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| FuncExprWindowless CollationNameClauseOpt AnyName RelOptions SortDirectionOpt NullsOrderOpt
 		{
@@ -6107,6 +6446,7 @@ IndexElem:
 		indexElem.Ordering = ast.SortByDir($5)
 		indexElem.NullsOrdering = ast.SortByNulls($6)
 		$$ = indexElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| '(' AExpr ')' CollationNameClauseOpt AnyNameOpt SortDirectionOpt NullsOrderOpt
 		{
@@ -6118,6 +6458,7 @@ IndexElem:
 		indexElem.Ordering = ast.SortByDir($6)
 		indexElem.NullsOrdering = ast.SortByNulls($7)
 		$$ = indexElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| '(' AExpr ')' CollationNameClauseOpt AnyName RelOptions SortDirectionOpt NullsOrderOpt
 		{
@@ -6130,6 +6471,7 @@ IndexElem:
 		indexElem.Ordering = ast.SortByDir($7)
 		indexElem.NullsOrdering = ast.SortByNulls($8)
 		$$ = indexElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -6172,6 +6514,7 @@ CreateViewStmt:
 		stmt.HasCheckOption = $9 != 0
 		stmt.CheckOption = viewCheckOption($9)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword orKeyword replaceKeyword TablePersistenceOpt viewKeyword QualifiedName ParenthesizedColumnListOpt RelOptionsClauseOpt asKeyword SelectStmt ViewCheckOptionOpt
 		{
@@ -6195,6 +6538,7 @@ CreateViewStmt:
 		stmt.HasCheckOption = $11 != 0
 		stmt.CheckOption = viewCheckOption($11)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword TablePersistenceOpt recursiveKeyword viewKeyword QualifiedName '(' ColumnList ')' RelOptionsClauseOpt asKeyword SelectStmt ViewCheckOptionOpt
 		{
@@ -6277,6 +6621,7 @@ CreateViewStmt:
 		createViewStmt.HasCheckOption = $12 != 0
 		createViewStmt.CheckOption = viewCheckOption($12)
 		$$ = createViewStmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword orKeyword replaceKeyword TablePersistenceOpt recursiveKeyword viewKeyword QualifiedName '(' ColumnList ')' RelOptionsClauseOpt asKeyword SelectStmt ViewCheckOptionOpt
 		{
@@ -6360,6 +6705,7 @@ CreateViewStmt:
 		createViewStmt.HasCheckOption = $14 != 0
 		createViewStmt.CheckOption = viewCheckOption($14)
 		$$ = createViewStmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -6396,6 +6742,7 @@ CreateFunctionStmt:
 		stmt.Options = defElems($8)
 		stmt.Body = $9
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword OrReplaceOpt functionKeyword FunctionName FuncArgsWithDefaults returnsKeyword tableKeyword '(' TableFuncColumnList ')' CreateFuncOptionListOpt RoutineBodyOpt
 		{
@@ -6408,6 +6755,7 @@ CreateFunctionStmt:
 		stmt.Options = defElems($11)
 		stmt.Body = $12
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword OrReplaceOpt functionKeyword FunctionName FuncArgsWithDefaults CreateFuncOptionListOpt RoutineBodyOpt
 		{
@@ -6419,6 +6767,7 @@ CreateFunctionStmt:
 		stmt.Options = defElems($6)
 		stmt.Body = $7
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword OrReplaceOpt procedureKeyword FunctionName FuncArgsWithDefaults CreateFuncOptionListOpt RoutineBodyOpt
 		{
@@ -6431,6 +6780,7 @@ CreateFunctionStmt:
 		stmt.Options = defElems($6)
 		stmt.Body = $7
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -6449,10 +6799,12 @@ FuncArgsWithDefaults:
 	'(' FuncArgsWithDefaultsList ')'
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| '(' ')'
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -6460,10 +6812,12 @@ FuncArgsWithDefaultsList:
 	FuncArgWithDefault
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| FuncArgsWithDefaultsList ',' FuncArgWithDefault
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -6471,18 +6825,21 @@ FuncArgWithDefault:
 	FuncArg
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| FuncArg defaultKeyword AExpr
 		{
 		param := $1.(*ast.FunctionParameter)
 		param.Defexpr = $3
 		$$ = param
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| FuncArg '=' AExpr
 		{
 		param := $1.(*ast.FunctionParameter)
 		param.Defexpr = $3
 		$$ = param
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -6495,6 +6852,7 @@ FuncArg:
 		param.ArgType = $3
 		param.Mode = ast.FunctionParameterMode($1)
 		$$ = param
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ParamName ArgClass FuncType
 		{
@@ -6504,6 +6862,7 @@ FuncArg:
 		param.ArgType = $3
 		param.Mode = ast.FunctionParameterMode($2)
 		$$ = param
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ParamName FuncType
 		{
@@ -6513,6 +6872,7 @@ FuncArg:
 		param.ArgType = $2
 		param.Mode = ast.FUNC_PARAM_IN
 		$$ = param
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ArgClass FuncType
 		{
@@ -6521,6 +6881,7 @@ FuncArg:
 		param.ArgType = $2
 		param.Mode = ast.FunctionParameterMode($1)
 		$$ = param
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| FuncType
 		{
@@ -6529,6 +6890,7 @@ FuncArg:
 		param.ArgType = $1
 		param.Mode = ast.FUNC_PARAM_IN
 		$$ = param
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -6573,10 +6935,12 @@ TableFuncColumnList:
 	TableFuncColumn
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| TableFuncColumnList ',' TableFuncColumn
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -6589,6 +6953,7 @@ TableFuncColumn:
 		param.ArgType = $2
 		param.Mode = ast.FUNC_PARAM_TABLE
 		$$ = param
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -6614,10 +6979,12 @@ CreateFuncOptionListOpt:
 	CreateFuncOptionList
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -6625,10 +6992,12 @@ CreateFuncOptionList:
 	CreateFuncOptionItem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| CreateFuncOptionList CreateFuncOptionItem
 		{
 		$$ = appendList($1, $2)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -6636,6 +7005,7 @@ RoutineBodyOpt:
 	ReturnStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| beginKeyword atomicKeyword RoutineBodyStmtList endKeyword
 		{
@@ -6643,10 +7013,12 @@ RoutineBodyOpt:
 		stmt := &ast.BeginAtomicStmt{}
 		stmt.List = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -6658,10 +7030,12 @@ RoutineBodyStmtList:
 		} else {
 			$$ = $1
 		}
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -6669,10 +7043,12 @@ RoutineBodyStmt:
 	StatementWithoutBeginEndTransactions
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ReturnStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -6683,6 +7059,7 @@ ReturnStmt:
 		stmt := &ast.ReturnStmt{}
 		stmt.Expr = $2
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -6694,6 +7071,7 @@ CreateFuncOptionItem:
 		defElem.Defname = "as"
 		defElem.Arg = $2
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| languageKeyword NonReservedWordOrSConst
 		{
@@ -6704,6 +7082,7 @@ CreateFuncOptionItem:
 		arg.Str = $2
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| transformKeyword TransformTypeList
 		{
@@ -6712,6 +7091,7 @@ CreateFuncOptionItem:
 		defElem.Defname = "transform"
 		defElem.Arg = $2
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| windowKeyword
 		{
@@ -6722,10 +7102,12 @@ CreateFuncOptionItem:
 		arg.Ival = 1
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| CommonFuncOptionItem
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -6733,10 +7115,12 @@ FuncAs:
 	SConst
 		{
 		$$ = makeList(&ast.String{Str: $1})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| SConst ',' SConst
 		{
 		$$ = makeList2(&ast.String{Str: $1}, &ast.String{Str: $3})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -6751,6 +7135,7 @@ TransformTypeList:
 		dataTypeNode := (ast.Node)(dataType)
 
 		$$ = makeList(dataTypeNode)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| TransformTypeList ',' forKeyword typeKeyword Typename
 		{
@@ -6762,6 +7147,7 @@ TransformTypeList:
 		dataTypeNode := (ast.Node)(dataType)
 
 		$$ = appendList($1, dataTypeNode)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -6775,6 +7161,7 @@ CommonFuncOptionItem:
 		arg.Str = "immutable"
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| stableKeyword
 		{
@@ -6785,6 +7172,7 @@ CommonFuncOptionItem:
 		arg.Str = "stable"
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| volatileKeyword
 		{
@@ -6795,6 +7183,7 @@ CommonFuncOptionItem:
 		arg.Str = "volatile"
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| strictKeyword
 		{
@@ -6805,6 +7194,7 @@ CommonFuncOptionItem:
 		arg.Ival = 1
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| calledKeyword onKeyword nullKeyword inputKeyword
 		{
@@ -6815,6 +7205,7 @@ CommonFuncOptionItem:
 		arg.Ival = 0
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| returnsKeyword nullKeyword onKeyword nullKeyword inputKeyword
 		{
@@ -6825,6 +7216,7 @@ CommonFuncOptionItem:
 		arg.Ival = 1
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| securityKeyword definerKeyword
 		{
@@ -6835,6 +7227,7 @@ CommonFuncOptionItem:
 		arg.Ival = 1
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| securityKeyword invokerKeyword
 		{
@@ -6845,6 +7238,7 @@ CommonFuncOptionItem:
 		arg.Ival = 0
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| leakproofKeyword
 		{
@@ -6855,6 +7249,7 @@ CommonFuncOptionItem:
 		arg.Ival = 1
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| notKeyword leakproofKeyword
 		{
@@ -6865,6 +7260,7 @@ CommonFuncOptionItem:
 		arg.Ival = 0
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| costKeyword NumericOnly
 		{
@@ -6873,6 +7269,7 @@ CommonFuncOptionItem:
 		defElem.Defname = "cost"
 		defElem.Arg = $2
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| rowsKeyword NumericOnly
 		{
@@ -6881,6 +7278,7 @@ CommonFuncOptionItem:
 		defElem.Defname = "rows"
 		defElem.Arg = $2
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| parallelKeyword ColId
 		{
@@ -6891,6 +7289,7 @@ CommonFuncOptionItem:
 		arg.Str = $2
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| setKeyword SetRestMore
 		{
@@ -6899,6 +7298,7 @@ CommonFuncOptionItem:
 		defElem.Defname = "set"
 		defElem.Arg = $2
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ResetStmt
 		{
@@ -6907,6 +7307,7 @@ CommonFuncOptionItem:
 		defElem.Defname = "set"
 		defElem.Arg = $1
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| supportKeyword AnyName
 		{
@@ -6915,6 +7316,7 @@ CommonFuncOptionItem:
 		defElem.Defname = "support"
 		defElem.Arg = $2
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -6924,6 +7326,7 @@ TransactionStmt:
 	abortKeyword TransactionKeywordOpt TransactionChainOpt
 		{
 		$$ = &ast.RollbackStmt{}
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| startKeyword transactionKeyword TransactionModeListOpt
 		{
@@ -6934,6 +7337,7 @@ TransactionStmt:
 		stmt.ReadOnly = readOnly
 		stmt.Deferrable = deferrable
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| prepareKeyword transactionKeyword SConst
 		{
@@ -6942,6 +7346,7 @@ TransactionStmt:
 		stmt.Kind = ast.TRANS_STMT_PREPARE
 		stmt.Gid = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| commitKeyword preparedKeyword SConst
 		{
@@ -6950,6 +7355,7 @@ TransactionStmt:
 		stmt.Kind = ast.TRANS_STMT_COMMIT_PREPARED
 		stmt.Gid = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| rollbackKeyword preparedKeyword SConst
 		{
@@ -6958,14 +7364,17 @@ TransactionStmt:
 		stmt.Kind = ast.TRANS_STMT_ROLLBACK_PREPARED
 		stmt.Gid = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| commitKeyword TransactionKeywordOpt TransactionChainOpt
 		{
 		$$ = &ast.CommitStmt{}
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| rollbackKeyword TransactionKeywordOpt TransactionChainOpt
 		{
 		$$ = &ast.RollbackStmt{}
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| rollbackKeyword TransactionKeywordOpt toKeyword savepointKeyword ColId
 		{
@@ -6973,6 +7382,7 @@ TransactionStmt:
 		stmt := &ast.RollbackStmt{}
 		stmt.SavepointName = $5
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| rollbackKeyword TransactionKeywordOpt toKeyword ColId
 		{
@@ -6980,6 +7390,7 @@ TransactionStmt:
 		stmt := &ast.RollbackStmt{}
 		stmt.SavepointName = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| savepointKeyword ColId
 		{
@@ -6987,6 +7398,7 @@ TransactionStmt:
 		stmt := &ast.SavepointStmt{}
 		stmt.Name = $2
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| releaseKeyword savepointKeyword ColId
 		{
@@ -6994,6 +7406,7 @@ TransactionStmt:
 		stmt := &ast.ReleaseSavepointStmt{}
 		stmt.Name = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| releaseKeyword ColId
 		{
@@ -7001,6 +7414,7 @@ TransactionStmt:
 		stmt := &ast.ReleaseSavepointStmt{}
 		stmt.Name = $2
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -7014,10 +7428,12 @@ BeginEndTransactionStmt:
 		stmt.ReadOnly = readOnly
 		stmt.Deferrable = deferrable
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| endKeyword TransactionKeywordOpt TransactionChainOpt
 		{
 		$$ = &ast.CommitStmt{}
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -7060,6 +7476,7 @@ ExplainStmt:
 		stmt := &ast.ExplainStmt{}
 		stmt.Stmt = $2.(ast.StmtNode)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| explainKeyword analyzeKeyword ExplainableStmt
 		{
@@ -7069,6 +7486,7 @@ ExplainStmt:
 		stmt.Analyze = true
 		stmt.Options = []string{"analyze"}
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| explainKeyword verboseKeyword ExplainableStmt
 		{
@@ -7077,6 +7495,7 @@ ExplainStmt:
 		stmt.Stmt = $3.(ast.StmtNode)
 		stmt.Options = []string{"verbose"}
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| explainKeyword analyzeKeyword verboseKeyword ExplainableStmt
 		{
@@ -7086,6 +7505,7 @@ ExplainStmt:
 		stmt.Analyze = true
 		stmt.Options = []string{"analyze", "verbose"}
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| explainKeyword '(' UtilityOptionList ')' ExplainableStmt
 		{
@@ -7100,6 +7520,7 @@ ExplainStmt:
 		stmt.Options = options
 		stmt.Format = format
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -7107,46 +7528,57 @@ ExplainableStmt:
 	SelectStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| InsertStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| UpdateStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| DeleteStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| MergeStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| DeclareCursorStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| CreateAsStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| CreateMatViewStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| RefreshMatViewStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ExecuteStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| CreateTableStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -7179,6 +7611,7 @@ CopyStmt:
 		opts = concatLists(opts, $10)
 		stmt.Options = defElems(opts)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| copyKeyword '(' PreparableStmt ')' toKeyword ProgramOpt CopyFileName CopyWithKeywordOpt CopyOptions
 		{
@@ -7196,6 +7629,7 @@ CopyStmt:
 			yylex.Error("COPY PROGRAM requires a file name")
 		}
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -7256,10 +7690,12 @@ CopyOptions:
 	CopyOptionListOpt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| '(' UtilityOptionList ')'
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -7268,10 +7704,12 @@ CopyOptionListOpt:
 	CopyOptionListOpt CopyOptionItem
 		{
 		$$ = appendList($1, $2)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -7285,6 +7723,7 @@ CopyOptionItem:
 		arg.Str = "binary"
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| freezeKeyword
 		{
@@ -7295,6 +7734,7 @@ CopyOptionItem:
 		arg.Boolval = true
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| delimiterKeyword AsOpt SConst
 		{
@@ -7305,6 +7745,7 @@ CopyOptionItem:
 		arg.Str = $3
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| nullKeyword AsOpt SConst
 		{
@@ -7315,6 +7756,7 @@ CopyOptionItem:
 		arg.Str = $3
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| csvKeyword
 		{
@@ -7325,6 +7767,7 @@ CopyOptionItem:
 		arg.Str = "csv"
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| headerKeyword
 		{
@@ -7335,6 +7778,7 @@ CopyOptionItem:
 		arg.Boolval = true
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| quoteKeyword AsOpt SConst
 		{
@@ -7345,6 +7789,7 @@ CopyOptionItem:
 		arg.Str = $3
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| escapeKeyword AsOpt SConst
 		{
@@ -7355,6 +7800,7 @@ CopyOptionItem:
 		arg.Str = $3
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| forceKeyword quoteKeyword ColumnList
 		{
@@ -7363,6 +7809,7 @@ CopyOptionItem:
 		defElem.Defname = "force_quote"
 		defElem.Arg = $3
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| forceKeyword quoteKeyword '*'
 		{
@@ -7371,6 +7818,7 @@ CopyOptionItem:
 		defElem.Defname = "force_quote"
 		defElem.Arg = &ast.A_Star{}
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| forceKeyword notKeyword nullKeyword ColumnList
 		{
@@ -7379,6 +7827,7 @@ CopyOptionItem:
 		defElem.Defname = "force_not_null"
 		defElem.Arg = $4
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| forceKeyword notKeyword nullKeyword '*'
 		{
@@ -7387,6 +7836,7 @@ CopyOptionItem:
 		defElem.Defname = "force_not_null"
 		defElem.Arg = &ast.A_Star{}
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| forceKeyword nullKeyword ColumnList
 		{
@@ -7395,6 +7845,7 @@ CopyOptionItem:
 		defElem.Defname = "force_null"
 		defElem.Arg = $3
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| forceKeyword nullKeyword '*'
 		{
@@ -7403,6 +7854,7 @@ CopyOptionItem:
 		defElem.Defname = "force_null"
 		defElem.Arg = &ast.A_Star{}
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| encodingKeyword SConst
 		{
@@ -7413,6 +7865,7 @@ CopyOptionItem:
 		arg.Str = $2
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -7427,10 +7880,12 @@ BinaryOpt:
 		arg.Str = "binary"
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -7444,10 +7899,12 @@ CopyDelimiterOpt:
 		arg.Str = $3
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -7461,10 +7918,12 @@ UtilityOptionList:
 	UtilityOptionElem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| UtilityOptionList ',' UtilityOptionElem
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -7476,6 +7935,7 @@ UtilityOptionElem:
 		defElem.Defname = $1
 		defElem.Arg = $2
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -7509,14 +7969,17 @@ UtilityOptionArgOpt:
 		value := &ast.String{}
 		value.Str = $1
 		$$ = value
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| NumericOnly
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| '*'
 		{
 		$$ = &ast.A_Star{}
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| defaultKeyword
 		{
@@ -7524,14 +7987,17 @@ UtilityOptionArgOpt:
 		value := &ast.String{}
 		value.Str = "default"
 		$$ = value
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| '(' UtilityOptionArgList ')'
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -7539,10 +8005,12 @@ UtilityOptionArgList:
 	BooleanOrString
 		{
 		$$ = makeList(&ast.String{Str: $1})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| UtilityOptionArgList ',' BooleanOrString
 		{
 		$$ = appendList($1, &ast.String{Str: $3})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -7572,6 +8040,7 @@ NumericOnly:
 		value := &ast.Float{}
 		value.Fval = $1
 		$$ = value
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| '+' floatLiteralToken
 		{
@@ -7579,6 +8048,7 @@ NumericOnly:
 		value := &ast.Float{}
 		value.Fval = $2
 		$$ = value
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| '-' floatLiteralToken
 		{
@@ -7588,6 +8058,7 @@ NumericOnly:
 
 		doNegateFloat(value)
 		$$ = value
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| SignedIconst
 		{
@@ -7595,6 +8066,7 @@ NumericOnly:
 		value := &ast.Integer{}
 		value.Ival = int64($1)
 		$$ = value
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -7602,10 +8074,12 @@ NumericOnlyList:
 	NumericOnly
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| NumericOnlyList ',' NumericOnly
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -7670,6 +8144,7 @@ GrantStmt:
 		stmt.GrantOption = $7
 		stmt.Grantor = roleSpecOrNil($8)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -7687,6 +8162,7 @@ RevokeStmt:
 		stmt.Behavior = ast.DropBehavior($8)
 		stmt.Grantor = roleSpecOrNil($7)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| revokeKeyword grantKeyword optionKeyword forKeyword Privileges onKeyword PrivilegeTarget fromKeyword GranteeList GrantedByOpt DropBehaviorOpt
 		{
@@ -7702,6 +8178,7 @@ RevokeStmt:
 		stmt.GrantOption = true
 		stmt.Grantor = roleSpecOrNil($10)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -7713,6 +8190,7 @@ PrivilegeTarget:
 		privilegeTarget.ObjectType = ast.ObjectTypeTable
 		privilegeTarget.Objects = tableNamesFromNameList($1)
 		$$ = privilegeTarget
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| tableKeyword AnyNameList
 		{
@@ -7721,6 +8199,7 @@ PrivilegeTarget:
 		privilegeTarget.ObjectType = ast.ObjectTypeTable
 		privilegeTarget.Objects = tableNamesFromNameList($2)
 		$$ = privilegeTarget
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| sequenceKeyword AnyNameList
 		{
@@ -7729,6 +8208,7 @@ PrivilegeTarget:
 		privilegeTarget.ObjectType = ast.ObjectTypeSequence
 		privilegeTarget.Objects = tableNamesFromNameList($2)
 		$$ = privilegeTarget
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| foreignKeyword dataKeyword wrapperKeyword NameList
 		{
@@ -7737,6 +8217,7 @@ PrivilegeTarget:
 		privilegeTarget.ObjectType = ast.ObjectTypeForeignDataWrapper
 		privilegeTarget.Objects = tableNamesFromNameList($4)
 		$$ = privilegeTarget
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| foreignKeyword serverKeyword NameList
 		{
@@ -7745,6 +8226,7 @@ PrivilegeTarget:
 		privilegeTarget.ObjectType = ast.ObjectTypeForeignServer
 		privilegeTarget.Objects = tableNamesFromNameList($3)
 		$$ = privilegeTarget
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| functionKeyword FunctionWithArgTypesList
 		{
@@ -7754,6 +8236,7 @@ PrivilegeTarget:
 		privilegeTarget.Objects = objectWithArgsNames($2)
 		privilegeTarget.TargetNodes = $2
 		$$ = privilegeTarget
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| procedureKeyword FunctionWithArgTypesList
 		{
@@ -7763,6 +8246,7 @@ PrivilegeTarget:
 		privilegeTarget.Objects = objectWithArgsNames($2)
 		privilegeTarget.TargetNodes = $2
 		$$ = privilegeTarget
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| routineKeyword FunctionWithArgTypesList
 		{
@@ -7772,6 +8256,7 @@ PrivilegeTarget:
 		privilegeTarget.Objects = objectWithArgsNames($2)
 		privilegeTarget.TargetNodes = $2
 		$$ = privilegeTarget
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| typeKeyword AnyNameList
 		{
@@ -7780,6 +8265,7 @@ PrivilegeTarget:
 		privilegeTarget.ObjectType = ast.ObjectTypeUserType
 		privilegeTarget.Objects = tableNamesFromNameList($2)
 		$$ = privilegeTarget
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| domainKeyword AnyNameList
 		{
@@ -7788,6 +8274,7 @@ PrivilegeTarget:
 		privilegeTarget.ObjectType = ast.ObjectTypeDomain
 		privilegeTarget.Objects = tableNamesFromNameList($2)
 		$$ = privilegeTarget
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| languageKeyword NameList
 		{
@@ -7796,6 +8283,7 @@ PrivilegeTarget:
 		privilegeTarget.ObjectType = ast.ObjectTypeLanguage
 		privilegeTarget.Objects = tableNamesFromNameList($2)
 		$$ = privilegeTarget
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| largeKeyword objectKeyword NumericOnlyList
 		{
@@ -7804,6 +8292,7 @@ PrivilegeTarget:
 		privilegeTarget.ObjectType = ast.ObjectTypeLargeObject
 		privilegeTarget.TargetNodes = $3
 		$$ = privilegeTarget
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| schemaKeyword NameList
 		{
@@ -7812,6 +8301,7 @@ PrivilegeTarget:
 		privilegeTarget.ObjectType = ast.ObjectTypeSchema
 		privilegeTarget.Objects = tableNamesFromNameList($2)
 		$$ = privilegeTarget
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| databaseKeyword NameList
 		{
@@ -7820,6 +8310,7 @@ PrivilegeTarget:
 		privilegeTarget.ObjectType = ast.ObjectTypeDatabase
 		privilegeTarget.Objects = tableNamesFromNameList($2)
 		$$ = privilegeTarget
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| tablespaceKeyword NameList
 		{
@@ -7828,6 +8319,7 @@ PrivilegeTarget:
 		privilegeTarget.ObjectType = ast.ObjectTypeTablespace
 		privilegeTarget.Objects = tableNamesFromNameList($2)
 		$$ = privilegeTarget
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| allKeyword tablesKeyword inKeyword schemaKeyword NameList
 		{
@@ -7836,6 +8328,7 @@ PrivilegeTarget:
 		privilegeTarget.ObjectType = ast.ObjectTypeAllTablesInSchema
 		privilegeTarget.Objects = tableNamesFromNameList($5)
 		$$ = privilegeTarget
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| allKeyword sequencesKeyword inKeyword schemaKeyword NameList
 		{
@@ -7844,6 +8337,7 @@ PrivilegeTarget:
 		privilegeTarget.ObjectType = ast.ObjectTypeAllSequencesInSchema
 		privilegeTarget.Objects = tableNamesFromNameList($5)
 		$$ = privilegeTarget
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| allKeyword functionsKeyword inKeyword schemaKeyword NameList
 		{
@@ -7852,6 +8346,7 @@ PrivilegeTarget:
 		privilegeTarget.ObjectType = ast.ObjectTypeAllFunctionsInSchema
 		privilegeTarget.Objects = tableNamesFromNameList($5)
 		$$ = privilegeTarget
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| allKeyword proceduresKeyword inKeyword schemaKeyword NameList
 		{
@@ -7860,6 +8355,7 @@ PrivilegeTarget:
 		privilegeTarget.ObjectType = ast.ObjectTypeAllProceduresInSchema
 		privilegeTarget.Objects = tableNamesFromNameList($5)
 		$$ = privilegeTarget
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| allKeyword routinesKeyword inKeyword schemaKeyword NameList
 		{
@@ -7868,6 +8364,7 @@ PrivilegeTarget:
 		privilegeTarget.ObjectType = ast.ObjectTypeAllRoutinesInSchema
 		privilegeTarget.Objects = tableNamesFromNameList($5)
 		$$ = privilegeTarget
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -7879,6 +8376,7 @@ Privileges:
 		accessPriv.Cols = $4
 
 		$$ = makeList(accessPriv)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| allKeyword '(' ColumnList ')'
 		{
@@ -7887,18 +8385,22 @@ Privileges:
 		accessPriv.Cols = $3
 
 		$$ = makeList(accessPriv)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| allKeyword privilegesKeyword
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| allKeyword
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| PrivilegeList
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -7906,10 +8408,12 @@ PrivilegeList:
 	Privilege
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| PrivilegeList ',' Privilege
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -7921,6 +8425,7 @@ Privilege:
 		accessPriv.PrivName = "select"
 		accessPriv.Cols = $2
 		$$ = accessPriv
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| referencesKeyword ParenthesizedColumnListOpt
 		{
@@ -7929,6 +8434,7 @@ Privilege:
 		accessPriv.PrivName = "references"
 		accessPriv.Cols = $2
 		$$ = accessPriv
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword ParenthesizedColumnListOpt
 		{
@@ -7937,6 +8443,7 @@ Privilege:
 		accessPriv.PrivName = "create"
 		accessPriv.Cols = $2
 		$$ = accessPriv
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword systemKeyword
 		{
@@ -7944,6 +8451,7 @@ Privilege:
 		accessPriv := &ast.AccessPriv{}
 		accessPriv.PrivName = "alter system"
 		$$ = accessPriv
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ColId ParenthesizedColumnListOpt
 		{
@@ -7952,6 +8460,7 @@ Privilege:
 		accessPriv.PrivName = $1
 		accessPriv.Cols = $2
 		$$ = accessPriv
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -7959,10 +8468,12 @@ GranteeList:
 	Grantee
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| GranteeList ',' Grantee
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -7970,10 +8481,12 @@ Grantee:
 	RoleSpec
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| groupKeyword RoleSpec
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -7989,6 +8502,7 @@ RoleSpec:
 		if $1 == "public" && $$.(*ast.RoleSpec).Rolename.Quote == lex.QuoteUnquoted {
 			$$.(*ast.RoleSpec).Roletype = int(ast.ROLESPEC_PUBLIC)
 		}
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| currentRoleKeyword
 		{
@@ -7996,6 +8510,7 @@ RoleSpec:
 		role := &ast.RoleSpec{}
 		role.Roletype = int(ast.ROLESPEC_CURRENT_ROLE)
 		$$ = role
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| currentUserKeyword
 		{
@@ -8003,6 +8518,7 @@ RoleSpec:
 		role := &ast.RoleSpec{}
 		role.Roletype = int(ast.ROLESPEC_CURRENT_USER)
 		$$ = role
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| sessionUserKeyword
 		{
@@ -8010,6 +8526,7 @@ RoleSpec:
 		role := &ast.RoleSpec{}
 		role.Roletype = int(ast.ROLESPEC_SESSION_USER)
 		$$ = role
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -8034,6 +8551,7 @@ GrantRoleStmt:
 		stmt.Users = $4
 		stmt.Grantor = roleSpecOrNil($5)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| grantKeyword PrivilegeList toKeyword RoleList withKeyword GrantRoleOptionList GrantedByOpt
 		{
@@ -8044,6 +8562,7 @@ GrantRoleStmt:
 		stmt.Options = $6
 		stmt.Grantor = roleSpecOrNil($7)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -8057,6 +8576,7 @@ RevokeRoleStmt:
 		stmt.Grantor = roleSpecOrNil($5)
 		stmt.Behavior = ast.DropBehavior($6)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| revokeKeyword ColId optionKeyword forKeyword PrivilegeList fromKeyword RoleList GrantedByOpt DropBehaviorOpt
 		{
@@ -8068,6 +8588,7 @@ RevokeRoleStmt:
 		stmt.Grantor = roleSpecOrNil($8)
 		stmt.Behavior = ast.DropBehavior($9)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -8075,10 +8596,12 @@ GrantRoleOptionList:
 	GrantRoleOptionList ',' GrantRoleOption
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| GrantRoleOption
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -8094,6 +8617,7 @@ GrantRoleOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -8104,6 +8628,7 @@ GrantRoleOptionValue:
 		value := &ast.Boolean{}
 		value.Boolval = true
 		$$ = value
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| trueKeyword
 		{
@@ -8111,6 +8636,7 @@ GrantRoleOptionValue:
 		value := &ast.Boolean{}
 		value.Boolval = true
 		$$ = value
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| falseKeyword
 		{
@@ -8118,6 +8644,7 @@ GrantRoleOptionValue:
 		value := &ast.Boolean{}
 		value.Boolval = false
 		$$ = value
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -8125,10 +8652,12 @@ GrantedByOpt:
 	grantedKeyword byKeyword RoleSpec
 		{
 		$$ = $3
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -8157,6 +8686,7 @@ CreateRoleStmt:
 		roleSpec.Rolename = name
 		stmt.Role = roleSpec
 		$$ = (ast.Node)(stmt)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -8184,6 +8714,7 @@ CreateUserStmt:
 		roleSpec.Rolename = name
 		stmt.Role = roleSpec
 		$$ = (ast.Node)(stmt)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -8196,6 +8727,7 @@ CreateGroupStmt:
 		stmt.Role = $3
 		stmt.Options = $5
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -8218,10 +8750,12 @@ CreateRoleOptionListOpt:
 	CreateRoleOptionListOpt CreateRoleOption
 		{
 		$$ = appendList($1, $2)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -8229,10 +8763,12 @@ AlterRoleOptionListOpt:
 	AlterRoleOptionListOpt AlterRoleOption
 		{
 		$$ = appendList($1, $2)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -8250,6 +8786,7 @@ AlterRoleOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| passwordKeyword nullKeyword
 		{
@@ -8262,6 +8799,7 @@ AlterRoleOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| encryptedKeyword passwordKeyword SConst
 		{
@@ -8276,11 +8814,13 @@ AlterRoleOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| unencryptedKeyword passwordKeyword SConst
 		{
 		yylex.Error("UNENCRYPTED PASSWORD is no longer supported")
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| inheritKeyword
 		{
@@ -8295,6 +8835,7 @@ AlterRoleOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| connectionKeyword limitKeyword SignedIconst
 		{
@@ -8309,6 +8850,7 @@ AlterRoleOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| validKeyword untilKeyword SConst
 		{
@@ -8323,6 +8865,7 @@ AlterRoleOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| userKeyword RoleList
 		{
@@ -8335,6 +8878,7 @@ AlterRoleOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| identifierToken
 		{
@@ -8500,6 +9044,7 @@ AlterRoleOption:
 			yylex.Error("unrecognized role option \"" + $1 + "\"")
 			$$ = nil
 		}
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -8507,6 +9052,7 @@ CreateRoleOption:
 	AlterRoleOption
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| sysidKeyword IConst
 		{
@@ -8521,6 +9067,7 @@ CreateRoleOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| adminKeyword RoleList
 		{
@@ -8533,6 +9080,7 @@ CreateRoleOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| roleKeyword RoleList
 		{
@@ -8545,6 +9093,7 @@ CreateRoleOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| inKeyword roleKeyword RoleList
 		{
@@ -8557,6 +9106,7 @@ CreateRoleOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| inKeyword groupKeyword RoleList
 		{
@@ -8569,6 +9119,7 @@ CreateRoleOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -8597,7 +9148,7 @@ AlterRoleStmt:
 			stmt.CurrentAuth = opt
 		}
 		$$ = (ast.Node)(stmt)
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword roleKeyword RoleSpec withKeyword AlterRoleOptionListOpt
 		{
@@ -8622,7 +9173,7 @@ AlterRoleStmt:
 			stmt.CurrentAuth = opt
 		}
 		$$ = (ast.Node)(stmt)
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword roleKeyword RoleSpec AlterRoleOption AlterRoleOptionListOpt
 		{
@@ -8647,7 +9198,7 @@ AlterRoleStmt:
 			stmt.CurrentAuth = opt
 		}
 		$$ = (ast.Node)(stmt)
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword userKeyword RoleSpec withKeyword AlterRoleOptionListOpt
 		{
@@ -8672,7 +9223,7 @@ AlterRoleStmt:
 			stmt.CurrentAuth = opt
 		}
 		$$ = (ast.Node)(stmt)
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword userKeyword RoleSpec AlterRoleOption AlterRoleOptionListOpt
 		{
@@ -8697,7 +9248,7 @@ AlterRoleStmt:
 			stmt.CurrentAuth = opt
 		}
 		$$ = (ast.Node)(stmt)
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword groupKeyword RoleSpec withKeyword AlterRoleOptionListOpt
 		{
@@ -8722,7 +9273,7 @@ AlterRoleStmt:
 			stmt.CurrentAuth = opt
 		}
 		$$ = (ast.Node)(stmt)
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword groupKeyword RoleSpec AlterRoleOption AlterRoleOptionListOpt
 		{
@@ -8747,7 +9298,7 @@ AlterRoleStmt:
 			stmt.CurrentAuth = opt
 		}
 		$$ = (ast.Node)(stmt)
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -8760,6 +9311,7 @@ AlterRoleSetStmt:
 		stmt.Role = $3.(*ast.RoleSpec)
 		stmt.Setstmt = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword roleKeyword RoleSpec inKeyword databaseKeyword Name SetResetClause
 		{
@@ -8769,6 +9321,7 @@ AlterRoleSetStmt:
 		stmt.Database = $6
 		stmt.Setstmt = $7
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword roleKeyword allKeyword SetResetClause
 		{
@@ -8776,6 +9329,7 @@ AlterRoleSetStmt:
 		stmt := &ast.AlterRoleSetStmt{}
 		stmt.Setstmt = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword roleKeyword allKeyword inKeyword databaseKeyword Name SetResetClause
 		{
@@ -8784,6 +9338,7 @@ AlterRoleSetStmt:
 		stmt.Database = $6
 		stmt.Setstmt = $7
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword userKeyword RoleSpec SetResetClause
 		{
@@ -8792,6 +9347,7 @@ AlterRoleSetStmt:
 		stmt.Role = $3.(*ast.RoleSpec)
 		stmt.Setstmt = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword userKeyword RoleSpec inKeyword databaseKeyword Name SetResetClause
 		{
@@ -8801,6 +9357,7 @@ AlterRoleSetStmt:
 		stmt.Database = $6
 		stmt.Setstmt = $7
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword userKeyword allKeyword SetResetClause
 		{
@@ -8808,6 +9365,7 @@ AlterRoleSetStmt:
 		stmt := &ast.AlterRoleSetStmt{}
 		stmt.Setstmt = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword userKeyword allKeyword inKeyword databaseKeyword Name SetResetClause
 		{
@@ -8816,6 +9374,7 @@ AlterRoleSetStmt:
 		stmt.Database = $6
 		stmt.Setstmt = $7
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -8823,10 +9382,12 @@ SetResetClause:
 	setKeyword SetRest
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ResetStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -8854,6 +9415,7 @@ DropRoleStmt:
 			}
 		}
 		$$ = (ast.Node)(stmt)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword roleKeyword ifKeyword existsKeyword RoleList
 		{
@@ -8877,6 +9439,7 @@ DropRoleStmt:
 			}
 		}
 		$$ = (ast.Node)(stmt)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword userKeyword RoleList
 		{
@@ -8900,6 +9463,7 @@ DropRoleStmt:
 			}
 		}
 		$$ = (ast.Node)(stmt)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword userKeyword ifKeyword existsKeyword RoleList
 		{
@@ -8923,6 +9487,7 @@ DropRoleStmt:
 			}
 		}
 		$$ = (ast.Node)(stmt)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword groupKeyword RoleList
 		{
@@ -8946,6 +9511,7 @@ DropRoleStmt:
 			}
 		}
 		$$ = (ast.Node)(stmt)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword groupKeyword ifKeyword existsKeyword RoleList
 		{
@@ -8969,6 +9535,7 @@ DropRoleStmt:
 			}
 		}
 		$$ = (ast.Node)(stmt)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -8991,6 +9558,7 @@ AlterGroupStmt:
 
 		stmt.Options = makeList(defElemNode)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -9014,6 +9582,7 @@ CreateDatabaseStmt:
 		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt-2].span)
 		stmt.Options = databaseOptions($5)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword databaseKeyword ifKeyword notKeyword existsKeyword Name WithKeywordOpt CreateDatabaseOptionListOpt
 		{
@@ -9023,6 +9592,7 @@ CreateDatabaseStmt:
 		stmt.Options = databaseOptions($8)
 		stmt.IfNotExists = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -9030,10 +9600,12 @@ CreateDatabaseOptionListOpt:
 	CreateDatabaseOptionList
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -9041,10 +9613,12 @@ CreateDatabaseOptionList:
 	CreateDatabaseOptionItem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| CreateDatabaseOptionList CreateDatabaseOptionItem
 		{
 		$$ = appendList($1, $2)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -9060,6 +9634,7 @@ CreateDatabaseOptionItem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| CreateDatabaseOptionName EqOpt BooleanOrString
 		{
@@ -9074,6 +9649,7 @@ CreateDatabaseOptionItem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| CreateDatabaseOptionName EqOpt defaultKeyword
 		{
@@ -9086,6 +9662,7 @@ CreateDatabaseOptionItem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -9150,6 +9727,7 @@ AlterDatabaseStmt:
 		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt-2].span)
 		stmt.Options = defElemsToDatabaseOptions($5)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword databaseKeyword Name CreateDatabaseOptionListOpt
 		{
@@ -9158,6 +9736,7 @@ AlterDatabaseStmt:
 		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt-1].span)
 		stmt.Options = defElemsToDatabaseOptions($4)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword databaseKeyword Name setKeyword tablespaceKeyword Name
 		{
@@ -9166,6 +9745,7 @@ AlterDatabaseStmt:
 		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt-3].span)
 		stmt.Tablespace = syntaxIdent(yylex, $6, yyS[yypt].span)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -9177,6 +9757,7 @@ AlterDatabaseSetStmt:
 		stmt.Dbname = syntaxIdent(yylex, $3, yyS[yypt-1].span)
 		stmt.Setstmt = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -9189,6 +9770,7 @@ DropDatabaseStmt:
 		stmt.Dbname = syntaxIdent(yylex, $3, yyS[yypt].span)
 		stmt.MissingOk = false
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword databaseKeyword ifKeyword existsKeyword Name
 		{
@@ -9197,6 +9779,7 @@ DropDatabaseStmt:
 		stmt.Dbname = syntaxIdent(yylex, $5, yyS[yypt].span)
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword databaseKeyword Name WithKeywordOpt '(' DropOptionList ')'
 		{
@@ -9206,6 +9789,7 @@ DropDatabaseStmt:
 		stmt.MissingOk = false
 		stmt.Options = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword databaseKeyword ifKeyword existsKeyword Name WithKeywordOpt '(' DropOptionList ')'
 		{
@@ -9215,6 +9799,7 @@ DropDatabaseStmt:
 		stmt.MissingOk = true
 		stmt.Options = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -9222,10 +9807,12 @@ DropOptionList:
 	DropOption
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| DropOptionList ',' DropOption
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -9241,6 +9828,7 @@ DropOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -9252,6 +9840,7 @@ AlterSystemStmt:
 		stmt := &ast.AlterSystemStmt{}
 		stmt.Setstmt = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword systemKeyword resetKeyword GenericReset
 		{
@@ -9259,6 +9848,7 @@ AlterSystemStmt:
 		stmt := &ast.AlterSystemStmt{}
 		stmt.Setstmt = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -9271,6 +9861,7 @@ CreateSchemaStmt:
 		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt-3].span)
 		stmt.Authorization = $5.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword schemaKeyword ColId SchemaElementListOpt
 		{
@@ -9278,6 +9869,7 @@ CreateSchemaStmt:
 		stmt := &ast.CreateSchemaStmt{}
 		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt-1].span)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword schemaKeyword ifKeyword notKeyword existsKeyword SchemaNameOpt authorizationKeyword RoleSpec SchemaElementListOpt
 		{
@@ -9287,6 +9879,7 @@ CreateSchemaStmt:
 		stmt.Authorization = $8.(*ast.RoleSpec)
 		stmt.IfNotExists = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword schemaKeyword ifKeyword notKeyword existsKeyword ColId SchemaElementListOpt
 		{
@@ -9295,6 +9888,7 @@ CreateSchemaStmt:
 		stmt.Name = syntaxIdent(yylex, $6, yyS[yypt-1].span)
 		stmt.IfNotExists = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -9302,10 +9896,12 @@ SchemaElementListOpt:
 	SchemaElementListOpt SchemaStmt
 		{
 		$$ = appendList($1, $2)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -9313,26 +9909,32 @@ SchemaStmt:
 	CreateTableStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| CreateIndexStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| CreateSequenceStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| CreateTriggerStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| CreateViewStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| GrantStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -9347,6 +9949,7 @@ CreateSequenceStmt:
 		stmt.Name = relationName(rv)
 		stmt.Options = $5
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword TablePersistenceOpt sequenceKeyword ifKeyword notKeyword existsKeyword QualifiedName SequenceOptionListOpt
 		{
@@ -9358,6 +9961,7 @@ CreateSequenceStmt:
 		stmt.Options = $8
 		stmt.IfNotExists = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -9370,6 +9974,7 @@ AlterSequenceStmt:
 		stmt.Sequence = relationName(rv)
 		stmt.Options = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword sequenceKeyword ifKeyword existsKeyword QualifiedName SequenceOptionList
 		{
@@ -9380,6 +9985,7 @@ AlterSequenceStmt:
 		stmt.Options = $6
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -9387,10 +9993,12 @@ ParenthesizedSequenceOptionListOpt:
 	'(' SequenceOptionList ')'
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -9398,10 +10006,12 @@ SequenceOptionListOpt:
 	SequenceOptionList
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -9409,10 +10019,12 @@ SequenceOptionList:
 	SequenceOptionElem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| SequenceOptionList SequenceOptionElem
 		{
 		$$ = appendList($1, $2)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -9432,6 +10044,7 @@ SequenceOptionElem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| cacheKeyword NumericOnly
 		{
@@ -9444,6 +10057,7 @@ SequenceOptionElem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| cycleKeyword
 		{
@@ -9458,6 +10072,7 @@ SequenceOptionElem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| noKeyword cycleKeyword
 		{
@@ -9472,6 +10087,7 @@ SequenceOptionElem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| incrementKeyword ByOpt NumericOnly
 		{
@@ -9484,6 +10100,7 @@ SequenceOptionElem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| maxvalueKeyword NumericOnly
 		{
@@ -9496,6 +10113,7 @@ SequenceOptionElem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| minvalueKeyword NumericOnly
 		{
@@ -9508,6 +10126,7 @@ SequenceOptionElem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| noKeyword maxvalueKeyword
 		{
@@ -9520,6 +10139,7 @@ SequenceOptionElem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| noKeyword minvalueKeyword
 		{
@@ -9532,6 +10152,7 @@ SequenceOptionElem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ownedKeyword byKeyword AnyName
 		{
@@ -9544,6 +10165,7 @@ SequenceOptionElem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| sequenceKeyword nameKeyword AnyName
 		{
@@ -9556,6 +10178,7 @@ SequenceOptionElem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| startKeyword WithKeywordOpt NumericOnly
 		{
@@ -9568,6 +10191,7 @@ SequenceOptionElem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| restartKeyword
 		{
@@ -9580,6 +10204,7 @@ SequenceOptionElem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| restartKeyword WithKeywordOpt NumericOnly
 		{
@@ -9592,6 +10217,7 @@ SequenceOptionElem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| loggedKeyword
 		{
@@ -9606,6 +10232,7 @@ SequenceOptionElem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| unloggedKeyword
 		{
@@ -9620,6 +10247,7 @@ SequenceOptionElem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -9649,10 +10277,12 @@ AlterIdentityColumnOptionList:
 	AlterIdentityColumnOption
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| AlterIdentityColumnOptionList AlterIdentityColumnOption
 		{
 		$$ = appendList($1, $2)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -9668,6 +10298,7 @@ AlterIdentityColumnOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| restartKeyword WithKeywordOpt NumericOnly
 		{
@@ -9680,10 +10311,12 @@ AlterIdentityColumnOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| setKeyword SequenceOptionElem
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| setKeyword generatedKeyword GeneratedWhen
 		{
@@ -9696,6 +10329,7 @@ AlterIdentityColumnOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -9709,6 +10343,7 @@ CreateDomainStmt:
 		stmt.Typname = $5
 		stmt.Constraints = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -9730,6 +10365,7 @@ AlterDomainStmt:
 		stmt := $4.(*ast.AlterDomainStmt)
 		stmt.Typname = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword domainKeyword AnyName dropKeyword notKeyword nullKeyword
 		{
@@ -9738,6 +10374,7 @@ AlterDomainStmt:
 		stmt.Subtype = 'N'
 		stmt.Typname = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword domainKeyword AnyName setKeyword notKeyword nullKeyword
 		{
@@ -9746,6 +10383,7 @@ AlterDomainStmt:
 		stmt.Subtype = 'O'
 		stmt.Typname = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword domainKeyword AnyName addKeyword DomainConstraint
 		{
@@ -9755,6 +10393,7 @@ AlterDomainStmt:
 		stmt.Typname = $3
 		stmt.Def = $5
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword domainKeyword AnyName dropKeyword constraintKeyword Name DropBehaviorOpt
 		{
@@ -9765,6 +10404,7 @@ AlterDomainStmt:
 		stmt.Name = $6
 		stmt.Behavior = ast.DropBehavior($7)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword domainKeyword AnyName dropKeyword constraintKeyword ifKeyword existsKeyword Name DropBehaviorOpt
 		{
@@ -9776,6 +10416,7 @@ AlterDomainStmt:
 		stmt.Behavior = ast.DropBehavior($9)
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword domainKeyword AnyName validateKeyword constraintKeyword Name
 		{
@@ -9785,6 +10426,7 @@ AlterDomainStmt:
 		stmt.Typname = $3
 		stmt.Name = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -9796,6 +10438,7 @@ AlterColumnDefault:
 		stmt.Subtype = 'T'
 		stmt.Def = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword defaultKeyword
 		{
@@ -9803,6 +10446,7 @@ AlterColumnDefault:
 		stmt := &ast.AlterDomainStmt{}
 		stmt.Subtype = 'T'
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -9816,6 +10460,7 @@ AlterEnumStmt:
 		stmt.Newval = $7
 		stmt.SkipIfNewvalExists = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword typeKeyword AnyName addKeyword valueKeyword IfNotExistsOpt SConst beforeKeyword SConst
 		{
@@ -9827,6 +10472,7 @@ AlterEnumStmt:
 		stmt.NewvalIsAfter = false
 		stmt.SkipIfNewvalExists = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword typeKeyword AnyName addKeyword valueKeyword IfNotExistsOpt SConst afterKeyword SConst
 		{
@@ -9838,6 +10484,7 @@ AlterEnumStmt:
 		stmt.NewvalIsAfter = true
 		stmt.SkipIfNewvalExists = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword typeKeyword AnyName renameKeyword valueKeyword SConst toKeyword SConst
 		{
@@ -9847,6 +10494,7 @@ AlterEnumStmt:
 		stmt.Oldval = $6
 		stmt.Newval = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -9868,6 +10516,7 @@ AlterCollationStmt:
 		stmt := &ast.AlterCollationStmt{}
 		stmt.Collname = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -9899,6 +10548,7 @@ AlterCompositeTypeStmt:
 		stmt.Table = relationName(rv)
 		stmt.Specs = alterTableSpecs($4)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -9906,10 +10556,12 @@ AlterTypeCmds:
 	AlterTypeCmd
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| AlterTypeCmds ',' AlterTypeCmd
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -9923,6 +10575,7 @@ AlterTypeCmd:
 		spec.NewColumns = []*ast.ColumnDef{$3.(*ast.ColumnDef)}
 		spec.Behavior = ast.DropBehavior(int($4))
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword attributeKeyword ColId DropBehaviorOpt
 		{
@@ -9935,6 +10588,7 @@ AlterTypeCmd:
 		spec.OldColumnName = oldColumnName
 		spec.Behavior = ast.DropBehavior(int($4))
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword attributeKeyword ifKeyword existsKeyword ColId DropBehaviorOpt
 		{
@@ -9948,6 +10602,7 @@ AlterTypeCmd:
 		spec.Behavior = ast.DropBehavior(int($6))
 		spec.MissingOk = true
 		$$ = spec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword attributeKeyword ColId setKeyword dataKeyword typeKeyword Typename CollationClauseOpt DropBehaviorOpt
 		{
@@ -9974,7 +10629,7 @@ AlterTypeCmd:
 		spec.NewColumns = []*ast.ColumnDef{coldef}
 		spec.Behavior = ast.DropBehavior(int($9))
 		$$ = spec
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword attributeKeyword ColId typeKeyword Typename CollationClauseOpt DropBehaviorOpt
 		{
@@ -10001,7 +10656,7 @@ AlterTypeCmd:
 		spec.NewColumns = []*ast.ColumnDef{coldef}
 		spec.Behavior = ast.DropBehavior(int($7))
 		$$ = spec
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -10023,7 +10678,7 @@ TableFuncElement:
 			column.Options = append(existingOptions, collationOption)
 		}
 		$$ = column
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -10035,10 +10690,12 @@ CollationClauseOpt:
 		collateClause.Collname = $2
 		collateClause.Location = -1
 		$$ = collateClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -10055,6 +10712,7 @@ DefineStmt:
 		stmt.Args = nodeList($5)
 		stmt.Definition = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword OrReplaceOpt aggregateKeyword FunctionName OldAggrDefinition
 		{
@@ -10066,6 +10724,7 @@ DefineStmt:
 		stmt.Defnames = $4
 		stmt.Definition = $5
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword operatorKeyword AnyOperator Definition
 		{
@@ -10075,6 +10734,7 @@ DefineStmt:
 		stmt.Defnames = $3
 		stmt.Definition = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword typeKeyword AnyName Definition
 		{
@@ -10084,6 +10744,7 @@ DefineStmt:
 		stmt.Defnames = $3
 		stmt.Definition = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword typeKeyword AnyName
 		{
@@ -10093,6 +10754,7 @@ DefineStmt:
 		stmt.Kind = ast.OBJECT_TYPE
 		stmt.Defnames = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword textKeyword searchKeyword parserKeyword AnyName Definition
 		{
@@ -10102,6 +10764,7 @@ DefineStmt:
 		stmt.Defnames = $5
 		stmt.Definition = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword textKeyword searchKeyword dictionaryKeyword AnyName Definition
 		{
@@ -10111,6 +10774,7 @@ DefineStmt:
 		stmt.Defnames = $5
 		stmt.Definition = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword textKeyword searchKeyword templateKeyword AnyName Definition
 		{
@@ -10120,6 +10784,7 @@ DefineStmt:
 		stmt.Defnames = $5
 		stmt.Definition = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword textKeyword searchKeyword configurationKeyword AnyName Definition
 		{
@@ -10129,6 +10794,7 @@ DefineStmt:
 		stmt.Defnames = $5
 		stmt.Definition = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword collationKeyword AnyName Definition
 		{
@@ -10138,6 +10804,7 @@ DefineStmt:
 		stmt.Defnames = $3
 		stmt.Definition = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword collationKeyword ifKeyword notKeyword existsKeyword AnyName Definition
 		{
@@ -10148,6 +10815,7 @@ DefineStmt:
 		stmt.Definition = $7
 		stmt.IfNotExists = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword collationKeyword AnyName fromKeyword AnyName
 		{
@@ -10166,6 +10834,7 @@ DefineStmt:
 
 		stmt.Definition = makeList(defElemNode)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword collationKeyword ifKeyword notKeyword existsKeyword AnyName fromKeyword AnyName
 		{
@@ -10185,6 +10854,7 @@ DefineStmt:
 		stmt.Definition = makeList(defElemNode)
 		stmt.IfNotExists = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -10196,6 +10866,7 @@ CompositeTypeStmt:
 		stmt.Typevar = makeRangeVarFromAnyName($3)
 		stmt.Coldeflist = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -10207,6 +10878,7 @@ CreateEnumStmt:
 		stmt.TypeName = tableNameFromList($3)
 		stmt.Vals = $7
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -10218,6 +10890,7 @@ CreateRangeStmt:
 		stmt.TypeName = tableNameFromList($3)
 		stmt.Params = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -10225,6 +10898,7 @@ Definition:
 	'(' DefList ')'
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -10232,10 +10906,12 @@ DefList:
 	DefElem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| DefList ',' DefElem
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -10251,6 +10927,7 @@ DefElem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ColLabel
 		{
@@ -10263,6 +10940,7 @@ DefElem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -10276,6 +10954,7 @@ DefArg:
 		dataType := &ast.DataType{}
 		dataType.Type = tp
 		$$ = (ast.Node)(dataType)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ReservedKeyword
 		{
@@ -10283,14 +10962,17 @@ DefArg:
 		value := &ast.String{}
 		value.Str = $1
 		$$ = value
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| QualAllOp
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| NumericOnly
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| SConst
 		{
@@ -10298,6 +10980,7 @@ DefArg:
 		value := &ast.String{}
 		value.Str = $1
 		$$ = value
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| noneKeyword
 		{
@@ -10305,6 +10988,7 @@ DefArg:
 		value := &ast.String{}
 		value.Str = "none"
 		$$ = value
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -10312,6 +10996,7 @@ OldAggrDefinition:
 	'(' OldAggrList ')'
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -10319,10 +11004,12 @@ OldAggrList:
 	OldAggrElem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| OldAggrList ',' OldAggrElem
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -10343,6 +11030,7 @@ OldAggrElem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -10350,10 +11038,12 @@ EnumValListOpt:
 	EnumValList
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -10361,10 +11051,12 @@ EnumValList:
 	SConst
 		{
 		$$ = makeList(&ast.String{Str: $1})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| EnumValList ',' SConst
 		{
 		$$ = appendList($1, &ast.String{Str: $3})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -10372,10 +11064,12 @@ TableFuncElementListOpt:
 	TableFuncElementList
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -10383,10 +11077,12 @@ TableFuncElementList:
 	TableFuncElement
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| TableFuncElementList ',' TableFuncElement
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -10395,21 +11091,25 @@ AggrArgs:
 		{
 		/* agg(*) - returns 2-element list: [nil, Integer{-1}] */
 		$$ = makeList2(nil, &ast.Integer{Ival: -1})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| '(' AggrArgsList ')'
 		{
 		/* normal args - returns 2-element list: [args, Integer{-1}] */
 		$$ = makeList2($2, &ast.Integer{Ival: -1})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| '(' orderKeyword byKeyword AggrArgsList ')'
 		{
 		/* ordered-set agg with no direct args - returns 2-element list: [args, Integer{0}] */
 		$$ = makeList2($4, &ast.Integer{Ival: 0})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| '(' AggrArgsList orderKeyword byKeyword AggrArgsList ')'
 		{
 		/* ordered-set agg with direct args and ordered args */
 		$$ = makeOrderedSetArgs($2, $5)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -10417,10 +11117,12 @@ AggrArgsList:
 	AggrArg
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| AggrArgsList ',' AggrArg
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -10428,6 +11130,7 @@ AggrArg:
 	FuncArg
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -10436,10 +11139,12 @@ AnyOperator:
 	AllOp
 		{
 		$$ = makeList(&ast.String{Str: $1})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| ColId '.' AnyOperator
 		{
 		$$ = prependList(&ast.String{Str: $1}, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -10509,10 +11214,12 @@ QualAllOp:
 	AllOp
 		{
 		$$ = makeList(&ast.String{Str: $1})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| operatorKeyword '(' AnyOperator ')'
 		{
 		$$ = makeList(&ast.String{Str: qualifiedOperatorName($3)})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -10520,10 +11227,12 @@ QualOp:
 	operatorToken
 		{
 		$$ = makeList(&ast.String{Str: $1})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| operatorKeyword '(' AnyOperator ')'
 		{
 		$$ = makeList(&ast.String{Str: qualifiedOperatorName($3)})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -10543,10 +11252,12 @@ RoleList:
 	RoleSpec
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| RoleList ',' RoleSpec
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -10556,10 +11267,12 @@ SelectStmt:
 	SelectNoParens %prec unaryMinusPrecedence
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| SelectWithParens %prec unaryMinusPrecedence
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -10567,10 +11280,12 @@ SelectWithParens:
 	'(' SelectNoParens ')'
 		{
 		$$ = inBraces($2)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| '(' SelectWithParens ')'
 		{
 		$$ = inBraces($2)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -10578,18 +11293,22 @@ SelectNoParens:
 	SimpleSelect
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| SelectClause OrderByClause
 		{
 		$$ = setSelectOptions($1, $2, nil, nil)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| SelectClause OrderByClauseOpt ForLockingClause SelectLimitOpt
 		{
 		$$ = setSelectOptions($1, $2, $3, $4)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| SelectClause OrderByClauseOpt SelectLimit ForLockingClauseOpt
 		{
 		$$ = setSelectOptions($1, $2, $4, $3)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| WithClause SelectClause
 		{
@@ -10609,7 +11328,7 @@ SelectNoParens:
 			}
 		}
 		$$ = (ast.Node)(query)
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| WithClause SelectClause OrderByClause
 		{
@@ -10631,7 +11350,7 @@ SelectNoParens:
 		queryTarget := (ast.Node)(query)
 
 		$$ = setSelectOptions(queryTarget, $3, nil, nil)
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| WithClause SelectClause OrderByClauseOpt ForLockingClause SelectLimitOpt
 		{
@@ -10653,7 +11372,7 @@ SelectNoParens:
 		queryTarget := (ast.Node)(query)
 
 		$$ = setSelectOptions(queryTarget, $3, $4, $5)
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| WithClause SelectClause OrderByClauseOpt SelectLimit ForLockingClauseOpt
 		{
@@ -10675,7 +11394,7 @@ SelectNoParens:
 		queryTarget := (ast.Node)(query)
 
 		$$ = setSelectOptions(queryTarget, $3, $5, $4)
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -10683,10 +11402,12 @@ SelectClause:
 	SimpleSelect
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| SelectWithParens
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -10734,7 +11455,7 @@ SimpleSelect:
 			stmt.IntoTable = $4.(*ast.IntoClause)
 		}
 		$$ = stmt
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| selectKeyword DistinctClause FieldList IntoClauseOpt FromClauseOpt WhereClauseOpt GroupByClauseOpt HavingClauseOpt WindowClauseOpt
 		{
@@ -10781,7 +11502,7 @@ SimpleSelect:
 			stmt.IntoTable = $4.(*ast.IntoClause)
 		}
 		$$ = stmt
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| SelectClause unionKeyword SetQuantifierOpt SelectClause
 		{
@@ -10800,6 +11521,7 @@ SimpleSelect:
 		stmt.BaseSetOperation.Right = queryNodeOf(rarg)
 		stmt.BaseSetOperation.Operator = operator
 		$$ = (ast.Node)(stmt)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| SelectClause intersectKeyword SetQuantifierOpt SelectClause
 		{
@@ -10818,6 +11540,7 @@ SimpleSelect:
 		stmt.BaseSetOperation.Right = queryNodeOf(rarg)
 		stmt.BaseSetOperation.Operator = operator
 		$$ = (ast.Node)(stmt)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| SelectClause exceptKeyword SetQuantifierOpt SelectClause
 		{
@@ -10836,10 +11559,12 @@ SimpleSelect:
 		stmt.BaseSetOperation.Right = queryNodeOf(rarg)
 		stmt.BaseSetOperation.Operator = operator
 		$$ = (ast.Node)(stmt)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ValuesClause
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| tableKeyword TableName
 		{
@@ -10847,6 +11572,7 @@ SimpleSelect:
 		stmt := &ast.TableStmt{}
 		stmt.Table = tableNameFromSource($2)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -10859,7 +11585,7 @@ ValuesClause:
 		row.Items = $3
 		stmt.Rows = []*ast.RowExpr{row}
 		$$ = stmt
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ValuesClause ',' '(' ExpressionList ')'
 		{
@@ -10870,7 +11596,7 @@ ValuesClause:
 		row.Items = $4
 		stmt.Rows = append(rows, row)
 		$$ = stmt
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -10916,10 +11642,12 @@ WithClauseOpt:
 	WithClause
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -10930,6 +11658,7 @@ WithClause:
 		withClause := &ast.WithClause{}
 		withClause.BaseWithClause.CTEs = $2
 		$$ = withClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| withLookaheadToken WithList
 		{
@@ -10937,6 +11666,7 @@ WithClause:
 		withClause := &ast.WithClause{}
 		withClause.BaseWithClause.CTEs = $2
 		$$ = withClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| withKeyword recursiveKeyword WithList
 		{
@@ -10945,6 +11675,7 @@ WithClause:
 		withClause.BaseWithClause.CTEs = $3
 		withClause.BaseWithClause.IsRecursive = true
 		$$ = withClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -10971,6 +11702,7 @@ WithClauseItem:
 		cte.Search = cteSearchClause($7)
 		cte.Cycle = cteCycleClause($8)
 		$$ = cte
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| Name '(' NameList ')' asKeyword MaterializedOpt '(' PreparableStmt ')' SearchClauseOpt CycleClauseOpt
 		{
@@ -10984,6 +11716,7 @@ WithClauseItem:
 		cte.Search = cteSearchClause($10)
 		cte.Cycle = cteCycleClause($11)
 		$$ = cte
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -11012,6 +11745,7 @@ SearchClauseOpt:
 		cteSearchClause.SearchSeqColumn = $7
 		cteSearchClause.Location = -1
 		$$ = cteSearchClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| searchKeyword breadthKeyword firstKeyword byKeyword ColumnList setKeyword ColId
 		{
@@ -11022,10 +11756,12 @@ SearchClauseOpt:
 		cteSearchClause.SearchSeqColumn = $7
 		cteSearchClause.Location = -1
 		$$ = cteSearchClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -11041,6 +11777,7 @@ CycleClauseOpt:
 		cteCycleClause.CyclePathColumn = $10
 		cteCycleClause.Location = -1
 		$$ = cteCycleClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| cycleKeyword ColumnList setKeyword ColId usingKeyword ColId
 		{
@@ -11053,10 +11790,12 @@ CycleClauseOpt:
 		cteCycleClause.CyclePathColumn = $6
 		cteCycleClause.Location = -1
 		$$ = cteCycleClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -11079,10 +11818,12 @@ IntoClauseOpt:
 		intoClause.Rel = relationName($2)
 		intoClause.OnCommit = ast.ONCOMMIT_NOOP
 		$$ = intoClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -11092,50 +11833,59 @@ IntoTableName:
 		rv := makeRangeVar($3)
 		rv.(*ast.RangeVar).Relpersistence = 't'
 		$$ = rv
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| tempKeyword TableOpt QualifiedName
 		{
 		rv := makeRangeVar($3)
 		rv.(*ast.RangeVar).Relpersistence = 't'
 		$$ = rv
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| localKeyword temporaryKeyword TableOpt QualifiedName
 		{
 		rv := makeRangeVar($4)
 		rv.(*ast.RangeVar).Relpersistence = 't'
 		$$ = rv
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| localKeyword tempKeyword TableOpt QualifiedName
 		{
 		rv := makeRangeVar($4)
 		rv.(*ast.RangeVar).Relpersistence = 't'
 		$$ = rv
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| globalKeyword temporaryKeyword TableOpt QualifiedName
 		{
 		rv := makeRangeVar($4)
 		rv.(*ast.RangeVar).Relpersistence = 't'
 		$$ = rv
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| globalKeyword tempKeyword TableOpt QualifiedName
 		{
 		rv := makeRangeVar($4)
 		rv.(*ast.RangeVar).Relpersistence = 't'
 		$$ = rv
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| unloggedKeyword TableOpt QualifiedName
 		{
 		rv := makeRangeVar($3)
 		rv.(*ast.RangeVar).Relpersistence = 'u'
 		$$ = rv
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| tableKeyword QualifiedName
 		{
 		$$ = makeRangeVar($2)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| QualifiedName
 		{
 		$$ = makeRangeVar($1)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -11165,6 +11915,7 @@ Field:
 
 		selectItem.SetSpan(resultSpan)
 		$$ = (*ast.SelectItem)(selectItem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| AExpr identifierToken
 		{
@@ -11179,6 +11930,7 @@ Field:
 
 		selectItem.SetSpan(resultSpan)
 		$$ = (*ast.SelectItem)(selectItem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| AExpr
 		{
@@ -11193,6 +11945,7 @@ Field:
 
 		selectItem.SetSpan(resultSpan)
 		$$ = (*ast.SelectItem)(selectItem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| '*'
 		{
@@ -11215,6 +11968,7 @@ Field:
 
 		selectItem.SetSpan(itemSpan)
 		$$ = (*ast.SelectItem)(selectItem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -11257,7 +12011,7 @@ TableRef:
 
 		tableSource.SetSpan(yyVAL.span)
 		$$ = tableSource
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| SelectWithParens TableAsNameOpt
 		{
@@ -11282,11 +12036,13 @@ TableRef:
 		}
 
 		$$ = tableSource
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| JoinTable
 		{
 		$$ = $1
 		$$.SetSpan(yyVAL.span)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| TableName TableAsNameOpt TablesampleClause
 		{
@@ -11304,7 +12060,7 @@ TableRef:
 		tableSource.TableSample = $3.(*ast.TableSample)
 		tableSource.SetSpan(yyVAL.span)
 		$$ = tableSource
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| FuncTable FuncAliasClauseOpt
 		{
@@ -11321,7 +12077,7 @@ TableRef:
 
 		tableSource.SetSpan(yyVAL.span)
 		$$ = tableSource
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| lateralKeyword FuncTable FuncAliasClauseOpt
 		{
@@ -11339,7 +12095,7 @@ TableRef:
 
 		tableSource.SetSpan(yyVAL.span)
 		$$ = tableSource
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| lateralKeyword SelectWithParens TableAsNameOpt
 		{
@@ -11365,6 +12121,7 @@ TableRef:
 		}
 
 		$$ = tableSource
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| '(' JoinTable ')' TableAsNameOpt
 		{
@@ -11389,6 +12146,7 @@ TableRef:
 		}
 
 		$$ = tableSource
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| XMLTable TableAsNameOpt
 		{
@@ -11413,6 +12171,7 @@ TableRef:
 		}
 
 		$$ = tableSource
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| lateralKeyword XMLTable TableAsNameOpt
 		{
@@ -11438,6 +12197,7 @@ TableRef:
 		}
 
 		$$ = tableSource
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| JSONTableExpr TableAsNameOpt
 		{
@@ -11462,6 +12222,7 @@ TableRef:
 		}
 
 		$$ = tableSource
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| lateralKeyword JSONTableExpr TableAsNameOpt
 		{
@@ -11487,6 +12248,7 @@ TableRef:
 		}
 
 		$$ = tableSource
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -11512,6 +12274,7 @@ JoinTable:
 			join.UsingAlias = qual.alias
 		}
 		$$ = (ast.Node)(join)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| TableRef JoinType joinKeyword TableRef JoinQual
 		{
@@ -11534,6 +12297,7 @@ JoinTable:
 			join.UsingAlias = qual.alias
 		}
 		$$ = (ast.Node)(join)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| TableRef joinKeyword TableRef JoinQual
 		{
@@ -11556,6 +12320,7 @@ JoinTable:
 			join.UsingAlias = qual.alias
 		}
 		$$ = (ast.Node)(join)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| TableRef naturalKeyword JoinType joinKeyword TableRef
 		{
@@ -11578,6 +12343,7 @@ JoinTable:
 			join.UsingAlias = qual.alias
 		}
 		$$ = (ast.Node)(join)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| TableRef naturalKeyword joinKeyword TableRef
 		{
@@ -11600,6 +12366,7 @@ JoinTable:
 			join.UsingAlias = qual.alias
 		}
 		$$ = (ast.Node)(join)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -11683,6 +12450,7 @@ TableName:
 		tableSource := (*ast.TableSource)(table)
 
 		$$ = (*ast.TableSource)(tableSource)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| QualifiedName '*'
 		{
@@ -11715,6 +12483,7 @@ TableName:
 		tableSource := (*ast.TableSource)(table)
 
 		$$ = (*ast.TableSource)(tableSource)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| onlyKeyword QualifiedName
 		{
@@ -11750,6 +12519,7 @@ TableName:
 
 		tableSource.Only = true
 		$$ = tableSource
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| onlyKeyword '(' QualifiedName ')'
 		{
@@ -11785,6 +12555,7 @@ TableName:
 
 		tableSource.Only = true
 		$$ = tableSource
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -11858,6 +12629,7 @@ FuncTable:
 
 		tableSource.SetSpan(resultSpan)
 		$$ = (*ast.TableSource)(tableSource)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| rowsKeyword fromKeyword '(' RowsFromList ')' OrdinalityOpt
 		{
@@ -11875,6 +12647,7 @@ FuncTable:
 
 		tableSource.SetSpan(resultSpan)
 		$$ = (*ast.TableSource)(tableSource)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -11882,10 +12655,12 @@ RowsFromList:
 	RowsFromItem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| RowsFromList ',' RowsFromItem
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -11900,6 +12675,7 @@ RowsFromItem:
 			tableFunction.ColDefs = tableFuncElementDefs($2)
 		}
 		$$ = tableFunction
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -11907,10 +12683,12 @@ ColumnDefinitionListOpt:
 	asKeyword '(' TableFuncElementList ')'
 		{
 		$$ = $3
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -11935,6 +12713,7 @@ TablesampleClause:
 		tableSample.Args = exprsFromList($4)
 		tableSample.Repeatable = $6
 		$$ = tableSample
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -11942,10 +12721,12 @@ RepeatableClauseOpt:
 	repeatableKeyword '(' AExpr ')'
 		{
 		$$ = $3
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -11954,10 +12735,12 @@ WhereClauseOpt:
 	whereKeyword AExpr
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -11965,6 +12748,7 @@ WhereOrCurrentOfClauseOpt:
 	whereKeyword AExpr
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| whereKeyword currentKeyword ofKeyword CursorName
 		{
@@ -11972,10 +12756,12 @@ WhereOrCurrentOfClauseOpt:
 		expr := &ast.CurrentOfExpr{}
 		expr.CursorName = $4
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -11998,10 +12784,12 @@ GroupByList:
 	GroupByItem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| GroupByList ',' GroupByItem
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -12012,6 +12800,7 @@ GroupByItem:
 		groupItem := &ast.GroupItem{}
 		groupItem.BaseGroupItem.Expr = $1
 		$$ = groupItem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| EmptyGroupingSet
 		{
@@ -12019,6 +12808,7 @@ GroupByItem:
 		groupItem := &ast.GroupItem{}
 		groupItem.GroupingSet = $1.(*ast.GroupingSet)
 		$$ = groupItem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| CubeClause
 		{
@@ -12026,6 +12816,7 @@ GroupByItem:
 		groupItem := &ast.GroupItem{}
 		groupItem.GroupingSet = $1.(*ast.GroupingSet)
 		$$ = groupItem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| RollupClause
 		{
@@ -12033,6 +12824,7 @@ GroupByItem:
 		groupItem := &ast.GroupItem{}
 		groupItem.GroupingSet = $1.(*ast.GroupingSet)
 		$$ = groupItem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| GroupingSetsClause
 		{
@@ -12040,6 +12832,7 @@ GroupByItem:
 		groupItem := &ast.GroupItem{}
 		groupItem.GroupingSet = $1.(*ast.GroupingSet)
 		$$ = groupItem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -12050,6 +12843,7 @@ EmptyGroupingSet:
 		groupingSet := &ast.GroupingSet{}
 		groupingSet.Type = ast.GroupingSetEmpty
 		$$ = groupingSet
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -12061,6 +12855,7 @@ CubeClause:
 		groupingSet.Type = ast.GroupingSetCube
 		groupingSet.Sets = [][]ast.ExprNode{$3}
 		$$ = groupingSet
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -12072,6 +12867,7 @@ RollupClause:
 		groupingSet.Type = ast.GroupingSetRollup
 		groupingSet.Sets = [][]ast.ExprNode{$3}
 		$$ = groupingSet
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -12083,6 +12879,7 @@ GroupingSetsClause:
 		groupingSet.Type = ast.GroupingSetSets
 		groupingSet.Sets = groupingSetsFromList($4)
 		$$ = groupingSet
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -12091,10 +12888,12 @@ HavingClauseOpt:
 	havingKeyword AExpr
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -12103,6 +12902,7 @@ OrderByClause:
 	orderKeyword byKeyword ByList
 		{
 		$$ = orderByFromList($3)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -12111,10 +12911,12 @@ OrderByClauseOpt:
 	OrderByClause
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -12122,10 +12924,12 @@ ByList:
 	ByItem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| ByList ',' ByItem
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -12144,6 +12948,7 @@ ByItem:
 			orderItem.NullOrder = 2
 		}
 		$$ = orderItem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| AExpr SortDirectionOpt NullsOrderOpt
 		{
@@ -12161,6 +12966,7 @@ ByItem:
 			orderItem.NullOrder = 2
 		}
 		$$ = orderItem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -12259,10 +13065,12 @@ OffsetClause:
 	offsetKeyword SelectOffsetValue
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| offsetKeyword SelectFetchFirstValue RowOrRows
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -12280,10 +13088,12 @@ SelectLimitValue:
 	AExpr
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| allKeyword
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -12291,6 +13101,7 @@ SelectOffsetValue:
 	AExpr
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -12298,14 +13109,17 @@ SelectFetchFirstValue:
 	CExpr
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| '+' CExpr
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| '-' CExpr
 		{
 		$$ = negateExpr($2)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -12327,10 +13141,12 @@ ForLockingClause:
 	ForLockingItems
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| forKeyword readKeyword onlyKeyword
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -12338,10 +13154,12 @@ ForLockingClauseOpt:
 	ForLockingClause
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -12349,10 +13167,12 @@ ForLockingItems:
 	ForLockingItem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| ForLockingItems ForLockingItem
 		{
 		$$ = appendList($1, $2)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -12365,6 +13185,7 @@ ForLockingItem:
 		lockingClause.Strength = int($1)
 		lockingClause.WaitPolicy = int($3)
 		$$ = lockingClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -12391,10 +13212,12 @@ LockedRelsListOpt:
 	ofKeyword QualifiedNameList
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -12418,6 +13241,7 @@ AExpr:
 	CExpr
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr '+' AExpr
 		{
@@ -12434,6 +13258,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr '-' AExpr
 		{
@@ -12450,6 +13275,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr '*' AExpr
 		{
@@ -12466,6 +13292,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr '/' AExpr
 		{
@@ -12482,6 +13309,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr '%' AExpr
 		{
@@ -12498,6 +13326,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr '^' AExpr
 		{
@@ -12514,6 +13343,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr '<' AExpr
 		{
@@ -12530,6 +13360,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr '>' AExpr
 		{
@@ -12546,6 +13377,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr '=' AExpr
 		{
@@ -12562,6 +13394,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr lessEqualToken AExpr
 		{
@@ -12578,6 +13411,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr greaterEqualToken AExpr
 		{
@@ -12594,6 +13428,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr notEqualToken AExpr
 		{
@@ -12610,6 +13445,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr QualOp AExpr %prec operatorToken
 		{
@@ -12660,6 +13496,7 @@ AExpr:
 
 		}
 		$$ = (ast.ExprNode)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| QualOp AExpr %prec operatorToken
 		{
@@ -12670,6 +13507,7 @@ AExpr:
 		expr.OpName = name
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr andKeyword AExpr
 		{
@@ -12686,6 +13524,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr orKeyword AExpr
 		{
@@ -12702,6 +13541,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| notKeyword AExpr
 		{
@@ -12712,6 +13552,7 @@ AExpr:
 		expr.Op = op
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| notLookaheadToken AExpr %prec notKeyword
 		{
@@ -12722,6 +13563,7 @@ AExpr:
 		expr.Op = op
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr isKeyword nullKeyword
 		{
@@ -12736,6 +13578,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.IsNullExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr isKeyword notKeyword nullKeyword
 		{
@@ -12750,6 +13593,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.IsNullExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr isKeyword trueKeyword
 		{
@@ -12766,6 +13610,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.IsTruthExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr isKeyword falseKeyword
 		{
@@ -12782,6 +13627,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.IsTruthExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr isKeyword notKeyword trueKeyword %prec isKeyword
 		{
@@ -12798,6 +13644,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.IsTruthExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr isKeyword notKeyword falseKeyword %prec isKeyword
 		{
@@ -12814,6 +13661,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.IsTruthExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr isKeyword unknownKeyword %prec isKeyword
 		{
@@ -12830,6 +13678,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.IsTruthExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr isKeyword notKeyword unknownKeyword %prec isKeyword
 		{
@@ -12846,6 +13695,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.IsTruthExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr isnullKeyword
 		{
@@ -12860,6 +13710,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.IsNullExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr notnullKeyword
 		{
@@ -12874,6 +13725,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.IsNullExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr isKeyword distinctKeyword fromKeyword AExpr %prec isKeyword
 		{
@@ -12886,6 +13738,7 @@ AExpr:
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr isKeyword notKeyword distinctKeyword fromKeyword AExpr %prec isKeyword
 		{
@@ -12898,6 +13751,7 @@ AExpr:
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| Row overlapsKeyword Row
 		{
@@ -12919,6 +13773,7 @@ AExpr:
 		expr.BaseCallExpr.Name = qualifiedName
 		expr.BaseCallExpr.Args = callArgs
 		$$ = (*ast.FuncCallExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr isKeyword documentKeyword %prec isKeyword
 		{
@@ -12928,6 +13783,7 @@ AExpr:
 		expr.Args = makeList($1)
 		expr.Location = -1
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr isKeyword notKeyword documentKeyword %prec isKeyword
 		{
@@ -12943,6 +13799,7 @@ AExpr:
 		expr.Op = op
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr isKeyword JSONPredicateTypeConstraint JSONKeyUniquenessConstraintOpt %prec isKeyword
 		{
@@ -12953,6 +13810,7 @@ AExpr:
 		jsonIsPredicate.UniqueKeys = $4 != 0
 		jsonIsPredicate.Location = -1
 		$$ = jsonIsPredicate
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr isKeyword notKeyword JSONPredicateTypeConstraint JSONKeyUniquenessConstraintOpt %prec isKeyword
 		{
@@ -12969,6 +13827,7 @@ AExpr:
 		expr.Op = op
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr isKeyword UnicodeNormalForm normalizedKeyword %prec isKeyword
 		{
@@ -12989,6 +13848,7 @@ AExpr:
 		expr.BaseCallExpr.Name = qualifiedName
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr isKeyword notKeyword UnicodeNormalForm normalizedKeyword %prec isKeyword
 		{
@@ -13015,6 +13875,7 @@ AExpr:
 		expr.Op = op
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr isKeyword normalizedKeyword %prec isKeyword
 		{
@@ -13035,6 +13896,7 @@ AExpr:
 		expr.BaseCallExpr.Name = qualifiedName
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr isKeyword notKeyword normalizedKeyword %prec isKeyword
 		{
@@ -13061,6 +13923,7 @@ AExpr:
 		expr.Op = op
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr likeKeyword AExpr %prec likeKeyword
 		{
@@ -13069,6 +13932,7 @@ AExpr:
 		expr.Expr = $1
 		expr.Pattern = $3
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr likeKeyword AExpr escapeKeyword AExpr %prec likeKeyword
 		{
@@ -13078,6 +13942,7 @@ AExpr:
 		expr.Pattern = $3
 		expr.Escape = $5
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr notLookaheadToken likeKeyword AExpr %prec notLookaheadToken
 		{
@@ -13087,6 +13952,7 @@ AExpr:
 		expr.Pattern = $4
 		expr.Not = true
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr notLookaheadToken likeKeyword AExpr escapeKeyword AExpr %prec notLookaheadToken
 		{
@@ -13097,6 +13963,7 @@ AExpr:
 		expr.Not = true
 		expr.Escape = $6
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr ilikeKeyword AExpr %prec ilikeKeyword
 		{
@@ -13106,6 +13973,7 @@ AExpr:
 		expr.Pattern = $3
 		expr.ILike = true
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr ilikeKeyword AExpr escapeKeyword AExpr %prec ilikeKeyword
 		{
@@ -13116,6 +13984,7 @@ AExpr:
 		expr.ILike = true
 		expr.Escape = $5
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr notLookaheadToken ilikeKeyword AExpr %prec notLookaheadToken
 		{
@@ -13126,6 +13995,7 @@ AExpr:
 		expr.Not = true
 		expr.ILike = true
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr notLookaheadToken ilikeKeyword AExpr escapeKeyword AExpr %prec notLookaheadToken
 		{
@@ -13137,6 +14007,7 @@ AExpr:
 		expr.ILike = true
 		expr.Escape = $6
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr similarKeyword toKeyword AExpr %prec similarKeyword
 		{
@@ -13145,6 +14016,7 @@ AExpr:
 		expr.Expr = $1
 		expr.Pattern = $4
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr similarKeyword toKeyword AExpr escapeKeyword AExpr %prec similarKeyword
 		{
@@ -13154,6 +14026,7 @@ AExpr:
 		expr.Pattern = $4
 		expr.Escape = $6
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr notLookaheadToken similarKeyword toKeyword AExpr %prec notLookaheadToken
 		{
@@ -13163,6 +14036,7 @@ AExpr:
 		expr.Pattern = $5
 		expr.Not = true
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr notLookaheadToken similarKeyword toKeyword AExpr escapeKeyword AExpr %prec notLookaheadToken
 		{
@@ -13173,6 +14047,7 @@ AExpr:
 		expr.Not = true
 		expr.Escape = $7
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr betweenKeyword AsymmetricOpt BExpr andKeyword AExpr %prec betweenKeyword
 		{
@@ -13191,6 +14066,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BetweenExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr notLookaheadToken betweenKeyword AsymmetricOpt BExpr andKeyword AExpr %prec notLookaheadToken
 		{
@@ -13209,6 +14085,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BetweenExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr betweenKeyword symmetricKeyword BExpr andKeyword AExpr %prec betweenKeyword
 		{
@@ -13219,6 +14096,7 @@ AExpr:
 		expr.Right = $6
 		expr.Symmetric = true
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr notLookaheadToken betweenKeyword symmetricKeyword BExpr andKeyword AExpr %prec notLookaheadToken
 		{
@@ -13230,6 +14108,7 @@ AExpr:
 		expr.Not = true
 		expr.Symmetric = true
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr inKeyword '(' ExpressionList ')'
 		{
@@ -13248,6 +14127,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.PatternInExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr notLookaheadToken inKeyword '(' ExpressionList ')' %prec notLookaheadToken
 		{
@@ -13266,6 +14146,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.PatternInExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr inKeyword SelectWithParens
 		{
@@ -13287,6 +14168,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.PatternInExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr notLookaheadToken inKeyword SelectWithParens %prec notLookaheadToken
 		{
@@ -13308,6 +14190,7 @@ AExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.PatternInExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr SubqueryOp SubType SelectWithParens %prec operatorToken
 		{
@@ -13322,6 +14205,7 @@ AExpr:
 		expr.R = r
 		expr.All = $3 == int64(ast.ALL_SUBLINK)
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr SubqueryOp SubType '(' AExpr ')' %prec operatorToken
 		{
@@ -13334,11 +14218,13 @@ AExpr:
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| uniqueKeyword UniqueNullTreatmentOpt SelectWithParens
 		{
 		yylex.Error("UNIQUE predicate is not yet implemented")
 		$$ = nil
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr collateKeyword AnyName
 		{
@@ -13347,6 +14233,7 @@ AExpr:
 		expr.Expr = $1
 		expr.Collation = nameListString($3)
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr atKeyword timeKeyword zoneKeyword AExpr %prec atKeyword
 		{
@@ -13367,6 +14254,7 @@ AExpr:
 		expr.BaseCallExpr.Name = qualifiedName
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr atKeyword localKeyword %prec atKeyword
 		{
@@ -13387,10 +14275,12 @@ AExpr:
 		expr.BaseCallExpr.Name = qualifiedName
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| defaultKeyword
 		{
 		$$ = &ast.DefaultExpr{}
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr '[' AExpr ']'
 		{
@@ -13401,7 +14291,7 @@ AExpr:
 		indices.Uidx = $3
 		indirection.Indirection = makeList(indices)
 		$$ = indirection
-
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr '[' SliceBoundOpt ':' SliceBoundOpt ']'
 		{
@@ -13414,7 +14304,7 @@ AExpr:
 		indices.Uidx = $5
 		indirection.Indirection = makeList(indices)
 		$$ = indirection
-
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExpr typeCastToken Typename
 		{
@@ -13426,14 +14316,17 @@ AExpr:
 		expr.Tp = tp
 		expr.FunctionType = ast.CastFunction
 		$$ = (*ast.FuncCastExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| '+' AExpr %prec unaryMinusPrecedence
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| '-' AExpr %prec unaryMinusPrecedence
 		{
 		$$ = negateExpr($2)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -13467,26 +14360,32 @@ SubqueryOp:
 	AllOp
 		{
 		$$ = makeList(&ast.String{Str: $1})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| operatorKeyword '(' AnyOperator ')'
 		{
 		$$ = makeList(&ast.String{Str: qualifiedOperatorName($3)})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| likeKeyword
 		{
 		$$ = makeList(&ast.String{Str: "~~"})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| notLookaheadToken likeKeyword
 		{
 		$$ = makeList(&ast.String{Str: "!~~"})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| ilikeKeyword
 		{
 		$$ = makeList(&ast.String{Str: "~~*"})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| notLookaheadToken ilikeKeyword
 		{
 		$$ = makeList(&ast.String{Str: "!~~*"})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -13499,6 +14398,7 @@ CaseExpr:
 		expr.WhenClauses = whenClauses($3)
 		expr.ElseClause = $4
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -13506,10 +14406,12 @@ WhenClauseList:
 	WhenClause
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| WhenClauseList WhenClause
 		{
 		$$ = appendList($1, $2)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -13521,6 +14423,7 @@ WhenClause:
 		whenClause.Expr = $2
 		whenClause.Result = $4
 		$$ = whenClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -13528,10 +14431,12 @@ CaseDefaultOpt:
 	elseKeyword AExpr
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -13539,10 +14444,12 @@ CaseArgOpt:
 	AExpr
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -13555,6 +14462,7 @@ ArrayExpr:
 		expr := &ast.ArrayExpr{}
 		expr.Elements = elements
 		$$ = (*ast.ArrayExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| '[' ArrayExprList ']'
 		{
@@ -13563,6 +14471,7 @@ ArrayExpr:
 		expr := &ast.ArrayExpr{}
 		expr.Elements = elements
 		$$ = (*ast.ArrayExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| '[' ']'
 		{
@@ -13571,6 +14480,7 @@ ArrayExpr:
 		expr := &ast.ArrayExpr{}
 		expr.Elements = elements
 		$$ = (*ast.ArrayExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -13590,6 +14500,7 @@ Row:
 	ExplicitRow
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| ImplicitRow
 		{
@@ -13597,6 +14508,7 @@ Row:
 		expr := &ast.RowExpr{}
 		expr.Items = $1
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -13607,10 +14519,12 @@ ExplicitRow:
 		expr := &ast.RowExpr{}
 		expr.Items = $3
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| rowKeyword '(' ')'
 		{
 		$$ = &ast.RowExpr{}
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -13625,6 +14539,7 @@ BExpr:
 	CExpr
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| BExpr '+' BExpr
 		{
@@ -13641,6 +14556,7 @@ BExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| BExpr '-' BExpr
 		{
@@ -13657,6 +14573,7 @@ BExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| BExpr '*' BExpr
 		{
@@ -13673,6 +14590,7 @@ BExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| BExpr '/' BExpr
 		{
@@ -13689,6 +14607,7 @@ BExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| BExpr '%' BExpr
 		{
@@ -13705,6 +14624,7 @@ BExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| BExpr '^' BExpr
 		{
@@ -13721,6 +14641,7 @@ BExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| BExpr '<' BExpr
 		{
@@ -13737,6 +14658,7 @@ BExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| BExpr '>' BExpr
 		{
@@ -13753,6 +14675,7 @@ BExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| BExpr '=' BExpr
 		{
@@ -13769,6 +14692,7 @@ BExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| BExpr lessEqualToken BExpr
 		{
@@ -13785,6 +14709,7 @@ BExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| BExpr greaterEqualToken BExpr
 		{
@@ -13801,6 +14726,7 @@ BExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| BExpr notEqualToken BExpr
 		{
@@ -13817,6 +14743,7 @@ BExpr:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| BExpr QualOp BExpr %prec operatorToken
 		{
@@ -13829,6 +14756,7 @@ BExpr:
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| QualOp BExpr %prec operatorToken
 		{
@@ -13839,6 +14767,7 @@ BExpr:
 		expr.OpName = name
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| BExpr isKeyword distinctKeyword fromKeyword BExpr %prec isKeyword
 		{
@@ -13851,6 +14780,7 @@ BExpr:
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| BExpr isKeyword notKeyword distinctKeyword fromKeyword BExpr %prec isKeyword
 		{
@@ -13863,6 +14793,7 @@ BExpr:
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 		$$ = (*ast.BinaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| BExpr isKeyword documentKeyword %prec isKeyword
 		{
@@ -13872,6 +14803,7 @@ BExpr:
 		expr.Args = makeList($1)
 		expr.Location = -1
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| BExpr isKeyword notKeyword documentKeyword %prec isKeyword
 		{
@@ -13887,6 +14819,7 @@ BExpr:
 		expr.Op = op
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| BExpr typeCastToken Typename
 		{
@@ -13898,14 +14831,17 @@ BExpr:
 		expr.Tp = tp
 		expr.FunctionType = ast.CastFunction
 		$$ = (*ast.FuncCastExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| '+' BExpr %prec unaryMinusPrecedence
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| '-' BExpr %prec unaryMinusPrecedence
 		{
 		$$ = negateExpr($2)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -13913,10 +14849,12 @@ CExpr:
 	ColumnRef
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| AExprConst
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| parameterToken IndirectionOpt
 		{
@@ -13933,6 +14871,7 @@ CExpr:
 
 		}
 		$$ = (ast.ExprNode)(result)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| '(' AExpr ')' IndirectionOpt
 		{
@@ -13953,10 +14892,12 @@ CExpr:
 
 		}
 		$$ = (ast.ExprNode)(result)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| FuncExpr
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| SelectWithParens %prec unaryMinusPrecedence
 		{
@@ -13964,6 +14905,7 @@ CExpr:
 		expr := &ast.SubqueryExpr{}
 		expr.Query = $1.(ast.ResultSetNode)
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| existsKeyword SelectWithParens
 		{
@@ -13973,10 +14915,12 @@ CExpr:
 		sel.Query = $2.(ast.ResultSetNode)
 		expr.Sel = sel
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| CaseExpr
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| arrayKeyword SelectWithParens
 		{
@@ -13985,14 +14929,17 @@ CExpr:
 		expr.Query = $2.(ast.ResultSetNode)
 		expr.Array = true
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| arrayKeyword ArrayExpr
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| ExplicitRow
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| ImplicitRow
 		{
@@ -14000,6 +14947,7 @@ CExpr:
 		expr := &ast.RowExpr{}
 		expr.Items = $1
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -14049,10 +14997,12 @@ FuncExpr:
 		} else {
 			$$ = callExpr
 		}
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| FuncExprCommonSubexpr
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| JSONAggregateFunc FilterClauseOpt OverClauseOpt
 		{
@@ -14063,6 +15013,7 @@ FuncExpr:
 			}
 		}
 		$$ = $1.(ast.ExprNode)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -14070,14 +15021,17 @@ FuncExprWindowless:
 	FuncApplication
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| FuncExprCommonSubexpr
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| JSONAggregateFunc
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -14085,10 +15039,12 @@ WithinGroupClauseOpt:
 	withinKeyword groupKeyword '(' OrderByClause ')'
 		{
 		$$ = $4
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -14096,10 +15052,12 @@ FilterClauseOpt:
 	filterKeyword '(' whereKeyword AExpr ')'
 		{
 		$$ = $4
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -14107,6 +15065,7 @@ OverClauseOpt:
 	overKeyword WindowSpec
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| overKeyword ColId
 		{
@@ -14115,10 +15074,12 @@ OverClauseOpt:
 		windowSpec.Name = syntaxIdent(yylex, $2, yyS[yypt].span)
 		windowSpec.OnlyAlias = true
 		$$ = windowSpec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -14127,10 +15088,12 @@ WindowClauseOpt:
 	windowKeyword WindowDefinitionList
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -14138,10 +15101,12 @@ WindowDefinitionList:
 	WindowDefinition
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| WindowDefinitionList ',' WindowDefinition
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -14151,6 +15116,7 @@ WindowDefinition:
 		windowSpec := $3.(*ast.WindowSpec)
 		windowSpec.Name = syntaxIdent(yylex, $1, yyS[yypt-2].span)
 		$$ = windowSpec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -14174,6 +15140,7 @@ WindowSpec:
 			windowSpec.BaseWindowSpec.Frame = windowSpec.Frame
 		}
 		$$ = windowSpec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -14208,6 +15175,7 @@ WindowFrameClauseOpt:
 		frame.BaseWindowFrameClause.Extent = $2
 		frame.BaseWindowFrameClause.Exclusion = $3
 		$$ = frame
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| rowsKeyword WindowFrameExtent WindowFrameExclusionOpt
 		{
@@ -14217,6 +15185,7 @@ WindowFrameClauseOpt:
 		frame.BaseWindowFrameClause.Extent = $2
 		frame.BaseWindowFrameClause.Exclusion = $3
 		$$ = frame
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| groupsKeyword WindowFrameExtent WindowFrameExclusionOpt
 		{
@@ -14226,10 +15195,12 @@ WindowFrameClauseOpt:
 		frame.BaseWindowFrameClause.Extent = $2
 		frame.BaseWindowFrameClause.Exclusion = $3
 		$$ = frame
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -14262,6 +15233,7 @@ WindowFrameBound:
 		bound.Type = ast.Preceding
 		bound.Unbounded = true
 		$$ = bound
+		setSyntaxSpan(yyVAL.windowFrameBound, yyVAL.span)
 		}
 	| unboundedKeyword followingKeyword
 		{
@@ -14270,6 +15242,7 @@ WindowFrameBound:
 		bound.Type = ast.Following
 		bound.Unbounded = true
 		$$ = bound
+		setSyntaxSpan(yyVAL.windowFrameBound, yyVAL.span)
 		}
 	| currentKeyword rowKeyword
 		{
@@ -14277,6 +15250,7 @@ WindowFrameBound:
 		bound := &ast.FrameBound{}
 		bound.Type = ast.CurrentRow
 		$$ = bound
+		setSyntaxSpan(yyVAL.windowFrameBound, yyVAL.span)
 		}
 	| AExpr precedingKeyword
 		{
@@ -14285,6 +15259,7 @@ WindowFrameBound:
 		bound.Type = ast.Preceding
 		bound.Expr = $1
 		$$ = bound
+		setSyntaxSpan(yyVAL.windowFrameBound, yyVAL.span)
 		}
 	| AExpr followingKeyword
 		{
@@ -14293,6 +15268,7 @@ WindowFrameBound:
 		bound.Type = ast.Following
 		bound.Expr = $1
 		$$ = bound
+		setSyntaxSpan(yyVAL.windowFrameBound, yyVAL.span)
 		}
 	;
 
@@ -14338,6 +15314,7 @@ FuncApplication:
 		expr.BaseCallExpr.Name = name
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| FunctionName '(' FuncArgList OrderByClauseOpt ')'
 		{
@@ -14361,6 +15338,7 @@ FuncApplication:
 		if $4 != nil {
 			$$.(*ast.FuncCallExpr).OrderBy = $4.(*ast.OrderByClause)
 		}
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| FunctionName '(' variadicKeyword FuncArgExpr OrderByClauseOpt ')'
 		{
@@ -14380,6 +15358,7 @@ FuncApplication:
 		expr.BaseCallExpr.Name = name
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| FunctionName '(' FuncArgList ',' variadicKeyword FuncArgExpr OrderByClauseOpt ')'
 		{
@@ -14400,6 +15379,7 @@ FuncApplication:
 		expr.BaseCallExpr.Name = name
 		expr.BaseCallExpr.Args = callArgs
 		$$ = (*ast.FuncCallExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| FunctionName '(' '*' ')'
 		{
@@ -14422,6 +15402,7 @@ FuncApplication:
 
 		expr.Star = true
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| FunctionName '(' distinctKeyword FuncArgList OrderByClauseOpt ')'
 		{
@@ -14446,6 +15427,7 @@ FuncApplication:
 		if $5 != nil {
 			$$.(*ast.FuncCallExpr).OrderBy = $5.(*ast.OrderByClause)
 		}
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| FunctionName '(' allKeyword FuncArgList OrderByClauseOpt ')'
 		{
@@ -14469,6 +15451,7 @@ FuncApplication:
 		if $5 != nil {
 			$$.(*ast.FuncCallExpr).OrderBy = $5.(*ast.OrderByClause)
 		}
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -14487,6 +15470,7 @@ FuncExprCommonSubexpr:
 		funcCall.FuncFormat = int(ast.COERCE_SQL_SYNTAX)
 		funcCall.Location = -1
 		$$ = funcCall
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| currentDateKeyword
 		{
@@ -14504,6 +15488,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Typmod = int32(typmod)
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| currentTimeKeyword
 		{
@@ -14521,6 +15506,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Typmod = int32(typmod)
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| currentTimeKeyword '(' IConst ')'
 		{
@@ -14538,6 +15524,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Typmod = int32(typmod)
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| currentTimestampKeyword
 		{
@@ -14555,6 +15542,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Typmod = int32(typmod)
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| currentTimestampKeyword '(' IConst ')'
 		{
@@ -14572,6 +15560,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Typmod = int32(typmod)
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| localtimeKeyword
 		{
@@ -14589,6 +15578,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Typmod = int32(typmod)
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| localtimeKeyword '(' IConst ')'
 		{
@@ -14606,6 +15596,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Typmod = int32(typmod)
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| localtimestampKeyword
 		{
@@ -14623,6 +15614,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Typmod = int32(typmod)
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| localtimestampKeyword '(' IConst ')'
 		{
@@ -14640,6 +15632,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Typmod = int32(typmod)
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| currentRoleKeyword
 		{
@@ -14657,6 +15650,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Typmod = int32(typmod)
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| currentUserKeyword
 		{
@@ -14674,6 +15668,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Typmod = int32(typmod)
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| sessionUserKeyword
 		{
@@ -14691,6 +15686,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Typmod = int32(typmod)
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| systemUserKeyword
 		{
@@ -14700,6 +15696,7 @@ FuncExprCommonSubexpr:
 		funcCall.FuncFormat = int(ast.COERCE_SQL_SYNTAX)
 		funcCall.Location = -1
 		$$ = funcCall
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| userKeyword
 		{
@@ -14717,6 +15714,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Typmod = int32(typmod)
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| currentCatalogKeyword
 		{
@@ -14734,6 +15732,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Typmod = int32(typmod)
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| currentSchemaKeyword
 		{
@@ -14751,6 +15750,7 @@ FuncExprCommonSubexpr:
 		sqlValueFunction.Typmod = int32(typmod)
 		sqlValueFunction.Location = -1
 		$$ = (ast.ExprNode)(sqlValueFunction)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| castKeyword '(' AExpr asKeyword Typename CollationNameClauseOpt ')'
 		{
@@ -14768,6 +15768,7 @@ FuncExprCommonSubexpr:
 			c.Collate = collationName($6)
 		}
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| nullifKeyword '(' AExpr ',' AExpr ')'
 		{
@@ -14788,6 +15789,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Name = qualifiedName
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| coalesceKeyword '(' ExpressionList ')'
 		{
@@ -14808,6 +15810,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Name = qualifiedName
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| greatestKeyword '(' ExpressionList ')'
 		{
@@ -14828,6 +15831,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Name = qualifiedName
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| leastKeyword '(' ExpressionList ')'
 		{
@@ -14848,6 +15852,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Name = qualifiedName
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| extractKeyword '(' ExtractList ')'
 		{
@@ -14871,6 +15876,7 @@ FuncExprCommonSubexpr:
 
 		expr.KeywordForm = true
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| normalizeKeyword '(' AExpr ')'
 		{
@@ -14881,6 +15887,7 @@ FuncExprCommonSubexpr:
 		funcCall.FuncFormat = int(ast.COERCE_SQL_SYNTAX)
 		funcCall.Location = -1
 		$$ = funcCall
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| normalizeKeyword '(' AExpr ',' UnicodeNormalForm ')'
 		{
@@ -14891,6 +15898,7 @@ FuncExprCommonSubexpr:
 		funcCall.FuncFormat = int(ast.COERCE_SQL_SYNTAX)
 		funcCall.Location = -1
 		$$ = funcCall
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| overlayKeyword '(' OverlayList ')'
 		{
@@ -14911,6 +15919,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Name = qualifiedName
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| overlayKeyword '(' FuncArgListOpt ')'
 		{
@@ -14931,6 +15940,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Name = qualifiedName
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| positionKeyword '(' PositionList ')'
 		{
@@ -14951,6 +15961,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Name = qualifiedName
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| substringKeyword '(' SubstrList ')'
 		{
@@ -14971,6 +15982,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Name = qualifiedName
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| substringKeyword '(' FuncArgListOpt ')'
 		{
@@ -14991,6 +16003,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Name = qualifiedName
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| treatKeyword '(' AExpr asKeyword Typename ')'
 		{
@@ -15002,6 +16015,7 @@ FuncExprCommonSubexpr:
 		funcCall.FuncFormat = int(ast.COERCE_EXPLICIT_CALL)
 		funcCall.Location = -1
 		$$ = funcCall
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| trimKeyword '(' bothKeyword TrimList ')'
 		{
@@ -15022,6 +16036,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Name = qualifiedName
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| trimKeyword '(' leadingKeyword TrimList ')'
 		{
@@ -15042,6 +16057,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Name = qualifiedName
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| trimKeyword '(' trailingKeyword TrimList ')'
 		{
@@ -15062,6 +16078,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Name = qualifiedName
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| trimKeyword '(' TrimList ')'
 		{
@@ -15082,6 +16099,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Name = qualifiedName
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| groupingKeyword '(' ExpressionList ')'
 		{
@@ -15090,6 +16108,7 @@ FuncExprCommonSubexpr:
 		groupingFunc.Args = nodeList($3)
 		groupingFunc.Location = -1
 		$$ = groupingFunc
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| xmlConcatenationKeyword '(' ExpressionList ')'
 		{
@@ -15099,6 +16118,7 @@ FuncExprCommonSubexpr:
 		expr.Args = nodeList($3)
 		expr.Location = -1
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| xmlElementKeyword '(' nameKeyword ColLabel ')'
 		{
@@ -15108,6 +16128,7 @@ FuncExprCommonSubexpr:
 		expr.Name = $4
 		expr.Location = -1
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| xmlElementKeyword '(' nameKeyword ColLabel ',' XMLAttributes ')'
 		{
@@ -15118,6 +16139,7 @@ FuncExprCommonSubexpr:
 		expr.NamedArgs = nodeList($6)
 		expr.Location = -1
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| xmlElementKeyword '(' nameKeyword ColLabel ',' ExpressionList ')'
 		{
@@ -15128,6 +16150,7 @@ FuncExprCommonSubexpr:
 		expr.Args = nodeList($6)
 		expr.Location = -1
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| xmlElementKeyword '(' nameKeyword ColLabel ',' XMLAttributes ',' ExpressionList ')'
 		{
@@ -15139,6 +16162,7 @@ FuncExprCommonSubexpr:
 		expr.Args = nodeList($8)
 		expr.Location = -1
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| xmlExistsKeyword '(' CExpr XMLExistsArgument ')'
 		{
@@ -15150,6 +16174,7 @@ FuncExprCommonSubexpr:
 		funcCall.FuncFormat = int(ast.COERCE_SQL_SYNTAX)
 		funcCall.Location = -1
 		$$ = funcCall
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| xmlForestKeyword '(' XMLAttributeList ')'
 		{
@@ -15159,6 +16184,7 @@ FuncExprCommonSubexpr:
 		expr.NamedArgs = nodeList($3)
 		expr.Location = -1
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| xmlParseKeyword '(' DocumentOrContent AExpr XMLWhitespaceModeOpt ')'
 		{
@@ -15170,6 +16196,7 @@ FuncExprCommonSubexpr:
 		expr.Location = -1
 
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| xmlProcessingInstructionKeyword '(' nameKeyword ColLabel ')'
 		{
@@ -15179,6 +16206,7 @@ FuncExprCommonSubexpr:
 		expr.Name = $4
 		expr.Location = -1
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| xmlProcessingInstructionKeyword '(' nameKeyword ColLabel ',' AExpr ')'
 		{
@@ -15189,6 +16217,7 @@ FuncExprCommonSubexpr:
 		expr.Args = makeList($6)
 		expr.Location = -1
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| xmlRootKeyword '(' AExpr ',' XMLRootVersion XMLRootStandaloneOpt ')'
 		{
@@ -15198,6 +16227,7 @@ FuncExprCommonSubexpr:
 		expr.Args = &ast.List{Items: []ast.Node{$3, $5, $6}}
 		expr.Location = -1
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| xmlSerializeKeyword '(' DocumentOrContent AExpr asKeyword SimpleTypename XMLIndentModeOpt ')'
 		{
@@ -15209,6 +16239,7 @@ FuncExprCommonSubexpr:
 		xmlSerialize.Indent = $7 != 0
 		xmlSerialize.Location = -1
 		$$ = xmlSerialize
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	/* SQL/JSON function expressions */
 	| jsonObjectKeyword '(' FuncArgList ')'
@@ -15231,6 +16262,7 @@ FuncExprCommonSubexpr:
 		expr.BaseCallExpr.Name = qualifiedName
 		expr.BaseCallExpr.Args = args
 		$$ = (*ast.FuncCallExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| jsonObjectKeyword '(' JSONNameAndValueList JSONObjectConstructorNullClauseOpt JSONKeyUniquenessConstraintOpt JSONReturningClauseOpt ')'
 		{
@@ -15242,6 +16274,7 @@ FuncExprCommonSubexpr:
 		jsonObjectConstructor.UniqueKeys = $5 != 0
 		jsonObjectConstructor.Location = -1
 		$$ = jsonObjectConstructor
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| jsonObjectKeyword '(' JSONReturningClauseOpt ')'
 		{
@@ -15250,6 +16283,7 @@ FuncExprCommonSubexpr:
 		jsonObjectConstructor.Output = asJsonOutput($3)
 		jsonObjectConstructor.Location = -1
 		$$ = jsonObjectConstructor
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| jsonArrayKeyword '(' JSONValueExprList JSONArrayConstructorNullClauseOpt JSONReturningClauseOpt ')'
 		{
@@ -15260,6 +16294,7 @@ FuncExprCommonSubexpr:
 		jsonArrayConstructor.Output = asJsonOutput($5)
 		jsonArrayConstructor.Location = -1
 		$$ = jsonArrayConstructor
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| jsonArrayKeyword '(' SelectNoParens JSONFormatClauseOpt JSONReturningClauseOpt ')'
 		{
@@ -15270,6 +16305,7 @@ FuncExprCommonSubexpr:
 		jsonArrayQueryConstructor.FormatClause = asJsonFormat($4)
 		jsonArrayQueryConstructor.Location = -1
 		$$ = jsonArrayQueryConstructor
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| jsonArrayKeyword '(' JSONReturningClauseOpt ')'
 		{
@@ -15278,6 +16314,7 @@ FuncExprCommonSubexpr:
 		jsonArrayConstructor.Output = asJsonOutput($3)
 		jsonArrayConstructor.Location = -1
 		$$ = jsonArrayConstructor
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| jsonKeyword '(' JSONValueExpr JSONKeyUniquenessConstraintOpt ')'
 		{
@@ -15287,6 +16324,7 @@ FuncExprCommonSubexpr:
 		expr.UniqueKeys = $4 != 0
 		expr.Location = -1
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| jsonScalarKeyword '(' AExpr ')'
 		{
@@ -15295,6 +16333,7 @@ FuncExprCommonSubexpr:
 		expr.Expr = $3
 		expr.Location = -1
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| jsonSerializeKeyword '(' JSONValueExpr JSONReturningClauseOpt ')'
 		{
@@ -15304,6 +16343,7 @@ FuncExprCommonSubexpr:
 		expr.Output = asJsonOutput($4)
 		expr.Location = -1
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| jsonQueryKeyword '(' JSONValueExpr ',' AExpr JSONPassingClauseOpt JSONReturningClauseOpt JSONWrapperBehaviorOpt JSONQuotesClauseOpt JSONBehaviorClauseOpt ')'
 		{
@@ -15321,6 +16361,7 @@ FuncExprCommonSubexpr:
 		expr.OnError = onError
 		expr.Location = -1
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| jsonExistsKeyword '(' JSONValueExpr ',' AExpr JSONPassingClauseOpt JSONTableOnErrorOpt ')'
 		{
@@ -15333,6 +16374,7 @@ FuncExprCommonSubexpr:
 		expr.OnError = asJsonBehavior($7)
 		expr.Location = -1
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| jsonValueKeyword '(' JSONValueExpr ',' AExpr JSONPassingClauseOpt JSONReturningClauseOpt JSONBehaviorClauseOpt ')'
 		{
@@ -15348,6 +16390,7 @@ FuncExprCommonSubexpr:
 		expr.OnError = onError
 		expr.Location = -1
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| mergeActionKeyword '(' ')'
 		{
@@ -15356,6 +16399,7 @@ FuncExprCommonSubexpr:
 		funcCall.Funcname = makeFuncName("merge_action")
 		funcCall.Location = -1
 		$$ = funcCall
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -15493,10 +16537,12 @@ XMLRootVersion:
 	versionKeyword AExpr
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| versionKeyword noKeyword valueKeyword
 		{
 		$$ = makeNullAConst()
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -15504,18 +16550,22 @@ XMLRootStandaloneOpt:
 	',' standaloneKeyword yesKeyword
 		{
 		$$ = makeIntConst(int64(ast.XML_STANDALONE_YES))
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ',' standaloneKeyword noKeyword
 		{
 		$$ = makeIntConst(int64(ast.XML_STANDALONE_NO))
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ',' standaloneKeyword noKeyword valueKeyword
 		{
 		$$ = makeIntConst(int64(ast.XML_STANDALONE_NO_VALUE))
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = makeIntConst(int64(ast.XML_STANDALONE_OMITTED))
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -15523,6 +16573,7 @@ XMLAttributes:
 	xmlAttributesKeyword '(' XMLAttributeList ')'
 		{
 		$$ = $3
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -15530,10 +16581,12 @@ XMLAttributeList:
 	XMLAttributeElem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| XMLAttributeList ',' XMLAttributeElem
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -15546,6 +16599,7 @@ XMLAttributeElem:
 		resTarget.Val = $1
 		resTarget.Location = -1
 		$$ = resTarget
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| AExpr
 		{
@@ -15554,6 +16608,7 @@ XMLAttributeElem:
 		resTarget.Val = $1
 		resTarget.Location = -1
 		$$ = resTarget
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -15602,18 +16657,22 @@ XMLExistsArgument:
 	passingKeyword CExpr
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| passingKeyword CExpr XMLPassingMech
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| passingKeyword XMLPassingMech CExpr
 		{
 		$$ = $3
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| passingKeyword XMLPassingMech CExpr XMLPassingMech
 		{
 		$$ = $3
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -15632,6 +16691,7 @@ JSONValueExpr:
 		expr.RawExpr = $1
 		expr.FormatClause = asJsonFormat($2)
 		$$ = expr
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -15643,6 +16703,7 @@ JSONFormatClause:
 		jsonFormat.FormatType = ast.JS_FORMAT_JSON
 		jsonFormat.Location = -1
 		$$ = jsonFormat
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| formatLookaheadToken jsonKeyword encodingKeyword Name
 		{
@@ -15662,6 +16723,7 @@ JSONFormatClause:
 			yylex.Error("unsupported JSON encoding")
 		}
 		$$ = jsonFormat
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -15669,10 +16731,12 @@ JSONFormatClauseOpt:
 	JSONFormatClause
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -15689,11 +16753,12 @@ JSONReturningClauseOpt:
 			output.Returning = returning
 		}
 		$$ = output
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -15706,6 +16771,7 @@ JSONBehavior:
 		behavior.Expr = $2
 		behavior.Location = -1
 		$$ = behavior
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| JSONBehaviorType
 		{
@@ -15714,6 +16780,7 @@ JSONBehavior:
 		behavior.Btype = ast.JsonBehaviorType($1)
 		behavior.Location = -1
 		$$ = behavior
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -15758,18 +16825,22 @@ JSONBehaviorClauseOpt:
 		{
 		/* Returns a list of 2: [on_empty, on_error] */
 		$$ = &ast.List{Items: []ast.Node{$1, $4}}
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| JSONBehavior onKeyword emptyKeyword
 		{
 		$$ = &ast.List{Items: []ast.Node{$1, nil}}
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| JSONBehavior onKeyword errorKeyword
 		{
 		$$ = &ast.List{Items: []ast.Node{nil, $1}}
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -15777,10 +16848,12 @@ JSONTableOnErrorOpt:
 	JSONBehavior onKeyword errorKeyword
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -15905,6 +16978,7 @@ JSONAggregateFunc:
 		jsonObjectAgg.AbsentOnNull = $4 != 0
 		jsonObjectAgg.UniqueKeys = $5 != 0
 		$$ = jsonObjectAgg
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| jsonArrayAggregateKeyword '(' JSONValueExpr JSONArrayAggregateOrderByClauseOpt JSONArrayConstructorNullClauseOpt JSONReturningClauseOpt ')'
 		{
@@ -15918,6 +16992,7 @@ JSONAggregateFunc:
 		jsonArrayAgg.Arg = $3.(*ast.JsonValueExpr)
 		jsonArrayAgg.AbsentOnNull = $5 != 0
 		$$ = jsonArrayAgg
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -15925,10 +17000,12 @@ JSONArrayAggregateOrderByClauseOpt:
 	orderKeyword byKeyword ByList
 		{
 		$$ = $3
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -15936,10 +17013,12 @@ JSONNameAndValueList:
 	JSONNameAndValue
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| JSONNameAndValueList ',' JSONNameAndValue
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -15951,6 +17030,7 @@ JSONNameAndValue:
 		jsonKeyValue.Key = $1
 		jsonKeyValue.Value = $3.(*ast.JsonValueExpr)
 		$$ = jsonKeyValue
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| AExpr ':' JSONValueExpr
 		{
@@ -15959,6 +17039,7 @@ JSONNameAndValue:
 		jsonKeyValue.Key = $1
 		jsonKeyValue.Value = $3.(*ast.JsonValueExpr)
 		$$ = jsonKeyValue
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -15996,10 +17077,12 @@ JSONValueExprList:
 	JSONValueExpr
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| JSONValueExprList ',' JSONValueExpr
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -16007,10 +17090,12 @@ JSONPassingClauseOpt:
 	passingKeyword JSONArguments
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -16018,10 +17103,12 @@ JSONArguments:
 	JSONArgument
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| JSONArguments ',' JSONArgument
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -16033,6 +17120,7 @@ JSONArgument:
 		jsonArgument.Val = $1.(*ast.JsonValueExpr)
 		jsonArgument.Name = $3
 		$$ = jsonArgument
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -16041,10 +17129,12 @@ FuncArgList:
 	FuncArgExpr
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| FuncArgList ',' FuncArgExpr
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -16052,10 +17142,12 @@ FuncArgListOpt:
 	FuncArgList
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -16063,6 +17155,7 @@ FuncArgExpr:
 	AExpr
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| ParamName assignmentToken AExpr
 		{
@@ -16073,6 +17166,7 @@ FuncArgExpr:
 		expr.Argnumber = -1
 		expr.Location = -1
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| ParamName namedArgumentArrowToken AExpr
 		{
@@ -16083,6 +17177,7 @@ FuncArgExpr:
 		expr.Argnumber = -1
 		expr.Location = -1
 		$$ = expr
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -16090,6 +17185,7 @@ FunctionName:
 	TypeFunctionName
 		{
 		$$ = makeList(&ast.String{Str: $1})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| ColId Indirection
 		{
@@ -16101,6 +17197,7 @@ FunctionName:
 			}
 		}
 		$$ = list
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -16116,10 +17213,12 @@ ColumnRef:
 
 		expr.SetSpan(resultSpan)
 		$$ = (*ast.ColumnNameExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| ColId Indirection %prec unaryMinusPrecedence
 		{
 		$$ = columnRefWithIndirection(yylex, syntaxIdent(yylex, $1, yyS[yypt-1].span), $2, yyVAL.span)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -16127,10 +17226,12 @@ Indirection:
 	IndirectionElem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| Indirection IndirectionElem
 		{
 		$$ = appendList($1, $2)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -16143,11 +17244,13 @@ IndirectionElem:
 		$$ = value
 
 		$$.SetSpan(yyS[yypt].span)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| '.' '*'
 		{
 		$$ = &ast.A_Star{}
 		$$.SetSpan(yyVAL.span)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| '[' AExpr ']'
 		{
@@ -16155,6 +17258,7 @@ IndirectionElem:
 		indices := &ast.A_Indices{}
 		indices.Uidx = $2
 		$$ = indices
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| '[' SliceBoundOpt ':' SliceBoundOpt ']'
 		{
@@ -16164,6 +17268,7 @@ IndirectionElem:
 		indices.Lidx = $2
 		indices.Uidx = $4
 		$$ = indices
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -16171,10 +17276,12 @@ SliceBoundOpt:
 	AExpr
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -16182,10 +17289,12 @@ IndirectionOpt:
 	Indirection %prec unaryMinusPrecedence
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */ %prec unaryMinusPrecedence
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -16193,10 +17302,12 @@ Attrs:
 	'.' AttrName
 		{
 		$$ = makeList(&ast.String{Str: $2})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| Attrs '.' AttrName
 		{
 		$$ = appendList($1, &ast.String{Str: $3})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -16204,34 +17315,42 @@ AExprConst:
 	IConst
 		{
 		$$ = syntaxLiteral(yylex, pkast.LiteralInteger, strconv.FormatInt($1, 10), yyS[yypt].span)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| floatLiteralToken
 		{
 		$$ = numericLiteral(yylex, $1, yyS[yypt].span)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| SConst
 		{
 		$$ = syntaxLiteral(yylex, pkast.LiteralString, $1, yyS[yypt].span)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| bitLiteralToken
 		{
 		$$ = bitStringLiteral(yylex, $1, yyS[yypt].span)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| hexLiteralToken
 		{
 		$$ = hexStringLiteral(yylex, $1, yyS[yypt].span)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| trueKeyword
 		{
 		$$ = syntaxLiteral(yylex, pkast.LiteralBoolean, "true", yyS[yypt].span)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| falseKeyword
 		{
 		$$ = syntaxLiteral(yylex, pkast.LiteralBoolean, "false", yyS[yypt].span)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| nullKeyword
 		{
 		$$ = syntaxLiteral(yylex, pkast.LiteralNull, "", yyS[yypt].span)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| FunctionName SConst
 		{
@@ -16243,6 +17362,7 @@ AExprConst:
 		expr.Tp = tp
 		expr.FunctionType = ast.CastFunction
 		$$ = (*ast.FuncCastExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| FunctionName '(' FuncArgList OrderByClauseOpt ')' SConst
 		{
@@ -16261,6 +17381,7 @@ AExprConst:
 		expr.Tp = fieldType
 		expr.FunctionType = ast.CastFunction
 		$$ = (*ast.FuncCastExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| ConstTypename SConst
 		{
@@ -16272,6 +17393,7 @@ AExprConst:
 		expr.Tp = tp
 		expr.FunctionType = ast.CastFunction
 		$$ = (*ast.FuncCastExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| ConstInterval SConst IntervalQualifierOpt
 		{
@@ -16284,6 +17406,7 @@ AExprConst:
 		expr.Tp = tp
 		expr.FunctionType = ast.CastFunction
 		$$ = (*ast.FuncCastExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| ConstInterval '(' IConst ')' SConst
 		{
@@ -16296,6 +17419,7 @@ AExprConst:
 		expr.Tp = tp
 		expr.FunctionType = ast.CastFunction
 		$$ = (*ast.FuncCastExpr)(expr)
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -16369,6 +17493,7 @@ QualifiedName:
 
 		name.SetSpan(yyS[yypt].span)
 		$$ = makeList(name)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| ColId Indirection
 		{
@@ -16386,6 +17511,7 @@ QualifiedName:
 				yylex.Error("invalid indirection in relation name")
 			}
 		}
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -16398,6 +17524,7 @@ AnyName:
 
 		part.SetSpan(yyS[yypt].span)
 		$$ = makeList(part)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| ColId '.' AnyName
 		{
@@ -16407,6 +17534,7 @@ AnyName:
 
 		part.SetSpan(yyS[yypt-2].span)
 		$$ = prependList(part, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -16419,6 +17547,7 @@ NameList:
 
 		name.SetSpan(yyS[yypt].span)
 		$$ = makeList(name)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| NameList ',' Name
 		{
@@ -16428,6 +17557,7 @@ NameList:
 
 		name.SetSpan(yyS[yypt].span)
 		$$ = appendList($1, name)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -16484,14 +17614,17 @@ ArrayBoundsOpt:
 	ArrayBoundsOpt '[' ']'
 		{
 		$$ = appendList($1, &ast.Integer{Ival: -1})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| ArrayBoundsOpt '[' IConst ']'
 		{
 		$$ = appendList($1, &ast.Integer{Ival: $3})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -16963,61 +18096,75 @@ IntervalQualifierOpt:
 	yearKeyword
 		{
 		$$ = makeList(makeIntConst(int64(ast.INTERVAL_MASK_YEAR)))
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| monthKeyword
 		{
 		$$ = makeList(makeIntConst(int64(ast.INTERVAL_MASK_MONTH)))
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| dayKeyword
 		{
 		$$ = makeList(makeIntConst(int64(ast.INTERVAL_MASK_DAY)))
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| hourKeyword
 		{
 		$$ = makeList(makeIntConst(int64(ast.INTERVAL_MASK_HOUR)))
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| minuteKeyword
 		{
 		$$ = makeList(makeIntConst(int64(ast.INTERVAL_MASK_MINUTE)))
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| IntervalSecond
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| yearKeyword toKeyword monthKeyword
 		{
 		$$ = makeList(makeIntConst(int64(ast.INTERVAL_MASK_YEAR | ast.INTERVAL_MASK_MONTH)))
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| dayKeyword toKeyword hourKeyword
 		{
 		$$ = makeList(makeIntConst(int64(ast.INTERVAL_MASK_DAY | ast.INTERVAL_MASK_HOUR)))
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| dayKeyword toKeyword minuteKeyword
 		{
 		$$ = makeList(makeIntConst(int64(ast.INTERVAL_MASK_DAY | ast.INTERVAL_MASK_HOUR | ast.INTERVAL_MASK_MINUTE)))
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| dayKeyword toKeyword IntervalSecond
 		{
 		$$ = $3
 		$$.Items[0] = makeIntConst(int64(ast.INTERVAL_MASK_DAY | ast.INTERVAL_MASK_HOUR | ast.INTERVAL_MASK_MINUTE | ast.INTERVAL_MASK_SECOND))
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| hourKeyword toKeyword minuteKeyword
 		{
 		$$ = makeList(makeIntConst(int64(ast.INTERVAL_MASK_HOUR | ast.INTERVAL_MASK_MINUTE)))
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| hourKeyword toKeyword IntervalSecond
 		{
 		$$ = $3
 		$$.Items[0] = makeIntConst(int64(ast.INTERVAL_MASK_HOUR | ast.INTERVAL_MASK_MINUTE | ast.INTERVAL_MASK_SECOND))
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| minuteKeyword toKeyword IntervalSecond
 		{
 		$$ = $3
 		$$.Items[0] = makeIntConst(int64(ast.INTERVAL_MASK_MINUTE | ast.INTERVAL_MASK_SECOND))
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -17025,10 +18172,12 @@ IntervalSecond:
 	secondKeyword
 		{
 		$$ = makeList(makeIntConst(int64(ast.INTERVAL_MASK_SECOND)))
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| secondKeyword '(' IConst ')'
 		{
 		$$ = makeList2(makeIntConst(int64(ast.INTERVAL_MASK_SECOND)), makeIntConst($3))
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -17037,6 +18186,7 @@ CheckpointStmt:
 	checkpointKeyword
 		{
 		$$ = &ast.CheckpointStmt{}
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17048,6 +18198,7 @@ DiscardStmt:
 		stmt := &ast.DiscardStmt{}
 		stmt.Mode = "ALL"
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| discardKeyword tempKeyword
 		{
@@ -17055,6 +18206,7 @@ DiscardStmt:
 		stmt := &ast.DiscardStmt{}
 		stmt.Mode = "TEMP"
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| discardKeyword temporaryKeyword
 		{
@@ -17062,6 +18214,7 @@ DiscardStmt:
 		stmt := &ast.DiscardStmt{}
 		stmt.Mode = "TEMP"
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| discardKeyword plansKeyword
 		{
@@ -17069,6 +18222,7 @@ DiscardStmt:
 		stmt := &ast.DiscardStmt{}
 		stmt.Mode = "PLANS"
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| discardKeyword sequencesKeyword
 		{
@@ -17076,6 +18230,7 @@ DiscardStmt:
 		stmt := &ast.DiscardStmt{}
 		stmt.Mode = "SEQUENCES"
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17087,6 +18242,7 @@ ListenStmt:
 		stmt := &ast.ListenStmt{}
 		stmt.Channel = $2
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17098,6 +18254,7 @@ UnlistenStmt:
 		stmt := &ast.UnlistenStmt{}
 		stmt.Channel = $2
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| unlistenKeyword '*'
 		{
@@ -17105,6 +18262,7 @@ UnlistenStmt:
 		stmt := &ast.UnlistenStmt{}
 		stmt.All = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17116,6 +18274,7 @@ NotifyStmt:
 		stmt := &ast.NotifyStmt{}
 		stmt.Channel = $2
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| notifyKeyword ColId ',' SConst
 		{
@@ -17124,6 +18283,7 @@ NotifyStmt:
 		stmt.Channel = $2
 		stmt.Payload = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17135,6 +18295,7 @@ LoadStmt:
 		stmt := &ast.LoadStmt{}
 		stmt.Path = $2
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17153,6 +18314,7 @@ ClosePortalStmt:
 		stmt := &ast.CloseCursorStmt{}
 		stmt.Name = $2
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| closeKeyword allKeyword
 		{
@@ -17160,6 +18322,7 @@ ClosePortalStmt:
 		stmt := &ast.CloseCursorStmt{}
 		stmt.All = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17179,6 +18342,7 @@ ConstraintsSetStmt:
 		stmt.Constraints = columnOptions($3)
 		stmt.Deferred = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17186,10 +18350,12 @@ ConstraintsSetList:
 	allKeyword
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| QualifiedNameList
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -17208,10 +18374,12 @@ QualifiedNameList:
 	QualifiedName
 		{
 		$$ = makeList(makeRangeVar($1))
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| QualifiedNameList ',' QualifiedName
 		{
 		$$ = appendList($1, makeRangeVar($3))
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -17220,6 +18388,7 @@ SetStmt:
 	setKeyword SetRest
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| setKeyword localKeyword SetRest
 		{
@@ -17230,11 +18399,12 @@ SetStmt:
 			variableSetStmt.IsLocal = true
 		}
 		$$ = (ast.Node)(stmt)
-
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| setKeyword sessionKeyword SetRest
 		{
 		$$ = $3
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17247,6 +18417,7 @@ SetRest:
 		stmt.Name = "TRANSACTION"
 		stmt.Args = nodeList($2)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| sessionKeyword characteristicsKeyword asKeyword transactionKeyword TransactionModeList
 		{
@@ -17256,10 +18427,12 @@ SetRest:
 		stmt.Name = "SESSION CHARACTERISTICS"
 		stmt.Args = nodeList($5)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| SetRestMore
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17272,6 +18445,7 @@ GenericSet:
 		stmt.Name = $1
 		stmt.Args = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| VarName '=' VarList
 		{
@@ -17281,6 +18455,7 @@ GenericSet:
 		stmt.Name = $1
 		stmt.Args = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| VarName toKeyword defaultKeyword
 		{
@@ -17289,6 +18464,7 @@ GenericSet:
 		stmt.Kind = ast.VAR_SET_DEFAULT
 		stmt.Name = $1
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| VarName '=' defaultKeyword
 		{
@@ -17297,6 +18473,7 @@ GenericSet:
 		stmt.Kind = ast.VAR_SET_DEFAULT
 		stmt.Name = $1
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17304,6 +18481,7 @@ SetRestMore:
 	GenericSet
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| VarName fromKeyword currentKeyword
 		{
@@ -17312,6 +18490,7 @@ SetRestMore:
 		stmt.Kind = ast.VAR_SET_CURRENT
 		stmt.Name = $1
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| timeKeyword zoneKeyword ZoneValue
 		{
@@ -17326,11 +18505,13 @@ SetRestMore:
 			stmt.Kind = ast.VAR_SET_DEFAULT
 		}
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| catalogKeyword SConst
 		{
 		yylex.Error("current database cannot be changed")
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| schemaKeyword SConst
 		{
@@ -17340,6 +18521,7 @@ SetRestMore:
 		stmt.Name = "search_path"
 		stmt.Args = makeList(makeStringConst($2))
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| namesKeyword EncodingOpt
 		{
@@ -17354,6 +18536,7 @@ SetRestMore:
 			stmt.Kind = ast.VAR_SET_DEFAULT
 		}
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| roleKeyword NonReservedWordOrSConst
 		{
@@ -17363,6 +18546,7 @@ SetRestMore:
 		stmt.Name = "role"
 		stmt.Args = makeList(makeStringConst($2))
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| roleKeyword defaultKeyword
 		{
@@ -17371,6 +18555,7 @@ SetRestMore:
 		stmt.Kind = ast.VAR_SET_DEFAULT
 		stmt.Name = "role"
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| sessionKeyword authorizationKeyword NonReservedWordOrSConst
 		{
@@ -17380,6 +18565,7 @@ SetRestMore:
 		stmt.Name = "session_authorization"
 		stmt.Args = makeList(makeStringConst($3))
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| sessionKeyword authorizationKeyword defaultKeyword
 		{
@@ -17388,6 +18574,7 @@ SetRestMore:
 		stmt.Kind = ast.VAR_SET_DEFAULT
 		stmt.Name = "session_authorization"
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| xmlKeyword optionKeyword DocumentOrContent
 		{
@@ -17403,6 +18590,7 @@ SetRestMore:
 		stmt.Name = "xmloption"
 		stmt.Args = makeList(makeStringConst(val))
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| transactionKeyword snapshotKeyword SConst
 		{
@@ -17412,6 +18600,7 @@ SetRestMore:
 		stmt.Name = "TRANSACTION SNAPSHOT"
 		stmt.Args = makeList(makeStringConst($3))
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17430,10 +18619,12 @@ VarList:
 	VarValue
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| VarList ',' VarValue
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -17441,6 +18632,7 @@ VarValue:
 	BooleanOrString
 		{
 		$$ = makeStringConst($1)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| NumericOnly
 		{
@@ -17448,6 +18640,7 @@ VarValue:
 		constant := &ast.A_Const{}
 		constant.Val = $1
 		$$ = constant
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17455,10 +18648,12 @@ ZoneValue:
 	SConst
 		{
 		$$ = makeStringConst($1)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| identifierToken
 		{
 		$$ = makeStringConst($1)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| NumericOnly
 		{
@@ -17466,14 +18661,17 @@ ZoneValue:
 		constant := &ast.A_Const{}
 		constant.Val = $1
 		$$ = constant
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| defaultKeyword
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| localKeyword
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17523,6 +18721,7 @@ TransactionModeItem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| readKeyword onlyKeyword
 		{
@@ -17535,6 +18734,7 @@ TransactionModeItem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| readKeyword writeKeyword
 		{
@@ -17547,6 +18747,7 @@ TransactionModeItem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| deferrableKeyword
 		{
@@ -17559,6 +18760,7 @@ TransactionModeItem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| notKeyword deferrableKeyword
 		{
@@ -17571,6 +18773,7 @@ TransactionModeItem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17578,14 +18781,17 @@ TransactionModeList:
 	TransactionModeItem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| TransactionModeList ',' TransactionModeItem
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| TransactionModeList TransactionModeItem
 		{
 		$$ = appendList($1, $2)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -17593,10 +18799,12 @@ TransactionModeListOpt:
 	TransactionModeList
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -17609,6 +18817,7 @@ ShowStmt:
 		stmt.Tp = showStmtType($2)
 		stmt.DBName = $2
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| showKeyword timeKeyword zoneKeyword
 		{
@@ -17617,6 +18826,7 @@ ShowStmt:
 		stmt.Tp = ast.ShowVariables
 		stmt.DBName = "timezone"
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| showKeyword transactionKeyword isolationKeyword levelKeyword
 		{
@@ -17625,6 +18835,7 @@ ShowStmt:
 		stmt.Tp = ast.ShowVariables
 		stmt.DBName = "transaction_isolation"
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| showKeyword sessionKeyword authorizationKeyword
 		{
@@ -17633,6 +18844,7 @@ ShowStmt:
 		stmt.Tp = ast.ShowVariables
 		stmt.DBName = "session_authorization"
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| showKeyword allKeyword
 		{
@@ -17641,6 +18853,7 @@ ShowStmt:
 		stmt.Tp = ast.ShowVariables
 		stmt.DBName = "all"
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17649,6 +18862,7 @@ ResetStmt:
 	resetKeyword ResetRest
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17656,6 +18870,7 @@ ResetRest:
 	GenericReset
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| timeKeyword zoneKeyword
 		{
@@ -17664,6 +18879,7 @@ ResetRest:
 		stmt.Kind = ast.VAR_RESET
 		stmt.Name = "timezone"
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| transactionKeyword isolationKeyword levelKeyword
 		{
@@ -17672,6 +18888,7 @@ ResetRest:
 		stmt.Kind = ast.VAR_RESET
 		stmt.Name = "transaction_isolation"
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| sessionKeyword authorizationKeyword
 		{
@@ -17680,6 +18897,7 @@ ResetRest:
 		stmt.Kind = ast.VAR_RESET
 		stmt.Name = "session_authorization"
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17691,6 +18909,7 @@ GenericReset:
 		stmt.Kind = ast.VAR_RESET
 		stmt.Name = $1
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| allKeyword
 		{
@@ -17698,6 +18917,7 @@ GenericReset:
 		stmt := &ast.VariableSetStmt{}
 		stmt.Kind = ast.VAR_RESET_ALL
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17712,6 +18932,7 @@ PrepareStmt:
 		stmt.Params = $3
 		stmt.Stmt = $5.(ast.StmtNode)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17741,22 +18962,27 @@ PreparableStmt:
 	SelectStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| InsertStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| UpdateStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| DeleteStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| MergeStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17768,6 +18994,7 @@ ExecuteStmt:
 		stmt.Name = syntaxIdent(yylex, $2, yyS[yypt-1].span)
 		stmt.Args = exprsFromList($3)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17789,6 +19016,7 @@ DeallocateStmt:
 		stmt := &ast.DeallocateStmt{}
 		stmt.Name = syntaxIdent(yylex, $2, yyS[yypt].span)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| deallocateKeyword prepareKeyword Name
 		{
@@ -17796,6 +19024,7 @@ DeallocateStmt:
 		stmt := &ast.DeallocateStmt{}
 		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt].span)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| deallocateKeyword allKeyword
 		{
@@ -17803,6 +19032,7 @@ DeallocateStmt:
 		stmt := &ast.DeallocateStmt{}
 		stmt.All = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| deallocateKeyword prepareKeyword allKeyword
 		{
@@ -17810,6 +19040,7 @@ DeallocateStmt:
 		stmt := &ast.DeallocateStmt{}
 		stmt.All = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17829,6 +19060,7 @@ TruncateTableStmt:
 			stmt.Table = tables[0]
 		}
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17862,10 +19094,12 @@ RelationExprList:
 	TableName
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| RelationExprList ',' TableName
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -17879,6 +19113,7 @@ LockStmt:
 		stmt.Mode = int($4)
 		stmt.Nowait = $5
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -17998,6 +19233,7 @@ VacuumStmt:
 		}
 		stmt.Options = opts
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| vacuumKeyword '(' UtilityOptionList ')' VacuumRelationListOpt
 		{
@@ -18006,6 +19242,7 @@ VacuumStmt:
 		stmt.Options = $3
 		stmt.Relations = $5
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -18029,6 +19266,7 @@ AnalyzeStmt:
 			stmt.Options = makeList(defElemNode)
 		}
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| AnalyzeKeyword '(' UtilityOptionList ')' VacuumRelationListOpt
 		{
@@ -18037,6 +19275,7 @@ AnalyzeStmt:
 		stmt.Options = $3
 		stmt.Relations = $5
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -18097,6 +19336,7 @@ VacuumRelation:
 		vacuumRelation.Relation = tableNameFromList($1)
 		vacuumRelation.VaCols = $2
 		$$ = vacuumRelation
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -18104,10 +19344,12 @@ VacuumRelationList:
 	VacuumRelation
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| VacuumRelationList ',' VacuumRelation
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -18115,10 +19357,12 @@ VacuumRelationListOpt:
 	VacuumRelationList
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -18132,6 +19376,7 @@ ClusterStmt:
 		stmt.Index = indexName($6)
 		stmt.Verbose = hasDefElem($3, "verbose")
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| clusterKeyword '(' UtilityOptionList ')'
 		{
@@ -18139,6 +19384,7 @@ ClusterStmt:
 		stmt := &ast.ClusterStmt{}
 		stmt.Verbose = hasDefElem($3, "verbose")
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| clusterKeyword VerboseOpt QualifiedName ClusterIndexSpecificationOpt
 		{
@@ -18148,6 +19394,7 @@ ClusterStmt:
 		stmt.Index = indexName($4)
 		stmt.Verbose = $2
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| clusterKeyword VerboseOpt
 		{
@@ -18155,6 +19402,7 @@ ClusterStmt:
 		stmt := &ast.ClusterStmt{}
 		stmt.Verbose = $2
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	/* backwards compatible syntax from before 8.3 */
 	| clusterKeyword VerboseOpt Name onKeyword QualifiedName
@@ -18165,6 +19413,7 @@ ClusterStmt:
 		stmt.Index = indexName($3)
 		stmt.Verbose = $2
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -18190,6 +19439,7 @@ ReindexStmt:
 		stmt.Concurrently = $4
 		stmt.Verbose = hasDefElem($2, "verbose")
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| reindexKeyword ReindexOptionsClauseOpt schemaKeyword ConcurrentlyOpt Name
 		{
@@ -18200,6 +19450,7 @@ ReindexStmt:
 		stmt.Concurrently = $4
 		stmt.Verbose = hasDefElem($2, "verbose")
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| reindexKeyword ReindexOptionsClauseOpt ReindexTargetMultitable ConcurrentlyOpt ReindexObjectNameOpt
 		{
@@ -18210,6 +19461,7 @@ ReindexStmt:
 		stmt.Concurrently = $4
 		stmt.Verbose = hasDefElem($2, "verbose")
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -18250,10 +19502,12 @@ ReindexOptionsClauseOpt:
 	'(' UtilityOptionList ')'
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -18267,6 +19521,7 @@ CommentStmt:
 		stmt.ObjectName = commentNameParts($4)
 		stmt.Comment = commentPtr($6)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| commentKeyword onKeyword columnKeyword ColumnRef isKeyword CommentText
 		{
@@ -18276,6 +19531,7 @@ CommentStmt:
 		stmt.ObjectName = commentNameParts($4)
 		stmt.Comment = commentPtr($6)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| commentKeyword onKeyword ObjectTypeName Name isKeyword CommentText
 		{
@@ -18285,6 +19541,7 @@ CommentStmt:
 		stmt.ObjectName = commentNameParts(&ast.String{Str: $4})
 		stmt.Comment = commentPtr($6)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| commentKeyword onKeyword typeKeyword AnyName isKeyword CommentText
 		{
@@ -18294,6 +19551,7 @@ CommentStmt:
 		stmt.ObjectName = commentNameParts($4)
 		stmt.Comment = commentPtr($6)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| commentKeyword onKeyword domainKeyword AnyName isKeyword CommentText
 		{
@@ -18303,6 +19561,7 @@ CommentStmt:
 		stmt.ObjectName = commentNameParts($4)
 		stmt.Comment = commentPtr($6)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| commentKeyword onKeyword aggregateKeyword AggregateWithArgTypes isKeyword CommentText
 		{
@@ -18313,6 +19572,7 @@ CommentStmt:
 		stmt.Suffix = commentArgsSuffix($4)
 		stmt.Comment = commentPtr($6)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| commentKeyword onKeyword functionKeyword FunctionWithArgTypes isKeyword CommentText
 		{
@@ -18323,6 +19583,7 @@ CommentStmt:
 		stmt.Suffix = commentArgsSuffix($4)
 		stmt.Comment = commentPtr($6)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| commentKeyword onKeyword procedureKeyword FunctionWithArgTypes isKeyword CommentText
 		{
@@ -18333,6 +19594,7 @@ CommentStmt:
 		stmt.Suffix = commentArgsSuffix($4)
 		stmt.Comment = commentPtr($6)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| commentKeyword onKeyword routineKeyword FunctionWithArgTypes isKeyword CommentText
 		{
@@ -18343,6 +19605,7 @@ CommentStmt:
 		stmt.Suffix = commentArgsSuffix($4)
 		stmt.Comment = commentPtr($6)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| commentKeyword onKeyword operatorKeyword OperatorWithArgTypes isKeyword CommentText
 		{
@@ -18353,6 +19616,7 @@ CommentStmt:
 		stmt.Suffix = commentArgsSuffix($4)
 		stmt.Comment = commentPtr($6)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| commentKeyword onKeyword constraintKeyword Name onKeyword AnyName isKeyword CommentText
 		{
@@ -18363,6 +19627,7 @@ CommentStmt:
 		stmt.ParentName = commentNameParts($6)
 		stmt.Comment = commentPtr($8)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| commentKeyword onKeyword constraintKeyword Name onKeyword domainKeyword AnyName isKeyword CommentText
 		{
@@ -18373,6 +19638,7 @@ CommentStmt:
 		stmt.ParentName = commentNameParts($7)
 		stmt.Comment = commentPtr($9)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| commentKeyword onKeyword ObjectTypeNameOnAnyName Name onKeyword AnyName isKeyword CommentText
 		{
@@ -18383,6 +19649,7 @@ CommentStmt:
 		stmt.ParentName = commentNameParts($6)
 		stmt.Comment = commentPtr($8)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| commentKeyword onKeyword transformKeyword forKeyword Typename languageKeyword Name isKeyword CommentText
 		{
@@ -18399,6 +19666,7 @@ CommentStmt:
 		stmt.ExtraName = []string{$7}
 		stmt.Comment = commentPtr($9)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| commentKeyword onKeyword operatorKeyword classKeyword AnyName usingKeyword Name isKeyword CommentText
 		{
@@ -18409,6 +19677,7 @@ CommentStmt:
 		stmt.ExtraName = []string{$7}
 		stmt.Comment = commentPtr($9)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| commentKeyword onKeyword operatorKeyword familyKeyword AnyName usingKeyword Name isKeyword CommentText
 		{
@@ -18419,6 +19688,7 @@ CommentStmt:
 		stmt.ExtraName = []string{$7}
 		stmt.Comment = commentPtr($9)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| commentKeyword onKeyword largeKeyword objectKeyword NumericOnly isKeyword CommentText
 		{
@@ -18428,6 +19698,7 @@ CommentStmt:
 		stmt.ObjectName = commentNameParts($5)
 		stmt.Comment = commentPtr($7)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| commentKeyword onKeyword foreignKeyword dataKeyword wrapperKeyword Name isKeyword CommentText
 		{
@@ -18437,6 +19708,7 @@ CommentStmt:
 		stmt.ObjectName = commentNameParts(&ast.String{Str: $6})
 		stmt.Comment = commentPtr($8)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| commentKeyword onKeyword castKeyword '(' Typename asKeyword Typename ')' isKeyword CommentText
 		{
@@ -18452,6 +19724,7 @@ CommentStmt:
 		stmt.Suffix = fromComment + " AS " + toComment
 		stmt.Comment = commentPtr($10)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| commentKeyword onKeyword eventKeyword triggerKeyword Name isKeyword CommentText
 		{
@@ -18461,6 +19734,7 @@ CommentStmt:
 		stmt.ObjectName = commentNameParts(&ast.String{Str: $5})
 		stmt.Comment = commentPtr($7)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -18532,6 +19806,7 @@ SecLabelStmt:
 		stmt.ObjectName = nameListString($6)
 		stmt.Label = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| securityKeyword labelKeyword ProviderOpt onKeyword columnKeyword AnyName isKeyword SConst
 		{
@@ -18542,6 +19817,7 @@ SecLabelStmt:
 		stmt.ObjectName = nameListString($6)
 		stmt.Label = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| securityKeyword labelKeyword ProviderOpt onKeyword ObjectTypeName Name isKeyword SConst
 		{
@@ -18552,6 +19828,7 @@ SecLabelStmt:
 		stmt.ObjectName = $6
 		stmt.Label = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -18569,6 +19846,7 @@ DeclareCursorStmt:
 		stmt.Hold = $5&ast.CURSOR_OPT_HOLD != 0
 		stmt.Select = $7.(ast.StmtNode)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -18621,12 +19899,14 @@ FetchStmt:
 		stmt := $2.(*ast.FetchCursorStmt)
 		stmt.IsMove = false
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| moveKeyword FetchArgs
 		{
 		stmt := $2.(*ast.FetchCursorStmt)
 		stmt.IsMove = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -18639,6 +19919,7 @@ FetchArgs:
 		stmt.Count = 1
 		stmt.Name = $1
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| FromOrIn CursorName
 		{
@@ -18648,6 +19929,7 @@ FetchArgs:
 		stmt.Count = 1
 		stmt.Name = $2
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| nextKeyword FromOrInOpt CursorName
 		{
@@ -18657,6 +19939,7 @@ FetchArgs:
 		stmt.Count = 1
 		stmt.Name = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| priorKeyword FromOrInOpt CursorName
 		{
@@ -18666,6 +19949,7 @@ FetchArgs:
 		stmt.Count = 1
 		stmt.Name = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| firstKeyword FromOrInOpt CursorName
 		{
@@ -18675,6 +19959,7 @@ FetchArgs:
 		stmt.Count = 1
 		stmt.Name = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| lastKeyword FromOrInOpt CursorName
 		{
@@ -18684,6 +19969,7 @@ FetchArgs:
 		stmt.Count = 1
 		stmt.Name = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| absoluteKeyword SignedIconst FromOrInOpt CursorName
 		{
@@ -18693,6 +19979,7 @@ FetchArgs:
 		stmt.Count = $2
 		stmt.Name = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| relativeKeyword SignedIconst FromOrInOpt CursorName
 		{
@@ -18702,6 +19989,7 @@ FetchArgs:
 		stmt.Count = $2
 		stmt.Name = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| SignedIconst FromOrInOpt CursorName
 		{
@@ -18711,6 +19999,7 @@ FetchArgs:
 		stmt.Count = $1
 		stmt.Name = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| allKeyword FromOrInOpt CursorName
 		{
@@ -18720,6 +20009,7 @@ FetchArgs:
 		stmt.Count = ast.FETCH_ALL
 		stmt.Name = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| forwardKeyword FromOrInOpt CursorName
 		{
@@ -18729,6 +20019,7 @@ FetchArgs:
 		stmt.Count = 1
 		stmt.Name = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| forwardKeyword allKeyword FromOrInOpt CursorName
 		{
@@ -18738,6 +20029,7 @@ FetchArgs:
 		stmt.Count = ast.FETCH_ALL
 		stmt.Name = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| forwardKeyword SignedIconst FromOrInOpt CursorName
 		{
@@ -18747,6 +20039,7 @@ FetchArgs:
 		stmt.Count = $2
 		stmt.Name = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| backwardKeyword FromOrInOpt CursorName
 		{
@@ -18756,6 +20049,7 @@ FetchArgs:
 		stmt.Count = 1
 		stmt.Name = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| backwardKeyword SignedIconst FromOrInOpt CursorName
 		{
@@ -18765,6 +20059,7 @@ FetchArgs:
 		stmt.Count = $2
 		stmt.Name = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| backwardKeyword allKeyword FromOrInOpt CursorName
 		{
@@ -18774,6 +20069,7 @@ FetchArgs:
 		stmt.Count = ast.FETCH_ALL
 		stmt.Name = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -18818,6 +20114,7 @@ MergeStmt:
 			stmt.With = $1.(*ast.WithClause)
 		}
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -18825,10 +20122,12 @@ MergeWhenList:
 	MergeWhenClause
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| MergeWhenList MergeWhenClause
 		{
 		$$ = appendList($1, $2)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -18839,6 +20138,7 @@ MergeWhenClause:
 		mergeWhenClause.Matched = true
 		mergeWhenClause.Condition = $2
 		$$ = mergeWhenClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| MergeWhenTgtMatched MergeWhenConditionOpt thenKeyword MergeDelete
 		{
@@ -18846,6 +20146,7 @@ MergeWhenClause:
 		mergeWhenClause.Matched = true
 		mergeWhenClause.Condition = $2
 		$$ = mergeWhenClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| MergeWhenTgtNotMatched MergeWhenConditionOpt thenKeyword MergeDelete
 		{
@@ -18853,6 +20154,7 @@ MergeWhenClause:
 		mergeWhenClause.Matched = false
 		mergeWhenClause.Condition = $2
 		$$ = mergeWhenClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| MergeWhenTgtNotMatched MergeWhenConditionOpt thenKeyword MergeUpdate
 		{
@@ -18860,6 +20162,7 @@ MergeWhenClause:
 		mergeWhenClause.Matched = false
 		mergeWhenClause.Condition = $2
 		$$ = mergeWhenClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| MergeWhenTgtMatched MergeWhenConditionOpt thenKeyword MergeInsert
 		{
@@ -18867,6 +20170,7 @@ MergeWhenClause:
 		mergeWhenClause.Matched = true
 		mergeWhenClause.Condition = $2
 		$$ = mergeWhenClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| MergeWhenTgtNotMatched MergeWhenConditionOpt thenKeyword MergeInsert
 		{
@@ -18874,6 +20178,7 @@ MergeWhenClause:
 		mergeWhenClause.Matched = false
 		mergeWhenClause.Condition = $2
 		$$ = mergeWhenClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| MergeWhenTgtMatched MergeWhenConditionOpt thenKeyword doKeyword nothingKeyword
 		{
@@ -18882,6 +20187,7 @@ MergeWhenClause:
 		mergeWhenClause.Matched = true
 		mergeWhenClause.Condition = $2
 		$$ = mergeWhenClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| MergeWhenTgtNotMatched MergeWhenConditionOpt thenKeyword doKeyword nothingKeyword
 		{
@@ -18890,6 +20196,7 @@ MergeWhenClause:
 		mergeWhenClause.Matched = false
 		mergeWhenClause.Condition = $2
 		$$ = mergeWhenClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -18919,10 +20226,12 @@ MergeWhenConditionOpt:
 	andKeyword AExpr
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.expression, yyVAL.span)
 		}
 	;
 
@@ -18934,6 +20243,7 @@ MergeUpdate:
 		mergeWhenClause.Tp = ast.MergeWhenMatchedUpdate
 		mergeWhenClause.UpdateList = $3
 		$$ = mergeWhenClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -18944,6 +20254,7 @@ MergeDelete:
 		mergeWhenClause := &ast.MergeWhenClause{}
 		mergeWhenClause.Tp = ast.MergeWhenMatchedDelete
 		$$ = mergeWhenClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -18955,6 +20266,7 @@ MergeInsert:
 		mergeWhenClause.Tp = ast.MergeWhenNotMatchedInsert
 		mergeWhenClause.Values = $2
 		$$ = mergeWhenClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| insertKeyword overridingKeyword OverrideKind valueKeyword MergeValuesClause
 		{
@@ -18963,6 +20275,7 @@ MergeInsert:
 		mergeWhenClause.Tp = ast.MergeWhenNotMatchedInsert
 		mergeWhenClause.Values = $5
 		$$ = mergeWhenClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| insertKeyword '(' InsertColumnList ')' MergeValuesClause
 		{
@@ -18972,6 +20285,7 @@ MergeInsert:
 		mergeWhenClause.Columns = $3
 		mergeWhenClause.Values = $5
 		$$ = mergeWhenClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| insertKeyword '(' InsertColumnList ')' overridingKeyword OverrideKind valueKeyword MergeValuesClause
 		{
@@ -18981,6 +20295,7 @@ MergeInsert:
 		mergeWhenClause.Columns = $3
 		mergeWhenClause.Values = $8
 		$$ = mergeWhenClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| insertKeyword defaultKeyword valuesKeyword
 		{
@@ -18988,6 +20303,7 @@ MergeInsert:
 		mergeWhenClause := &ast.MergeWhenClause{}
 		mergeWhenClause.Tp = ast.MergeWhenNotMatchedInsert
 		$$ = mergeWhenClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -19018,6 +20334,7 @@ CallStmt:
 		stmt := &ast.CallStmt{}
 		stmt.Proc = $2.(*ast.FuncCallExpr)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -19033,6 +20350,7 @@ DoStmt:
 		stmt.Exprs = doExprs($2)
 		stmt.Language = doLanguage($2)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -19040,10 +20358,12 @@ DoStmtOptionList:
 	DoStmtOptionItem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| DoStmtOptionList DoStmtOptionItem
 		{
 		$$ = appendList($1, $2)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -19057,6 +20377,7 @@ DoStmtOptionItem:
 		arg.Str = $1
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| languageKeyword NonReservedWordOrSConst
 		{
@@ -19067,6 +20388,7 @@ DoStmtOptionItem:
 		arg.Str = $2
 		defElem.Arg = arg
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -19091,6 +20413,7 @@ AlterFunctionStmt:
 		stmt.Func = $3
 		stmt.Actions = defElems($4)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword procedureKeyword FunctionWithArgTypes AlterFuncOptionList RestrictOpt
 		{
@@ -19100,6 +20423,7 @@ AlterFunctionStmt:
 		stmt.Func = $3
 		stmt.Actions = defElems($4)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword routineKeyword FunctionWithArgTypes AlterFuncOptionList RestrictOpt
 		{
@@ -19109,6 +20433,7 @@ AlterFunctionStmt:
 		stmt.Func = $3
 		stmt.Actions = defElems($4)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -19116,10 +20441,12 @@ AlterFuncOptionList:
 	CommonFuncOptionItem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| AlterFuncOptionList CommonFuncOptionItem
 		{
 		$$ = appendList($1, $2)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -19150,6 +20477,7 @@ RemoveFuncStmt:
 			stmt.Behavior = ast.DropBehavior(behavior)
 		}
 		$$ = (ast.Node)(stmt)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword functionKeyword ifKeyword existsKeyword FunctionWithArgTypesList DropBehaviorOpt
 		{
@@ -19169,6 +20497,7 @@ RemoveFuncStmt:
 			stmt.Behavior = ast.DropBehavior(behavior)
 		}
 		$$ = (ast.Node)(stmt)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword procedureKeyword FunctionWithArgTypesList DropBehaviorOpt
 		{
@@ -19188,6 +20517,7 @@ RemoveFuncStmt:
 			stmt.Behavior = ast.DropBehavior(behavior)
 		}
 		$$ = (ast.Node)(stmt)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword procedureKeyword ifKeyword existsKeyword FunctionWithArgTypesList DropBehaviorOpt
 		{
@@ -19207,6 +20537,7 @@ RemoveFuncStmt:
 			stmt.Behavior = ast.DropBehavior(behavior)
 		}
 		$$ = (ast.Node)(stmt)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword routineKeyword FunctionWithArgTypesList DropBehaviorOpt
 		{
@@ -19222,6 +20553,7 @@ RemoveFuncStmt:
 		stmt.Missing_ok = ifExists
 		stmt.Behavior = behavior
 		$$ = (ast.Node)(stmt)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword routineKeyword ifKeyword existsKeyword FunctionWithArgTypesList DropBehaviorOpt
 		{
@@ -19237,6 +20569,7 @@ RemoveFuncStmt:
 		stmt.Missing_ok = ifExists
 		stmt.Behavior = behavior
 		$$ = (ast.Node)(stmt)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -19251,6 +20584,7 @@ RemoveAggrStmt:
 		stmt.Behavior = int($4)
 		stmt.Missing_ok = false
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword aggregateKeyword ifKeyword existsKeyword AggregateDropList DropBehaviorOpt
 		{
@@ -19261,6 +20595,7 @@ RemoveAggrStmt:
 		stmt.Behavior = int($6)
 		stmt.Missing_ok = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -19275,6 +20610,7 @@ RemoveOperStmt:
 		stmt.Behavior = int($4)
 		stmt.Missing_ok = false
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword operatorKeyword ifKeyword existsKeyword OperatorWithArgTypesList DropBehaviorOpt
 		{
@@ -19285,6 +20621,7 @@ RemoveOperStmt:
 		stmt.Behavior = int($6)
 		stmt.Missing_ok = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -19293,10 +20630,12 @@ FunctionWithArgTypesList:
 	FunctionWithArgTypes
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| FunctionWithArgTypesList ',' FunctionWithArgTypes
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -19308,6 +20647,7 @@ FunctionWithArgTypes:
 		objectWithArgs.Objname = $1
 		objectWithArgs.Objargs = extractArgTypes($2)
 		$$ = objectWithArgs
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| TypeFuncNameKeyword
 		{
@@ -19316,6 +20656,7 @@ FunctionWithArgTypes:
 		objectWithArgs.Objname = &ast.List{Items: []ast.Node{&ast.String{Str: $1}}}
 		objectWithArgs.ArgsUnspecified = true
 		$$ = objectWithArgs
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ColId
 		{
@@ -19324,6 +20665,7 @@ FunctionWithArgTypes:
 		objectWithArgs.Objname = &ast.List{Items: []ast.Node{&ast.String{Str: $1}}}
 		objectWithArgs.ArgsUnspecified = true
 		$$ = objectWithArgs
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ColId Indirection
 		{
@@ -19332,6 +20674,7 @@ FunctionWithArgTypes:
 		objectWithArgs.Objname = checkFuncName(prependList(&ast.String{Str: $1}, $2))
 		objectWithArgs.ArgsUnspecified = true
 		$$ = objectWithArgs
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -19339,10 +20682,12 @@ FuncArgs:
 	'(' FuncArgsList ')'
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| '(' ')'
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -19350,10 +20695,12 @@ FuncArgsList:
 	FuncArg
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| FuncArgsList ',' FuncArg
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -19366,6 +20713,7 @@ AggregateWithArgTypes:
 		objectWithArgs.Objname = $1
 		objectWithArgs.Objargs = extractAggrArgTypes($2)
 		$$ = objectWithArgs
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -19374,10 +20722,12 @@ AggregateDrop:
 	| ColId
 		{
 		$$ = makeList(&ast.String{Str: $1})
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ColId Indirection
 		{
 		$$ = checkFuncName(prependList(&ast.String{Str: $1}, $2))
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -19385,10 +20735,12 @@ AggregateDropList:
 	AggregateDrop
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| AggregateDropList ',' AggregateDrop
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -19397,10 +20749,12 @@ OperatorWithArgTypesList:
 	OperatorWithArgTypes
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| OperatorWithArgTypesList ',' OperatorWithArgTypes
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -19412,6 +20766,7 @@ OperatorWithArgTypes:
 		objectWithArgs.Objname = $1
 		objectWithArgs.Objargs = $2
 		$$ = objectWithArgs
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -19420,6 +20775,7 @@ OperArgTypes:
 		{
 		yylex.Error("missing argument, use NONE to denote the missing argument of a unary operator")
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| '(' Typename ',' Typename ')'
 		{
@@ -19437,6 +20793,7 @@ OperArgTypes:
 		rightTypeNode := (ast.Node)(rightDataType)
 
 		$$ = &ast.List{Items: []ast.Node{leftTypeNode, rightTypeNode}}
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| '(' noneKeyword ',' Typename ')'
 		{
@@ -19449,6 +20806,7 @@ OperArgTypes:
 		dataTypeNode := (ast.Node)(dataType)
 
 		$$ = &ast.List{Items: []ast.Node{nil, dataTypeNode}}
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| '(' Typename ',' noneKeyword ')'
 		{
@@ -19461,6 +20819,7 @@ OperArgTypes:
 		dataTypeNode := (ast.Node)(dataType)
 
 		$$ = &ast.List{Items: []ast.Node{dataTypeNode, nil}}
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -19490,6 +20849,7 @@ CreateTriggerStmt:
 		stmt.Deferrable = false
 		stmt.Initdeferred = false
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword OrReplaceOpt constraintKeyword triggerKeyword Name afterKeyword TriggerEvents onKeyword QualifiedName ConstraintFromTableOpt ConstraintAttributeSpecOpt forKeyword eachKeyword rowKeyword TriggerWhenOpt executeKeyword FunctionOrPROCEDURE FunctionName '(' TriggerFuncArgListOpt ')'
 		{
@@ -19522,6 +20882,7 @@ CreateTriggerStmt:
 		stmt.Initdeferred = initdeferred
 		stmt.Constrrel = constrrel
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -19544,6 +20905,7 @@ TriggerEvents:
 	TriggerOneEvent
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| TriggerEvents orKeyword TriggerOneEvent
 		{
@@ -19565,6 +20927,7 @@ TriggerEvents:
 			&ast.Integer{Ival: leftEvents | rightEvents},
 			mergedColsNode,
 		}}
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -19575,6 +20938,7 @@ TriggerOneEvent:
 			&ast.Integer{Ival: int64(ast.TRIGGER_TYPE_INSERT)},
 			nil,
 		}}
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| deleteKeyword
 		{
@@ -19582,6 +20946,7 @@ TriggerOneEvent:
 			&ast.Integer{Ival: int64(ast.TRIGGER_TYPE_DELETE)},
 			nil,
 		}}
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| updateKeyword
 		{
@@ -19589,6 +20954,7 @@ TriggerOneEvent:
 			&ast.Integer{Ival: int64(ast.TRIGGER_TYPE_UPDATE)},
 			nil,
 		}}
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| updateKeyword ofKeyword ColumnList
 		{
@@ -19596,6 +20962,7 @@ TriggerOneEvent:
 			&ast.Integer{Ival: int64(ast.TRIGGER_TYPE_UPDATE)},
 			$3,
 		}}
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| truncateKeyword
 		{
@@ -19603,6 +20970,7 @@ TriggerOneEvent:
 			&ast.Integer{Ival: int64(ast.TRIGGER_TYPE_TRUNCATE)},
 			nil,
 		}}
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -19610,10 +20978,12 @@ TriggerReferencingOpt:
 	referencingKeyword TriggerTransitions
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -19621,10 +20991,12 @@ TriggerTransitions:
 	TriggerTransition
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| TriggerTransitions TriggerTransition
 		{
 		$$ = appendList($1, $2)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -19637,6 +21009,7 @@ TriggerTransition:
 		triggerTransition.IsNew = $1
 		triggerTransition.IsTable = $2
 		$$ = triggerTransition
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -19701,10 +21074,12 @@ TriggerWhenOpt:
 	whenKeyword '(' AExpr ')'
 		{
 		$$ = $3
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -19717,14 +21092,17 @@ TriggerFuncArgListOpt:
 	TriggerFuncArg
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| TriggerFuncArgListOpt ',' TriggerFuncArg
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -19735,6 +21113,7 @@ TriggerFuncArg:
 		value := &ast.String{}
 		value.Str = intToString($1)
 		$$ = value
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| floatLiteralToken
 		{
@@ -19742,6 +21121,7 @@ TriggerFuncArg:
 		value := &ast.String{}
 		value.Str = $1
 		$$ = value
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| SConst
 		{
@@ -19749,6 +21129,7 @@ TriggerFuncArg:
 		value := &ast.String{}
 		value.Str = $1
 		$$ = value
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ColLabel
 		{
@@ -19756,6 +21137,7 @@ TriggerFuncArg:
 		value := &ast.String{}
 		value.Str = $1
 		$$ = value
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -19763,10 +21145,12 @@ ConstraintFromTableOpt:
 	fromKeyword QualifiedName
 		{
 		$$ = makeRangeVar($2)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -19844,6 +21228,7 @@ CreateEventTriggerStmt:
 		stmt.Eventname = $6
 		stmt.Funcname = $9
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword eventKeyword triggerKeyword Name onKeyword ColLabel whenKeyword EventTriggerWhenList executeKeyword FunctionOrPROCEDURE FunctionName '(' ')'
 		{
@@ -19854,6 +21239,7 @@ CreateEventTriggerStmt:
 		stmt.Whenclause = $8
 		stmt.Funcname = $11
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -19861,10 +21247,12 @@ EventTriggerWhenList:
 	EventTriggerWhenItem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| EventTriggerWhenList andKeyword EventTriggerWhenItem
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -19876,6 +21264,7 @@ EventTriggerWhenItem:
 		defElem.Defname = $1
 		defElem.Arg = $4
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -19883,10 +21272,12 @@ EventTriggerValueList:
 	SConst
 		{
 		$$ = makeList(&ast.String{Str: $1})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| EventTriggerValueList ',' SConst
 		{
 		$$ = appendList($1, &ast.String{Str: $3})
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -19898,6 +21289,7 @@ AlterEventTriggerStmt:
 		stmt.Trigname = $4
 		stmt.Tgenabled = byte($5)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -19934,6 +21326,7 @@ RuleStmt:
 		stmt.Instead = $12
 		stmt.Actions = $13
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -19941,14 +21334,17 @@ RuleActionList:
 	nothingKeyword
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| RuleActionStmt
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| '(' RuleActionStmtList ')'
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -19960,6 +21356,7 @@ RuleActionStmtList:
 		} else {
 			$$ = $1
 		}
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| RuleActionStmtOpt
 		{
@@ -19968,6 +21365,7 @@ RuleActionStmtList:
 		} else {
 			$$ = nil
 		}
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -19975,22 +21373,27 @@ RuleActionStmt:
 	SelectStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| InsertStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| UpdateStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| DeleteStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| NotifyStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -19998,10 +21401,12 @@ RuleActionStmtOpt:
 	RuleActionStmt
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20050,6 +21455,7 @@ CreatePLangStmt:
 		stmt.Plname = $6
 		stmt.Pltrusted = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword OrReplaceOpt TrustedOpt ProceduralOpt languageKeyword Name handlerKeyword HandlerName InlineHandlerOpt ValidatorOpt
 		{
@@ -20062,6 +21468,7 @@ CreatePLangStmt:
 		stmt.Plvalidator = $10
 		stmt.Pltrusted = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20080,10 +21487,12 @@ HandlerName:
 	Name
 		{
 		$$ = &ast.List{Items: []ast.Node{&ast.String{Str: $1}}}
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| Name Attrs
 		{
 		$$ = prependList(&ast.String{Str: $1}, $2)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -20091,10 +21500,12 @@ InlineHandlerOpt:
 	inlineKeyword HandlerName
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -20102,14 +21513,17 @@ ValidatorOpt:
 	validatorKeyword HandlerName
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| noKeyword validatorKeyword
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -20129,6 +21543,7 @@ CreateFdwStmt:
 		stmt.FuncOptions = $6
 		stmt.Options = $7
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20144,6 +21559,7 @@ FDWOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| noKeyword handlerKeyword
 		{
@@ -20156,6 +21572,7 @@ FDWOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| validatorKeyword HandlerName
 		{
@@ -20168,6 +21585,7 @@ FDWOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| noKeyword validatorKeyword
 		{
@@ -20180,6 +21598,7 @@ FDWOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20187,10 +21606,12 @@ FDWOptionList:
 	FDWOption
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| FDWOptionList FDWOption
 		{
 		$$ = appendList($1, $2)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -20198,10 +21619,12 @@ FDWOptionListOpt:
 	FDWOptionList
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -20215,6 +21638,7 @@ AlterFdwStmt:
 		stmt.FuncOptions = $6
 		stmt.Options = $7
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword foreignKeyword dataKeyword wrapperKeyword Name FDWOptionList
 		{
@@ -20223,6 +21647,7 @@ AlterFdwStmt:
 		stmt.Fdwname = $5
 		stmt.FuncOptions = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20231,10 +21656,12 @@ GenericOptionsClauseOpt:
 	optionsKeyword '(' GenericOptionList ')'
 		{
 		$$ = $3
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -20242,10 +21669,12 @@ GenericOptionList:
 	GenericOptionElem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| GenericOptionList ',' GenericOptionElem
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -20253,6 +21682,7 @@ AlterGenericOptionsClause:
 	optionsKeyword '(' AlterGenericOptionList ')'
 		{
 		$$ = $3
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -20260,10 +21690,12 @@ AlterGenericOptionList:
 	AlterGenericOptionElem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| AlterGenericOptionList ',' AlterGenericOptionElem
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -20271,18 +21703,21 @@ AlterGenericOptionElem:
 	GenericOptionElem
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| setKeyword GenericOptionElem
 		{
 		defElem := $2.(*ast.DefElem)
 		defElem.Defaction = int(ast.DEFELEM_SET)
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| addKeyword GenericOptionElem
 		{
 		defElem := $2.(*ast.DefElem)
 		defElem.Defaction = int(ast.DEFELEM_ADD)
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword GenericOptionName
 		{
@@ -20292,6 +21727,7 @@ AlterGenericOptionElem:
 		defElem.Defaction = int(ast.DEFELEM_DROP)
 		defElem.Location = -1
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20303,6 +21739,7 @@ GenericOptionElem:
 		defElem.Defname = $1
 		defElem.Location = -1
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| GenericOptionName GenericOptionArg
 		{
@@ -20312,6 +21749,7 @@ GenericOptionElem:
 		defElem.Arg = $2
 		defElem.Location = -1
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20329,6 +21767,7 @@ GenericOptionArg:
 		value := &ast.String{}
 		value.Str = $1
 		$$ = value
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20344,6 +21783,7 @@ CreateForeignServerStmt:
 		stmt.Wrapper = $9
 		stmt.Options = serverOptions($10)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword serverKeyword ifKeyword notKeyword existsKeyword Name ForeignServerTypeOpt ForeignServerVersionOpt foreignKeyword dataKeyword wrapperKeyword Name GenericOptionsClauseOpt
 		{
@@ -20355,6 +21795,7 @@ CreateForeignServerStmt:
 		stmt.Wrapper = $12
 		stmt.Options = serverOptions($13)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20401,6 +21842,7 @@ AlterForeignServerStmt:
 		stmt.Version = $4
 		stmt.Options = serverOptions($5)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword serverKeyword Name ForeignServerVersion
 		{
@@ -20409,6 +21851,7 @@ AlterForeignServerStmt:
 		stmt.Name = $3
 		stmt.Version = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword serverKeyword Name AlterGenericOptionsClause
 		{
@@ -20417,6 +21860,7 @@ AlterForeignServerStmt:
 		stmt.Name = $3
 		stmt.Options = serverOptions($4)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20435,6 +21879,7 @@ CreateForeignTableStmt:
 		stmt.Servername = $10
 		stmt.Options = $11
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword foreignKeyword tableKeyword ifKeyword notKeyword existsKeyword QualifiedName '(' TableElementListOpt ')' InheritClauseOpt serverKeyword Name GenericOptionsClauseOpt
 		{
@@ -20449,6 +21894,7 @@ CreateForeignTableStmt:
 		stmt.Servername = $13
 		stmt.Options = $14
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword foreignKeyword tableKeyword QualifiedName partitionKeyword ofKeyword QualifiedName ParenthesizedTypedTableElementListOpt ForValues serverKeyword Name GenericOptionsClauseOpt
 		{
@@ -20465,6 +21911,7 @@ CreateForeignTableStmt:
 		stmt.Servername = $11
 		stmt.Options = $12
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword foreignKeyword tableKeyword ifKeyword notKeyword existsKeyword QualifiedName partitionKeyword ofKeyword QualifiedName ParenthesizedTypedTableElementListOpt ForValues serverKeyword Name GenericOptionsClauseOpt
 		{
@@ -20481,6 +21928,7 @@ CreateForeignTableStmt:
 		stmt.Servername = $14
 		stmt.Options = $15
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20502,6 +21950,7 @@ ImportForeignSchemaStmt:
 			importForeignSchemaStmt.ListType = $5.listType
 			importForeignSchemaStmt.TableList = $5.tableList
 		}
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20541,6 +21990,7 @@ CreateUserMappingStmt:
 		stmt.Options = $8
 		stmt.IfNotExists = false
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword userKeyword mappingKeyword ifKeyword notKeyword existsKeyword forKeyword AuthIdent serverKeyword Name GenericOptionsClauseOpt
 		{
@@ -20551,6 +22001,7 @@ CreateUserMappingStmt:
 		stmt.Options = $11
 		stmt.IfNotExists = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20558,6 +22009,7 @@ AuthIdent:
 	RoleSpec
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| userKeyword
 		{
@@ -20565,6 +22017,7 @@ AuthIdent:
 		role := &ast.RoleSpec{}
 		role.Roletype = int(ast.ROLESPEC_CURRENT_USER)
 		$$ = role
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20577,6 +22030,7 @@ DropUserMappingStmt:
 		stmt.Servername = $7
 		stmt.MissingOk = false
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword userKeyword mappingKeyword ifKeyword existsKeyword forKeyword AuthIdent serverKeyword Name
 		{
@@ -20586,6 +22040,7 @@ DropUserMappingStmt:
 		stmt.Servername = $9
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20598,6 +22053,7 @@ AlterUserMappingStmt:
 		stmt.Servername = $7
 		stmt.Options = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20612,6 +22068,7 @@ CreateTablespaceStmt:
 		stmt.Location = $6
 		stmt.Options = $7
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20619,10 +22076,12 @@ TablespaceOwnerOpt:
 	ownerKeyword RoleSpec
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20633,6 +22092,7 @@ DropServerStmt:
 		stmt := &ast.DropServerStmt{}
 		stmt.Name = firstName($3)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword serverKeyword ifKeyword existsKeyword NameList DropBehaviorOpt
 		{
@@ -20641,6 +22101,7 @@ DropServerStmt:
 		stmt.Name = firstName($5)
 		stmt.IfExists = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20651,6 +22112,7 @@ DropTablespaceStmt:
 		stmt := &ast.DropTablespaceStmt{}
 		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt].span)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword tablespaceKeyword ifKeyword existsKeyword Name
 		{
@@ -20659,6 +22121,7 @@ DropTablespaceStmt:
 		stmt.Name = syntaxIdent(yylex, $5, yyS[yypt].span)
 		stmt.IfExists = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20671,6 +22134,7 @@ AlterTablespaceStmt:
 		stmt.Action = "SET"
 		stmt.Options = $5
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword tablespaceKeyword Name resetKeyword RelOptions
 		{
@@ -20680,6 +22144,7 @@ AlterTablespaceStmt:
 		stmt.Action = "RESET"
 		stmt.Options = $5
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20687,6 +22152,7 @@ RelOptions:
 	'(' RelOptionList ')'
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -20694,10 +22160,12 @@ RelOptionsClauseOpt:
 	withKeyword RelOptions
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -20705,10 +22173,12 @@ RelOptionList:
 	RelOptionElem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| RelOptionList ',' RelOptionElem
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -20724,6 +22194,7 @@ RelOptionElem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ColLabel
 		{
@@ -20736,6 +22207,7 @@ RelOptionElem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ColLabel '.' ColLabel '=' DefArg
 		{
@@ -20746,6 +22218,7 @@ RelOptionElem:
 		defElem.Arg = $5
 		defElem.Location = -1
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ColLabel '.' ColLabel
 		{
@@ -20755,6 +22228,7 @@ RelOptionElem:
 		defElem.Defname = $3
 		defElem.Location = -1
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20767,6 +22241,7 @@ CreateExtensionStmt:
 		stmt.Extname = $3
 		stmt.Options = $5
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword extensionKeyword ifKeyword notKeyword existsKeyword Name WithKeywordOpt CreateExtensionOptionListOpt
 		{
@@ -20776,6 +22251,7 @@ CreateExtensionStmt:
 		stmt.IfNotExists = true
 		stmt.Options = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20783,10 +22259,12 @@ CreateExtensionOptionListOpt:
 	CreateExtensionOptionListOpt CreateExtensionOptionItem
 		{
 		$$ = appendList($1, $2)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -20804,6 +22282,7 @@ CreateExtensionOptionItem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| versionKeyword NonReservedWordOrSConst
 		{
@@ -20818,6 +22297,7 @@ CreateExtensionOptionItem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| cascadeKeyword
 		{
@@ -20832,6 +22312,7 @@ CreateExtensionOptionItem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20844,6 +22325,7 @@ AlterExtensionStmt:
 		stmt.Extname = $3
 		stmt.Options = $5
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20851,10 +22333,12 @@ AlterExtensionOptionListOpt:
 	AlterExtensionOptionListOpt AlterExtensionOptionItem
 		{
 		$$ = appendList($1, $2)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -20872,6 +22356,7 @@ AlterExtensionOptionItem:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -20888,6 +22373,7 @@ AlterExtensionContentsStmt:
 		object.Str = $6
 		stmt.Object = object
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword extensionKeyword Name AddDrop ObjectTypeAnyName AnyName
 		{
@@ -20900,6 +22386,7 @@ AlterExtensionContentsStmt:
 		object.Str = $2
 		stmt.Object = object
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword extensionKeyword Name AddDrop aggregateKeyword AggregateWithArgTypes
 		{
@@ -20912,6 +22399,7 @@ AlterExtensionContentsStmt:
 		object.Str = $2
 		stmt.Object = object
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword extensionKeyword Name AddDrop functionKeyword FunctionWithArgTypes
 		{
@@ -20924,6 +22412,7 @@ AlterExtensionContentsStmt:
 		object.Str = $2
 		stmt.Object = object
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword extensionKeyword Name AddDrop procedureKeyword FunctionWithArgTypes
 		{
@@ -20936,6 +22425,7 @@ AlterExtensionContentsStmt:
 		object.Str = $2
 		stmt.Object = object
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword extensionKeyword Name AddDrop routineKeyword FunctionWithArgTypes
 		{
@@ -20948,6 +22438,7 @@ AlterExtensionContentsStmt:
 		object.Str = $2
 		stmt.Object = object
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword extensionKeyword Name AddDrop operatorKeyword OperatorWithArgTypes
 		{
@@ -20960,6 +22451,7 @@ AlterExtensionContentsStmt:
 		object.Str = $2
 		stmt.Object = object
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword extensionKeyword Name AddDrop operatorKeyword classKeyword AnyName usingKeyword Name
 		{
@@ -20970,6 +22462,7 @@ AlterExtensionContentsStmt:
 		stmt.Objtype = "OBJECT"
 		stmt.Object = prependList(&ast.String{Str: $9}, $7)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword extensionKeyword Name AddDrop operatorKeyword familyKeyword AnyName usingKeyword Name
 		{
@@ -20980,6 +22473,7 @@ AlterExtensionContentsStmt:
 		stmt.Objtype = "OBJECT"
 		stmt.Object = prependList(&ast.String{Str: $9}, $7)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword extensionKeyword Name AddDrop domainKeyword Typename
 		{
@@ -20992,6 +22486,7 @@ AlterExtensionContentsStmt:
 		object.Str = $2
 		stmt.Object = object
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword extensionKeyword Name AddDrop typeKeyword Typename
 		{
@@ -21004,6 +22499,7 @@ AlterExtensionContentsStmt:
 		object.Str = $2
 		stmt.Object = object
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -21017,6 +22513,7 @@ CreateAmStmt:
 		stmt.Amtype = byte($6)
 		stmt.HandlerName = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -21045,6 +22542,7 @@ CreatePolicyStmt:
 		stmt.Qual = $9
 		stmt.WithCheck = $10
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -21059,6 +22557,7 @@ AlterPolicyStmt:
 		stmt.Qual = $7
 		stmt.WithCheck = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -21066,10 +22565,12 @@ RowSecurityUsingClauseOpt:
 	usingKeyword '(' AExpr ')'
 		{
 		$$ = $3
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -21077,10 +22578,12 @@ RowSecurityWithCheckClauseOpt:
 	withKeyword checkKeyword '(' AExpr ')'
 		{
 		$$ = $4
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -21088,6 +22591,7 @@ RowSecurityRolesDefaultPublicOpt:
 	toKeyword RoleList
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
@@ -21097,7 +22601,7 @@ RowSecurityRolesDefaultPublicOpt:
 		role.Roletype = int(ast.ROLESPEC_PUBLIC)
 		role.Location = -1
 		$$ = makeList(role)
-
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -21105,10 +22609,12 @@ RowSecurityRolesOpt:
 	toKeyword RoleList
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -21173,6 +22679,7 @@ CreatePublicationStmt:
 		stmt.Pubname = $3
 		stmt.Options = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword publicationKeyword Name forKeyword allKeyword tablesKeyword DefinitionOpt
 		{
@@ -21182,6 +22689,7 @@ CreatePublicationStmt:
 		stmt.Options = $7
 		stmt.ForAllTables = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword publicationKeyword Name forKeyword PubObjList DefinitionOpt
 		{
@@ -21191,6 +22699,7 @@ CreatePublicationStmt:
 		stmt.Options = $6
 		stmt.Pubobjects = $5
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -21202,6 +22711,7 @@ AlterPublicationStmt:
 		stmt.Pubname = $3
 		stmt.Options = $5
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword publicationKeyword Name addKeyword PubObjList
 		{
@@ -21211,6 +22721,7 @@ AlterPublicationStmt:
 		stmt.Pubobjects = $5
 		stmt.Action = ast.DEFELEM_ADD
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword publicationKeyword Name setKeyword PubObjList
 		{
@@ -21220,6 +22731,7 @@ AlterPublicationStmt:
 		stmt.Pubobjects = $5
 		stmt.Action = ast.DEFELEM_SET
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword publicationKeyword Name dropKeyword PubObjList
 		{
@@ -21229,6 +22741,7 @@ AlterPublicationStmt:
 		stmt.Pubobjects = $5
 		stmt.Action = ast.DEFELEM_DROP
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -21236,10 +22749,12 @@ DefinitionOpt:
 	withKeyword Definition
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -21262,6 +22777,7 @@ PublicationObjSpec:
 		publicationObjSpec.Pubobjtype = ast.PUBLICATIONOBJ_TABLE
 		publicationObjSpec.Pubtable = pt
 		$$ = publicationObjSpec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| tablesKeyword inKeyword schemaKeyword ColId
 		{
@@ -21270,6 +22786,7 @@ PublicationObjSpec:
 		publicationObjSpec.Pubobjtype = ast.PUBLICATIONOBJ_TABLES_IN_SCHEMA
 		publicationObjSpec.Name = $4
 		$$ = publicationObjSpec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| tablesKeyword inKeyword schemaKeyword currentSchemaKeyword
 		{
@@ -21277,6 +22794,7 @@ PublicationObjSpec:
 		publicationObjSpec := &ast.PublicationObjSpec{}
 		publicationObjSpec.Pubobjtype = ast.PUBLICATIONOBJ_TABLES_IN_CUR_SCHEMA
 		$$ = publicationObjSpec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| TableName ParenthesizedColumnListOpt ParenthesizedWhereClauseOpt
 		{
@@ -21292,6 +22810,7 @@ PublicationObjSpec:
 		publicationObjSpec.Pubobjtype = ast.PUBLICATIONOBJ_CONTINUATION
 		publicationObjSpec.Pubtable = pt
 		$$ = publicationObjSpec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| currentSchemaKeyword
 		{
@@ -21299,6 +22818,7 @@ PublicationObjSpec:
 		publicationObjSpec := &ast.PublicationObjSpec{}
 		publicationObjSpec.Pubobjtype = ast.PUBLICATIONOBJ_CONTINUATION
 		$$ = publicationObjSpec
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -21306,10 +22826,12 @@ ParenthesizedWhereClauseOpt:
 	whereKeyword '(' AExpr ')'
 		{
 		$$ = makeList($3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -21317,10 +22839,12 @@ PubObjList:
 	PublicationObjSpec
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| PubObjList ',' PublicationObjSpec
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -21335,6 +22859,7 @@ CreateSubscriptionStmt:
 		stmt.Publication = $7
 		stmt.Options = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -21347,6 +22872,7 @@ AlterSubscriptionStmt:
 		stmt.Subname = $3
 		stmt.Options = $5
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword subscriptionKeyword Name connectionKeyword SConst
 		{
@@ -21356,6 +22882,7 @@ AlterSubscriptionStmt:
 		stmt.Subname = $3
 		stmt.Conninfo = $5
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword subscriptionKeyword Name refreshKeyword publicationKeyword DefinitionOpt
 		{
@@ -21365,6 +22892,7 @@ AlterSubscriptionStmt:
 		stmt.Subname = $3
 		stmt.Options = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword subscriptionKeyword Name addKeyword publicationKeyword NameList DefinitionOpt
 		{
@@ -21375,6 +22903,7 @@ AlterSubscriptionStmt:
 		stmt.Publication = $6
 		stmt.Options = $7
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword subscriptionKeyword Name dropKeyword publicationKeyword NameList DefinitionOpt
 		{
@@ -21385,6 +22914,7 @@ AlterSubscriptionStmt:
 		stmt.Publication = $6
 		stmt.Options = $7
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword subscriptionKeyword Name setKeyword publicationKeyword NameList DefinitionOpt
 		{
@@ -21395,6 +22925,7 @@ AlterSubscriptionStmt:
 		stmt.Publication = $6
 		stmt.Options = $7
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword subscriptionKeyword Name enableKeyword
 		{
@@ -21415,6 +22946,7 @@ AlterSubscriptionStmt:
 
 		stmt.Options = makeList(defElemNode)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword subscriptionKeyword Name disableKeyword
 		{
@@ -21435,6 +22967,7 @@ AlterSubscriptionStmt:
 
 		stmt.Options = makeList(defElemNode)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword subscriptionKeyword Name skipKeyword Definition
 		{
@@ -21444,6 +22977,7 @@ AlterSubscriptionStmt:
 		stmt.Subname = $3
 		stmt.Options = $5
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -21456,6 +22990,7 @@ DropSubscriptionStmt:
 		stmt.MissingOk = false
 		stmt.Behavior = ast.DropBehavior($4)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword subscriptionKeyword ifKeyword existsKeyword Name DropBehaviorOpt
 		{
@@ -21465,6 +23000,7 @@ DropSubscriptionStmt:
 		stmt.MissingOk = true
 		stmt.Behavior = ast.DropBehavior($6)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -21481,6 +23017,7 @@ AlterObjectDependsStmt:
 		stmt.Extname = extname
 		stmt.Remove = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword procedureKeyword FunctionWithArgTypes NoOpt dependsKeyword onKeyword extensionKeyword Name
 		{
@@ -21493,6 +23030,7 @@ AlterObjectDependsStmt:
 		stmt.Extname = extname
 		stmt.Remove = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword routineKeyword FunctionWithArgTypes NoOpt dependsKeyword onKeyword extensionKeyword Name
 		{
@@ -21505,6 +23043,7 @@ AlterObjectDependsStmt:
 		stmt.Extname = extname
 		stmt.Remove = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword triggerKeyword Name onKeyword QualifiedName NoOpt dependsKeyword onKeyword extensionKeyword Name
 		{
@@ -21518,6 +23057,7 @@ AlterObjectDependsStmt:
 		stmt.Extname = extname
 		stmt.Remove = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword materializedKeyword viewKeyword QualifiedName NoOpt dependsKeyword onKeyword extensionKeyword Name
 		{
@@ -21530,6 +23070,7 @@ AlterObjectDependsStmt:
 		stmt.Extname = extname
 		stmt.Remove = $5
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword indexKeyword QualifiedName NoOpt dependsKeyword onKeyword extensionKeyword Name
 		{
@@ -21542,6 +23083,7 @@ AlterObjectDependsStmt:
 		stmt.Extname = extname
 		stmt.Remove = $4
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -21566,6 +23108,7 @@ AlterObjectSchemaStmt:
 		stmt.Object = $3
 		stmt.Newschema = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword collationKeyword AnyName setKeyword schemaKeyword Name
 		{
@@ -21575,6 +23118,7 @@ AlterObjectSchemaStmt:
 		stmt.Object = $3
 		stmt.Newschema = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword conversionKeyword AnyName setKeyword schemaKeyword Name
 		{
@@ -21584,6 +23128,7 @@ AlterObjectSchemaStmt:
 		stmt.Object = $3
 		stmt.Newschema = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword domainKeyword AnyName setKeyword schemaKeyword Name
 		{
@@ -21593,6 +23138,7 @@ AlterObjectSchemaStmt:
 		stmt.Object = $3
 		stmt.Newschema = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword extensionKeyword Name setKeyword schemaKeyword Name
 		{
@@ -21604,6 +23150,7 @@ AlterObjectSchemaStmt:
 		stmt.Object = object
 		stmt.Newschema = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword functionKeyword FunctionWithArgTypes setKeyword schemaKeyword Name
 		{
@@ -21613,6 +23160,7 @@ AlterObjectSchemaStmt:
 		stmt.Object = $3
 		stmt.Newschema = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword operatorKeyword OperatorWithArgTypes setKeyword schemaKeyword Name
 		{
@@ -21622,6 +23170,7 @@ AlterObjectSchemaStmt:
 		stmt.Object = $3
 		stmt.Newschema = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword operatorKeyword classKeyword AnyName usingKeyword Name setKeyword schemaKeyword Name
 		{
@@ -21631,6 +23180,7 @@ AlterObjectSchemaStmt:
 		stmt.Object = prependList(&ast.String{Str: $6}, $4)
 		stmt.Newschema = $9
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword operatorKeyword familyKeyword AnyName usingKeyword Name setKeyword schemaKeyword Name
 		{
@@ -21640,6 +23190,7 @@ AlterObjectSchemaStmt:
 		stmt.Object = prependList(&ast.String{Str: $6}, $4)
 		stmt.Newschema = $9
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword procedureKeyword FunctionWithArgTypes setKeyword schemaKeyword Name
 		{
@@ -21649,6 +23200,7 @@ AlterObjectSchemaStmt:
 		stmt.Object = $3
 		stmt.Newschema = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword routineKeyword FunctionWithArgTypes setKeyword schemaKeyword Name
 		{
@@ -21658,6 +23210,7 @@ AlterObjectSchemaStmt:
 		stmt.Object = $3
 		stmt.Newschema = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword tableKeyword TableName setKeyword schemaKeyword Name
 		{
@@ -21667,6 +23220,7 @@ AlterObjectSchemaStmt:
 		stmt.Relation = relationName($3)
 		stmt.Newschema = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword tableKeyword ifKeyword existsKeyword TableName setKeyword schemaKeyword Name
 		{
@@ -21677,6 +23231,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $8
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword statisticsKeyword AnyName setKeyword schemaKeyword Name
 		{
@@ -21686,6 +23241,7 @@ AlterObjectSchemaStmt:
 		stmt.Object = $3
 		stmt.Newschema = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword textKeyword searchKeyword parserKeyword AnyName setKeyword schemaKeyword Name
 		{
@@ -21695,6 +23251,7 @@ AlterObjectSchemaStmt:
 		stmt.Object = $5
 		stmt.Newschema = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword textKeyword searchKeyword dictionaryKeyword AnyName setKeyword schemaKeyword Name
 		{
@@ -21704,6 +23261,7 @@ AlterObjectSchemaStmt:
 		stmt.Object = $5
 		stmt.Newschema = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword textKeyword searchKeyword templateKeyword AnyName setKeyword schemaKeyword Name
 		{
@@ -21713,6 +23271,7 @@ AlterObjectSchemaStmt:
 		stmt.Object = $5
 		stmt.Newschema = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword textKeyword searchKeyword configurationKeyword AnyName setKeyword schemaKeyword Name
 		{
@@ -21722,6 +23281,7 @@ AlterObjectSchemaStmt:
 		stmt.Object = $5
 		stmt.Newschema = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword sequenceKeyword QualifiedName setKeyword schemaKeyword Name
 		{
@@ -21732,6 +23292,7 @@ AlterObjectSchemaStmt:
 		stmt.Relation = relationName(rv)
 		stmt.Newschema = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword sequenceKeyword ifKeyword existsKeyword QualifiedName setKeyword schemaKeyword Name
 		{
@@ -21743,6 +23304,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $8
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword viewKeyword QualifiedName setKeyword schemaKeyword Name
 		{
@@ -21753,6 +23315,7 @@ AlterObjectSchemaStmt:
 		stmt.Relation = relationName(rv)
 		stmt.Newschema = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword viewKeyword ifKeyword existsKeyword QualifiedName setKeyword schemaKeyword Name
 		{
@@ -21764,6 +23327,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $8
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword materializedKeyword viewKeyword QualifiedName setKeyword schemaKeyword Name
 		{
@@ -21774,6 +23338,7 @@ AlterObjectSchemaStmt:
 		stmt.Relation = relationName(rv)
 		stmt.Newschema = $7
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword materializedKeyword viewKeyword ifKeyword existsKeyword QualifiedName setKeyword schemaKeyword Name
 		{
@@ -21785,6 +23350,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $9
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword foreignKeyword tableKeyword TableName setKeyword schemaKeyword Name
 		{
@@ -21794,6 +23360,7 @@ AlterObjectSchemaStmt:
 		stmt.Relation = relationName($4)
 		stmt.Newschema = $7
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword foreignKeyword tableKeyword ifKeyword existsKeyword TableName setKeyword schemaKeyword Name
 		{
@@ -21804,6 +23371,7 @@ AlterObjectSchemaStmt:
 		stmt.Newschema = $9
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword typeKeyword AnyName setKeyword schemaKeyword Name
 		{
@@ -21813,6 +23381,7 @@ AlterObjectSchemaStmt:
 		stmt.Object = $3
 		stmt.Newschema = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -21825,6 +23394,7 @@ AlterOperatorStmt:
 		stmt.Opername = $3.(*ast.ObjectWithArgs)
 		stmt.Options = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -21832,10 +23402,12 @@ OperatorDefList:
 	OperatorDefElem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| OperatorDefList ',' OperatorDefElem
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -21847,6 +23419,7 @@ OperatorDefElem:
 		defElem.Defname = $1
 		defElem.Location = -1
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ColLabel '=' OperatorDefArg
 		{
@@ -21856,6 +23429,7 @@ OperatorDefElem:
 		defElem.Arg = $3
 		defElem.Location = -1
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ColLabel
 		{
@@ -21864,6 +23438,7 @@ OperatorDefElem:
 		defElem.Defname = $1
 		defElem.Location = -1
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -21876,6 +23451,7 @@ OperatorDefArg:
 		dataType := &ast.DataType{}
 		dataType.Type = tp
 		$$ = (ast.Node)(dataType)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| ReservedKeyword
 		{
@@ -21883,14 +23459,17 @@ OperatorDefArg:
 		value := &ast.String{}
 		value.Str = $1
 		$$ = value
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| QualAllOp
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| NumericOnly
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| SConst
 		{
@@ -21898,6 +23477,7 @@ OperatorDefArg:
 		value := &ast.String{}
 		value.Str = $1
 		$$ = value
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -21910,6 +23490,7 @@ AlterTypeStmt:
 		stmt.TypeName = tableNameFromList($3)
 		stmt.Options = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -21923,6 +23504,7 @@ AlterOwnerStmt:
 		stmt.Object = $3
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword collationKeyword AnyName ownerKeyword toKeyword RoleSpec
 		{
@@ -21932,6 +23514,7 @@ AlterOwnerStmt:
 		stmt.Object = $3
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword conversionKeyword AnyName ownerKeyword toKeyword RoleSpec
 		{
@@ -21941,6 +23524,7 @@ AlterOwnerStmt:
 		stmt.Object = $3
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword databaseKeyword Name ownerKeyword toKeyword RoleSpec
 		{
@@ -21952,6 +23536,7 @@ AlterOwnerStmt:
 		stmt.Object = object
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword domainKeyword AnyName ownerKeyword toKeyword RoleSpec
 		{
@@ -21961,6 +23546,7 @@ AlterOwnerStmt:
 		stmt.Object = $3
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword functionKeyword FunctionWithArgTypes ownerKeyword toKeyword RoleSpec
 		{
@@ -21970,6 +23556,7 @@ AlterOwnerStmt:
 		stmt.Object = $3
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword ProceduralOpt languageKeyword Name ownerKeyword toKeyword RoleSpec
 		{
@@ -21981,6 +23568,7 @@ AlterOwnerStmt:
 		stmt.Object = object
 		stmt.Newowner = $7.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword largeKeyword objectKeyword NumericOnly ownerKeyword toKeyword RoleSpec
 		{
@@ -21990,6 +23578,7 @@ AlterOwnerStmt:
 		stmt.Object = $4
 		stmt.Newowner = $7.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword operatorKeyword OperatorWithArgTypes ownerKeyword toKeyword RoleSpec
 		{
@@ -21999,6 +23588,7 @@ AlterOwnerStmt:
 		stmt.Object = $3
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword operatorKeyword classKeyword AnyName usingKeyword Name ownerKeyword toKeyword RoleSpec
 		{
@@ -22008,6 +23598,7 @@ AlterOwnerStmt:
 		stmt.Object = prependList(&ast.String{Str: $6}, $4)
 		stmt.Newowner = $9.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword operatorKeyword familyKeyword AnyName usingKeyword Name ownerKeyword toKeyword RoleSpec
 		{
@@ -22017,6 +23608,7 @@ AlterOwnerStmt:
 		stmt.Object = prependList(&ast.String{Str: $6}, $4)
 		stmt.Newowner = $9.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword procedureKeyword FunctionWithArgTypes ownerKeyword toKeyword RoleSpec
 		{
@@ -22026,6 +23618,7 @@ AlterOwnerStmt:
 		stmt.Object = $3
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword routineKeyword FunctionWithArgTypes ownerKeyword toKeyword RoleSpec
 		{
@@ -22035,6 +23628,7 @@ AlterOwnerStmt:
 		stmt.Object = $3
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword schemaKeyword Name ownerKeyword toKeyword RoleSpec
 		{
@@ -22046,6 +23640,7 @@ AlterOwnerStmt:
 		stmt.Object = object
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword typeKeyword AnyName ownerKeyword toKeyword RoleSpec
 		{
@@ -22055,6 +23650,7 @@ AlterOwnerStmt:
 		stmt.Object = $3
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword tablespaceKeyword Name ownerKeyword toKeyword RoleSpec
 		{
@@ -22066,6 +23662,7 @@ AlterOwnerStmt:
 		stmt.Object = object
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword statisticsKeyword AnyName ownerKeyword toKeyword RoleSpec
 		{
@@ -22075,6 +23672,7 @@ AlterOwnerStmt:
 		stmt.Object = $3
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword textKeyword searchKeyword dictionaryKeyword AnyName ownerKeyword toKeyword RoleSpec
 		{
@@ -22084,6 +23682,7 @@ AlterOwnerStmt:
 		stmt.Object = $5
 		stmt.Newowner = $8.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword textKeyword searchKeyword configurationKeyword AnyName ownerKeyword toKeyword RoleSpec
 		{
@@ -22093,6 +23692,7 @@ AlterOwnerStmt:
 		stmt.Object = $5
 		stmt.Newowner = $8.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword foreignKeyword dataKeyword wrapperKeyword Name ownerKeyword toKeyword RoleSpec
 		{
@@ -22104,6 +23704,7 @@ AlterOwnerStmt:
 		stmt.Object = object
 		stmt.Newowner = $8.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword serverKeyword Name ownerKeyword toKeyword RoleSpec
 		{
@@ -22115,6 +23716,7 @@ AlterOwnerStmt:
 		stmt.Object = object
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword eventKeyword triggerKeyword Name ownerKeyword toKeyword RoleSpec
 		{
@@ -22126,6 +23728,7 @@ AlterOwnerStmt:
 		stmt.Object = object
 		stmt.Newowner = $7.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword publicationKeyword Name ownerKeyword toKeyword RoleSpec
 		{
@@ -22137,6 +23740,7 @@ AlterOwnerStmt:
 		stmt.Object = object
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword subscriptionKeyword Name ownerKeyword toKeyword RoleSpec
 		{
@@ -22148,6 +23752,7 @@ AlterOwnerStmt:
 		stmt.Object = object
 		stmt.Newowner = $6.(*ast.RoleSpec)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22160,6 +23765,7 @@ AlterDefaultPrivilegesStmt:
 		stmt.Options = $4
 		stmt.Action = $5.(*ast.GrantStmt)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22167,10 +23773,12 @@ DefACLOptionListOpt:
 	DefACLOptionListOpt DefACLOption
 		{
 		$$ = appendList($1, $2)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -22183,6 +23791,7 @@ DefACLOption:
 		defElem.Arg = $3
 		defElem.Location = -1
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| forKeyword roleKeyword RoleList
 		{
@@ -22192,6 +23801,7 @@ DefACLOption:
 		defElem.Arg = $3
 		defElem.Location = -1
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| forKeyword userKeyword RoleList
 		{
@@ -22201,6 +23811,7 @@ DefACLOption:
 		defElem.Arg = $3
 		defElem.Location = -1
 		$$ = defElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22215,6 +23826,7 @@ DefACLAction:
 		stmt.GrantOption = $7
 		stmt.Grantor = roleSpecOrNil($8)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| revokeKeyword Privileges onKeyword DefaclPrivilegeTarget fromKeyword GranteeList GrantedByOpt DropBehaviorOpt
 		{
@@ -22227,6 +23839,7 @@ DefACLAction:
 		stmt.Grantor = roleSpecOrNil($7)
 		stmt.Behavior = ast.DropBehavior($8)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| revokeKeyword grantKeyword optionKeyword forKeyword Privileges onKeyword DefaclPrivilegeTarget fromKeyword GranteeList GrantedByOpt DropBehaviorOpt
 		{
@@ -22240,6 +23853,7 @@ DefACLAction:
 		stmt.Grantor = roleSpecOrNil($10)
 		stmt.Behavior = ast.DropBehavior($11)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22279,6 +23893,7 @@ AlterTSDictionaryStmt:
 		stmt.Dictname = $5
 		stmt.Options = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22293,6 +23908,7 @@ AlterTSConfigurationStmt:
 		stmt.Tokentype = $9
 		stmt.Dicts = $11
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword textKeyword searchKeyword configurationKeyword AnyName alterKeyword mappingKeyword forKeyword NameList withKeyword AnyNameList
 		{
@@ -22304,6 +23920,7 @@ AlterTSConfigurationStmt:
 		stmt.Dicts = $11
 		stmt.Override = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword textKeyword searchKeyword configurationKeyword AnyName alterKeyword mappingKeyword replaceKeyword AnyName withKeyword AnyName
 		{
@@ -22314,6 +23931,7 @@ AlterTSConfigurationStmt:
 		stmt.Dicts = makeList2($9, $11)
 		stmt.Replace = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword textKeyword searchKeyword configurationKeyword AnyName alterKeyword mappingKeyword forKeyword NameList replaceKeyword AnyName withKeyword AnyName
 		{
@@ -22325,6 +23943,7 @@ AlterTSConfigurationStmt:
 		stmt.Dicts = makeList2($11, $13)
 		stmt.Replace = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword textKeyword searchKeyword configurationKeyword AnyName dropKeyword mappingKeyword forKeyword NameList
 		{
@@ -22334,6 +23953,7 @@ AlterTSConfigurationStmt:
 		stmt.Cfgname = $5
 		stmt.Tokentype = $9
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword textKeyword searchKeyword configurationKeyword AnyName dropKeyword mappingKeyword ifKeyword existsKeyword forKeyword NameList
 		{
@@ -22344,6 +23964,7 @@ AlterTSConfigurationStmt:
 		stmt.Tokentype = $11
 		stmt.MissingOk = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22359,6 +23980,7 @@ CreateStatsStmt:
 		stmt.Relations = nodeList($8)
 		stmt.IfNotExists = false
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword statisticsKeyword ifKeyword notKeyword existsKeyword AnyName StatisticsKindListOpt onKeyword StatsParams fromKeyword TableRefs
 		{
@@ -22370,6 +23992,7 @@ CreateStatsStmt:
 		stmt.Relations = nodeList($11)
 		stmt.IfNotExists = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22377,10 +24000,12 @@ AnyNameOpt:
 	AnyName
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -22388,10 +24013,12 @@ StatisticsKindListOpt:
 	'(' NameList ')'
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -22399,10 +24026,12 @@ StatsParams:
 	StatsParam
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| StatsParams ',' StatsParam
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -22413,6 +24042,7 @@ StatsParam:
 		statsElem := &ast.StatsElem{}
 		statsElem.Name = $1
 		$$ = statsElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| FuncExprWindowless
 		{
@@ -22420,6 +24050,7 @@ StatsParam:
 		statsElem := &ast.StatsElem{}
 		statsElem.Expr = $1
 		$$ = statsElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| '(' AExpr ')'
 		{
@@ -22427,6 +24058,7 @@ StatsParam:
 		statsElem := &ast.StatsElem{}
 		statsElem.Expr = $2
 		$$ = statsElem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22443,6 +24075,7 @@ AlterStatsStmt:
 			stmt.Stxstattarget = int(iv.Ival)
 		}
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword statisticsKeyword ifKeyword existsKeyword AnyName setKeyword statisticsKeyword SetStatisticsValue
 		{
@@ -22455,6 +24088,7 @@ AlterStatsStmt:
 			stmt.Stxstattarget = int(iv.Ival)
 		}
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22465,10 +24099,12 @@ SetStatisticsValue:
 		value := &ast.Integer{}
 		value.Ival = $1
 		$$ = value
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| defaultKeyword
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22485,6 +24121,7 @@ CreateOpClassStmt:
 		stmt.Opfamilyname = $11
 		stmt.Items = $13
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22492,10 +24129,12 @@ OpClassItemList:
 	OpClassItem
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| OpClassItemList ',' OpClassItem
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -22512,6 +24151,7 @@ OpClassItem:
 		opClassItem.Number = int($2)
 		opClassItem.OrderFamily = $4
 		$$ = opClassItem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| operatorKeyword IConst OperatorWithArgTypes OpClassPurposeOpt RecheckOpt
 		{
@@ -22522,6 +24162,7 @@ OpClassItem:
 		opClassItem.Number = int($2)
 		opClassItem.OrderFamily = $4
 		$$ = opClassItem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| functionKeyword IConst FunctionWithArgTypes
 		{
@@ -22531,6 +24172,7 @@ OpClassItem:
 		opClassItem.Name = $3.(*ast.ObjectWithArgs)
 		opClassItem.Number = int($2)
 		$$ = opClassItem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| functionKeyword IConst '(' TypeList ')' FunctionWithArgTypes
 		{
@@ -22541,6 +24183,7 @@ OpClassItem:
 		opClassItem.Number = int($2)
 		opClassItem.ClassArgs = nodeList($4)
 		$$ = opClassItem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| storageKeyword Typename
 		{
@@ -22549,6 +24192,7 @@ OpClassItem:
 		opClassItem.Itemtype = ast.OPCLASS_ITEM_STORAGETYPE
 		opClassItem.Storedtype = $2
 		$$ = opClassItem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22567,10 +24211,12 @@ OpFamilyOpt:
 	familyKeyword AnyName
 		{
 		$$ = $2
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -22578,14 +24224,17 @@ OpClassPurposeOpt:
 	forKeyword searchKeyword
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| forKeyword orderKeyword byKeyword AnyName
 		{
 		$$ = $4
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -22609,6 +24258,7 @@ CreateOpFamilyStmt:
 		stmt.Opfamilyname = $4
 		stmt.Amname = $6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22623,6 +24273,7 @@ AlterOpFamilyStmt:
 		stmt.IsDrop = false
 		stmt.Items = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword operatorKeyword familyKeyword AnyName usingKeyword Name dropKeyword OpClassDropList
 		{
@@ -22633,6 +24284,7 @@ AlterOpFamilyStmt:
 		stmt.IsDrop = true
 		stmt.Items = $8
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22640,10 +24292,12 @@ OpClassDropList:
 	OpClassDrop
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| OpClassDropList ',' OpClassDrop
 		{
 		$$ = appendList($1, $3)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -22656,6 +24310,7 @@ OpClassDrop:
 		opClassItem.Number = int($2)
 		opClassItem.ClassArgs = nodeList($4)
 		$$ = opClassItem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| functionKeyword IConst '(' TypeList ')'
 		{
@@ -22665,6 +24320,7 @@ OpClassDrop:
 		opClassItem.Number = int($2)
 		opClassItem.ClassArgs = nodeList($4)
 		$$ = opClassItem
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22678,6 +24334,7 @@ DropOpClassStmt:
 		stmt.RemoveType = int(ast.OBJECT_OPCLASS)
 		stmt.Behavior = int($7)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword operatorKeyword classKeyword ifKeyword existsKeyword AnyName usingKeyword Name DropBehaviorOpt
 		{
@@ -22688,6 +24345,7 @@ DropOpClassStmt:
 		stmt.Behavior = int($9)
 		stmt.Missing_ok = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22700,6 +24358,7 @@ DropOpFamilyStmt:
 		stmt.RemoveType = int(ast.OBJECT_OPFAMILY)
 		stmt.Behavior = int($7)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword operatorKeyword familyKeyword ifKeyword existsKeyword AnyName usingKeyword Name DropBehaviorOpt
 		{
@@ -22710,6 +24369,7 @@ DropOpFamilyStmt:
 		stmt.Behavior = int($9)
 		stmt.Missing_ok = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22724,6 +24384,7 @@ CreateCastStmt:
 		stmt.Func = $10.(*ast.ObjectWithArgs)
 		stmt.Context = ast.CoercionContext($11)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword castKeyword '(' Typename asKeyword Typename ')' withoutKeyword functionKeyword CastContextOpt
 		{
@@ -22733,6 +24394,7 @@ CreateCastStmt:
 		stmt.Targettype = $6
 		stmt.Context = ast.CoercionContext($10)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword castKeyword '(' Typename asKeyword Typename ')' withKeyword inoutKeyword CastContextOpt
 		{
@@ -22743,6 +24405,7 @@ CreateCastStmt:
 		stmt.Context = ast.CoercionContext($10)
 		stmt.Inout = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22783,6 +24446,7 @@ DropCastStmt:
 		stmt.Behavior = int($9)
 		stmt.Missing_ok = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22818,6 +24482,7 @@ CreateTransformStmt:
 		stmt.Fromsql = fromsql
 		stmt.Tosql = tosql
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22825,18 +24490,22 @@ TransformElementList:
 	fromKeyword sqlKeyword withKeyword functionKeyword FunctionWithArgTypes ',' toKeyword sqlKeyword withKeyword functionKeyword FunctionWithArgTypes
 		{
 		$$ = makeList2($5, $11)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| toKeyword sqlKeyword withKeyword functionKeyword FunctionWithArgTypes ',' fromKeyword sqlKeyword withKeyword functionKeyword FunctionWithArgTypes
 		{
 		$$ = makeList2($11, $5)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| fromKeyword sqlKeyword withKeyword functionKeyword FunctionWithArgTypes
 		{
 		$$ = makeList2($5, nil)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| toKeyword sqlKeyword withKeyword functionKeyword FunctionWithArgTypes
 		{
 		$$ = makeList2(nil, $5)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -22856,6 +24525,7 @@ DropTransformStmt:
 		stmt.Behavior = int($8)
 		stmt.Missing_ok = $3
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22871,6 +24541,7 @@ CreateConversionStmt:
 		stmt.FuncName = $10
 		stmt.Def = $2
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22883,6 +24554,7 @@ DropOwnedStmt:
 		stmt.Roles = roleIdentities($4)
 		stmt.Cascade = ast.DropBehavior($5) == ast.DROP_CASCADE
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22894,6 +24566,7 @@ ReassignOwnedStmt:
 		stmt.Roles = roleIdentities($4)
 		stmt.NewRole = roleIdentity($6)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22937,6 +24610,7 @@ CreateMatViewStmt:
 		stmt.Objtype = "OBJECT"
 		stmt.IfNotExists = false
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| createKeyword UnloggedOpt materializedKeyword viewKeyword ifKeyword notKeyword existsKeyword CreateMVTarget asKeyword SelectStmt WithDataOpt
 		{
@@ -22950,6 +24624,7 @@ CreateMatViewStmt:
 		stmt.Objtype = "OBJECT"
 		stmt.IfNotExists = true
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22965,6 +24640,7 @@ CreateMVTarget:
 		intoClause.Options = $4
 		intoClause.TableSpaceName = $5
 		$$ = intoClause
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -22979,6 +24655,7 @@ RefreshMatViewStmt:
 		stmt.NoData = !$6
 		stmt.DataSpecified = !$6
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -23011,6 +24688,7 @@ ResourceGroupStmt:
 		stmt.ThreadPriority = resourceGroupThreadPriority($6, yylex)
 		stmt.State = resourceGroupState($6)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| alterKeyword resourceKeyword groupKeyword Name ResourceGroupOptionListOpt
 		{
@@ -23021,6 +24699,7 @@ ResourceGroupStmt:
 		stmt.ThreadPriority = resourceGroupThreadPriority($5, yylex)
 		stmt.State = resourceGroupState($5)
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| dropKeyword resourceKeyword groupKeyword Name ForceOpt
 		{
@@ -23029,6 +24708,7 @@ ResourceGroupStmt:
 		stmt.Name = $4
 		stmt.Force = $5
 		$$ = stmt
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
@@ -23047,10 +24727,12 @@ ResourceGroupOptionListOpt:
 	/* EMPTY */
 		{
 		$$ = nil
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| ResourceGroupOptionList
 		{
 		$$ = $1
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -23058,10 +24740,12 @@ ResourceGroupOptionList:
 	ResourceGroupOption
 		{
 		$$ = makeList($1)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	| ResourceGroupOptionList ResourceGroupOption
 		{
 		$$ = appendList($1, $2)
+		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -23077,6 +24761,7 @@ ResourceGroupOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| vcpuKeyword '=' IConst '-' IConst
 		{
@@ -23092,6 +24777,7 @@ ResourceGroupOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| threadPriorityKeyword '=' IConst
 		{
@@ -23104,6 +24790,7 @@ ResourceGroupOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| enableKeyword
 		{
@@ -23116,6 +24803,7 @@ ResourceGroupOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	| disableKeyword
 		{
@@ -23128,6 +24816,7 @@ ResourceGroupOption:
 		defElem.Arg = arg
 		defElem.Location = -1
 		$$ = (ast.Node)(defElem)
+		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
 	;
 
