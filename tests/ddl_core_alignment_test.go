@@ -32,6 +32,38 @@ func TestParseSharedCreateTableAsCore(t *testing.T) {
 	}
 }
 
+func TestCreateAsInlineBranches(t *testing.T) {
+	for _, tc := range []struct {
+		name, sql   string
+		ifNotExists bool
+		temporary   bool
+		persistence byte
+		query       bool
+		execute     string
+	}{
+		{name: "select", sql: "CREATE TABLE t AS SELECT 1", persistence: 'p', query: true},
+		{name: "select if not exists", sql: "CREATE UNLOGGED TABLE IF NOT EXISTS t AS SELECT 1", ifNotExists: true, temporary: true, persistence: 'u', query: true},
+		{name: "execute", sql: "CREATE TEMPORARY TABLE t AS EXECUTE q(1)", temporary: true, persistence: 't', execute: "execute"},
+		{name: "execute if not exists", sql: "CREATE UNLOGGED TABLE IF NOT EXISTS t AS EXECUTE q(1)", ifNotExists: true, temporary: true, persistence: 'u', execute: "execute"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			stmt := mustParseOne(t, tc.sql).(*ast.CreateTableStmt)
+			if stmt.IfNotExists != tc.ifNotExists || stmt.Temporary != tc.temporary || stmt.Table.Relpersistence != tc.persistence {
+				t.Fatalf("unexpected CTAS flags: %#v", stmt)
+			}
+			if (stmt.Select != nil) != tc.query || stmt.Execute != tc.execute {
+				t.Fatalf("unexpected CTAS source: %#v", stmt)
+			}
+			if stmt.Cols != nil || stmt.Constraints != nil || stmt.Inherits != nil || stmt.ReferTable != nil {
+				t.Fatalf("CTAS gained ordinary table fields: %#v", stmt)
+			}
+			if got, want := stmt.Span(), (loc.Span{Start: 0, End: loc.ByteOffset(len(tc.sql))}); got != want {
+				t.Fatalf("CTAS span = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
 func TestCreateTablePilotPostgreSQL(t *testing.T) {
 	p := parser.New()
 	for _, tc := range []struct {

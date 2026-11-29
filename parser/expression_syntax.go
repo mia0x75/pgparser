@@ -12,36 +12,6 @@ import (
 	"github.com/mia0x75/pgparser/opcode"
 )
 
-func binaryExpr(op opcode.Op, left, right ast.ExprNode, span loc.Span) *ast.BinaryOperationExpr {
-	expr := ast.NewBinaryOperationExpr(op, left, right)
-	expr.SetSpan(span)
-	return expr
-}
-
-func isNullExpr(expr ast.ExprNode, not bool, span loc.Span) *ast.IsNullExpr {
-	node := &ast.IsNullExpr{Expr: expr, Not: not}
-	node.SetSpan(span)
-	return node
-}
-
-func isTruthExpr(expr ast.ExprNode, not bool, truth int64, span loc.Span) *ast.IsTruthExpr {
-	node := &ast.IsTruthExpr{Expr: expr, Not: not, True: truth}
-	node.SetSpan(span)
-	return node
-}
-
-func patternInExpr(expr ast.ExprNode, list []ast.ExprNode, subquery ast.ExprNode, not bool, span loc.Span) *ast.PatternInExpr {
-	node := &ast.PatternInExpr{Expr: expr, List: list, Sel: subquery, Not: not}
-	node.SetSpan(span)
-	return node
-}
-
-func betweenExpr(expr, left, right ast.ExprNode, not bool, span loc.Span) *ast.BetweenExpr {
-	node := &ast.BetweenExpr{Expr: expr, Left: left, Right: right, Not: not}
-	node.SetSpan(span)
-	return node
-}
-
 func operatorName(l *ast.List) string {
 	if l == nil {
 		return ""
@@ -394,17 +364,6 @@ func groupingSetExprs(e ast.ExprNode) []ast.ExprNode {
 		return row.Items
 	}
 	return []ast.ExprNode{e}
-}
-
-// windowFuncExpr returns the window expression of a function call.
-func windowFuncExpr(fn *ast.FuncCallExpr, spec *ast.WindowSpec) ast.ExprNode {
-	wf := &ast.WindowFuncExpr{F: nameString(fn.Name), Args: fn.Args, Star: fn.Star,
-		FnNameParts: nameStrings(fn.Name), Distinct: fn.Distinct, OrderBy: fn.OrderBy,
-		Filter: fn.Filter, WithinGroup: fn.WithinGroup}
-	if spec != nil {
-		wf.Spec = *spec
-	}
-	return wf
 }
 
 // windowSpecsFromList returns the window specifications of a window clause list.

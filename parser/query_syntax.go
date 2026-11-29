@@ -8,19 +8,6 @@ import (
 	"github.com/mia0x75/pgparser/ast"
 )
 
-// makeSetOp returns the set operation of two query blocks.
-func makeSetOp(op ast.SetOprType, all bool, larg, rarg ast.Node) ast.Node {
-	operator := op
-	if all {
-		operator = allSetOprType(op)
-	}
-	return &ast.SetOprStmt{BaseSetOperation: pkast.BaseSetOperation{
-		Left:     queryNodeOf(larg),
-		Right:    queryNodeOf(rarg),
-		Operator: operator,
-	}}
-}
-
 // queryNodeOf returns the query node of a set operand.
 func queryNodeOf(n ast.Node) ast.QueryNode {
 	query, _ := n.(ast.QueryNode)
@@ -38,22 +25,6 @@ func allSetOprType(op ast.SetOprType) ast.SetOprType {
 		return ast.IntersectAll
 	}
 	return op
-}
-
-// setWithClause sets the with clause of a select statement.
-func setWithClause(n ast.Node, with ast.Node) ast.Node {
-	if w, ok := with.(*ast.WithClause); ok {
-		n = selectClauseNode(n)
-		switch v := n.(type) {
-		case *ast.SelectStmt:
-			v.With = w
-		case *ast.SetOprStmt:
-			v.With = w
-		case *ast.QueryTailStmt:
-			v.With = w
-		}
-	}
-	return n
 }
 
 // currentLimit returns the dialect limit of a shared limit node.
@@ -116,30 +87,6 @@ func selectClauseNode(n ast.Node) ast.Node {
 	}
 }
 
-// applySelectClauses sets the from, where, group by, having and window clauses
-// of a select statement.
-func applySelectClauses(n *ast.SelectStmt, from []ast.ResultSetNode, where ast.ExprNode, group *GroupClause,
-	having ast.ExprNode, window ast.Node) {
-	if len(from) > 0 {
-		n.From = fromClauseOfNodes(from)
-	}
-	if where != nil {
-		n.Where = where
-	}
-	if group != nil && group.List != nil {
-		n.GroupBy = &ast.GroupByClause{
-			BaseGroupByClause: pkast.BaseGroupByClause{Items: groupItemsFromList(group.List)},
-			Distinct:          group.Distinct,
-		}
-	}
-	if having != nil {
-		n.Having = having
-	}
-	if window != nil {
-		n.WindowSpecs = windowSpecNodesFromList(window.(*ast.List))
-	}
-}
-
 // LIMIT and OFFSET can arrive in separate reductions of a parenthesized query.
 func limitClause(l *SelectLimit, current *ast.Limit) *ast.Limit {
 	if l == nil || (l.LimitCount == nil && l.LimitOffset == nil) {
@@ -156,14 +103,6 @@ func limitClause(l *SelectLimit, current *ast.Limit) *ast.Limit {
 		current.Offset = l.LimitOffset
 	}
 	return current
-}
-
-// limitValueClause returns the select limit of a limit value.
-func limitValueClause(count ast.ExprNode) *SelectLimit {
-	return &SelectLimit{
-		LimitCount:  count,
-		LimitOption: ast.LIMIT_OPTION_COUNT,
-	}
 }
 
 // applyLocking sets the lock clauses of a select statement.
@@ -214,17 +153,6 @@ func applyLocking(n *ast.SelectStmt, locking ast.Node) {
 			}
 		}
 	}
-}
-
-// makeTableSource returns the table source of a qualified name.
-func makeTableSource(l yyLexer, names *ast.List, span loc.Span) *ast.TableSource {
-	parts := make([]lex.Ident, 0, len(names.Items))
-	for _, item := range names.Items {
-		if name, ok := item.(*ast.String); ok {
-			parts = append(parts, syntaxIdent(l, name.Str, name.Span()))
-		}
-	}
-	return syntaxTableSource(syntaxTableName(syntaxName(parts...)), span)
 }
 
 // fromRelationOfNodes returns the relation tree of a from list.
@@ -281,22 +209,6 @@ func cteCycleClause(n ast.Node) *ast.CTECycleClause {
 		return nil
 	}
 	return cycle
-}
-
-// makeJoin returns the join of two table references.
-func makeJoin(tp pkast.JoinType, left, right ast.Node, qual *joinQual, natural bool) ast.Node {
-	join := &ast.Join{BaseJoinExpr: pkast.BaseJoinExpr{
-		Left:    resultSetNodeOf(left),
-		Right:   resultSetNodeOf(right),
-		Type:    tp,
-		Natural: natural,
-	}}
-	if qual != nil {
-		join.On = qual.on
-		join.Using = qual.using
-		join.UsingAlias = qual.alias
-	}
-	return join
 }
 
 // columnNamesFromList returns the column names of a name list.

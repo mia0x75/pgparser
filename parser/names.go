@@ -144,12 +144,6 @@ func syntaxTableNames(l yyLexer, list *ast.List) []*ast.TableName {
 	return names
 }
 
-func syntaxSelectItem(expr ast.ExprNode, alias lex.Ident, span loc.Span) *ast.SelectItem {
-	item := &ast.SelectItem{Expr: expr, Alias: alias}
-	item.SetSpan(span)
-	return item
-}
-
 func syntaxWildcard(qualifier ast.QualifiedName, span loc.Span) *ast.WildcardExpr {
 	wildcard := &ast.WildcardExpr{Qualifier: qualifier}
 	wildcard.SetSpan(span)
@@ -161,15 +155,6 @@ func indexNameFromTableName(table *ast.TableName) ast.QualifiedName {
 		return ast.QualifiedName{}
 	}
 	return table.Name
-}
-
-func syntaxTableSource(source ast.ResultSetNode, span loc.Span) *ast.TableSource {
-	table := &ast.TableSource{BaseTableSource: pkast.BaseTableSource{
-		Source: source,
-		Alias:  lex.Ident{Span: loc.InvalidSpan()},
-	}}
-	table.SetSpan(span)
-	return table
 }
 
 func syntaxFromClause(table ast.ResultSetNode) *ast.FromClause {
@@ -195,14 +180,6 @@ func syntaxSourceAlias(l yyLexer, name string, span loc.Span, columns *ast.List)
 		}
 	}
 	return alias
-}
-
-func applySourceAlias(table *ast.TableSource, alias *sourceAlias) {
-	if alias != nil {
-		table.Alias = alias.name
-		table.Columns = alias.columns
-		table.ColDefs = alias.defs
-	}
 }
 
 // tableNameFromList returns the table name of a qualified name list.

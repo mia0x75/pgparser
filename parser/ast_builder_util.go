@@ -524,52 +524,6 @@ func databaseOptions(l *ast.List) []*ast.DatabaseOption {
 	return defElemsToDatabaseOptions(l)
 }
 
-// dropObjectStmt returns the drop statement of an object type.
-func dropObjectStmt(removeType int, objects []*ast.TableName, ifExists bool, behavior int) ast.Node {
-	switch ast.ObjectType(removeType) {
-	case ast.OBJECT_TABLE:
-		return &ast.DropTableStmt{
-			IfExists: ifExists,
-			Tables:   objects,
-		}
-	case ast.OBJECT_SEQUENCE:
-		return &ast.DropSequenceStmt{
-			IfExists: ifExists,
-			Names:    objects,
-		}
-	case ast.OBJECT_VIEW:
-		return &ast.DropTableStmt{
-			Tables: objects,
-			IsView: true,
-		}
-	case ast.OBJECT_INDEX:
-		if len(objects) > 0 {
-			return &ast.DropIndexStmt{
-				IfExists:  ifExists,
-				IndexName: indexNameFromTableName(objects[0]),
-			}
-		}
-	case ast.OBJECT_FUNCTION:
-		stmt := &ast.DropFunctionStmt{IfExists: ifExists, Names: objects, Behavior: ast.DropBehavior(behavior)}
-		if len(objects) > 0 {
-			stmt.Name = objects[0]
-		}
-		return stmt
-	case ast.OBJECT_PROCEDURE:
-		stmt := &ast.DropProcedureStmt{IfExists: ifExists, Names: objects, Behavior: ast.DropBehavior(behavior)}
-		if len(objects) > 0 {
-			stmt.Name = objects[0]
-		}
-		return stmt
-	}
-	return &ast.DropStmt{
-		Objects:    objects,
-		RemoveType: removeType,
-		Behavior:   behavior,
-		Missing_ok: ifExists,
-	}
-}
-
 // truncateOnly returns the ONLY marker of a truncate statement.
 func truncateOnly(list *ast.List) bool {
 	if list == nil || len(list.Items) == 0 {
@@ -620,21 +574,6 @@ func showStmtType(name string) ast.ShowStmtType {
 	return ast.ShowVariables
 }
 
-// operatorExpr returns the expression of a binary operator.
-func operatorExpr(name string, l, r ast.ExprNode) ast.ExprNode {
-	switch name {
-	case "~~":
-		return &ast.PatternLikeExpr{Expr: l, Pattern: r}
-	case "!~~":
-		return &ast.PatternLikeExpr{Expr: l, Pattern: r, Not: true}
-	case "~~*":
-		return &ast.PatternLikeExpr{Expr: l, Pattern: r, ILike: true}
-	case "!~~*":
-		return &ast.PatternLikeExpr{Expr: l, Pattern: r, Not: true, ILike: true}
-	}
-	return ast.NewBinaryOperationExprByName(name, l, r)
-}
-
 // indexIncludeNames returns the column names of an index include list.
 func indexIncludeNames(l *ast.List) []*ast.ColumnName {
 	if l == nil {
@@ -650,14 +589,6 @@ func indexIncludeNames(l *ast.List) []*ast.ColumnName {
 		}
 	}
 	return result
-}
-
-// setLocalStatement returns the local set statement of a set clause.
-func setLocalStatement(n ast.Node) ast.Node {
-	if v, ok := n.(*ast.VariableSetStmt); ok {
-		v.IsLocal = true
-	}
-	return n
 }
 
 // doExprs returns the body expressions of a do statement.
@@ -696,36 +627,6 @@ func doLanguage(l *ast.List) string {
 		}
 	}
 	return ""
-}
-
-// dropFunctionStmt returns the drop function statement of a function list.
-func dropFunctionStmt(ifExists bool, l *ast.List, behavior int) ast.Node {
-	names, args := routineDropTargets(l)
-	if len(names) == 0 {
-		return &ast.DropFunctionStmt{IfExists: ifExists}
-	}
-	return &ast.DropFunctionStmt{
-		IfExists:  ifExists,
-		Name:      names[0],
-		Names:     names,
-		Arguments: args,
-		Behavior:  ast.DropBehavior(behavior),
-	}
-}
-
-// dropProcedureStmt returns the drop procedure statement of a function list.
-func dropProcedureStmt(ifExists bool, l *ast.List, behavior int) ast.Node {
-	names, args := routineDropTargets(l)
-	if len(names) == 0 {
-		return &ast.DropProcedureStmt{IfExists: ifExists}
-	}
-	return &ast.DropProcedureStmt{
-		IfExists:  ifExists,
-		Name:      names[0],
-		Names:     names,
-		Arguments: args,
-		Behavior:  ast.DropBehavior(behavior),
-	}
 }
 
 func routineDropTargets(l *ast.List) ([]*ast.TableName, []*ast.List) {
@@ -878,32 +779,6 @@ func exprIntValue(e ast.ExprNode) int64 {
 		return int64(v)
 	}
 	return 0
-}
-
-// dropRoutineStmt returns the drop routine statement of a function list.
-func dropRoutineStmt(ifExists bool, l *ast.List, behavior int) ast.Node {
-	names, _ := routineDropTargets(l)
-	return &ast.DropStmt{
-		RemoveType: int(ast.OBJECT_ROUTINE),
-		Objects:    names,
-		Missing_ok: ifExists,
-		Behavior:   behavior,
-	}
-}
-
-// dropTriggerStmt returns the drop trigger statement of a trigger name and table.
-func dropTriggerStmt(ifExists bool, name string, table ast.Node) ast.Node {
-	stmt := &ast.DropTriggerStmt{
-		IfExists: ifExists,
-	}
-	switch v := table.(type) {
-	case *ast.RangeVar:
-		stmt.Table = syntaxTableName(nameFromParts(v.Schemaname, v.Relname))
-	case *ast.List:
-		stmt.Table = tableNameFromList(v)
-	}
-	stmt.Name = syntaxTableName(nameFromString(name))
-	return stmt
 }
 
 // resultSetNodeOf returns the result set node of a table reference.

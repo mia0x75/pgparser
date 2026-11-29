@@ -6,26 +6,6 @@ import (
 	"github.com/mia0x75/pgparser/ast"
 )
 
-func makeReferenceDef(names, columns *ast.List, match int64, actions *KeyActions) *ast.ReferenceDef {
-	ref := &ast.ReferenceDef{
-		Table:         tableNameFromList(names),
-		IndexColNames: makeIndexColNameList(columns),
-		Match:         byte(match),
-	}
-	if actions != nil {
-		if action := actions.DeleteAction; action != nil {
-			ref.OnDelete = &ast.OnDeleteOpt{
-				ReferOpt: referenceAction(action.Action),
-				Columns:  columnNamesFromList(action.Cols),
-			}
-		}
-		if action := actions.UpdateAction; action != nil {
-			ref.OnUpdate = &ast.OnUpdateOpt{ReferOpt: referenceAction(action.Action)}
-		}
-	}
-	return ref
-}
-
 func referenceAction(action byte) ast.ReferOptionType {
 	switch action {
 	case 'r':

@@ -18,6 +18,7 @@ import (
 	"github.com/mia0x75/parserkit/loc"
 
 	"github.com/mia0x75/pgparser/ast"
+	"github.com/mia0x75/pgparser/auth"
 	"github.com/mia0x75/pgparser/opcode"
 	"github.com/mia0x75/pgparser/types"
 )
@@ -664,15 +665,15 @@ import (
 	Start
 	StatementList
 %type <list>
-	ResourceGroupOptions
+	ResourceGroupOptionListOpt
 	ResourceGroupOptionList
-	OptIndexName
+	IndexNameOpt
 %type <list>
 	NumericOnlyList
 %type <node>
 	Statement
-	StatementNoLegacy
-	TransactionStmtLegacy
+	StatementWithoutBeginEndTransactions
+	BeginEndTransactionStmt
 	SelectStmt
 	SimpleSelect
 	SelectClause
@@ -716,11 +717,11 @@ import (
 	Field
 %type <expr>
 	WhereClauseOpt
-	WhereClause
+	WhereOrCurrentOfClauseOpt
 %type <list>
 	FunctionName
 %type <froms>
-	TableRefsClause
+	FromClauseOpt
 %type <node>
 	TableRef
 	TableName
@@ -729,13 +730,13 @@ import (
 	FuncTable
 	TablesampleClause
 %type <boolean>
-	OptOrdinality
+	OrdinalityOpt
 	ResourceGroupType
-	OptForce
+	ForceOpt
 %type <boolean>
-	OptTable
+	TableOpt
 %type <expr>
-	OptRepeatableClause
+	RepeatableClauseOpt
 %type <jtype>
 	JoinType
 %type <fields>
@@ -745,27 +746,27 @@ import (
 %type <froms>
 	TableRefs
 %type <grpclause>
-	GroupByClause
+	GroupByClauseOpt
 %type <list>
 	GroupByList
 %type <node>
 	GroupByItem
 %type <expr>
-	HavingClause
+	HavingClauseOpt
 %type <node>
 	EmptyGroupingSet
 	CubeClause
 	RollupClause
 	GroupingSetsClause
 %type <node>
-	OrderBy
-	OrderByOpt
+	OrderByClause
+	OrderByClauseOpt
 %type <list>
 	ByList
 %type <exprs>
 	ExpressionList
 %type <list>
-	OptIndirection
+	IndirectionOpt
 	Indirection
 	FuncArgList
 	FuncArgListOpt
@@ -791,7 +792,7 @@ import (
 %type <alias>
 	TableAsNameOpt
 	AliasClause
-	FuncAliasClause
+	FuncAliasClauseOpt
 %type <str>
 	UnReservedKeyword
 	ColNameKeyword
@@ -802,24 +803,24 @@ import (
 	AnyName
 	QualifiedName
 %type <ival>
-	Order
+	SortDirectionOpt
 %type <ival>
 	IConst
 %type <str>
 	SConst
 %type <boolean>
-	OptAllClause
+	AllKeywordOpt
 %type <ival>
-	SetQuantifier
+	SetQuantifierOpt
 %type <exprs>
 	DistinctClause
 %type <exprs>
 %type <node>
 	WithClause
-	OptWithClause
+	WithClauseOpt
 	WithClauseItem
 %type <ival>
-	OptMaterialized
+	MaterializedOpt
 %type <ctes>
 	WithList
 %type <list>
@@ -828,39 +829,39 @@ import (
 %type <node>
 	WindowDefinition
 	WindowSpec
-	OverClause
-	OptWindowFrameClause
+	OverClauseOpt
+	WindowFrameClauseOpt
 %type <frame>
 	WindowFrameExtent
 %type <bound>
 	WindowFrameBound
 %type <str>
-	OptExistingWindowName
+	ExistingWindowNameOpt
 %type <exprs>
-	OptPartitionClause
+	WindowPartitionClauseOpt
 %type <exclusion>
-	OptWindowFrameExclusion
+	WindowFrameExclusionOpt
 %type <node>
-	WithinGroupClause
+	WithinGroupClauseOpt
 %type <expr>
-	FilterClause
+	FilterClauseOpt
 %type <node>
 	FuncExprWindowless
 %type <slimit>
 	SelectLimit
 	LimitClause
-	OptSelectLimit
+	SelectLimitOpt
 %type <list>
 	ForLockingClause
-	OptForLockingClause
+	ForLockingClauseOpt
 	ForLockingItems
 %type <node>
 	ForLockingItem
 %type <ival>
 	ForLockingStrength
-	OptNowaitOrSkip
+	LockWaitPolicyOpt
 %type <list>
-	LockedRelsList
+	LockedRelsListOpt
 %type <expr>
 	OffsetClause
 	SelectLimitValue
@@ -872,8 +873,8 @@ import (
 	SubqueryOp
 %type <expr>
 	CaseExpr
-	CaseDefault
-	CaseArg
+	CaseDefaultOpt
+	CaseArgOpt
 %type <node>
 	WhenClause
 %type <list>
@@ -883,7 +884,7 @@ import (
 	SimpleTypename
 	GenericType
 	Numeric
-	OptFloat
+	FloatPrecisionOpt
 	Character
 %type <tp>
 	ConstDatetime
@@ -896,22 +897,22 @@ import (
 	ConstBit
 	ConstCharacter
 %type <boolean>
-	OptTimezone
+	TimezoneOpt
 %type <list>
-	OptInterval
+	IntervalQualifierOpt
 %type <list>
 	IntervalSecond
 %type <exprs>
-	OptTypeModifiers
+	TypeModifiersOpt
 %type <list>
-	OptArrayBounds
+	ArrayBoundsOpt
 %type <str>
 	TypeFunctionName
 %type <boolean>
-	OptVarying
+	VaryingOpt
 %type <expr>
 	ArrayExpr
-	OptSliceBound
+	SliceBoundOpt
 %type <exprs>
 	ArrayExprList
 %type <expr>
@@ -927,11 +928,11 @@ import (
 %type <exprs>
 	InsertColumnList
 %type <fields>
-	ReturningOpt
+	ReturningClauseOpt
 %type <node>
 	InsertColumnItem
 %type <node>
-	OptOnConflict
+	OnConflictClauseOpt
 %type <node>
 	ValuesClause
 %type <assignments>
@@ -940,13 +941,13 @@ import (
 %type <node>
 	Assignment
 %type <node>
-	IntoClause
-	OptTempTableName
+	IntoClauseOpt
+	IntoTableName
 %type <list>
 %type <node>
 %type <node>
-	OptSearchClause
-	OptCycleClause
+	SearchClauseOpt
+	CycleClauseOpt
 %type <joinqual>
 	JoinQual
 %type <node>
@@ -955,17 +956,17 @@ import (
 %type <node>
 	DeleteStmt
 %type <froms>
-	UsingClause
+	UsingClauseOpt
 %type <node>
-	RelationExprOptAlias
+	RelationExprWithOptionalAlias
 %type <node>
 	CreateTableStmt
 %type <ival>
-	OptTemp
+	TablePersistenceOpt
 %type <list>
-	OptTableElementList
+	TableElementListOpt
 	TableElementList
-	OptTypedTableElementList
+	ParenthesizedTypedTableElementListOpt
 	TypedTableElementList
 %type <node>
 	TypedTableElement
@@ -980,7 +981,7 @@ import (
 	TableLikeOption
 %type <colopts>
 	ColConstraintList
-	OptColumnConstraints
+	ColumnConstraintListOpt
 %type <node>
 	ColConstraint
 	ColConstraintElem
@@ -990,23 +991,23 @@ import (
 	DomainConstraint
 	DomainConstraintElem
 %type <list>
-	OptColumnList
+	ParenthesizedColumnListOpt
 	ColumnList
 %type <partspec>
-	OptPartitionSpec
+	PartitionSpecOpt
 	PartitionSpecRule
 %type <list>
-	OptWith
+	TableStorageOptionsOpt
 %type <ival>
-	OnCommitOption
+	OnCommitClauseOpt
 %type <ident>
-	OptTablespace
+	TablespaceOpt
 %type <str>
-	OptAccessMethod
+	TableAccessMethodClauseOpt
 %type <list>
 	PartParams
-	OptInherit
-	OptCollate
+	InheritClauseOpt
+	CollationNameClauseOpt
 %type <node>
 	PartElem
 %type <partbound>
@@ -1021,38 +1022,38 @@ import (
 %type <node>
 	AlterTableCmd
 %type <ival>
-	OptDropBehavior
+	DropBehaviorOpt
 %type <ival>
 	ObjectTypeAnyName
 %type <list>
 	AnyNameList
 %type <node>
-	IndexStmt
+	CreateIndexStmt
 %type <boolean>
-	OptUnique
-	OptConcurrently
+	UniqueOpt
+	ConcurrentlyOpt
 %type <str>
-	OptSingleName
+	SchemaNameOpt
 %type <ident>
-	AccessMethodClause
+	IndexAccessMethodClauseOpt
 %type <str>
-	OptName
+	ReindexObjectNameOpt
 %type <list>
 	IndexParams
-	OptInclude
+	IncludeOpt
 	IndexIncludingParams
 %type <node>
 	IndexElem
 %type <ival>
-	OptNullsOrder
+	NullsOrderOpt
 %type <node>
 	CreateViewStmt
 %type <ival>
-	OptCheckOption
+	ViewCheckOptionOpt
 %type <node>
 	CreateFunctionStmt
 %type <boolean>
-	OptOrReplace
+	OrReplaceOpt
 %type <list>
 	FuncArgsWithDefaults
 	FuncArgsWithDefaultsList
@@ -1071,13 +1072,13 @@ import (
 	FuncReturn
 	FuncType
 %type <list>
-	CreateFuncOptList
-	OptCreateFuncOptList
+	CreateFuncOptionList
+	CreateFuncOptionListOpt
 %type <node>
-	CreateFuncOptItem
-	CommonFuncOptItem
+	CreateFuncOptionItem
+	CommonFuncOptionItem
 %type <node>
-	OptRoutineBody
+	RoutineBodyOpt
 	ReturnStmt
 	RoutineBodyStmt
 %type <list>
@@ -1085,7 +1086,7 @@ import (
 %type <node>
 	TransactionStmt
 %type <boolean>
-	OptTransactionChain
+	TransactionChainOpt
 %type <node>
 	ExplainStmt
 	ExplainableStmt
@@ -1093,19 +1094,19 @@ import (
 	CopyStmt
 %type <boolean>
 	CopyFrom
-	OptProgram
+	ProgramOpt
 %type <strp>
 	CopyFileName
 %type <list>
 	UtilityOptionList
-	CopyOptList
+	CopyOptionListOpt
 	CopyOptions
 	TransactionModeList
-	TransactionModeListOrEmpty
+	TransactionModeListOpt
 %type <node>
-	CopyOptItem
-	OptBinary
-	CopyDelimiter
+	CopyOptionItem
+	BinaryOpt
+	CopyDelimiterOpt
 	TransactionModeItem
 %type <str>
 	IsoLevel
@@ -1114,11 +1115,11 @@ import (
 %type <str>
 	UtilityOptionName
 %type <node>
-	UtilityOptionArg
+	UtilityOptionArgOpt
 %type <list>
 	UtilityOptionArgList
 %type <str>
-	OptBooleanOrString
+	BooleanOrString
 %type <node>
 	NumericOnly
 %type <node>
@@ -1134,9 +1135,9 @@ import (
 	Grantee
 	RoleSpec
 %type <boolean>
-	OptGrantGrantOption
+	WithGrantOptionOpt
 %type <node>
-	CheckPointStmt
+	CheckpointStmt
 	DiscardStmt
 	ListenStmt
 	UnlistenStmt
@@ -1154,11 +1155,11 @@ import (
 %type <list>
 	QualifiedNameList
 %type <node>
-	VariableSetStmt
-	VariableShowStmt
-	VariableResetStmt
+	SetStmt
+	ShowStmt
+	ResetStmt
 %type <node>
-	PreparedStmt
+	PrepareStmt
 	ExecuteStmt
 	DeallocateStmt
 %type <node>
@@ -1178,11 +1179,11 @@ import (
 %type <ival>
 	DocumentOrContent
 %type <tps>
-	PrepTypeClause
+	PrepTypeClauseOpt
 %type <exprs>
-	ExecuteParamClause
+	ExecuteParamClauseOpt
 %type <str>
-	OptEncoding
+	EncodingOpt
 %type <node>
 	ResetRest
 	GenericReset
@@ -1202,34 +1203,34 @@ import (
 	CommentStmt
 	SecLabelStmt
 %type <boolean>
-	OptRestartSequences
-	OptNowait
-	OptVerbose
-	OptAnalyze
-	OptFull
-	OptFreeze
+	IdentityRestartClauseOpt
+	NowaitOpt
+	VerboseOpt
+	AnalyzeOpt
+	FullOpt
+	FreezeOpt
 %type <list>
 	RelationExprList
-	OptVacuumRelationList
+	VacuumRelationListOpt
 	VacuumRelationList
 %type <node>
 	VacuumRelation
 %type <ival>
-	OptLock
+	LockModeClauseOpt
 	LockType
 	ReindexTargetType
 	ReindexTargetMultitable
-	OptNoLog
+	UnloggedOpt
 %type <str>
-	ClusterIndexSpecification
+	ClusterIndexSpecificationOpt
 	ColumnCompression
 	CommentText
-	OptProvider
+	ProviderOpt
 %type <ival>
 	ObjectTypeName
 	ObjectTypeNameOnAnyName
 %type <list>
-	OptReindexOptionList
+	ReindexOptionsClauseOpt
 %type <node>
 	DeclareCursorStmt
 	FetchStmt
@@ -1237,8 +1238,8 @@ import (
 	CallStmt
 	DoStmt
 %type <ival>
-	CursorOptions
-	OptHold
+	CursorOptionListOpt
+	CursorHoldClauseOpt
 %type <node>
 	FetchArgs
 %type <node>
@@ -1250,7 +1251,7 @@ import (
 	MergeDelete
 	MergeInsert
 %type <expr>
-	OptMergeWhenCondition
+	MergeWhenConditionOpt
 %type <exprs>
 	MergeValuesClause
 %type <ival>
@@ -1259,9 +1260,9 @@ import (
 %type <ival>
 	OverrideKind
 %type <list>
-	DoStmtOptList
+	DoStmtOptionList
 %type <node>
-	DoStmtOptItem
+	DoStmtOptionItem
 %type <node>
 	CreateRoleStmt
 	AlterRoleStmt
@@ -1275,11 +1276,11 @@ import (
 	GrantRoleStmt
 	RevokeRoleStmt
 %type <list>
-	OptRoleList
-	AlterOptRoleList
+	CreateRoleOptionListOpt
+	AlterRoleOptionListOpt
 %type <node>
-	CreateOptRoleElem
-	AlterOptRoleElem
+	CreateRoleOption
+	AlterRoleOption
 %type <str>
 	RoleId
 %type <list>
@@ -1287,13 +1288,13 @@ import (
 %type <node>
 	SetResetClause
 %type <node>
-	OptGrantedBy
+	GrantedByOpt
 %type <list>
-	GrantRoleOptList
+	GrantRoleOptionList
 %type <node>
-	GrantRoleOpt
+	GrantRoleOption
 %type <node>
-	GrantRoleOptValue
+	GrantRoleOptionValue
 %type <ival>
 	AddDrop
 %type <node>
@@ -1303,12 +1304,12 @@ import (
 	DropDatabaseStmt
 	AlterSystemStmt
 %type <list>
-	CreateDatabaseOptList
-	CreateDatabaseOptItems
+	CreateDatabaseOptionListOpt
+	CreateDatabaseOptionList
 %type <node>
-	CreateDatabaseOptItem
+	CreateDatabaseOptionItem
 %type <str>
-	CreateDatabaseOptName
+	CreateDatabaseOptionName
 %type <list>
 	DropOptionList
 %type <node>
@@ -1324,10 +1325,10 @@ import (
 	AlterCollationStmt
 	AlterCompositeTypeStmt
 %type <list>
-	OptSchemaEltList
-	OptParenthesizedSequenceOptList
-	OptSequenceOptList
-	SequenceOptList
+	SchemaElementListOpt
+	ParenthesizedSequenceOptionListOpt
+	SequenceOptionListOpt
+	SequenceOptionList
 %type <list>
 	AlterIdentityColumnOptionList
 %type <node>
@@ -1335,7 +1336,7 @@ import (
 %type <ival>
 	GeneratedWhen
 %type <node>
-	SequenceOptElem
+	SequenceOptionElem
 %type <node>
 	SchemaStmt
 %type <list>
@@ -1345,12 +1346,12 @@ import (
 %type <node>
 	AlterColumnDefault
 %type <boolean>
-	OptIfNotExists
+	IfNotExistsOpt
 %type <node>
 	TableFuncElement
 	RowsFromItem
 %type <node>
-	OptCollateClause
+	CollationClauseOpt
 %type <node>
 	DefineStmt
 	CompositeTypeStmt
@@ -1366,11 +1367,11 @@ import (
 	DefArg
 	OldAggrElem
 %type <list>
-	OptTableFuncElementList
+	TableFuncElementListOpt
 	TableFuncElementList
-	OptColDefList
+	ColumnDefinitionListOpt
 %type <list>
-	OptEnumValList
+	EnumValListOpt
 	EnumValList
 %type <list>
 	AggrArgs
@@ -1391,13 +1392,13 @@ import (
 	RemoveOperStmt
 %type <node>
 	CreateTriggerStmt
-	CreateEventTrigStmt
-	AlterEventTrigStmt
+	CreateEventTriggerStmt
+	AlterEventTriggerStmt
 %type <node>
 	RuleStmt
 	CreatePLangStmt
 %type <list>
-	AlterFuncOptList
+	AlterFuncOptionList
 %type <list>
 	FunctionWithArgTypesList
 	FuncArgs
@@ -1421,16 +1422,16 @@ import (
 	TriggerEvents
 	TriggerOneEvent
 %type <boolean>
-	TriggerForSpec
+	TriggerForSpecOpt
 	TriggerForType
 %type <node>
-	TriggerWhen
+	TriggerWhenOpt
 %type <list>
-	TriggerFuncArgs
+	TriggerFuncArgListOpt
 %type <node>
 	TriggerFuncArg
 %type <list>
-	TriggerReferencing
+	TriggerReferencingOpt
 	TriggerTransitions
 %type <node>
 	TriggerTransition
@@ -1449,48 +1450,48 @@ import (
 	EnableTrigger
 %type <list>
 	RuleActionList
-	RuleActionMulti
+	RuleActionStmtList
 %type <node>
 	RuleActionStmt
-	RuleActionStmtOrEmpty
+	RuleActionStmtOpt
 %type <ival>
 	Event
 %type <boolean>
-	OptInstead
-	OptTrusted
+	RuleActionModeOpt
+	TrustedOpt
 %type <list>
 	HandlerName
-	OptInlineHandler
-	OptValidator
+	InlineHandlerOpt
+	ValidatorOpt
 %type <ival>
-	ConstraintAttributeSpec
+	ConstraintAttributeSpecOpt
 	ConstraintAttributeElem
 %type <ival>
-	KeyMatch
+	KeyMatchOpt
 %type <keyaction>
 	KeyAction
 %type <keyaction>
 	KeyUpdate
 	KeyDelete
 %type <keyactions>
-	KeyActions
+	KeyActionsOpt
 %type <list>
-	OptCInclude
+	ConstraintIncludeClauseOpt
 	ExclusionConstraintList
 %type <list>
 	ExclusionConstraintElem
 %type <ident>
-	OptConsTablespace
+	ConstraintIndexTablespaceOpt
 	ExistingIndex
 %type <list>
 	HashPartbound
 %type <node>
 	HashPartboundElem
 %type <node>
-	OptConstrFromTable
+	ConstraintFromTableOpt
 %type <node>
 	XMLRootVersion
-	OptXMLRootStandalone
+	XMLRootStandaloneOpt
 %type <node>
 	XMLExistsArgument
 %type <node>
@@ -1501,8 +1502,8 @@ import (
 %type <node>
 	XMLAttributeElem
 %type <ival>
-	XMLWhitespaceOption
-	XMLIndentOption
+	XMLWhitespaceModeOpt
+	XMLIndentModeOpt
 
 %type <node>
 	JSONValueExpr
@@ -1532,7 +1533,7 @@ import (
 %type <ival>
 	JSONPredicateTypeConstraint
 %type <ival>
-	JSONWrapperBehavior
+	JSONWrapperBehaviorOpt
 	JSONQuotesClauseOpt
 %type <ival>
 	JSONKeyUniquenessConstraintOpt
@@ -1558,8 +1559,8 @@ import (
 %type <node>
 	ImportForeignSchemaStmt
 %type <list>
-	CreateGenericOptions
-	AlterGenericOptions
+	GenericOptionsClauseOpt
+	AlterGenericOptionsClause
 %type <list>
 	GenericOptionList
 	AlterGenericOptionList
@@ -1573,33 +1574,33 @@ import (
 %type <node>
 	FDWOption
 %type <list>
-	FDWOptions
-	OptFDWOptions
+	FDWOptionList
+	FDWOptionListOpt
 %type <str>
-	OptType
+	ForeignServerTypeOpt
 	ForeignServerVersion
-	OptForeignServerVersion
+	ForeignServerVersionOpt
 %type <node>
 	AuthIdent
 %type <ival>
 	ImportQualificationType
 %type <iqual>
-	ImportQualification
+	ImportQualificationOpt
 %type <node>
 	CreateExtensionStmt
 	AlterExtensionStmt
 	AlterExtensionContentsStmt
 %type <list>
-	CreateExtensionOptList
-	AlterExtensionOptList
+	CreateExtensionOptionListOpt
+	AlterExtensionOptionListOpt
 %type <node>
-	CreateExtensionOptItem
-	AlterExtensionOptItem
+	CreateExtensionOptionItem
+	AlterExtensionOptionItem
 %type <node>
 	CreateTablespaceStmt
 	DropTablespaceStmt
 %type <node>
-	OptTablespaceOwner
+	TablespaceOwnerOpt
 %type <node>
 	AlterTablespaceStmt
 %type <node>
@@ -1610,28 +1611,28 @@ import (
 	CreatePolicyStmt
 	AlterPolicyStmt
 %type <boolean>
-	RowSecurityDefaultPermissive
+	RowSecurityModeOpt
 %type <str>
-	RowSecurityDefaultForCmd
-	RowSecurityCmd
+	RowSecurityCommandOpt
+	RowSecurityCommand
 %type <list>
-	RowSecurityDefaultToRole
-	RowSecurityOptToRole
+	RowSecurityRolesDefaultPublicOpt
+	RowSecurityRolesOpt
 %type <node>
-	RowSecurityOptExpr
-	RowSecurityOptWithCheck
+	RowSecurityUsingClauseOpt
+	RowSecurityWithCheckClauseOpt
 %type <node>
 	CreatePublicationStmt
 	AlterPublicationStmt
 %type <list>
-	OptDefinition
+	DefinitionOpt
 %type <node>
 	PublicationObjSpec
 %type <list>
 	PubObjList
 %type <list>
 	RelOptions
-	OptRelOptions
+	RelOptionsClauseOpt
 	RelOptionList
 %type <node>
 	RelOptionElem
@@ -1640,7 +1641,7 @@ import (
 	AlterSubscriptionStmt
 	DropSubscriptionStmt
 %type <list>
-	OptWhereClause
+	ParenthesizedWhereClauseOpt
 %type <node>
 	AlterObjectSchemaStmt
 	AlterOwnerStmt
@@ -1681,7 +1682,7 @@ import (
 %type <node>
 	DefACLAction
 %type <list>
-	DefACLOptionList
+	DefACLOptionListOpt
 %type <node>
 	DefACLOption
 %type <ival>
@@ -1703,37 +1704,37 @@ import (
 	OpClassItem
 	OpClassDrop
 %type <boolean>
-	OptDefault
+	DefaultOpt
 %type <list>
-	OptOpFamily
-	OpClassPurpose
+	OpFamilyOpt
+	OpClassPurposeOpt
 %type <boolean>
-	OptRecheck
+	RecheckOpt
 %type <ival>
-	CastContext
+	CastContextOpt
 %type <boolean>
-	OptIfExists
+	IfExistsOpt
 %type <list>
 	TransformElementList
 	TransformTypeList
 	FuncAs
 %type <boolean>
-	OptNo
+	NoOpt
 %type <node>
 	CreateAsTarget
 	CreateMVTarget
 %type <boolean>
-	OptWithData
+	WithDataOpt
 %type <boolean>
-	NoInherit
+	NoInheritOpt
 %type <boolean>
-	OptUniqueNullTreatment
+	UniqueNullTreatmentOpt
 %type <list>
-	OptQualifiedName
+	AnyNameOpt
 %type <node>
 	SetStatisticsValue
 %type <list>
-	OptStatNameList
+	StatisticsKindListOpt
 
 // Operator precedence - must match PostgreSQL's gram.y
 // Lower precedence listed first
@@ -1786,12 +1787,12 @@ StatementList:
 	;
 
 Statement:
-	StatementNoLegacy
-	| TransactionStmtLegacy
+	StatementWithoutBeginEndTransactions
+	| BeginEndTransactionStmt
 	;
 
 // BEGIN/END transaction aliases cannot occur inside BEGIN ATOMIC bodies.
-StatementNoLegacy:
+StatementWithoutBeginEndTransactions:
 	SelectStmt
 	| InsertStmt
 	| UpdateStmt
@@ -1800,7 +1801,7 @@ StatementNoLegacy:
 	| AlterTableStmt
 	| RenameStmt
 	| DropStmt
-	| IndexStmt
+	| CreateIndexStmt
 	| CreateViewStmt
 	| CreateFunctionStmt
 	| TransactionStmt
@@ -1808,7 +1809,7 @@ StatementNoLegacy:
 	| CopyStmt
 	| GrantStmt
 	| RevokeStmt
-	| CheckPointStmt
+	| CheckpointStmt
 	| DiscardStmt
 	| ListenStmt
 	| UnlistenStmt
@@ -1816,10 +1817,10 @@ StatementNoLegacy:
 	| LoadStmt
 	| ClosePortalStmt
 	| ConstraintsSetStmt
-	| VariableSetStmt
-	| VariableShowStmt
-	| VariableResetStmt
-	| PreparedStmt
+	| SetStmt
+	| ShowStmt
+	| ResetStmt
+	| PrepareStmt
 	| ExecuteStmt
 	| DeallocateStmt
 	| TruncateTableStmt
@@ -1866,8 +1867,8 @@ StatementNoLegacy:
 	| RemoveAggrStmt
 	| RemoveOperStmt
 	| CreateTriggerStmt
-	| CreateEventTrigStmt
-	| AlterEventTrigStmt
+	| CreateEventTriggerStmt
+	| AlterEventTriggerStmt
 	| RuleStmt
 	| CreatePLangStmt
 	| CreateFdwStmt
@@ -1929,67 +1930,132 @@ StatementNoLegacy:
 // Data manipulation statements
 // INSERT statement
 InsertStmt:
-	OptWithClause INSERT INTO InsertTarget InsertRest OptOnConflict ReturningOpt
+	WithClauseOpt INSERT INTO InsertTarget InsertRest OnConflictClauseOpt ReturningClauseOpt
 		{
-		n := $5.(*ast.InsertStmt)
+		insertStmt := $5.(*ast.InsertStmt)
 		if target, ok := $4.(*ast.TableSource); ok {
 			name, _ := target.Source.(*ast.TableName)
-			n.Table = name
-			n.TargetAlias = target.Alias
+			insertStmt.Table = name
+			insertStmt.TargetAlias = target.Alias
 		}
-		if vals, ok := n.Query.(*ast.ValuesStmt); ok {
-			for _, row := range vals.Rows {
-				n.Values = append(n.Values, row.Items)
+		if valuesStmt, ok := insertStmt.Query.(*ast.ValuesStmt); ok {
+			for _, row := range valuesStmt.Rows {
+				insertStmt.Values = append(insertStmt.Values, row.Items)
 			}
-			n.Query = nil
+			insertStmt.Query = nil
 		}
 		if $6 != nil {
-			n.OnConflict = $6.(*ast.OnConflictClause)
+			insertStmt.OnConflict = $6.(*ast.OnConflictClause)
 		}
-		n.Returning = returningFieldList($7)
+		insertStmt.Returning = returningFieldList($7)
 		if $1 != nil {
-			n.With = $1.(*ast.WithClause)
+			insertStmt.With = $1.(*ast.WithClause)
 		}
-		n.SetSpan(yyVAL.span)
-		$$ = n
+		insertStmt.SetSpan(yyVAL.span)
+		$$ = insertStmt
 		}
 	;
 
 InsertTarget:
 	QualifiedName
 		{
-		$$ = makeTableSource(yylex, $1, yyVAL.span)
+
+		var l yyLexer = yylex
+		var names *ast.List = $1
+		var resultSpan loc.Span = yyVAL.span
+
+		parts := make([]lex.Ident, 0, len(names.Items))
+		for _, item := range names.Items {
+			if name, ok := item.(*ast.String); ok {
+				parts = append(parts, syntaxIdent(l, name.Str, name.Span()))
+			}
+		}
+		var qualifiedName ast.QualifiedName = syntaxName(parts...)
+
+		tableName := &ast.TableName{}
+		tableName.BaseTableRef.Name = qualifiedName
+
+		tableName.SetSpan(qualifiedName.Span)
+		var source ast.ResultSetNode = (*ast.TableName)(tableName)
+
+		var sourceSpan loc.Span = resultSpan
+
+		table := &ast.TableSource{}
+		table.BaseTableSource.Source = source
+		table.BaseTableSource.Alias = lex.Ident{Span: loc.InvalidSpan()}
+
+		table.SetSpan(sourceSpan)
+		tableSource := (*ast.TableSource)(table)
+
+		$$ = (*ast.TableSource)(tableSource)
 		}
 	| QualifiedName AS ColId
 		{
-		ts := makeTableSource(yylex, $1, yyVAL.span)
-		ts.Alias = syntaxIdent(yylex, $3, yyS[yypt].span)
-		$$ = ts
+
+		var l yyLexer = yylex
+		var names *ast.List = $1
+		var resultSpan loc.Span = yyVAL.span
+
+		parts := make([]lex.Ident, 0, len(names.Items))
+		for _, item := range names.Items {
+			if name, ok := item.(*ast.String); ok {
+				parts = append(parts, syntaxIdent(l, name.Str, name.Span()))
+			}
+		}
+		var qualifiedName ast.QualifiedName = syntaxName(parts...)
+
+		tableName := &ast.TableName{}
+		tableName.BaseTableRef.Name = qualifiedName
+
+		tableName.SetSpan(qualifiedName.Span)
+		var source ast.ResultSetNode = (*ast.TableName)(tableName)
+
+		var sourceSpan loc.Span = resultSpan
+
+		table := &ast.TableSource{}
+		table.BaseTableSource.Source = source
+		table.BaseTableSource.Alias = lex.Ident{Span: loc.InvalidSpan()}
+
+		table.SetSpan(sourceSpan)
+		nested := (*ast.TableSource)(table)
+
+		tableSource := (*ast.TableSource)(nested)
+
+		tableSource.Alias = syntaxIdent(yylex, $3, yyS[yypt].span)
+		$$ = tableSource
 		}
 	;
 
 InsertRest:
 	SelectStmt
 		{
-		$$ = &ast.InsertStmt{BaseInsertStmt: pkast.BaseInsertStmt{Query: $1.(ast.QueryNode)}}
+
+		stmt := &ast.InsertStmt{}
+		stmt.BaseInsertStmt.Query = $1.(ast.QueryNode)
+		$$ = stmt
 		}
 	| OVERRIDING OverrideKind VALUE_P SelectStmt
 		{
-		$$ = &ast.InsertStmt{BaseInsertStmt: pkast.BaseInsertStmt{Query: $4.(ast.QueryNode)}}
+
+		stmt := &ast.InsertStmt{}
+		stmt.BaseInsertStmt.Query = $4.(ast.QueryNode)
+		$$ = stmt
 		}
 	| '(' InsertColumnList ')' SelectStmt
 		{
-		$$ = &ast.InsertStmt{BaseInsertStmt: pkast.BaseInsertStmt{
-			Columns: $2,
-			Query:   $4.(ast.QueryNode),
-		}}
+
+		stmt := &ast.InsertStmt{}
+		stmt.BaseInsertStmt.Columns = $2
+		stmt.BaseInsertStmt.Query = $4.(ast.QueryNode)
+		$$ = stmt
 		}
 	| '(' InsertColumnList ')' OVERRIDING OverrideKind VALUE_P SelectStmt
 		{
-		$$ = &ast.InsertStmt{BaseInsertStmt: pkast.BaseInsertStmt{
-			Columns: $2,
-			Query:   $7.(ast.QueryNode),
-		}}
+
+		stmt := &ast.InsertStmt{}
+		stmt.BaseInsertStmt.Columns = $2
+		stmt.BaseInsertStmt.Query = $7.(ast.QueryNode)
+		$$ = stmt
 		}
 	| DEFAULT VALUES
 		{
@@ -2009,63 +2075,82 @@ InsertColumnList:
 	;
 
 InsertColumnItem:
-	ColId OptIndirection
+	ColId IndirectionOpt
 		{
+
 		span := yyS[yypt-1].span
-		ref := columnRef(syntaxName(syntaxIdent(yylex, $1, span)), span)
+		var name ast.QualifiedName = syntaxName(syntaxIdent(yylex, $1, span))
+		var sourceSpan loc.Span = span
+
+		columnNameExpr := &ast.ColumnNameExpr{}
+		columnNameExpr.BaseColumnRef.Name = name
+
+		columnNameExpr.SetSpan(sourceSpan)
+		expr := (*ast.ColumnNameExpr)(columnNameExpr)
+
 		if $2 == nil {
-			$$ = ref
+			$$ = expr
 		} else {
-			$$ = &ast.A_Indirection{Arg: ref, Indirection: $2}
+			indirection := &ast.A_Indirection{}
+			indirection.Arg = expr
+			indirection.Indirection = $2
+			$$ = indirection
+
 		}
 		}
 	;
 
-OptOnConflict:
+OnConflictClauseOpt:
 	ON CONFLICT DO NOTHING
 		{
-		$$ = &ast.OnConflictClause{
-			DoNothing: true,
-		}
+
+		onConflictClause := &ast.OnConflictClause{}
+		onConflictClause.DoNothing = true
+		$$ = onConflictClause
 		}
 	| ON CONFLICT DO UPDATE SET AssignmentList WhereClauseOpt
 		{
-		$$ = &ast.OnConflictClause{
-			UpdateList:  $6,
-			UpdateWhere: $7,
-		}
+
+		onConflictClause := &ast.OnConflictClause{}
+		onConflictClause.UpdateList = $6
+		onConflictClause.UpdateWhere = $7
+		$$ = onConflictClause
 		}
 	| ON CONFLICT ON CONSTRAINT Name DO NOTHING
 		{
-		$$ = &ast.OnConflictClause{
-			Constraint: $5,
-			DoNothing:  true,
-		}
+
+		onConflictClause := &ast.OnConflictClause{}
+		onConflictClause.Constraint = $5
+		onConflictClause.DoNothing = true
+		$$ = onConflictClause
 		}
 	| ON CONFLICT ON CONSTRAINT Name DO UPDATE SET AssignmentList WhereClauseOpt
 		{
-		$$ = &ast.OnConflictClause{
-			Constraint:  $5,
-			UpdateList:  $9,
-			UpdateWhere: $10,
-		}
+
+		onConflictClause := &ast.OnConflictClause{}
+		onConflictClause.Constraint = $5
+		onConflictClause.UpdateList = $9
+		onConflictClause.UpdateWhere = $10
+		$$ = onConflictClause
 		}
 	| ON CONFLICT '(' IndexParams ')' WhereClauseOpt DO NOTHING
 		{
-		$$ = &ast.OnConflictClause{
-			IndexCols:   indexElemColNames($4),
-			TargetWhere: $6,
-			DoNothing:   true,
-		}
+
+		onConflictClause := &ast.OnConflictClause{}
+		onConflictClause.IndexCols = indexElemColNames($4)
+		onConflictClause.TargetWhere = $6
+		onConflictClause.DoNothing = true
+		$$ = onConflictClause
 		}
 	| ON CONFLICT '(' IndexParams ')' WhereClauseOpt DO UPDATE SET AssignmentList WhereClauseOpt
 		{
-		$$ = &ast.OnConflictClause{
-			IndexCols:   indexElemColNames($4),
-			TargetWhere: $6,
-			UpdateList:  $10,
-			UpdateWhere: $11,
-		}
+
+		onConflictClause := &ast.OnConflictClause{}
+		onConflictClause.IndexCols = indexElemColNames($4)
+		onConflictClause.TargetWhere = $6
+		onConflictClause.UpdateList = $10
+		onConflictClause.UpdateWhere = $11
+		$$ = onConflictClause
 		}
 	| /* EMPTY */
 		{
@@ -2073,7 +2158,7 @@ OptOnConflict:
 		}
 	;
 
-ReturningOpt:
+ReturningClauseOpt:
 	RETURNING FieldList
 		{
 		$$ = $2
@@ -2098,73 +2183,99 @@ AssignmentList:
 Assignment:
 	'(' ColumnList ')' '=' AExpr
 		{
-		$$ = &ast.Assignment{
-			Target: &ast.RowTarget{Columns: columnNameListFromStrings($2)},
-			Expr:   $5,
-		}
+
+		assignment := &ast.Assignment{}
+		target := &ast.RowTarget{}
+		target.Columns = columnNameListFromStrings($2)
+		assignment.Target = target
+		assignment.Expr = $5
+		$$ = assignment
 		}
 	| ColId '=' AExpr
 		{
+
 		span := yyS[yypt-2].span
-		$$ = &ast.Assignment{
-			Target: columnRef(syntaxName(syntaxIdent(yylex, $1, span)), span),
-			Expr:   $3,
-		}
+		assignment := &ast.Assignment{}
+		var name ast.QualifiedName = syntaxName(syntaxIdent(yylex, $1, span))
+		var sourceSpan loc.Span = span
+
+		ref := &ast.ColumnNameExpr{}
+		ref.BaseColumnRef.Name = name
+
+		ref.SetSpan(sourceSpan)
+		assignment.Target = (*ast.ColumnNameExpr)(ref)
+
+		assignment.Expr = $3
+		$$ = assignment
 		}
 	| ColId Indirection '=' AExpr
 		{
+
 		span := yyS[yypt-3].span
-		$$ = &ast.Assignment{
-			Target: &ast.A_Indirection{Arg: columnRef(syntaxName(syntaxIdent(yylex, $1, span)), span), Indirection: $2},
-			Expr:   $4,
-		}
+		assignment := &ast.Assignment{}
+		target := &ast.A_Indirection{}
+		var name ast.QualifiedName = syntaxName(syntaxIdent(yylex, $1, span))
+		var sourceSpan loc.Span = span
+
+		ref := &ast.ColumnNameExpr{}
+		ref.BaseColumnRef.Name = name
+
+		ref.SetSpan(sourceSpan)
+		target.Arg = (*ast.ColumnNameExpr)(ref)
+
+		target.Indirection = $2
+		assignment.Target = target
+		assignment.Expr = $4
+		$$ = assignment
 		}
 	;
 
 // UPDATE statement
 UpdateStmt:
-	OptWithClause UPDATE RelationExprOptAlias SET AssignmentList TableRefsClause WhereClause ReturningOpt
+	WithClauseOpt UPDATE RelationExprWithOptionalAlias SET AssignmentList FromClauseOpt WhereOrCurrentOfClauseOpt ReturningClauseOpt
 		{
-		n := &ast.UpdateStmt{BaseUpdateStmt: pkast.BaseUpdateStmt{
-			Table:       $3.(*ast.TableSource),
-			Assignments: $5,
-		}}
+
+		stmt := &ast.UpdateStmt{}
+		stmt.BaseUpdateStmt.Table = $3.(*ast.TableSource)
+		stmt.BaseUpdateStmt.Assignments = $5
+
 		if $6 != nil {
-			n.From = fromClauseOfNodes($6)
+			stmt.From = fromClauseOfNodes($6)
 		}
 		if $7 != nil {
-			n.Where = $7.(ast.ExprNode)
+			stmt.Where = $7.(ast.ExprNode)
 		}
-		n.Returning = returningFieldList($8)
+		stmt.Returning = returningFieldList($8)
 		if $1 != nil {
-			n.With = $1.(*ast.WithClause)
+			stmt.With = $1.(*ast.WithClause)
 		}
-		$$ = n
+		$$ = stmt
 		}
 	;
 
 // DELETE statement
 DeleteStmt:
-	OptWithClause DELETE_P FROM RelationExprOptAlias UsingClause WhereClause ReturningOpt
+	WithClauseOpt DELETE_P FROM RelationExprWithOptionalAlias UsingClauseOpt WhereOrCurrentOfClauseOpt ReturningClauseOpt
 		{
-		n := &ast.DeleteStmt{BaseDeleteStmt: pkast.BaseDeleteStmt{
-			Table: $4.(*ast.TableSource),
-		}}
+
+		stmt := &ast.DeleteStmt{}
+		stmt.BaseDeleteStmt.Table = $4.(*ast.TableSource)
+
 		if $5 != nil {
-			n.Using = fromRelationOfNodes($5)
+			stmt.Using = fromRelationOfNodes($5)
 		}
 		if $6 != nil {
-			n.Where = $6.(ast.ExprNode)
+			stmt.Where = $6.(ast.ExprNode)
 		}
-		n.Returning = returningFieldList($7)
+		stmt.Returning = returningFieldList($7)
 		if $1 != nil {
-			n.With = $1.(*ast.WithClause)
+			stmt.With = $1.(*ast.WithClause)
 		}
-		$$ = n
+		$$ = stmt
 		}
 	;
 
-UsingClause:
+UsingClauseOpt:
 	USING TableRefs
 		{
 		$$ = $2
@@ -2175,7 +2286,7 @@ UsingClause:
 		}
 	;
 
-RelationExprOptAlias:
+RelationExprWithOptionalAlias:
 	TableName %prec UMINUS
 		{
 		$$ = $1
@@ -2202,57 +2313,71 @@ PartitionBoundSpecClause:
 		}
 	| DEFAULT
 		{
-		$$ = &ast.PartitionBoundSpec{
-			BoundType: "DEFAULT",
-		}
+
+		partitionBoundSpec := &ast.PartitionBoundSpec{}
+		partitionBoundSpec.BoundType = "DEFAULT"
+		$$ = partitionBoundSpec
 		}
 	;
 
 PartitionBoundExpr:
 	IN_P '(' ExpressionList ')'
 		{
-		$$ = &ast.PartitionBoundSpec{
-			BoundType: "IN",
-			In:        $3,
-		}
+
+		partitionBoundSpec := &ast.PartitionBoundSpec{}
+		partitionBoundSpec.BoundType = "IN"
+		partitionBoundSpec.In = $3
+		$$ = partitionBoundSpec
 		}
 	| FROM '(' ExpressionList ')' TO '(' ExpressionList ')'
 		{
-		$$ = &ast.PartitionBoundSpec{
-			BoundType: "FROM",
-			From:      $3,
-			To:        $7,
-		}
+
+		partitionBoundSpec := &ast.PartitionBoundSpec{}
+		partitionBoundSpec.BoundType = "FROM"
+		partitionBoundSpec.From = $3
+		partitionBoundSpec.To = $7
+		$$ = partitionBoundSpec
 		}
 	| WITH '(' ColId IConst ',' ColId IConst ')'
 		{
-		$$ = &ast.PartitionBoundSpec{
-			BoundType: "WITH",
-			Options: &ast.List{Items: []ast.Node{
-				&ast.DefElem{Defname: $3, Arg: &ast.Integer{Ival: $4}},
-				&ast.DefElem{Defname: $6, Arg: &ast.Integer{Ival: $7}},
-			}},
-		}
+
+		partitionBoundSpec := &ast.PartitionBoundSpec{}
+		partitionBoundSpec.BoundType = "WITH"
+		firstOption := &ast.DefElem{}
+		firstOption.Defname = $3
+		firstValue := &ast.Integer{}
+		firstValue.Ival = $4
+		firstOption.Arg = firstValue
+		secondOption := &ast.DefElem{}
+		secondOption.Defname = $6
+		secondValue := &ast.Integer{}
+		secondValue.Ival = $7
+		secondOption.Arg = secondValue
+		partitionBoundSpec.Options = &ast.List{Items: []ast.Node{firstOption, secondOption}}
+		$$ = partitionBoundSpec
+
 		}
 	;
 
 XMLTable:
 	XMLTABLE '(' CExpr XMLExistsArgument COLUMNS XMLTableColumnList ')'
 		{
-		$$ = &ast.XMLTableExpr{
-			RowExpr: exprOrNil($3),
-			DocExpr: exprOrNil($4),
-			Columns: xmlTableColumns($6),
-		}
+
+		expr := &ast.XMLTableExpr{}
+		expr.RowExpr = exprOrNil($3)
+		expr.DocExpr = exprOrNil($4)
+		expr.Columns = xmlTableColumns($6)
+		$$ = expr
 		}
 	| XMLTABLE '(' XMLNAMESPACES '(' XMLNamespaceList ')' ',' CExpr XMLExistsArgument COLUMNS XMLTableColumnList ')'
 		{
-		$$ = &ast.XMLTableExpr{
-			RowExpr:    exprOrNil($8),
-			DocExpr:    exprOrNil($9),
-			Columns:    xmlTableColumns($11),
-			Namespaces: xmlNamespaces($5),
-		}
+
+		expr := &ast.XMLTableExpr{}
+		expr.RowExpr = exprOrNil($8)
+		expr.DocExpr = exprOrNil($9)
+		expr.Columns = xmlTableColumns($11)
+		expr.Namespaces = xmlNamespaces($5)
+		$$ = expr
 		}
 	;
 
@@ -2270,26 +2395,29 @@ XMLTableColumnList:
 XMLTableColumn:
 	ColId Typename
 		{
-		$$ = &ast.XMLTableColumn{
-			Name:     $1,
-			TypeName: $2,
-		}
+
+		column := &ast.XMLTableColumn{}
+		column.Name = $1
+		column.TypeName = $2
+		$$ = column
 		}
 	| ColId Typename XMLTableColumnOptionList
 		{
-		col := &ast.XMLTableColumn{
-			Name:     $1,
-			TypeName: $2,
-		}
-		applyXMLTableColumnOptions(col, $3)
-		$$ = col
+
+		column := &ast.XMLTableColumn{}
+		column.Name = $1
+		column.TypeName = $2
+
+		applyXMLTableColumnOptions(column, $3)
+		$$ = column
 		}
 	| ColId FOR ORDINALITY
 		{
-		$$ = &ast.XMLTableColumn{
-			Name:          $1,
-			ForOrdinality: true,
-		}
+
+		column := &ast.XMLTableColumn{}
+		column.Name = $1
+		column.ForOrdinality = true
+		$$ = column
 		}
 	;
 
@@ -2307,23 +2435,63 @@ XMLTableColumnOptionList:
 XMLTableColumnOption:
 	IDENT BExpr
 		{
-		$$ = makeDefElem($1, $2)
+
+		var name string = $1
+		var arg ast.Node = $2
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| DEFAULT BExpr
 		{
-		$$ = makeDefElem("default", $2)
+
+		var name string = "default"
+		var arg ast.Node = $2
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| NOT NULL_P
 		{
-		$$ = makeDefElem("__pg__is_not_null", ast.NewValueExpr(true))
+
+		var name string = "__pg__is_not_null"
+		var arg ast.Node = ast.NewValueExpr(true)
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| NULL_P
 		{
-		$$ = makeDefElem("__pg__is_not_null", ast.NewValueExpr(false))
+
+		var name string = "__pg__is_not_null"
+		var arg ast.Node = ast.NewValueExpr(false)
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| PATH BExpr
 		{
-		$$ = makeDefElem("path", $2)
+
+		var name string = "path"
+		var arg ast.Node = $2
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	;
 
@@ -2341,32 +2509,35 @@ XMLNamespaceList:
 XMLNamespace:
 	BExpr AS ColLabel
 		{
-		$$ = &ast.XMLTableNamespace{
-			Expr: exprOrNil($1),
-			Name: $3,
-		}
+
+		namespace := &ast.XMLTableNamespace{}
+		namespace.Expr = exprOrNil($1)
+		namespace.Name = $3
+		$$ = namespace
 		}
 	| DEFAULT BExpr
 		{
-		$$ = &ast.XMLTableNamespace{
-			Expr: exprOrNil($2),
-		}
+
+		namespace := &ast.XMLTableNamespace{}
+		namespace.Expr = exprOrNil($2)
+		$$ = namespace
 		}
 	;
 
 JSONTableExpr:
 	JSON_TABLE '(' JSONValueExpr ',' AExpr JSONTablePathNameOpt JSONPassingClauseOpt COLUMNS '(' JSONTableColumnList ')' JSONTableOnErrorOpt ')'
 		{
-		$$ = &ast.JSONTableExpr{
-			ContextItem: exprOrNil($3),
-			PathSpec: &ast.JSONTablePathSpec{
-				Expr: $5,
-				Name: $6,
-			},
-			Passing: nodesOfList($7),
-			Columns: jsonTableColumns($10),
-			OnError: asJsonBehavior($12),
-		}
+
+		expr := &ast.JSONTableExpr{}
+		expr.ContextItem = exprOrNil($3)
+		pathSpec := &ast.JSONTablePathSpec{}
+		pathSpec.Expr = $5
+		pathSpec.Name = $6
+		expr.PathSpec = pathSpec
+		expr.Passing = nodesOfList($7)
+		expr.Columns = jsonTableColumns($10)
+		expr.OnError = asJsonBehavior($12)
+		$$ = expr
 		}
 	;
 
@@ -2395,67 +2566,73 @@ JSONTableColumnList:
 JSONTableColumn:
 	ColId FOR ORDINALITY
 		{
-		$$ = &ast.JSONTableColumn{
-			ColType: "ordinality",
-			Name:    $1,
+
+		column := &ast.JSONTableColumn{}
+		column.ColType = "ordinality"
+		column.Name = $1
+		$$ = column
 		}
-		}
-	| ColId Typename JSONTablePathOpt JSONWrapperBehavior JSONQuotesClauseOpt JSONBehaviorClauseOpt
+	| ColId Typename JSONTablePathOpt JSONWrapperBehaviorOpt JSONQuotesClauseOpt JSONBehaviorClauseOpt
 		{
-		col := &ast.JSONTableColumn{
-			ColType:  "regular",
-			Name:     $1,
-			TypeName: $2,
-			PathSpec: jsonTablePathSpec($3),
-			Wrapper:  jsonWrapperName($4),
-			Quotes:   jsonQuotesName($5),
+
+		column := &ast.JSONTableColumn{}
+		column.ColType = "regular"
+		column.Name = $1
+		column.TypeName = $2
+		column.PathSpec = jsonTablePathSpec($3)
+		column.Wrapper = jsonWrapperName($4)
+		column.Quotes = jsonQuotesName($5)
+
+		column.OnEmpty, column.OnError = splitJsonBehaviorClause($6)
+		$$ = column
 		}
-		col.OnEmpty, col.OnError = splitJsonBehaviorClause($6)
-		$$ = col
-		}
-	| ColId Typename JSONFormatClause JSONTablePathOpt JSONWrapperBehavior JSONQuotesClauseOpt JSONBehaviorClauseOpt
+	| ColId Typename JSONFormatClause JSONTablePathOpt JSONWrapperBehaviorOpt JSONQuotesClauseOpt JSONBehaviorClauseOpt
 		{
-		col := &ast.JSONTableColumn{
-			ColType:  "formatted",
-			Name:     $1,
-			TypeName: $2,
-			Format:   $3.(*ast.JsonFormat),
-			PathSpec: jsonTablePathSpec($4),
-			Wrapper:  jsonWrapperName($5),
-			Quotes:   jsonQuotesName($6),
-		}
-		col.OnEmpty, col.OnError = splitJsonBehaviorClause($7)
-		$$ = col
+
+		column := &ast.JSONTableColumn{}
+		column.ColType = "formatted"
+		column.Name = $1
+		column.TypeName = $2
+		column.Format = $3.(*ast.JsonFormat)
+		column.PathSpec = jsonTablePathSpec($4)
+		column.Wrapper = jsonWrapperName($5)
+		column.Quotes = jsonQuotesName($6)
+
+		column.OnEmpty, column.OnError = splitJsonBehaviorClause($7)
+		$$ = column
 		}
 	| ColId Typename EXISTS JSONTablePathOpt JSONTableOnErrorOpt
 		{
-		$$ = &ast.JSONTableColumn{
-			ColType:  "exists",
-			Name:     $1,
-			TypeName: $2,
-			PathSpec: jsonTablePathSpec($4),
-			OnError:  asJsonBehavior($5),
-		}
+
+		column := &ast.JSONTableColumn{}
+		column.ColType = "exists"
+		column.Name = $1
+		column.TypeName = $2
+		column.PathSpec = jsonTablePathSpec($4)
+		column.OnError = asJsonBehavior($5)
+		$$ = column
 		}
 	| NESTED PathOpt SConst JSONTablePathNameOpt COLUMNS '(' JSONTableColumnList ')'
 		{
-		$$ = &ast.JSONTableColumn{
-			ColType: "nested",
-			PathSpec: &ast.JSONTablePathSpec{
-				Expr: ast.NewValueExpr($3),
-				Name: $4,
-			},
-			Columns: jsonTableColumns($7),
-		}
+
+		column := &ast.JSONTableColumn{}
+		column.ColType = "nested"
+		pathSpec := &ast.JSONTablePathSpec{}
+		pathSpec.Expr = ast.NewValueExpr($3)
+		pathSpec.Name = $4
+		column.PathSpec = pathSpec
+		column.Columns = jsonTableColumns($7)
+		$$ = column
 		}
 	;
 
 JSONTablePathOpt:
 	PATH SConst
 		{
-		$$ = &ast.JSONTablePathSpec{
-			Expr: ast.NewValueExpr($2),
-		}
+
+		pathSpec := &ast.JSONTablePathSpec{}
+		pathSpec.Expr = ast.NewValueExpr($2)
+		$$ = pathSpec
 		}
 	| /* EMPTY */
 		{
@@ -2476,10 +2653,18 @@ PathOpt:
 
 // Table definitions
 CreateTableStmt:
-	CREATE OptTemp TABLE QualifiedName '(' OptTableElementList ')' OptInherit OptPartitionSpec OptAccessMethod OptWith OnCommitOption OptTablespace
+	CREATE TablePersistenceOpt TABLE QualifiedName '(' TableElementListOpt ')' InheritClauseOpt PartitionSpecOpt TableAccessMethodClauseOpt TableStorageOptionsOpt OnCommitClauseOpt TablespaceOpt
 		{
+
 		stmt := &ast.CreateTableStmt{}
-		stmt.Table = syntaxTableName(syntaxName(syntaxIdents(yylex, $4)...))
+		var name ast.QualifiedName = syntaxName(syntaxIdents(yylex, $4)...)
+
+		table := &ast.TableName{}
+		table.BaseTableRef.Name = name
+
+		table.SetSpan(name.Span)
+		stmt.Table = (*ast.TableName)(table)
+
 		stmt.Temporary = $2 == 1
 		stmt.Cols, stmt.Constraints, stmt.LikeClauses = tableElements($6)
 		stmt.Table.Relpersistence = relpersistenceForTemp($2)
@@ -2491,10 +2676,18 @@ CreateTableStmt:
 		stmt.Tablespace = $13
 		$$ = stmt
 		}
-	| CREATE OptTemp TABLE IF_P NOT EXISTS QualifiedName '(' OptTableElementList ')' OptInherit OptPartitionSpec OptAccessMethod OptWith OnCommitOption OptTablespace
+	| CREATE TablePersistenceOpt TABLE IF_P NOT EXISTS QualifiedName '(' TableElementListOpt ')' InheritClauseOpt PartitionSpecOpt TableAccessMethodClauseOpt TableStorageOptionsOpt OnCommitClauseOpt TablespaceOpt
 		{
+
 		stmt := &ast.CreateTableStmt{}
-		stmt.Table = syntaxTableName(syntaxName(syntaxIdents(yylex, $7)...))
+		var name ast.QualifiedName = syntaxName(syntaxIdents(yylex, $7)...)
+
+		table := &ast.TableName{}
+		table.BaseTableRef.Name = name
+
+		table.SetSpan(name.Span)
+		stmt.Table = (*ast.TableName)(table)
+
 		stmt.Temporary = $2 == 1
 		stmt.IfNotExists = true
 		stmt.Cols, stmt.Constraints, stmt.LikeClauses = tableElements($9)
@@ -2507,37 +2700,82 @@ CreateTableStmt:
 		stmt.Tablespace = $16
 		$$ = stmt
 		}
-	| CREATE OptTemp TABLE QualifiedName OF AnyName OptTypedTableElementList OptPartitionSpec
+	| CREATE TablePersistenceOpt TABLE QualifiedName OF AnyName ParenthesizedTypedTableElementListOpt PartitionSpecOpt
 		{
+
 		stmt := &ast.CreateTableStmt{}
-		stmt.Table = syntaxTableName(syntaxName(syntaxIdents(yylex, $4)...))
+		var name ast.QualifiedName = syntaxName(syntaxIdents(yylex, $4)...)
+
+		table := &ast.TableName{}
+		table.BaseTableRef.Name = name
+
+		table.SetSpan(name.Span)
+		stmt.Table = (*ast.TableName)(table)
+
 		stmt.Temporary = $2 == 1
 		stmt.Cols, stmt.Constraints, stmt.LikeClauses = tableElements($7)
 		stmt.Table.Relpersistence = relpersistenceForTemp($2)
-		stmt.ReferTable = syntaxTableName(syntaxName(syntaxIdents(yylex, $6)...))
+		var referencedName ast.QualifiedName = syntaxName(syntaxIdents(yylex, $6)...)
+
+		referencedTable := &ast.TableName{}
+		referencedTable.BaseTableRef.Name = referencedName
+
+		referencedTable.SetSpan(referencedName.Span)
+		stmt.ReferTable = (*ast.TableName)(referencedTable)
+
 		stmt.PartitionBy = $8
 		$$ = stmt
 		}
-	| CREATE OptTemp TABLE IF_P NOT EXISTS QualifiedName OF AnyName OptTypedTableElementList OptPartitionSpec
+	| CREATE TablePersistenceOpt TABLE IF_P NOT EXISTS QualifiedName OF AnyName ParenthesizedTypedTableElementListOpt PartitionSpecOpt
 		{
+
 		stmt := &ast.CreateTableStmt{}
-		stmt.Table = syntaxTableName(syntaxName(syntaxIdents(yylex, $7)...))
+		var name ast.QualifiedName = syntaxName(syntaxIdents(yylex, $7)...)
+
+		table := &ast.TableName{}
+		table.BaseTableRef.Name = name
+
+		table.SetSpan(name.Span)
+		stmt.Table = (*ast.TableName)(table)
+
 		stmt.Temporary = $2 == 1
 		stmt.IfNotExists = true
 		stmt.Cols, stmt.Constraints, stmt.LikeClauses = tableElements($10)
 		stmt.Table.Relpersistence = relpersistenceForTemp($2)
-		stmt.ReferTable = syntaxTableName(syntaxName(syntaxIdents(yylex, $9)...))
+		var referencedName ast.QualifiedName = syntaxName(syntaxIdents(yylex, $9)...)
+
+		referencedTable := &ast.TableName{}
+		referencedTable.BaseTableRef.Name = referencedName
+
+		referencedTable.SetSpan(referencedName.Span)
+		stmt.ReferTable = (*ast.TableName)(referencedTable)
+
 		stmt.PartitionBy = $11
 		$$ = stmt
 		}
-	| CREATE OptTemp TABLE QualifiedName PARTITION OF QualifiedName OptTypedTableElementList PartitionBoundSpecClause OptPartitionSpec OptAccessMethod OptWith OnCommitOption OptTablespace
+	| CREATE TablePersistenceOpt TABLE QualifiedName PARTITION OF QualifiedName ParenthesizedTypedTableElementListOpt PartitionBoundSpecClause PartitionSpecOpt TableAccessMethodClauseOpt TableStorageOptionsOpt OnCommitClauseOpt TablespaceOpt
 		{
+
 		stmt := &ast.CreateTableStmt{}
-		stmt.Table = syntaxTableName(syntaxName(syntaxIdents(yylex, $4)...))
+		var name ast.QualifiedName = syntaxName(syntaxIdents(yylex, $4)...)
+
+		table := &ast.TableName{}
+		table.BaseTableRef.Name = name
+
+		table.SetSpan(name.Span)
+		stmt.Table = (*ast.TableName)(table)
+
 		stmt.Temporary = $2 == 1
 		stmt.Cols, stmt.Constraints, stmt.LikeClauses = tableElements($8)
 		stmt.Table.Relpersistence = relpersistenceForTemp($2)
-		stmt.ReferTable = syntaxTableName(syntaxName(syntaxIdents(yylex, $7)...))
+		var referencedName ast.QualifiedName = syntaxName(syntaxIdents(yylex, $7)...)
+
+		referencedTable := &ast.TableName{}
+		referencedTable.BaseTableRef.Name = referencedName
+
+		referencedTable.SetSpan(referencedName.Span)
+		stmt.ReferTable = (*ast.TableName)(referencedTable)
+
 		stmt.PartitionBound = $9.(*ast.PartitionBoundSpec)
 		stmt.PartitionBy = $10
 		stmt.AccessMethod = $11
@@ -2549,52 +2787,75 @@ CreateTableStmt:
 	;
 
 CreateAsStmt:
-	CREATE OptTemp TABLE CreateAsTarget AS SelectStmt OptWithData
+	CREATE TablePersistenceOpt TABLE CreateAsTarget AS SelectStmt WithDataOpt
 		{
 		into := $4.(*ast.IntoClause)
-		$$ = buildCreateTable(createTableHead{
-			table: relationName(into.Rel), persistence: relpersistenceForTemp($2), temporary: $2 != 0,
-		}, createTableParts{query: $6.(ast.ResultSetNode)})
+		table := relationName(into.Rel)
+		persistence := relpersistenceForTemp($2)
+		query := $6.(ast.ResultSetNode)
+		table.Relpersistence = persistence
+		stmt := &ast.CreateTableStmt{}
+		stmt.Temporary = $2 != 0
+		stmt.Table = table
+		stmt.Select = query
+		$$ = stmt
 		}
-	| CREATE OptTemp TABLE IF_P NOT EXISTS CreateAsTarget AS SelectStmt OptWithData
+	| CREATE TablePersistenceOpt TABLE IF_P NOT EXISTS CreateAsTarget AS SelectStmt WithDataOpt
 		{
 		into := $7.(*ast.IntoClause)
-		$$ = buildCreateTable(createTableHead{
-			table: relationName(into.Rel), persistence: relpersistenceForTemp($2), temporary: $2 != 0, ifNotExists: true,
-		}, createTableParts{query: $9.(ast.ResultSetNode)})
+		table := relationName(into.Rel)
+		persistence := relpersistenceForTemp($2)
+		query := $9.(ast.ResultSetNode)
+		table.Relpersistence = persistence
+		stmt := &ast.CreateTableStmt{}
+		stmt.Temporary = $2 != 0
+		stmt.IfNotExists = true
+		stmt.Table = table
+		stmt.Select = query
+		$$ = stmt
 		}
-	| CREATE OptTemp TABLE CreateAsTarget AS EXECUTE Name ExecuteParamClause OptWithData
+	| CREATE TablePersistenceOpt TABLE CreateAsTarget AS EXECUTE Name ExecuteParamClauseOpt WithDataOpt
 		{
 		into := $4.(*ast.IntoClause)
-		$$ = buildCreateTable(createTableHead{
-			table: relationName(into.Rel), persistence: relpersistenceForTemp($2), temporary: $2 != 0,
-		}, createTableParts{execute: $6})
+		table := relationName(into.Rel)
+		table.Relpersistence = relpersistenceForTemp($2)
+		stmt := &ast.CreateTableStmt{}
+		stmt.Temporary = $2 != 0
+		stmt.Table = table
+		stmt.Execute = $6
+		$$ = stmt
 		}
-	| CREATE OptTemp TABLE IF_P NOT EXISTS CreateAsTarget AS EXECUTE Name ExecuteParamClause OptWithData
+	| CREATE TablePersistenceOpt TABLE IF_P NOT EXISTS CreateAsTarget AS EXECUTE Name ExecuteParamClauseOpt WithDataOpt
 		{
 		into := $7.(*ast.IntoClause)
-		$$ = buildCreateTable(createTableHead{
-			table: relationName(into.Rel), persistence: relpersistenceForTemp($2), temporary: $2 != 0, ifNotExists: true,
-		}, createTableParts{execute: $9})
+		table := relationName(into.Rel)
+		table.Relpersistence = relpersistenceForTemp($2)
+		stmt := &ast.CreateTableStmt{}
+		stmt.Temporary = $2 != 0
+		stmt.IfNotExists = true
+		stmt.Table = table
+		stmt.Execute = $9
+		$$ = stmt
 		}
 	;
 
 CreateAsTarget:
-	QualifiedName OptColumnList OptAccessMethod OptWith OnCommitOption OptTablespace
+	QualifiedName ParenthesizedColumnListOpt TableAccessMethodClauseOpt TableStorageOptionsOpt OnCommitClauseOpt TablespaceOpt
 		{
+
 		rv := makeRangeVarFromAnyName($1)
-		$$ = &ast.IntoClause{
-			Rel:            relationName(rv),
-			ColNames:       $2,
-			AccessMethod:   $3,
-			Options:        $4,
-			OnCommit:       ast.OnCommitAction($5),
-			TableSpaceName: $6,
-		}
+		intoClause := &ast.IntoClause{}
+		intoClause.Rel = relationName(rv)
+		intoClause.ColNames = $2
+		intoClause.AccessMethod = $3
+		intoClause.Options = $4
+		intoClause.OnCommit = ast.OnCommitAction($5)
+		intoClause.TableSpaceName = $6
+		$$ = intoClause
 		}
 	;
 
-OptTemp:
+TablePersistenceOpt:
 	TEMPORARY
 		{
 		$$ = 1
@@ -2621,7 +2882,7 @@ OptTemp:
 		}
 	;
 
-OptInherit:
+InheritClauseOpt:
 	INHERITS '(' QualifiedNameList ')'
 		{
 		$$ = $3
@@ -2632,7 +2893,7 @@ OptInherit:
 		}
 	;
 
-OptPartitionSpec:
+PartitionSpecOpt:
 	PartitionSpecRule
 		{
 		$$ = $1
@@ -2643,7 +2904,7 @@ OptPartitionSpec:
 		}
 	;
 
-OptAccessMethod:
+TableAccessMethodClauseOpt:
 	USING Name
 		{
 		$$ = $2
@@ -2654,7 +2915,7 @@ OptAccessMethod:
 		}
 	;
 
-OptWith:
+TableStorageOptionsOpt:
 	WITH RelOptions
 		{
 		$$ = $2
@@ -2673,7 +2934,7 @@ OptWith:
 		}
 	;
 
-OnCommitOption:
+OnCommitClauseOpt:
 	ON COMMIT DROP
 		{
 		$$ = int64(ast.ONCOMMIT_DROP)
@@ -2692,7 +2953,7 @@ OnCommitOption:
 		}
 	;
 
-OptTablespace:
+TablespaceOpt:
 	TABLESPACE Name
 		{
 		$$ = syntaxIdent(yylex, $2, yyS[yypt].span)
@@ -2706,11 +2967,12 @@ OptTablespace:
 PartitionSpecRule:
 	PARTITION BY ColId '(' PartParams ')'
 		{
-		$$ = &ast.PartitionSpec{
-			Strategy:   parsePartitionStrategy($3),
-			PartParams: $5,
-			Location:   -1,
-		}
+
+		partitionSpec := &ast.PartitionSpec{}
+		partitionSpec.Strategy = parsePartitionStrategy($3)
+		partitionSpec.PartParams = $5
+		partitionSpec.Location = -1
+		$$ = partitionSpec
 		}
 	;
 
@@ -2726,36 +2988,39 @@ PartParams:
 	;
 
 PartElem:
-	ColId OptCollate OptQualifiedName
+	ColId CollationNameClauseOpt AnyNameOpt
 		{
-		$$ = &ast.PartitionElem{
-			Name:      $1,
-			Collation: $2,
-			Opclass:   $3,
-			Location:  -1,
+
+		partitionElem := &ast.PartitionElem{}
+		partitionElem.Name = $1
+		partitionElem.Collation = $2
+		partitionElem.Opclass = $3
+		partitionElem.Location = -1
+		$$ = partitionElem
 		}
-		}
-	| FuncExprWindowless OptCollate OptQualifiedName
+	| FuncExprWindowless CollationNameClauseOpt AnyNameOpt
 		{
-		$$ = &ast.PartitionElem{
-			Expr:      $1,
-			Collation: $2,
-			Opclass:   $3,
-			Location:  -1,
+
+		partitionElem := &ast.PartitionElem{}
+		partitionElem.Expr = $1
+		partitionElem.Collation = $2
+		partitionElem.Opclass = $3
+		partitionElem.Location = -1
+		$$ = partitionElem
 		}
-		}
-	| '(' AExpr ')' OptCollate OptQualifiedName
+	| '(' AExpr ')' CollationNameClauseOpt AnyNameOpt
 		{
-		$$ = &ast.PartitionElem{
-			Expr:      $2,
-			Collation: $4,
-			Opclass:   $5,
-			Location:  -1,
-		}
+
+		partitionElem := &ast.PartitionElem{}
+		partitionElem.Expr = $2
+		partitionElem.Collation = $4
+		partitionElem.Opclass = $5
+		partitionElem.Location = -1
+		$$ = partitionElem
 		}
 	;
 
-OptCollate:
+CollationNameClauseOpt:
 	COLLATE AnyName
 		{
 		$$ = $2
@@ -2773,33 +3038,40 @@ ForValues:
 		}
 	| DEFAULT
 		{
-		$$ = &ast.PartitionBoundSpec{
-			BoundType: "default",
-		}
+
+		partitionBoundSpec := &ast.PartitionBoundSpec{}
+		partitionBoundSpec.BoundType = "default"
+		$$ = partitionBoundSpec
 		}
 	;
 
 PartitionBoundSpec:
 	/* a LIST partition */ FOR VALUES IN_P '(' ExpressionList ')'
 		{
-		$$ = &ast.PartitionBoundSpec{
-			BoundType: "IN",
-			In:        $5,
-		}
+
+		partitionBoundSpec := &ast.PartitionBoundSpec{}
+		partitionBoundSpec.BoundType = "IN"
+		partitionBoundSpec.In = $5
+		$$ = partitionBoundSpec
 		}
 	/* a RANGE partition */
 	| FOR VALUES FROM '(' ExpressionList ')' TO '(' ExpressionList ')'
 		{
-		$$ = &ast.PartitionBoundSpec{
-			BoundType: "FROM",
-			From:      $5,
-			To:        $9,
-		}
+
+		partitionBoundSpec := &ast.PartitionBoundSpec{}
+		partitionBoundSpec.BoundType = "FROM"
+		partitionBoundSpec.From = $5
+		partitionBoundSpec.To = $9
+		$$ = partitionBoundSpec
 		}
 	/* a HASH partition */
 	| FOR VALUES WITH '(' HashPartbound ')'
 		{
-		$$ = &ast.PartitionBoundSpec{BoundType: "WITH", Options: $5}
+
+		partitionBoundSpec := &ast.PartitionBoundSpec{}
+		partitionBoundSpec.BoundType = "WITH"
+		partitionBoundSpec.Options = $5
+		$$ = partitionBoundSpec
 		}
 	;
 
@@ -2817,11 +3089,21 @@ HashPartbound:
 HashPartboundElem:
 	NonReservedWord IConst
 		{
-		$$ = makeDefElem($1, &ast.Integer{Ival: $2})
+
+		var name string = $1
+		value := &ast.Integer{}
+		value.Ival = $2
+		var arg ast.Node = value
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	;
 
-OptTableElementList:
+TableElementListOpt:
 	TableElementList
 		{
 		$$ = $1
@@ -2832,7 +3114,7 @@ OptTableElementList:
 		}
 	;
 
-OptTypedTableElementList:
+ParenthesizedTypedTableElementListOpt:
 	'(' TypedTableElementList ')'
 		{
 		$$ = $2
@@ -2866,19 +3148,25 @@ TypedTableElement:
 	;
 
 ColumnOptions:
-	ColId OptColumnConstraints
+	ColId ColumnConstraintListOpt
 		{
-		$$ = &ast.ColumnDef{
-			Name:    &ast.ColumnName{Name: $1},
-			Options: $2,
+
+		column := &ast.ColumnDef{}
+		name := &ast.ColumnName{}
+		name.Name = $1
+		column.Name = name
+		column.Options = $2
+		$$ = column
 		}
-		}
-	| ColId WITH OPTIONS OptColumnConstraints
+	| ColId WITH OPTIONS ColumnConstraintListOpt
 		{
-		$$ = &ast.ColumnDef{
-			Name:    &ast.ColumnName{Name: $1},
-			Options: $4,
-		}
+
+		column := &ast.ColumnDef{}
+		name := &ast.ColumnName{}
+		name.Name = $1
+		column.Name = name
+		column.Options = $4
+		$$ = column
 		}
 	;
 
@@ -2911,16 +3199,18 @@ TableElement:
 TableLikeClause:
 	LIKE QualifiedName
 		{
-		$$ = &ast.TableLikeClause{
-			Relation: relationName(makeRangeVar($2)),
-		}
+
+		tableLikeClause := &ast.TableLikeClause{}
+		tableLikeClause.Relation = relationName(makeRangeVar($2))
+		$$ = tableLikeClause
 		}
 	| LIKE QualifiedName TableLikeOptionList
 		{
-		$$ = &ast.TableLikeClause{
-			Relation: relationName(makeRangeVar($2)),
-			Options:  uint32($3),
-		}
+
+		tableLikeClause := &ast.TableLikeClause{}
+		tableLikeClause.Relation = relationName(makeRangeVar($2))
+		tableLikeClause.Options = uint32($3)
+		$$ = tableLikeClause
 		}
 	;
 
@@ -2987,17 +3277,20 @@ TableLikeOption:
 	;
 
 ColumnDef:
-	ColId Typename OptColumnConstraints
+	ColId Typename ColumnConstraintListOpt
 		{
-		$$ = &ast.ColumnDef{
-			Name:    &ast.ColumnName{Name: $1},
-			Tp:      $2,
-			Options: $3,
-		}
+
+		column := &ast.ColumnDef{}
+		name := &ast.ColumnName{}
+		name.Name = $1
+		column.Name = name
+		column.Tp = $2
+		column.Options = $3
+		$$ = column
 		}
 	;
 
-OptColumnConstraints:
+ColumnConstraintListOpt:
 	ColConstraintList
 		{
 		$$ = $1
@@ -3030,31 +3323,35 @@ ColConstraint:
 		}
 	| COLLATE AnyName
 		{
-		$$ = &ast.ColumnOption{
-			Tp:       ast.ColumnOptionCollate,
-			StrValue: nameListString($2),
-		}
+
+		option := &ast.ColumnOption{}
+		option.Tp = ast.ColumnOptionCollate
+		option.StrValue = nameListString($2)
+		$$ = option
 		}
 	| COMPRESSION ColId
 		{
-		$$ = &ast.ColumnOption{
-			Tp:       ast.ColumnOptionCompression,
-			StrValue: $2,
-		}
+
+		option := &ast.ColumnOption{}
+		option.Tp = ast.ColumnOptionCompression
+		option.StrValue = $2
+		$$ = option
 		}
 	| STORAGE ColId
 		{
-		$$ = &ast.ColumnOption{
-			Tp:       ast.ColumnOptionStorage,
-			StrValue: $2,
-		}
+
+		option := &ast.ColumnOption{}
+		option.Tp = ast.ColumnOptionStorage
+		option.StrValue = $2
+		$$ = option
 		}
 	| OPTIONS '(' GenericOptionList ')'
 		{
-		$$ = &ast.ColumnOption{
-			Tp:      ast.ColumnOptionForeignOptions,
-			Options: $3,
-		}
+
+		option := &ast.ColumnOption{}
+		option.Tp = ast.ColumnOptionForeignOptions
+		option.Options = $3
+		$$ = option
 		}
 	| ConstraintAttr
 		{
@@ -3065,86 +3362,161 @@ ColConstraint:
 ConstraintAttr:
 	DEFERRABLE
 		{
-		$$ = &ast.ColumnOption{Tp: ast.ColumnOptionNoOption, StrValue: "deferrable"}
+
+		option := &ast.ColumnOption{}
+		option.Tp = ast.ColumnOptionNoOption
+		option.StrValue = "deferrable"
+		$$ = option
 		}
 	| NOT DEFERRABLE
 		{
-		$$ = &ast.ColumnOption{Tp: ast.ColumnOptionNoOption, StrValue: "not deferrable"}
+
+		option := &ast.ColumnOption{}
+		option.Tp = ast.ColumnOptionNoOption
+		option.StrValue = "not deferrable"
+		$$ = option
 		}
 	| INITIALLY DEFERRED
 		{
-		$$ = &ast.ColumnOption{Tp: ast.ColumnOptionNoOption, StrValue: "initially deferred"}
+
+		option := &ast.ColumnOption{}
+		option.Tp = ast.ColumnOptionNoOption
+		option.StrValue = "initially deferred"
+		$$ = option
 		}
 	| INITIALLY IMMEDIATE
 		{
-		$$ = &ast.ColumnOption{Tp: ast.ColumnOptionNoOption, StrValue: "initially immediate"}
+
+		option := &ast.ColumnOption{}
+		option.Tp = ast.ColumnOptionNoOption
+		option.StrValue = "initially immediate"
+		$$ = option
 		}
 	;
 
 ColConstraintElem:
 	NOT NULL_P
 		{
-		$$ = &ast.ColumnOption{Tp: ast.ColumnOptionNotNull}
+
+		option := &ast.ColumnOption{}
+		option.Tp = ast.ColumnOptionNotNull
+		$$ = option
 		}
 	| NULL_P
 		{
-		$$ = &ast.ColumnOption{Tp: ast.ColumnOptionNull}
+
+		option := &ast.ColumnOption{}
+		option.Tp = ast.ColumnOptionNull
+		$$ = option
 		}
-	| UNIQUE OptUniqueNullTreatment OptDefinition OptConsTablespace
+	| UNIQUE UniqueNullTreatmentOpt DefinitionOpt ConstraintIndexTablespaceOpt
 		{
-		$$ = &ast.ColumnOption{Tp: ast.ColumnOptionUniqKey, NullsNotDistinct: $2}
+
+		option := &ast.ColumnOption{}
+		option.Tp = ast.ColumnOptionUniqKey
+		option.NullsNotDistinct = $2
+		$$ = option
 		}
-	| PRIMARY KEY OptDefinition OptConsTablespace
+	| PRIMARY KEY DefinitionOpt ConstraintIndexTablespaceOpt
 		{
-		$$ = &ast.ColumnOption{Tp: ast.ColumnOptionPrimaryKey}
+
+		option := &ast.ColumnOption{}
+		option.Tp = ast.ColumnOptionPrimaryKey
+		$$ = option
 		}
-	| CHECK '(' AExpr ')' NoInherit
+	| CHECK '(' AExpr ')' NoInheritOpt
 		{
-		$$ = &ast.ColumnOption{Tp: ast.ColumnOptionCheck, Expr: $3}
+
+		option := &ast.ColumnOption{}
+		option.Tp = ast.ColumnOptionCheck
+		option.Expr = $3
+		$$ = option
 		}
 	| DEFAULT BExpr
 		{
-		$$ = &ast.ColumnOption{Tp: ast.ColumnOptionDefaultValue, Expr: $2}
+
+		option := &ast.ColumnOption{}
+		option.Tp = ast.ColumnOptionDefaultValue
+		option.Expr = $2
+		$$ = option
 		}
-	| REFERENCES QualifiedName OptColumnList KeyMatch KeyActions
+	| REFERENCES QualifiedName ParenthesizedColumnListOpt KeyMatchOpt KeyActionsOpt
 		{
-		$$ = &ast.ColumnOption{
-			Tp:    ast.ColumnOptionReference,
-			Refer: makeReferenceDef($2, $3, $4, $5),
+
+		option := &ast.ColumnOption{}
+		option.Tp = ast.ColumnOptionReference
+		var names *ast.List = $2
+		var columns *ast.List = $3
+		var match int64 = $4
+		var actions *KeyActions = $5
+
+		ref := &ast.ReferenceDef{}
+		ref.Table = tableNameFromList(names)
+		ref.IndexColNames = makeIndexColNameList(columns)
+		ref.Match = byte(match)
+
+		if actions != nil {
+			if deleteAction := actions.DeleteAction; deleteAction != nil {
+				onDelete := &ast.OnDeleteOpt{}
+				onDelete.ReferOpt = referenceAction(deleteAction.Action)
+				onDelete.Columns = columnNamesFromList(deleteAction.Cols)
+				ref.OnDelete = onDelete
+			}
+			if updateAction := actions.UpdateAction; updateAction != nil {
+				onUpdate := &ast.OnUpdateOpt{}
+				onUpdate.ReferOpt = referenceAction(updateAction.Action)
+				ref.OnUpdate = onUpdate
+			}
 		}
+		option.Refer = (*ast.ReferenceDef)(ref)
+
+		$$ = option
+
 		}
-	| GENERATED ALWAYS AS IDENTITY_P OptParenthesizedSequenceOptList
+	| GENERATED ALWAYS AS IDENTITY_P ParenthesizedSequenceOptionListOpt
 		{
-		$$ = &ast.ColumnOption{
-			Tp:              ast.ColumnOptionIdentity,
-			GeneratedWhen:   byte('a'),
-			SequenceOptions: $5,
+
+		option := &ast.ColumnOption{}
+		option.Tp = ast.ColumnOptionIdentity
+		option.GeneratedWhen = byte('a')
+		option.SequenceOptions = $5
+		$$ = option
 		}
-		}
-	| GENERATED BY DEFAULT AS IDENTITY_P OptParenthesizedSequenceOptList
+	| GENERATED BY DEFAULT AS IDENTITY_P ParenthesizedSequenceOptionListOpt
 		{
-		$$ = &ast.ColumnOption{
-			Tp:              ast.ColumnOptionIdentity,
-			GeneratedWhen:   byte('d'),
-			SequenceOptions: $6,
-		}
+
+		option := &ast.ColumnOption{}
+		option.Tp = ast.ColumnOptionIdentity
+		option.GeneratedWhen = byte('d')
+		option.SequenceOptions = $6
+		$$ = option
 		}
 	| GENERATED ALWAYS AS '(' AExpr ')' STORED
 		{
-		$$ = &ast.ColumnOption{Tp: ast.ColumnOptionGenerated, Expr: $5, Stored: true}
+
+		option := &ast.ColumnOption{}
+		option.Tp = ast.ColumnOptionGenerated
+		option.Expr = $5
+		option.Stored = true
+		$$ = option
 		}
 	| GENERATED BY DEFAULT AS '(' AExpr ')' STORED
 		{
-		$$ = &ast.ColumnOption{Tp: ast.ColumnOptionGenerated, Expr: $6, Stored: true}
+
+		option := &ast.ColumnOption{}
+		option.Tp = ast.ColumnOptionGenerated
+		option.Expr = $6
+		option.Stored = true
+		$$ = option
 		}
 	;
 
 DomainConstraint:
 	CONSTRAINT Name DomainConstraintElem
 		{
-		n := $3.(*ast.Constraint)
-		n.Name = syntaxIdent(yylex, $2, yyS[yypt-1].span)
-		$$ = n
+		constraint := $3.(*ast.Constraint)
+		constraint.Name = syntaxIdent(yylex, $2, yyS[yypt-1].span)
+		$$ = constraint
 		}
 	| DomainConstraintElem
 		{
@@ -3153,33 +3525,71 @@ DomainConstraint:
 	;
 
 DomainConstraintElem:
-	CHECK '(' AExpr ')' ConstraintAttributeSpec
+	CHECK '(' AExpr ')' ConstraintAttributeSpecOpt
 		{
-		n := &ast.Constraint{
-			Tp:             ast.ConstraintCheck,
-			Expr:           $3,
-			InitiallyValid: true,
+
+		constraint := &ast.Constraint{}
+		constraint.Tp = ast.ConstraintCheck
+		constraint.Expr = $3
+		constraint.InitiallyValid = true
+
+		var attributeTarget *ast.Constraint = constraint
+		var attrs int64 = $5
+
+		if attrs&int64(ast.CAS_DEFERRABLE) != 0 {
+			attributeTarget.Deferrable = true
 		}
-		applyConstraintAttrs(n, $5)
-		$$ = n
+		if attrs&int64(ast.CAS_INITIALLY_DEFERRED) != 0 {
+			attributeTarget.InitDeferred = true
+			attributeTarget.Deferrable = true
 		}
-	| NOT NULL_P ConstraintAttributeSpec
+		if attrs&int64(ast.CAS_NOT_VALID) != 0 {
+			attributeTarget.SkipValidation = true
+			attributeTarget.InitiallyValid = false
+		}
+		if attrs&int64(ast.CAS_NO_INHERIT) != 0 {
+			attributeTarget.NoInherit = true
+		}
+
+		$$ = constraint
+
+		}
+	| NOT NULL_P ConstraintAttributeSpecOpt
 		{
-		n := &ast.Constraint{
-			Tp:             ast.ConstraintNoConstraint,
-			InitiallyValid: true,
+
+		constraint := &ast.Constraint{}
+		constraint.Tp = ast.ConstraintNoConstraint
+		constraint.InitiallyValid = true
+
+		var attributeTarget *ast.Constraint = constraint
+		var attrs int64 = $3
+
+		if attrs&int64(ast.CAS_DEFERRABLE) != 0 {
+			attributeTarget.Deferrable = true
 		}
-		applyConstraintAttrs(n, $3)
-		$$ = n
+		if attrs&int64(ast.CAS_INITIALLY_DEFERRED) != 0 {
+			attributeTarget.InitDeferred = true
+			attributeTarget.Deferrable = true
+		}
+		if attrs&int64(ast.CAS_NOT_VALID) != 0 {
+			attributeTarget.SkipValidation = true
+			attributeTarget.InitiallyValid = false
+		}
+		if attrs&int64(ast.CAS_NO_INHERIT) != 0 {
+			attributeTarget.NoInherit = true
+		}
+
+		$$ = constraint
+
 		}
 	;
 
 TableConstraint:
 	CONSTRAINT Name ConstraintElem
 		{
-		n := $3.(*ast.Constraint)
-		n.Name = syntaxIdent(yylex, $2, yyS[yypt-1].span)
-		$$ = n
+		constraint := $3.(*ast.Constraint)
+		constraint.Name = syntaxIdent(yylex, $2, yyS[yypt-1].span)
+		$$ = constraint
 		}
 	| ConstraintElem
 		{
@@ -3188,84 +3598,240 @@ TableConstraint:
 	;
 
 ConstraintElem:
-	UNIQUE OptUniqueNullTreatment '(' ColumnList ')' OptCInclude OptDefinition OptConsTablespace ConstraintAttributeSpec
+	UNIQUE UniqueNullTreatmentOpt '(' ColumnList ')' ConstraintIncludeClauseOpt DefinitionOpt ConstraintIndexTablespaceOpt ConstraintAttributeSpecOpt
 		{
-		n := &ast.Constraint{
-			Tp:               ast.ConstraintUniq,
-			Keys:             makeIndexColNameList($4),
-			InitiallyValid:   true,
-			NullsNotDistinct: $2,
-			Including:        syntaxIdents(yylex, $6),
-			IndexSpace:       $8,
+
+		constraint := &ast.Constraint{}
+		constraint.Tp = ast.ConstraintUniq
+		constraint.Keys = makeIndexColNameList($4)
+		constraint.InitiallyValid = true
+		constraint.NullsNotDistinct = $2
+		constraint.Including = syntaxIdents(yylex, $6)
+		constraint.IndexSpace = $8
+
+		var attributeTarget *ast.Constraint = constraint
+		var attrs int64 = $9
+
+		if attrs&int64(ast.CAS_DEFERRABLE) != 0 {
+			attributeTarget.Deferrable = true
 		}
-		applyConstraintAttrs(n, $9)
-		$$ = n
+		if attrs&int64(ast.CAS_INITIALLY_DEFERRED) != 0 {
+			attributeTarget.InitDeferred = true
+			attributeTarget.Deferrable = true
 		}
-	| UNIQUE ExistingIndex ConstraintAttributeSpec
+		if attrs&int64(ast.CAS_NOT_VALID) != 0 {
+			attributeTarget.SkipValidation = true
+			attributeTarget.InitiallyValid = false
+		}
+		if attrs&int64(ast.CAS_NO_INHERIT) != 0 {
+			attributeTarget.NoInherit = true
+		}
+
+		$$ = constraint
+
+		}
+	| UNIQUE ExistingIndex ConstraintAttributeSpecOpt
 		{
-		n := &ast.Constraint{
-			Tp:             ast.ConstraintUniq,
-			IndexName:      $2,
-			InitiallyValid: true,
+
+		constraint := &ast.Constraint{}
+		constraint.Tp = ast.ConstraintUniq
+		constraint.IndexName = $2
+		constraint.InitiallyValid = true
+
+		var attributeTarget *ast.Constraint = constraint
+		var attrs int64 = $3
+
+		if attrs&int64(ast.CAS_DEFERRABLE) != 0 {
+			attributeTarget.Deferrable = true
 		}
-		applyConstraintAttrs(n, $3)
-		$$ = n
+		if attrs&int64(ast.CAS_INITIALLY_DEFERRED) != 0 {
+			attributeTarget.InitDeferred = true
+			attributeTarget.Deferrable = true
 		}
-	| PRIMARY KEY '(' ColumnList ')' OptCInclude OptDefinition OptConsTablespace ConstraintAttributeSpec
+		if attrs&int64(ast.CAS_NOT_VALID) != 0 {
+			attributeTarget.SkipValidation = true
+			attributeTarget.InitiallyValid = false
+		}
+		if attrs&int64(ast.CAS_NO_INHERIT) != 0 {
+			attributeTarget.NoInherit = true
+		}
+
+		$$ = constraint
+
+		}
+	| PRIMARY KEY '(' ColumnList ')' ConstraintIncludeClauseOpt DefinitionOpt ConstraintIndexTablespaceOpt ConstraintAttributeSpecOpt
 		{
-		n := &ast.Constraint{
-			Tp:             ast.ConstraintPrimaryKey,
-			Keys:           makeIndexColNameList($4),
-			Including:      syntaxIdents(yylex, $6),
-			IndexSpace:     $8,
-			InitiallyValid: true,
+
+		constraint := &ast.Constraint{}
+		constraint.Tp = ast.ConstraintPrimaryKey
+		constraint.Keys = makeIndexColNameList($4)
+		constraint.Including = syntaxIdents(yylex, $6)
+		constraint.IndexSpace = $8
+		constraint.InitiallyValid = true
+
+		var attributeTarget *ast.Constraint = constraint
+		var attrs int64 = $9
+
+		if attrs&int64(ast.CAS_DEFERRABLE) != 0 {
+			attributeTarget.Deferrable = true
 		}
-		applyConstraintAttrs(n, $9)
-		$$ = n
+		if attrs&int64(ast.CAS_INITIALLY_DEFERRED) != 0 {
+			attributeTarget.InitDeferred = true
+			attributeTarget.Deferrable = true
 		}
-	| PRIMARY KEY ExistingIndex ConstraintAttributeSpec
+		if attrs&int64(ast.CAS_NOT_VALID) != 0 {
+			attributeTarget.SkipValidation = true
+			attributeTarget.InitiallyValid = false
+		}
+		if attrs&int64(ast.CAS_NO_INHERIT) != 0 {
+			attributeTarget.NoInherit = true
+		}
+
+		$$ = constraint
+
+		}
+	| PRIMARY KEY ExistingIndex ConstraintAttributeSpecOpt
 		{
-		n := &ast.Constraint{
-			Tp:             ast.ConstraintPrimaryKey,
-			IndexName:      $3,
-			InitiallyValid: true,
+
+		constraint := &ast.Constraint{}
+		constraint.Tp = ast.ConstraintPrimaryKey
+		constraint.IndexName = $3
+		constraint.InitiallyValid = true
+
+		var attributeTarget *ast.Constraint = constraint
+		var attrs int64 = $4
+
+		if attrs&int64(ast.CAS_DEFERRABLE) != 0 {
+			attributeTarget.Deferrable = true
 		}
-		applyConstraintAttrs(n, $4)
-		$$ = n
+		if attrs&int64(ast.CAS_INITIALLY_DEFERRED) != 0 {
+			attributeTarget.InitDeferred = true
+			attributeTarget.Deferrable = true
 		}
-	| CHECK '(' AExpr ')' ConstraintAttributeSpec
+		if attrs&int64(ast.CAS_NOT_VALID) != 0 {
+			attributeTarget.SkipValidation = true
+			attributeTarget.InitiallyValid = false
+		}
+		if attrs&int64(ast.CAS_NO_INHERIT) != 0 {
+			attributeTarget.NoInherit = true
+		}
+
+		$$ = constraint
+
+		}
+	| CHECK '(' AExpr ')' ConstraintAttributeSpecOpt
 		{
-		n := &ast.Constraint{
-			Tp:             ast.ConstraintCheck,
-			Expr:           $3,
-			InitiallyValid: true,
+
+		constraint := &ast.Constraint{}
+		constraint.Tp = ast.ConstraintCheck
+		constraint.Expr = $3
+		constraint.InitiallyValid = true
+
+		var attributeTarget *ast.Constraint = constraint
+		var attrs int64 = $5
+
+		if attrs&int64(ast.CAS_DEFERRABLE) != 0 {
+			attributeTarget.Deferrable = true
 		}
-		applyConstraintAttrs(n, $5)
-		$$ = n
+		if attrs&int64(ast.CAS_INITIALLY_DEFERRED) != 0 {
+			attributeTarget.InitDeferred = true
+			attributeTarget.Deferrable = true
 		}
-	| FOREIGN KEY '(' ColumnList ')' REFERENCES QualifiedName OptColumnList KeyMatch KeyActions ConstraintAttributeSpec
+		if attrs&int64(ast.CAS_NOT_VALID) != 0 {
+			attributeTarget.SkipValidation = true
+			attributeTarget.InitiallyValid = false
+		}
+		if attrs&int64(ast.CAS_NO_INHERIT) != 0 {
+			attributeTarget.NoInherit = true
+		}
+
+		$$ = constraint
+
+		}
+	| FOREIGN KEY '(' ColumnList ')' REFERENCES QualifiedName ParenthesizedColumnListOpt KeyMatchOpt KeyActionsOpt ConstraintAttributeSpecOpt
 		{
-		n := &ast.Constraint{
-			Tp:             ast.ConstraintForeignKey,
-			Keys:           makeIndexColNameList($4),
-			InitiallyValid: true,
-			Refer:          makeReferenceDef($7, $8, $9, $10),
+
+		constraint := &ast.Constraint{}
+		constraint.Tp = ast.ConstraintForeignKey
+		constraint.Keys = makeIndexColNameList($4)
+		constraint.InitiallyValid = true
+		var names *ast.List = $7
+		var columns *ast.List = $8
+		var match int64 = $9
+		var actions *KeyActions = $10
+
+		ref := &ast.ReferenceDef{}
+		ref.Table = tableNameFromList(names)
+		ref.IndexColNames = makeIndexColNameList(columns)
+		ref.Match = byte(match)
+
+		if actions != nil {
+			if deleteAction := actions.DeleteAction; deleteAction != nil {
+				onDelete := &ast.OnDeleteOpt{}
+				onDelete.ReferOpt = referenceAction(deleteAction.Action)
+				onDelete.Columns = columnNamesFromList(deleteAction.Cols)
+				ref.OnDelete = onDelete
+			}
+			if updateAction := actions.UpdateAction; updateAction != nil {
+				onUpdate := &ast.OnUpdateOpt{}
+				onUpdate.ReferOpt = referenceAction(updateAction.Action)
+				ref.OnUpdate = onUpdate
+			}
 		}
-		applyConstraintAttrs(n, $11)
-		$$ = n
+		constraint.Refer = (*ast.ReferenceDef)(ref)
+
+		var attributeTarget *ast.Constraint = constraint
+		var attrs int64 = $11
+
+		if attrs&int64(ast.CAS_DEFERRABLE) != 0 {
+			attributeTarget.Deferrable = true
 		}
-	| EXCLUDE AccessMethodClause '(' ExclusionConstraintList ')' OptCInclude OptDefinition OptConsTablespace WhereClauseOpt ConstraintAttributeSpec
+		if attrs&int64(ast.CAS_INITIALLY_DEFERRED) != 0 {
+			attributeTarget.InitDeferred = true
+			attributeTarget.Deferrable = true
+		}
+		if attrs&int64(ast.CAS_NOT_VALID) != 0 {
+			attributeTarget.SkipValidation = true
+			attributeTarget.InitiallyValid = false
+		}
+		if attrs&int64(ast.CAS_NO_INHERIT) != 0 {
+			attributeTarget.NoInherit = true
+		}
+
+		$$ = constraint
+
+		}
+	| EXCLUDE IndexAccessMethodClauseOpt '(' ExclusionConstraintList ')' ConstraintIncludeClauseOpt DefinitionOpt ConstraintIndexTablespaceOpt WhereClauseOpt ConstraintAttributeSpecOpt
 		{
-		n := &ast.Constraint{
-			Tp:             ast.ConstraintUniq,
-			InitiallyValid: true,
+
+		constraint := &ast.Constraint{}
+		constraint.Tp = ast.ConstraintUniq
+		constraint.InitiallyValid = true
+
+		var attributeTarget *ast.Constraint = constraint
+		var attrs int64 = $10
+
+		if attrs&int64(ast.CAS_DEFERRABLE) != 0 {
+			attributeTarget.Deferrable = true
 		}
-		applyConstraintAttrs(n, $10)
-		$$ = n
+		if attrs&int64(ast.CAS_INITIALLY_DEFERRED) != 0 {
+			attributeTarget.InitDeferred = true
+			attributeTarget.Deferrable = true
+		}
+		if attrs&int64(ast.CAS_NOT_VALID) != 0 {
+			attributeTarget.SkipValidation = true
+			attributeTarget.InitiallyValid = false
+		}
+		if attrs&int64(ast.CAS_NO_INHERIT) != 0 {
+			attributeTarget.NoInherit = true
+		}
+
+		$$ = constraint
+
 		}
 	;
 
-OptColumnList:
+ParenthesizedColumnListOpt:
 	'(' ColumnList ')'
 		{
 		$$ = $2
@@ -3279,19 +3845,25 @@ OptColumnList:
 ColumnList:
 	Name
 		{
-		item := &ast.String{Str: $1}
+
+		item := &ast.String{}
+		item.Str = $1
+
 		item.SetSpan(yyS[yypt].span)
 		$$ = makeList(item)
 		}
 	| ColumnList ',' Name
 		{
-		item := &ast.String{Str: $3}
+
+		item := &ast.String{}
+		item.Str = $3
+
 		item.SetSpan(yyS[yypt].span)
 		$$ = appendList($1, item)
 		}
 	;
 
-KeyMatch:
+KeyMatchOpt:
 	MATCH FULL
 		{
 		$$ = int64('f')
@@ -3311,7 +3883,7 @@ KeyMatch:
 		}
 	;
 
-KeyActions:
+KeyActionsOpt:
 	KeyUpdate
 		{
 		$$ = &KeyActions{UpdateAction: $1}
@@ -3364,17 +3936,17 @@ KeyAction:
 		{
 		$$ = &KeyAction{Action: 'c'}
 		}
-	| SET NULL_P OptColumnList
+	| SET NULL_P ParenthesizedColumnListOpt
 		{
 		$$ = &KeyAction{Action: 'n', Cols: $3}
 		}
-	| SET DEFAULT OptColumnList
+	| SET DEFAULT ParenthesizedColumnListOpt
 		{
 		$$ = &KeyAction{Action: 'd', Cols: $3}
 		}
 	;
 
-OptCInclude:
+ConstraintIncludeClauseOpt:
 	INCLUDE '(' ColumnList ')'
 		{
 		$$ = $3
@@ -3385,7 +3957,7 @@ OptCInclude:
 		}
 	;
 
-OptConsTablespace:
+ConstraintIndexTablespaceOpt:
 	USING INDEX TABLESPACE Name
 		{
 		$$ = syntaxIdent(yylex, $4, yyS[yypt].span)
@@ -3430,180 +4002,200 @@ ExclusionConstraintElem:
 AlterTableStmt:
 	ALTER TABLE TableName AlterTableCmds
 		{
-		$$ = &ast.AlterTableStmt{
-			Table: relationName($3),
-			Only:  $3.(*ast.TableSource).Only,
-			Specs: alterTableSpecs($4),
-		}
+
+		stmt := &ast.AlterTableStmt{}
+		stmt.Table = relationName($3)
+		stmt.Only = $3.(*ast.TableSource).Only
+		stmt.Specs = alterTableSpecs($4)
+		$$ = stmt
 		}
 	| ALTER TABLE IF_P EXISTS TableName AlterTableCmds
 		{
-		$$ = &ast.AlterTableStmt{
-			Table:     relationName($5),
-			Only:      $5.(*ast.TableSource).Only,
-			Specs:     alterTableSpecs($6),
-			MissingOk: true,
-		}
+
+		stmt := &ast.AlterTableStmt{}
+		stmt.Table = relationName($5)
+		stmt.Only = $5.(*ast.TableSource).Only
+		stmt.Specs = alterTableSpecs($6)
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	| ALTER INDEX QualifiedName AlterTableCmds
 		{
+
 		rv := makeRangeVarFromAnyName($3)
-		$$ = &ast.AlterTableStmt{
-			Objtype: "INDEX",
-			Table:   relationName(rv),
-			Specs:   alterTableSpecs($4),
-		}
+		stmt := &ast.AlterTableStmt{}
+		stmt.Objtype = "INDEX"
+		stmt.Table = relationName(rv)
+		stmt.Specs = alterTableSpecs($4)
+		$$ = stmt
 		}
 	| ALTER INDEX IF_P EXISTS QualifiedName AlterTableCmds
 		{
+
 		rv := makeRangeVarFromAnyName($5)
-		$$ = &ast.AlterTableStmt{
-			Objtype:   "INDEX",
-			Table:     relationName(rv),
-			Specs:     alterTableSpecs($6),
-			MissingOk: true,
-		}
+		stmt := &ast.AlterTableStmt{}
+		stmt.Objtype = "INDEX"
+		stmt.Table = relationName(rv)
+		stmt.Specs = alterTableSpecs($6)
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	| ALTER INDEX QualifiedName ATTACH PARTITION QualifiedName
 		{
+
 		rvIdx := makeRangeVarFromAnyName($3)
 		rvPart := makeRangeVar($6)
-		$$ = &ast.AlterTableStmt{
-			Objtype: "INDEX",
-			Table:   relationName(rvIdx),
-			Specs: []*ast.AlterTableSpec{{
-				Tp:       ast.AlterTableAttachPartition,
-				NewTable: relationName(rvPart),
-			}},
-		}
+		stmt := &ast.AlterTableStmt{}
+		stmt.Objtype = "INDEX"
+		stmt.Table = relationName(rvIdx)
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableAttachPartition
+		spec.NewTable = relationName(rvPart)
+		stmt.Specs = []*ast.AlterTableSpec{spec}
+		$$ = stmt
+
 		}
 	| ALTER SEQUENCE QualifiedName AlterTableCmds
 		{
+
 		rv := makeRangeVarFromAnyName($3)
-		$$ = &ast.AlterTableStmt{
-			Objtype: "SEQUENCE",
-			Table:   relationName(rv),
-			Specs:   alterTableSpecs($4),
-		}
+		stmt := &ast.AlterTableStmt{}
+		stmt.Objtype = "SEQUENCE"
+		stmt.Table = relationName(rv)
+		stmt.Specs = alterTableSpecs($4)
+		$$ = stmt
 		}
 	| ALTER SEQUENCE IF_P EXISTS QualifiedName AlterTableCmds
 		{
+
 		rv := makeRangeVarFromAnyName($5)
-		$$ = &ast.AlterTableStmt{
-			Objtype:   "SEQUENCE",
-			Table:     relationName(rv),
-			Specs:     alterTableSpecs($6),
-			MissingOk: true,
-		}
+		stmt := &ast.AlterTableStmt{}
+		stmt.Objtype = "SEQUENCE"
+		stmt.Table = relationName(rv)
+		stmt.Specs = alterTableSpecs($6)
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	| ALTER VIEW QualifiedName AlterTableCmds
 		{
+
 		rv := makeRangeVarFromAnyName($3)
-		$$ = &ast.AlterTableStmt{
-			Objtype: "VIEW",
-			Table:   relationName(rv),
-			Specs:   alterTableSpecs($4),
-		}
+		stmt := &ast.AlterTableStmt{}
+		stmt.Objtype = "VIEW"
+		stmt.Table = relationName(rv)
+		stmt.Specs = alterTableSpecs($4)
+		$$ = stmt
 		}
 	| ALTER VIEW IF_P EXISTS QualifiedName AlterTableCmds
 		{
+
 		rv := makeRangeVarFromAnyName($5)
-		$$ = &ast.AlterTableStmt{
-			Objtype:   "VIEW",
-			Table:     relationName(rv),
-			Specs:     alterTableSpecs($6),
-			MissingOk: true,
-		}
+		stmt := &ast.AlterTableStmt{}
+		stmt.Objtype = "VIEW"
+		stmt.Table = relationName(rv)
+		stmt.Specs = alterTableSpecs($6)
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	| ALTER MATERIALIZED VIEW QualifiedName AlterTableCmds
 		{
+
 		rv := makeRangeVarFromAnyName($4)
-		$$ = &ast.AlterTableStmt{
-			Objtype: "MATERIALIZED VIEW",
-			Table:   relationName(rv),
-			Specs:   alterTableSpecs($5),
-		}
+		stmt := &ast.AlterTableStmt{}
+		stmt.Objtype = "MATERIALIZED VIEW"
+		stmt.Table = relationName(rv)
+		stmt.Specs = alterTableSpecs($5)
+		$$ = stmt
 		}
 	| ALTER MATERIALIZED VIEW IF_P EXISTS QualifiedName AlterTableCmds
 		{
+
 		rv := makeRangeVarFromAnyName($6)
-		$$ = &ast.AlterTableStmt{
-			Objtype:   "MATERIALIZED VIEW",
-			Table:     relationName(rv),
-			Specs:     alterTableSpecs($7),
-			MissingOk: true,
-		}
+		stmt := &ast.AlterTableStmt{}
+		stmt.Objtype = "MATERIALIZED VIEW"
+		stmt.Table = relationName(rv)
+		stmt.Specs = alterTableSpecs($7)
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	| ALTER FOREIGN TABLE TableName AlterTableCmds
 		{
-		$$ = &ast.AlterTableStmt{
-			Objtype: "FOREIGN TABLE",
-			Table:   relationName($4),
-			Only:    $4.(*ast.TableSource).Only,
-			Specs:   alterTableSpecs($5),
-		}
+
+		stmt := &ast.AlterTableStmt{}
+		stmt.Objtype = "FOREIGN TABLE"
+		stmt.Table = relationName($4)
+		stmt.Only = $4.(*ast.TableSource).Only
+		stmt.Specs = alterTableSpecs($5)
+		$$ = stmt
 		}
 	| ALTER FOREIGN TABLE IF_P EXISTS TableName AlterTableCmds
 		{
-		$$ = &ast.AlterTableStmt{
-			Objtype:   "FOREIGN TABLE",
-			Table:     relationName($6),
-			Only:      $6.(*ast.TableSource).Only,
-			Specs:     alterTableSpecs($7),
-			MissingOk: true,
-		}
+
+		stmt := &ast.AlterTableStmt{}
+		stmt.Objtype = "FOREIGN TABLE"
+		stmt.Table = relationName($6)
+		stmt.Only = $6.(*ast.TableSource).Only
+		stmt.Specs = alterTableSpecs($7)
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	/* ALTER TABLE ALL IN TABLESPACE ... SET TABLESPACE ... */
-	| ALTER TABLE ALL IN_P TABLESPACE Name SET TABLESPACE Name OptNowait
+	| ALTER TABLE ALL IN_P TABLESPACE Name SET TABLESPACE Name NowaitOpt
 		{
-		$$ = &ast.AlterTableMoveAllStmt{
-			OrigTablespacename: $6,
-			NewTablespacename:  $9,
-			Nowait:             $10,
+
+		stmt := &ast.AlterTableMoveAllStmt{}
+		stmt.OrigTablespacename = $6
+		stmt.NewTablespacename = $9
+		stmt.Nowait = $10
+		$$ = stmt
 		}
-		}
-	| ALTER TABLE ALL IN_P TABLESPACE Name OWNED BY RoleList SET TABLESPACE Name OptNowait
+	| ALTER TABLE ALL IN_P TABLESPACE Name OWNED BY RoleList SET TABLESPACE Name NowaitOpt
 		{
-		$$ = &ast.AlterTableMoveAllStmt{
-			OrigTablespacename: $6,
-			Roles:              $9,
-			NewTablespacename:  $12,
-			Nowait:             $13,
+
+		stmt := &ast.AlterTableMoveAllStmt{}
+		stmt.OrigTablespacename = $6
+		stmt.Roles = $9
+		stmt.NewTablespacename = $12
+		stmt.Nowait = $13
+		$$ = stmt
 		}
-		}
-	| ALTER INDEX ALL IN_P TABLESPACE Name SET TABLESPACE Name OptNowait
+	| ALTER INDEX ALL IN_P TABLESPACE Name SET TABLESPACE Name NowaitOpt
 		{
-		$$ = &ast.AlterTableMoveAllStmt{
-			OrigTablespacename: $6,
-			NewTablespacename:  $9,
-			Nowait:             $10,
+
+		stmt := &ast.AlterTableMoveAllStmt{}
+		stmt.OrigTablespacename = $6
+		stmt.NewTablespacename = $9
+		stmt.Nowait = $10
+		$$ = stmt
 		}
-		}
-	| ALTER INDEX ALL IN_P TABLESPACE Name OWNED BY RoleList SET TABLESPACE Name OptNowait
+	| ALTER INDEX ALL IN_P TABLESPACE Name OWNED BY RoleList SET TABLESPACE Name NowaitOpt
 		{
-		$$ = &ast.AlterTableMoveAllStmt{
-			OrigTablespacename: $6,
-			Roles:              $9,
-			NewTablespacename:  $12,
-			Nowait:             $13,
+
+		stmt := &ast.AlterTableMoveAllStmt{}
+		stmt.OrigTablespacename = $6
+		stmt.Roles = $9
+		stmt.NewTablespacename = $12
+		stmt.Nowait = $13
+		$$ = stmt
 		}
-		}
-	| ALTER MATERIALIZED VIEW ALL IN_P TABLESPACE Name SET TABLESPACE Name OptNowait
+	| ALTER MATERIALIZED VIEW ALL IN_P TABLESPACE Name SET TABLESPACE Name NowaitOpt
 		{
-		$$ = &ast.AlterTableMoveAllStmt{
-			OrigTablespacename: $7,
-			NewTablespacename:  $10,
-			Nowait:             $11,
+
+		stmt := &ast.AlterTableMoveAllStmt{}
+		stmt.OrigTablespacename = $7
+		stmt.NewTablespacename = $10
+		stmt.Nowait = $11
+		$$ = stmt
 		}
-		}
-	| ALTER MATERIALIZED VIEW ALL IN_P TABLESPACE Name OWNED BY RoleList SET TABLESPACE Name OptNowait
+	| ALTER MATERIALIZED VIEW ALL IN_P TABLESPACE Name OWNED BY RoleList SET TABLESPACE Name NowaitOpt
 		{
-		$$ = &ast.AlterTableMoveAllStmt{
-			OrigTablespacename: $7,
-			Roles:              $10,
-			NewTablespacename:  $13,
-			Nowait:             $14,
-		}
+
+		stmt := &ast.AlterTableMoveAllStmt{}
+		stmt.OrigTablespacename = $7
+		stmt.Roles = $10
+		stmt.NewTablespacename = $13
+		stmt.Nowait = $14
+		$$ = stmt
 		}
 	;
 
@@ -3621,882 +4213,1048 @@ AlterTableCmds:
 AlterTableCmd:
 	ADD_P ColumnDef
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:         ast.AlterTableAddColumns,
-			NewColumns: []*ast.ColumnDef{$2.(*ast.ColumnDef)},
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableAddColumns
+		spec.NewColumns = []*ast.ColumnDef{$2.(*ast.ColumnDef)}
+		$$ = spec
 		}
 	| ADD_P COLUMN ColumnDef
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:         ast.AlterTableAddColumns,
-			NewColumns: []*ast.ColumnDef{$3.(*ast.ColumnDef)},
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableAddColumns
+		spec.NewColumns = []*ast.ColumnDef{$3.(*ast.ColumnDef)}
+		$$ = spec
 		}
 	| ADD_P COLUMN IF_P NOT EXISTS ColumnDef
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:         ast.AlterTableAddColumns,
-			NewColumns: []*ast.ColumnDef{$6.(*ast.ColumnDef)},
-			MissingOk:  true,
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableAddColumns
+		spec.NewColumns = []*ast.ColumnDef{$6.(*ast.ColumnDef)}
+		spec.MissingOk = true
+		$$ = spec
 		}
-		}
-	| DROP COLUMN ColId OptDropBehavior
+	| DROP COLUMN ColId DropBehaviorOpt
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableDropColumn,
-			OldColumnName: &ast.ColumnName{Name: $3},
-			Behavior:      ast.DropBehavior(int($4)),
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableDropColumn
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		spec.Behavior = ast.DropBehavior(int($4))
+		$$ = spec
 		}
-		}
-	| DROP COLUMN IF_P EXISTS ColId OptDropBehavior
+	| DROP COLUMN IF_P EXISTS ColId DropBehaviorOpt
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableDropColumn,
-			OldColumnName: &ast.ColumnName{Name: $5},
-			Behavior:      ast.DropBehavior(int($6)),
-			MissingOk:     true,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableDropColumn
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $5
+		spec.OldColumnName = oldColumnName
+		spec.Behavior = ast.DropBehavior(int($6))
+		spec.MissingOk = true
+		$$ = spec
 		}
 	| ALTER COLUMN ColId SET DEFAULT AExpr
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableModifyColumn,
-			OldColumnName: &ast.ColumnName{Name: $3},
-			Def:           $6,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableModifyColumn
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		spec.Def = $6
+		$$ = spec
 		}
 	| ALTER COLUMN ColId DROP DEFAULT
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableDropDefault,
-			OldColumnName: &ast.ColumnName{Name: $3},
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableDropDefault
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		$$ = spec
 		}
 	| ALTER COLUMN ColId SET NOT NULL_P
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableSetNotNull,
-			OldColumnName: &ast.ColumnName{Name: $3},
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableSetNotNull
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		$$ = spec
 		}
 	| ALTER COLUMN ColId DROP NOT NULL_P
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableDropNotNull,
-			OldColumnName: &ast.ColumnName{Name: $3},
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableDropNotNull
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		$$ = spec
 		}
-		}
-	| ALTER COLUMN ColId TYPE_P Typename OptCollateClause
+	| ALTER COLUMN ColId TYPE_P Typename CollationClauseOpt
 		{
-		coldef := &ast.ColumnDef{Tp: $5}
-		if $6 != nil {
-			coldef.Options = append(coldef.Options, &ast.ColumnOption{Tp: ast.ColumnOptionCollate, StrValue: nameListString($6)})
-		}
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableAlterColumnType,
-			OldColumnName: &ast.ColumnName{Name: $3},
-			NewColumns:    []*ast.ColumnDef{coldef},
+		coldef := &ast.ColumnDef{}
+		coldef.Tp = $5
+
+		if $6 != nil {
+			existingOptions := coldef.Options
+			collationOption := &ast.ColumnOption{}
+			collationOption.Tp = ast.ColumnOptionCollate
+			collationOption.StrValue = nameListString($6)
+			coldef.Options = append(existingOptions, collationOption)
 		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableAlterColumnType
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		spec.NewColumns = []*ast.ColumnDef{coldef}
+		$$ = spec
+
 		}
 	| ADD_P TableConstraint
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:         ast.AlterTableAddConstraint,
-			Constraint: $2.(*ast.Constraint),
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableAddConstraint
+		spec.Constraint = $2.(*ast.Constraint)
+		$$ = spec
 		}
-		}
-	| DROP CONSTRAINT Name OptDropBehavior
+	| DROP CONSTRAINT Name DropBehaviorOpt
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:       ast.AlterTableGeneric,
-			Name:     $3,
-			Behavior: ast.DropBehavior(int($4)),
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableGeneric
+		spec.Name = $3
+		spec.Behavior = ast.DropBehavior(int($4))
+		$$ = spec
 		}
-		}
-	| DROP CONSTRAINT IF_P EXISTS Name OptDropBehavior
+	| DROP CONSTRAINT IF_P EXISTS Name DropBehaviorOpt
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:        ast.AlterTableGeneric,
-			Name:      $5,
-			Behavior:  ast.DropBehavior(int($6)),
-			MissingOk: true,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableGeneric
+		spec.Name = $5
+		spec.Behavior = ast.DropBehavior(int($6))
+		spec.MissingOk = true
+		$$ = spec
 		}
 	| OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:    ast.AlterTableOwner,
-			Owner: $3.(*ast.RoleSpec),
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableOwner
+		spec.Owner = $3.(*ast.RoleSpec)
+		$$ = spec
 		}
 	/* ALTER COLUMN ... TYPE ... USING */
-	| ALTER COLUMN ColId SET DATA_P TYPE_P Typename OptCollateClause
+	| ALTER COLUMN ColId SET DATA_P TYPE_P Typename CollationClauseOpt
 		{
-		coldef := &ast.ColumnDef{Tp: $7}
-		if $8 != nil {
-			coldef.Options = append(coldef.Options, &ast.ColumnOption{Tp: ast.ColumnOptionCollate, StrValue: nameListString($8)})
-		}
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableAlterColumnType,
-			OldColumnName: &ast.ColumnName{Name: $3},
-			NewColumns:    []*ast.ColumnDef{coldef},
+		coldef := &ast.ColumnDef{}
+		coldef.Tp = $7
+
+		if $8 != nil {
+			existingOptions := coldef.Options
+			collationOption := &ast.ColumnOption{}
+			collationOption.Tp = ast.ColumnOptionCollate
+			collationOption.StrValue = nameListString($8)
+			coldef.Options = append(existingOptions, collationOption)
 		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableAlterColumnType
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		spec.NewColumns = []*ast.ColumnDef{coldef}
+		$$ = spec
+
 		}
-	| ALTER COLUMN ColId TYPE_P Typename OptCollateClause USING AExpr
+	| ALTER COLUMN ColId TYPE_P Typename CollationClauseOpt USING AExpr
 		{
-		coldef := &ast.ColumnDef{Tp: $5}
+
+		coldef := &ast.ColumnDef{}
+		coldef.Tp = $5
+
 		if $6 != nil {
-			coldef.Options = append(coldef.Options, &ast.ColumnOption{Tp: ast.ColumnOptionCollate, StrValue: nameListString($6)})
+			existingOptions := coldef.Options
+			collationOption := &ast.ColumnOption{}
+			collationOption.Tp = ast.ColumnOptionCollate
+			collationOption.StrValue = nameListString($6)
+			coldef.Options = append(existingOptions, collationOption)
 		}
-		$$ = &ast.AlterTableSpec{
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableAlterColumnType
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		spec.NewColumns = []*ast.ColumnDef{coldef}
+		spec.Def = $8
+		$$ = spec
 
-			Tp:            ast.AlterTableAlterColumnType,
-			OldColumnName: &ast.ColumnName{Name: $3},
-			NewColumns:    []*ast.ColumnDef{coldef},
-			Def:           $8,
 		}
-		}
-	| ALTER COLUMN ColId SET DATA_P TYPE_P Typename OptCollateClause USING AExpr
+	| ALTER COLUMN ColId SET DATA_P TYPE_P Typename CollationClauseOpt USING AExpr
 		{
-		coldef := &ast.ColumnDef{Tp: $7}
+
+		coldef := &ast.ColumnDef{}
+		coldef.Tp = $7
+
 		if $8 != nil {
-			coldef.Options = append(coldef.Options, &ast.ColumnOption{Tp: ast.ColumnOptionCollate, StrValue: nameListString($8)})
+			existingOptions := coldef.Options
+			collationOption := &ast.ColumnOption{}
+			collationOption.Tp = ast.ColumnOptionCollate
+			collationOption.StrValue = nameListString($8)
+			coldef.Options = append(existingOptions, collationOption)
 		}
-		$$ = &ast.AlterTableSpec{
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableAlterColumnType
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		spec.NewColumns = []*ast.ColumnDef{coldef}
+		spec.Def = $10
+		$$ = spec
 
-			Tp:            ast.AlterTableAlterColumnType,
-			OldColumnName: &ast.ColumnName{Name: $3},
-			NewColumns:    []*ast.ColumnDef{coldef},
-			Def:           $10,
 		}
-		}
-	| ALTER ColId TYPE_P Typename OptCollateClause
+	| ALTER ColId TYPE_P Typename CollationClauseOpt
 		{
-		coldef := &ast.ColumnDef{Tp: $4}
+
+		coldef := &ast.ColumnDef{}
+		coldef.Tp = $4
+
 		if $5 != nil {
-			coldef.Options = append(coldef.Options, &ast.ColumnOption{Tp: ast.ColumnOptionCollate, StrValue: nameListString($5)})
+			existingOptions := coldef.Options
+			collationOption := &ast.ColumnOption{}
+			collationOption.Tp = ast.ColumnOptionCollate
+			collationOption.StrValue = nameListString($5)
+			coldef.Options = append(existingOptions, collationOption)
 		}
-		$$ = &ast.AlterTableSpec{
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableAlterColumnType
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $2
+		spec.OldColumnName = oldColumnName
+		spec.NewColumns = []*ast.ColumnDef{coldef}
+		$$ = spec
 
-			Tp:            ast.AlterTableAlterColumnType,
-			OldColumnName: &ast.ColumnName{Name: $2},
-			NewColumns:    []*ast.ColumnDef{coldef},
 		}
-		}
-	| ALTER ColId SET DATA_P TYPE_P Typename OptCollateClause
+	| ALTER ColId SET DATA_P TYPE_P Typename CollationClauseOpt
 		{
-		coldef := &ast.ColumnDef{Tp: $6}
-		if $7 != nil {
-			coldef.Options = append(coldef.Options, &ast.ColumnOption{Tp: ast.ColumnOptionCollate, StrValue: nameListString($7)})
-		}
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableAlterColumnType,
-			OldColumnName: &ast.ColumnName{Name: $2},
-			NewColumns:    []*ast.ColumnDef{coldef},
+		coldef := &ast.ColumnDef{}
+		coldef.Tp = $6
+
+		if $7 != nil {
+			existingOptions := coldef.Options
+			collationOption := &ast.ColumnOption{}
+			collationOption.Tp = ast.ColumnOptionCollate
+			collationOption.StrValue = nameListString($7)
+			coldef.Options = append(existingOptions, collationOption)
 		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableAlterColumnType
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $2
+		spec.OldColumnName = oldColumnName
+		spec.NewColumns = []*ast.ColumnDef{coldef}
+		$$ = spec
+
 		}
-	| ALTER ColId SET DATA_P TYPE_P Typename OptCollateClause USING AExpr
+	| ALTER ColId SET DATA_P TYPE_P Typename CollationClauseOpt USING AExpr
 		{
-		coldef := &ast.ColumnDef{Tp: $6}
-		if $7 != nil {
-			coldef.Options = append(coldef.Options, &ast.ColumnOption{Tp: ast.ColumnOptionCollate, StrValue: nameListString($7)})
-		}
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableAlterColumnType,
-			OldColumnName: &ast.ColumnName{Name: $2},
-			NewColumns:    []*ast.ColumnDef{coldef},
-			Def:           $9,
+		coldef := &ast.ColumnDef{}
+		coldef.Tp = $6
+
+		if $7 != nil {
+			existingOptions := coldef.Options
+			collationOption := &ast.ColumnOption{}
+			collationOption.Tp = ast.ColumnOptionCollate
+			collationOption.StrValue = nameListString($7)
+			coldef.Options = append(existingOptions, collationOption)
 		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableAlterColumnType
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $2
+		spec.OldColumnName = oldColumnName
+		spec.NewColumns = []*ast.ColumnDef{coldef}
+		spec.Def = $9
+		$$ = spec
+
 		}
 	| ALTER ColId SET DEFAULT AExpr
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableModifyColumn,
-			OldColumnName: &ast.ColumnName{Name: $2},
-			Def:           $5,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableModifyColumn
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $2
+		spec.OldColumnName = oldColumnName
+		spec.Def = $5
+		$$ = spec
 		}
 	| ALTER ColId DROP DEFAULT
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableDropDefault,
-			OldColumnName: &ast.ColumnName{Name: $2},
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableDropDefault
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $2
+		spec.OldColumnName = oldColumnName
+		$$ = spec
 		}
 	| ALTER ColId SET NOT NULL_P
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableSetNotNull,
-			OldColumnName: &ast.ColumnName{Name: $2},
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableSetNotNull
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $2
+		spec.OldColumnName = oldColumnName
+		$$ = spec
 		}
 	| ALTER ColId DROP NOT NULL_P
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableDropNotNull,
-			OldColumnName: &ast.ColumnName{Name: $2},
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableDropNotNull
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $2
+		spec.OldColumnName = oldColumnName
+		$$ = spec
 		}
-		}
-	| ALTER ColId TYPE_P Typename OptCollateClause USING AExpr
+	| ALTER ColId TYPE_P Typename CollationClauseOpt USING AExpr
 		{
-		coldef := &ast.ColumnDef{Tp: $4}
-		if $5 != nil {
-			coldef.Options = append(coldef.Options, &ast.ColumnOption{Tp: ast.ColumnOptionCollate, StrValue: nameListString($5)})
-		}
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableAlterColumnType,
-			OldColumnName: &ast.ColumnName{Name: $2},
-			NewColumns:    []*ast.ColumnDef{coldef},
-			Def:           $7,
+		coldef := &ast.ColumnDef{}
+		coldef.Tp = $4
+
+		if $5 != nil {
+			existingOptions := coldef.Options
+			collationOption := &ast.ColumnOption{}
+			collationOption.Tp = ast.ColumnOptionCollate
+			collationOption.StrValue = nameListString($5)
+			coldef.Options = append(existingOptions, collationOption)
 		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableAlterColumnType
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $2
+		spec.OldColumnName = oldColumnName
+		spec.NewColumns = []*ast.ColumnDef{coldef}
+		spec.Def = $7
+		$$ = spec
+
 		}
 	/* ALTER FOREIGN TABLE <name> ALTER [COLUMN] <colname> OPTIONS */
-	| ALTER COLUMN ColId AlterGenericOptions
+	| ALTER COLUMN ColId AlterGenericOptionsClause
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableAlterColumn,
-			OldColumnName: &ast.ColumnName{Name: $3},
-			Def:           $4,
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableAlterColumn
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		spec.Def = $4
+		$$ = spec
 		}
-		}
-	| ALTER ColId AlterGenericOptions
+	| ALTER ColId AlterGenericOptionsClause
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableAlterColumn,
-			OldColumnName: &ast.ColumnName{Name: $2},
-			Def:           $3,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableAlterColumn
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $2
+		spec.OldColumnName = oldColumnName
+		spec.Def = $3
+		$$ = spec
 		}
 	/* VALIDATE CONSTRAINT */
 	| VALIDATE CONSTRAINT Name
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:   ast.AlterTableValidateConstraint,
-			Name: $3,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableValidateConstraint
+		spec.Name = $3
+		$$ = spec
 		}
 	/* ALTER CONSTRAINT */
-	| ALTER CONSTRAINT Name ConstraintAttributeSpec
+	| ALTER CONSTRAINT Name ConstraintAttributeSpecOpt
 		{
-		$$ = &ast.AlterTableSpec{
-			Tp:                ast.AlterTableAlterConstraint,
-			Name:              $3,
-			ConstraintOptions: constraintOptions($4),
-		}
+
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableAlterConstraint
+		spec.Name = $3
+		spec.ConstraintOptions = constraintOptions($4)
+		$$ = spec
 		}
 	/* INHERIT / NO INHERIT */
 	| INHERIT QualifiedName
 		{
-		$$ = &ast.AlterTableSpec{
-			Tp:       ast.AlterTableInherit,
-			NewTable: tableNameFromList($2),
-		}
+
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableInherit
+		spec.NewTable = tableNameFromList($2)
+		$$ = spec
 		}
 	| NO INHERIT QualifiedName
 		{
-		$$ = &ast.AlterTableSpec{
-			Tp:       ast.AlterTableNoInherit,
-			NewTable: tableNameFromList($3),
-		}
+
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableNoInherit
+		spec.NewTable = tableNameFromList($3)
+		$$ = spec
 		}
 	/* ATTACH / DETACH PARTITION */
 	| ATTACH PARTITION QualifiedName ForValues
 		{
-		$$ = &ast.AlterTableSpec{
-			Tp:             ast.AlterTableAttachPartition,
-			NewTable:       tableNameFromList($3),
-			PartitionBound: $4,
-		}
+
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableAttachPartition
+		spec.NewTable = tableNameFromList($3)
+		spec.PartitionBound = $4
+		$$ = spec
 		}
 	| DETACH PARTITION QualifiedName
 		{
-		$$ = &ast.AlterTableSpec{
-			Tp:       ast.AlterTableDetachPartition,
-			NewTable: tableNameFromList($3),
-		}
+
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableDetachPartition
+		spec.NewTable = tableNameFromList($3)
+		$$ = spec
 		}
 	| DETACH PARTITION QualifiedName CONCURRENTLY
 		{
-		$$ = &ast.AlterTableSpec{
-			Tp:         ast.AlterTableDetachPartition,
-			NewTable:   tableNameFromList($3),
-			Concurrent: true,
-		}
+
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableDetachPartition
+		spec.NewTable = tableNameFromList($3)
+		spec.Concurrent = true
+		$$ = spec
 		}
 	| DETACH PARTITION QualifiedName FINALIZE
 		{
-		$$ = &ast.AlterTableSpec{
-			Tp:       ast.AlterTableDetachPartition,
-			NewTable: tableNameFromList($3),
-			Finalize: true,
-		}
+
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableDetachPartition
+		spec.NewTable = tableNameFromList($3)
+		spec.Finalize = true
+		$$ = spec
 		}
 	/* ENABLE/DISABLE TRIGGER */
 	| ENABLE_P TRIGGER Name
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:          ast.AlterTableEnableTrigger,
-			Name:        $3,
-			TriggerMode: "DEFAULT",
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableEnableTrigger
+		spec.Name = $3
+		spec.TriggerMode = "DEFAULT"
+		$$ = spec
 		}
 	| ENABLE_P ALWAYS TRIGGER Name
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:          ast.AlterTableEnableTrigger,
-			Name:        $4,
-			TriggerMode: "ALWAYS",
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableEnableTrigger
+		spec.Name = $4
+		spec.TriggerMode = "ALWAYS"
+		$$ = spec
 		}
 	| ENABLE_P REPLICA TRIGGER Name
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:          ast.AlterTableEnableTrigger,
-			Name:        $4,
-			TriggerMode: "REPLICA",
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableEnableTrigger
+		spec.Name = $4
+		spec.TriggerMode = "REPLICA"
+		$$ = spec
 		}
 	| DISABLE_P TRIGGER Name
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:          ast.AlterTableDisableTrigger,
-			Name:        $3,
-			TriggerMode: "DEFAULT",
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableDisableTrigger
+		spec.Name = $3
+		spec.TriggerMode = "DEFAULT"
+		$$ = spec
 		}
 	| ENABLE_P TRIGGER ALL
 		{
-		$$ = &ast.AlterTableSpec{
-			Tp:          ast.AlterTableEnableTrigger,
-			Name:        "ALL",
-			TriggerMode: "ALL",
-		}
+
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableEnableTrigger
+		spec.Name = "ALL"
+		spec.TriggerMode = "ALL"
+		$$ = spec
 		}
 	| DISABLE_P TRIGGER ALL
 		{
-		$$ = &ast.AlterTableSpec{
-			Tp:          ast.AlterTableDisableTrigger,
-			Name:        "ALL",
-			TriggerMode: "ALL",
-		}
+
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableDisableTrigger
+		spec.Name = "ALL"
+		spec.TriggerMode = "ALL"
+		$$ = spec
 		}
 	| ENABLE_P TRIGGER USER
 		{
-		$$ = &ast.AlterTableSpec{
-			Tp:          ast.AlterTableEnableTrigger,
-			Name:        "USER",
-			TriggerMode: "USER",
-		}
+
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableEnableTrigger
+		spec.Name = "USER"
+		spec.TriggerMode = "USER"
+		$$ = spec
 		}
 	| DISABLE_P TRIGGER USER
 		{
-		$$ = &ast.AlterTableSpec{
-			Tp:          ast.AlterTableDisableTrigger,
-			Name:        "USER",
-			TriggerMode: "USER",
-		}
+
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableDisableTrigger
+		spec.Name = "USER"
+		spec.TriggerMode = "USER"
+		$$ = spec
 		}
 	/* ENABLE/DISABLE RULE */
 	| ENABLE_P RULE Name
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:          ast.AlterTableEnableRule,
-			Name:        $3,
-			TriggerMode: "RULE",
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableEnableRule
+		spec.Name = $3
+		spec.TriggerMode = "RULE"
+		$$ = spec
 		}
 	| ENABLE_P ALWAYS RULE Name
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:          ast.AlterTableEnableRule,
-			Name:        $4,
-			TriggerMode: "ALWAYS",
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableEnableRule
+		spec.Name = $4
+		spec.TriggerMode = "ALWAYS"
+		$$ = spec
 		}
 	| ENABLE_P REPLICA RULE Name
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:          ast.AlterTableEnableRule,
-			Name:        $4,
-			TriggerMode: "REPLICA",
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableEnableRule
+		spec.Name = $4
+		spec.TriggerMode = "REPLICA"
+		$$ = spec
 		}
 	| DISABLE_P RULE Name
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:          ast.AlterTableDisableRule,
-			Name:        $3,
-			TriggerMode: "RULE",
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableDisableRule
+		spec.Name = $3
+		spec.TriggerMode = "RULE"
+		$$ = spec
 		}
 	/* ENABLE/DISABLE/FORCE ROW LEVEL SECURITY */
 	| ENABLE_P ROW LEVEL SECURITY
 		{
-		$$ = &ast.AlterTableSpec{
-			Tp:               ast.AlterTableRowLevelSecurity,
-			RowLevelSecurity: "ENABLE",
-		}
+
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableRowLevelSecurity
+		spec.RowLevelSecurity = "ENABLE"
+		$$ = spec
 		}
 	| DISABLE_P ROW LEVEL SECURITY
 		{
-		$$ = &ast.AlterTableSpec{
-			Tp:               ast.AlterTableRowLevelSecurity,
-			RowLevelSecurity: "DISABLE",
-		}
+
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableRowLevelSecurity
+		spec.RowLevelSecurity = "DISABLE"
+		$$ = spec
 		}
 	| FORCE ROW LEVEL SECURITY
 		{
-		$$ = &ast.AlterTableSpec{
-			Tp:               ast.AlterTableRowLevelSecurity,
-			RowLevelSecurity: "FORCE",
-		}
+
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableRowLevelSecurity
+		spec.RowLevelSecurity = "FORCE"
+		$$ = spec
 		}
 	| NO FORCE ROW LEVEL SECURITY
 		{
-		$$ = &ast.AlterTableSpec{
-			Tp:               ast.AlterTableRowLevelSecurity,
-			RowLevelSecurity: "NO FORCE",
-		}
+
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableRowLevelSecurity
+		spec.RowLevelSecurity = "NO FORCE"
+		$$ = spec
 		}
 	/* CLUSTER ON / SET WITHOUT CLUSTER */
 	| CLUSTER ON Name
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:   ast.AlterTableSetCluster,
-			Name: $3,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableSetCluster
+		spec.Name = $3
+		$$ = spec
 		}
 	| SET WITHOUT CLUSTER
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp: ast.AlterTableSetWithoutCluster,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableSetWithoutCluster
+		$$ = spec
 		}
 	/* SET LOGGED / SET UNLOGGED */
 	| SET LOGGED
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp: ast.AlterTableSetLogged,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableSetLogged
+		$$ = spec
 		}
 	| SET UNLOGGED
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp: ast.AlterTableSetUnlogged,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableSetUnlogged
+		$$ = spec
 		}
 	/* SET ACCESS METHOD */
 	| SET ACCESS METHOD Name
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:   ast.AlterTableGeneric,
-			Name: $4,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableGeneric
+		spec.Name = $4
+		$$ = spec
 		}
 	| SET ACCESS METHOD DEFAULT
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:   ast.AlterTableGeneric,
-			Name: "",
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableGeneric
+		spec.Name = ""
+		$$ = spec
 		}
 	/* SET/RESET storage params */
 	| SET RelOptions
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:         ast.AlterTableSetRelOptions,
-			RelOptions: $2,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableSetRelOptions
+		spec.RelOptions = $2
+		$$ = spec
 		}
 	| RESET RelOptions
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:         ast.AlterTableResetRelOptions,
-			RelOptions: $2,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableResetRelOptions
+		spec.RelOptions = $2
+		$$ = spec
 		}
 	/* ADD COLUMN IF NOT EXISTS (without COLUMN keyword) */
 	| ADD_P IF_P NOT EXISTS ColumnDef
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:         ast.AlterTableAddColumns,
-			NewColumns: []*ast.ColumnDef{$5.(*ast.ColumnDef)},
-			MissingOk:  true,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableAddColumns
+		spec.NewColumns = []*ast.ColumnDef{$5.(*ast.ColumnDef)}
+		spec.MissingOk = true
+		$$ = spec
 		}
 	/* DROP (without COLUMN keyword) */
-	| DROP ColId OptDropBehavior
+	| DROP ColId DropBehaviorOpt
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableDropColumn,
-			OldColumnName: &ast.ColumnName{Name: $2},
-			Behavior:      ast.DropBehavior(int($3)),
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableDropColumn
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $2
+		spec.OldColumnName = oldColumnName
+		spec.Behavior = ast.DropBehavior(int($3))
+		$$ = spec
 		}
-		}
-	| DROP IF_P EXISTS ColId OptDropBehavior
+	| DROP IF_P EXISTS ColId DropBehaviorOpt
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableDropColumn,
-			OldColumnName: &ast.ColumnName{Name: $4},
-			Behavior:      ast.DropBehavior(int($5)),
-			MissingOk:     true,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableDropColumn
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $4
+		spec.OldColumnName = oldColumnName
+		spec.Behavior = ast.DropBehavior(int($5))
+		spec.MissingOk = true
+		$$ = spec
 		}
 	/* REPLICA IDENTITY */
 	| REPLICA IDENTITY_P DEFAULT
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:              ast.AlterTableReplicaIdentity,
-			ReplicaIdentity: "DEFAULT",
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableReplicaIdentity
+		spec.ReplicaIdentity = "DEFAULT"
+		$$ = spec
 		}
 	| REPLICA IDENTITY_P FULL
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:              ast.AlterTableReplicaIdentity,
-			ReplicaIdentity: "FULL",
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableReplicaIdentity
+		spec.ReplicaIdentity = "FULL"
+		$$ = spec
 		}
 	| REPLICA IDENTITY_P NOTHING
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:              ast.AlterTableReplicaIdentity,
-			ReplicaIdentity: "NOTHING",
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableReplicaIdentity
+		spec.ReplicaIdentity = "NOTHING"
+		$$ = spec
 		}
 	| REPLICA IDENTITY_P USING INDEX Name
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:              ast.AlterTableReplicaIdentity,
-			Name:            $5,
-			ReplicaIdentity: "USING INDEX",
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableReplicaIdentity
+		spec.Name = $5
+		spec.ReplicaIdentity = "USING INDEX"
+		$$ = spec
 		}
 	/* SET STORAGE */
 	| ALTER COLUMN ColId SET STORAGE ColId
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableSetStorage,
-			OldColumnName: &ast.ColumnName{Name: $3},
-			Storage:       $6,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableSetStorage
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		spec.Storage = $6
+		$$ = spec
 		}
 	| ALTER COLUMN ColId SET STORAGE DEFAULT
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableSetStorage,
-			OldColumnName: &ast.ColumnName{Name: $3},
-			Storage:       "default",
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableSetStorage
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		spec.Storage = "default"
+		$$ = spec
 		}
 	| ALTER ColId SET STORAGE ColId
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableSetStorage,
-			OldColumnName: &ast.ColumnName{Name: $2},
-			Storage:       $5,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableSetStorage
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $2
+		spec.OldColumnName = oldColumnName
+		spec.Storage = $5
+		$$ = spec
 		}
 	| ALTER ColId SET STORAGE DEFAULT
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableSetStorage,
-			OldColumnName: &ast.ColumnName{Name: $2},
-			Storage:       "default",
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableSetStorage
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $2
+		spec.OldColumnName = oldColumnName
+		spec.Storage = "default"
+		$$ = spec
 		}
 	/* SET STATISTICS */
 	| ALTER COLUMN ColId SET STATISTICS SignedIconst
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableSetStatistics,
-			OldColumnName: &ast.ColumnName{Name: $3},
-			Num:           $6,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableSetStatistics
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		spec.Num = $6
+		$$ = spec
 		}
 	| ALTER ColId SET STATISTICS SignedIconst
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableSetStatistics,
-			OldColumnName: &ast.ColumnName{Name: $2},
-			Num:           $5,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableSetStatistics
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $2
+		spec.OldColumnName = oldColumnName
+		spec.Num = $5
+		$$ = spec
 		}
 	| ALTER COLUMN IConst SET STATISTICS SignedIconst
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:  ast.AlterTableSetStatistics,
-			Num: $6,
-			Def: makeIntConst($3),
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableSetStatistics
+		spec.Num = $6
+		spec.Def = makeIntConst($3)
+		$$ = spec
 		}
 	| ALTER IConst SET STATISTICS SignedIconst
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:  ast.AlterTableSetStatistics,
-			Num: $5,
-			Def: makeIntConst($2),
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableSetStatistics
+		spec.Num = $5
+		spec.Def = makeIntConst($2)
+		$$ = spec
 		}
 	/* SET COMPRESSION */
 	| ALTER COLUMN ColId SET ColumnCompression
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableGeneric,
-			OldColumnName: &ast.ColumnName{Name: $3},
-			Def:           &ast.String{Str: $5},
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableGeneric
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		def := &ast.String{}
+		def.Str = $5
+		spec.Def = def
+		$$ = spec
 		}
 	| ALTER ColId SET ColumnCompression
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableGeneric,
-			OldColumnName: &ast.ColumnName{Name: $2},
-			Def:           &ast.String{Str: $4},
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableGeneric
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $2
+		spec.OldColumnName = oldColumnName
+		def := &ast.String{}
+		def.Str = $4
+		spec.Def = def
+		$$ = spec
 		}
 	/* SET/DROP EXPRESSION */
 	| ALTER COLUMN ColId SET EXPRESSION AS '(' AExpr ')'
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableGeneric,
-			OldColumnName: &ast.ColumnName{Name: $3},
-			Def:           $8,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableGeneric
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		spec.Def = $8
+		$$ = spec
 		}
 	| ALTER ColId SET EXPRESSION AS '(' AExpr ')'
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableGeneric,
-			OldColumnName: &ast.ColumnName{Name: $2},
-			Def:           $7,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableGeneric
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $2
+		spec.OldColumnName = oldColumnName
+		spec.Def = $7
+		$$ = spec
 		}
 	| ALTER COLUMN ColId DROP EXPRESSION
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableGeneric,
-			OldColumnName: &ast.ColumnName{Name: $3},
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableGeneric
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		$$ = spec
 		}
 	| ALTER COLUMN ColId DROP EXPRESSION IF_P EXISTS
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableGeneric,
-			OldColumnName: &ast.ColumnName{Name: $3},
-			MissingOk:     true,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableGeneric
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		spec.MissingOk = true
+		$$ = spec
 		}
 	/* Keep the explicit COLUMN actions and empty-option syntax selected by the former AS conflicts. */
 	| ALTER COLUMN ColId ADD_P GENERATED ALWAYS AS IDENTITY_P
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableGeneric,
-			OldColumnName: &ast.ColumnName{Name: $3},
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableGeneric
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		$$ = spec
 		}
-		}
-	| ALTER COLUMN ColId ADD_P GENERATED ALWAYS AS IDENTITY_P '(' OptSequenceOptList ')'
+	| ALTER COLUMN ColId ADD_P GENERATED ALWAYS AS IDENTITY_P '(' SequenceOptionListOpt ')'
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableGeneric,
-			OldColumnName: &ast.ColumnName{Name: $3},
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableGeneric
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		$$ = spec
 		}
 	| ALTER COLUMN ColId ADD_P GENERATED BY DEFAULT AS IDENTITY_P
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableGeneric,
-			OldColumnName: &ast.ColumnName{Name: $3},
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableGeneric
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		$$ = spec
 		}
-		}
-	| ALTER COLUMN ColId ADD_P GENERATED BY DEFAULT AS IDENTITY_P '(' OptSequenceOptList ')'
+	| ALTER COLUMN ColId ADD_P GENERATED BY DEFAULT AS IDENTITY_P '(' SequenceOptionListOpt ')'
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableGeneric,
-			OldColumnName: &ast.ColumnName{Name: $3},
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableGeneric
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		$$ = spec
 		}
 	/* DROP/SET IDENTITY */
 	| ALTER COLUMN ColId DROP IDENTITY_P
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableGeneric,
-			OldColumnName: &ast.ColumnName{Name: $3},
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableGeneric
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		$$ = spec
 		}
 	| ALTER COLUMN ColId DROP IDENTITY_P IF_P EXISTS
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableGeneric,
-			OldColumnName: &ast.ColumnName{Name: $3},
-			MissingOk:     true,
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableGeneric
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		spec.MissingOk = true
+		$$ = spec
 		}
-		}
-	| ALTER ColId ADD_P GENERATED GeneratedWhen AS IDENTITY_P OptParenthesizedSequenceOptList
+	| ALTER ColId ADD_P GENERATED GeneratedWhen AS IDENTITY_P ParenthesizedSequenceOptionListOpt
 		{
-		c := &ast.Constraint{
-			Tp:            ast.ConstraintNoConstraint,
-			GeneratedWhen: byte($5),
-		}
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableGeneric,
-			OldColumnName: &ast.ColumnName{Name: $2},
-			Def:           c,
-		}
+		c := &ast.Constraint{}
+		c.Tp = ast.ConstraintNoConstraint
+		c.GeneratedWhen = byte($5)
+
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableGeneric
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $2
+		spec.OldColumnName = oldColumnName
+		spec.Def = c
+		$$ = spec
 		}
 	/* SET GENERATED / identity options */
 	| ALTER COLUMN ColId AlterIdentityColumnOptionList
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableGeneric,
-			OldColumnName: &ast.ColumnName{Name: $3},
-			Def:           $4,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableGeneric
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		spec.Def = $4
+		$$ = spec
 		}
 	/* ALTER COLUMN ... SET (options) / RESET (options) */
 	| ALTER COLUMN ColId SET '(' DefList ')'
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableSetRelOptions,
-			OldColumnName: &ast.ColumnName{Name: $3},
-			RelOptions:    $6,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableSetRelOptions
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		spec.RelOptions = $6
+		$$ = spec
 		}
 	| ALTER COLUMN ColId RESET '(' DefList ')'
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableResetRelOptions,
-			OldColumnName: &ast.ColumnName{Name: $3},
-			RelOptions:    $6,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableResetRelOptions
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		spec.RelOptions = $6
+		$$ = spec
 		}
 	/* SET WITH/WITHOUT OIDS (deprecated but still parsed) */
 	| SET WITH OIDS
 		{
-		$$ = &ast.AlterTableSpec{
-			Tp:       ast.AlterTableSetOption,
-			Name:     "with",
-			SetValue: "oids",
-		}
+
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableSetOption
+		spec.Name = "with"
+		spec.SetValue = "oids"
+		$$ = spec
 		}
 	| SET WITHOUT OIDS
 		{
-		$$ = &ast.AlterTableSpec{
-			Tp:       ast.AlterTableSetOption,
-			Name:     "without",
-			SetValue: "oids",
-		}
+
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableSetOption
+		spec.Name = "without"
+		spec.SetValue = "oids"
+		$$ = spec
 		}
 	/* SET TABLESPACE */
 	| SET TABLESPACE Name
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:   ast.AlterTableSetTablespace,
-			Name: $3,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableSetTablespace
+		spec.Name = $3
+		$$ = spec
 		}
 	/* OPTIONS for foreign tables */
-	| AlterGenericOptions
+	| AlterGenericOptionsClause
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:  ast.AlterTableForeignOptions,
-			Def: $1,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableForeignOptions
+		spec.Def = $1
+		$$ = spec
 		}
 	/* OF typename */
 	| OF AnyName
 		{
-		$$ = &ast.AlterTableSpec{
-			Tp:       ast.AlterTableOf,
-			NewTable: tableNameFromList($2),
-		}
+
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableOf
+		spec.NewTable = tableNameFromList($2)
+		$$ = spec
 		}
 	/* NOT OF */
 	| NOT OF
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp: ast.AlterTableNotOf,
-		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableNotOf
+		$$ = spec
 		}
 	;
 
-OptDropBehavior:
+DropBehaviorOpt:
 	CASCADE
 		{
 		$$ = int64(ast.DROP_CASCADE)
@@ -4527,758 +5285,1042 @@ ColumnCompression:
 RenameStmt:
 	ALTER TABLE TableName RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_TABLE,
-			Relation:   relationName($3),
-			Newname:    $6,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_TABLE
+		stmt.Relation = relationName($3)
+		stmt.Newname = $6
+		$$ = stmt
 		}
 	| ALTER TABLE IF_P EXISTS TableName RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_TABLE,
-			Relation:   relationName($5),
-			Newname:    $8,
-			MissingOk:  true,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_TABLE
+		stmt.Relation = relationName($5)
+		stmt.Newname = $8
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	| ALTER TABLE TableName RENAME COLUMN ColId TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType:   ast.OBJECT_COLUMN,
-			RelationType: ast.OBJECT_TABLE,
-			Relation:     relationName($3),
-			Subname:      $6,
-			Newname:      $8,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_COLUMN
+		stmt.RelationType = ast.OBJECT_TABLE
+		stmt.Relation = relationName($3)
+		stmt.Subname = $6
+		stmt.Newname = $8
+		$$ = stmt
 		}
 	| ALTER TABLE TableName RENAME ColId TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType:   ast.OBJECT_COLUMN,
-			RelationType: ast.OBJECT_TABLE,
-			Relation:     relationName($3),
-			Subname:      $5,
-			Newname:      $7,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_COLUMN
+		stmt.RelationType = ast.OBJECT_TABLE
+		stmt.Relation = relationName($3)
+		stmt.Subname = $5
+		stmt.Newname = $7
+		$$ = stmt
 		}
 	| ALTER TABLE TableName RENAME CONSTRAINT Name TO Name
 		{
-		$$ = &ast.AlterTableStmt{
-			Table: relationName($3),
-			Specs: []*ast.AlterTableSpec{{
-				Tp:            ast.AlterTableRenameConstraint,
-				Name:          $6,
-				NewColumnName: &ast.ColumnName{Name: $8},
-			}},
-		}
+
+		stmt := &ast.AlterTableStmt{}
+		stmt.Table = relationName($3)
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableRenameConstraint
+		spec.Name = $6
+		columnName := &ast.ColumnName{}
+		columnName.Name = $8
+		spec.NewColumnName = columnName
+		stmt.Specs = []*ast.AlterTableSpec{spec}
+		$$ = stmt
+
 		}
 	| ALTER TABLE IF_P EXISTS TableName RENAME COLUMN ColId TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType:   ast.OBJECT_COLUMN,
-			RelationType: ast.OBJECT_TABLE,
-			Relation:     relationName($5),
-			Subname:      $8,
-			Newname:      $10,
-			MissingOk:    true,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_COLUMN
+		stmt.RelationType = ast.OBJECT_TABLE
+		stmt.Relation = relationName($5)
+		stmt.Subname = $8
+		stmt.Newname = $10
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	| ALTER TABLE IF_P EXISTS TableName RENAME ColId TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType:   ast.OBJECT_COLUMN,
-			RelationType: ast.OBJECT_TABLE,
-			Relation:     relationName($5),
-			Subname:      $7,
-			Newname:      $9,
-			MissingOk:    true,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_COLUMN
+		stmt.RelationType = ast.OBJECT_TABLE
+		stmt.Relation = relationName($5)
+		stmt.Subname = $7
+		stmt.Newname = $9
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	| ALTER TABLE IF_P EXISTS TableName RENAME CONSTRAINT Name TO Name
 		{
-		$$ = &ast.AlterTableStmt{
-			Table: relationName($5),
-			Specs: []*ast.AlterTableSpec{{
-				Tp:            ast.AlterTableRenameConstraint,
-				Name:          $8,
-				NewColumnName: &ast.ColumnName{Name: $10},
-			}},
-			MissingOk: true,
-		}
+
+		stmt := &ast.AlterTableStmt{}
+		stmt.Table = relationName($5)
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableRenameConstraint
+		spec.Name = $8
+		columnName := &ast.ColumnName{}
+		columnName.Name = $10
+		spec.NewColumnName = columnName
+		stmt.Specs = []*ast.AlterTableSpec{spec}
+		stmt.MissingOk = true
+		$$ = stmt
+
 		}
 	/* RENAME INDEX */
 	| ALTER INDEX QualifiedName RENAME TO Name
 		{
+
 		rv := makeRangeVarFromAnyName($3)
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_INDEX,
-			Relation:   relationName(rv),
-			Newname:    $6,
-		}
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_INDEX
+		stmt.Relation = relationName(rv)
+		stmt.Newname = $6
+		$$ = stmt
 		}
 	| ALTER INDEX IF_P EXISTS QualifiedName RENAME TO Name
 		{
+
 		rv := makeRangeVarFromAnyName($5)
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_INDEX,
-			Relation:   relationName(rv),
-			Newname:    $8,
-			MissingOk:  true,
-		}
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_INDEX
+		stmt.Relation = relationName(rv)
+		stmt.Newname = $8
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	/* RENAME SEQUENCE */
 	| ALTER SEQUENCE QualifiedName RENAME TO Name
 		{
+
 		rv := makeRangeVarFromAnyName($3)
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_SEQUENCE,
-			Relation:   relationName(rv),
-			Newname:    $6,
-		}
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_SEQUENCE
+		stmt.Relation = relationName(rv)
+		stmt.Newname = $6
+		$$ = stmt
 		}
 	| ALTER SEQUENCE IF_P EXISTS QualifiedName RENAME TO Name
 		{
+
 		rv := makeRangeVarFromAnyName($5)
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_SEQUENCE,
-			Relation:   relationName(rv),
-			Newname:    $8,
-			MissingOk:  true,
-		}
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_SEQUENCE
+		stmt.Relation = relationName(rv)
+		stmt.Newname = $8
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	/* RENAME VIEW */
 	| ALTER VIEW QualifiedName RENAME TO Name
 		{
+
 		rv := makeRangeVarFromAnyName($3)
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_VIEW,
-			Relation:   relationName(rv),
-			Newname:    $6,
-		}
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_VIEW
+		stmt.Relation = relationName(rv)
+		stmt.Newname = $6
+		$$ = stmt
 		}
 	| ALTER VIEW IF_P EXISTS QualifiedName RENAME TO Name
 		{
+
 		rv := makeRangeVarFromAnyName($5)
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_VIEW,
-			Relation:   relationName(rv),
-			Newname:    $8,
-			MissingOk:  true,
-		}
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_VIEW
+		stmt.Relation = relationName(rv)
+		stmt.Newname = $8
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	| ALTER VIEW QualifiedName RENAME COLUMN ColId TO Name
 		{
+
 		rv := makeRangeVarFromAnyName($3)
-		$$ = &ast.RenameStmt{
-			RenameType:   ast.OBJECT_COLUMN,
-			RelationType: ast.OBJECT_VIEW,
-			Relation:     relationName(rv),
-			Subname:      $6,
-			Newname:      $8,
-		}
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_COLUMN
+		stmt.RelationType = ast.OBJECT_VIEW
+		stmt.Relation = relationName(rv)
+		stmt.Subname = $6
+		stmt.Newname = $8
+		$$ = stmt
 		}
 	| ALTER VIEW QualifiedName RENAME ColId TO Name
 		{
+
 		rv := makeRangeVarFromAnyName($3)
-		$$ = &ast.RenameStmt{
-			RenameType:   ast.OBJECT_COLUMN,
-			RelationType: ast.OBJECT_VIEW,
-			Relation:     relationName(rv),
-			Subname:      $5,
-			Newname:      $7,
-		}
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_COLUMN
+		stmt.RelationType = ast.OBJECT_VIEW
+		stmt.Relation = relationName(rv)
+		stmt.Subname = $5
+		stmt.Newname = $7
+		$$ = stmt
 		}
 	/* RENAME MATERIALIZED VIEW */
 	| ALTER MATERIALIZED VIEW QualifiedName RENAME TO Name
 		{
+
 		rv := makeRangeVarFromAnyName($4)
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_MATVIEW,
-			Relation:   relationName(rv),
-			Newname:    $7,
-		}
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_MATVIEW
+		stmt.Relation = relationName(rv)
+		stmt.Newname = $7
+		$$ = stmt
 		}
 	| ALTER MATERIALIZED VIEW IF_P EXISTS QualifiedName RENAME TO Name
 		{
+
 		rv := makeRangeVarFromAnyName($6)
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_MATVIEW,
-			Relation:   relationName(rv),
-			Newname:    $9,
-			MissingOk:  true,
-		}
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_MATVIEW
+		stmt.Relation = relationName(rv)
+		stmt.Newname = $9
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	| ALTER MATERIALIZED VIEW QualifiedName RENAME COLUMN ColId TO Name
 		{
+
 		rv := makeRangeVarFromAnyName($4)
-		$$ = &ast.RenameStmt{
-			RenameType:   ast.OBJECT_COLUMN,
-			RelationType: ast.OBJECT_MATVIEW,
-			Relation:     relationName(rv),
-			Subname:      $7,
-			Newname:      $9,
-		}
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_COLUMN
+		stmt.RelationType = ast.OBJECT_MATVIEW
+		stmt.Relation = relationName(rv)
+		stmt.Subname = $7
+		stmt.Newname = $9
+		$$ = stmt
 		}
 	| ALTER MATERIALIZED VIEW QualifiedName RENAME ColId TO Name
 		{
+
 		rv := makeRangeVarFromAnyName($4)
-		$$ = &ast.RenameStmt{
-			RenameType:   ast.OBJECT_COLUMN,
-			RelationType: ast.OBJECT_MATVIEW,
-			Relation:     relationName(rv),
-			Subname:      $6,
-			Newname:      $8,
-		}
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_COLUMN
+		stmt.RelationType = ast.OBJECT_MATVIEW
+		stmt.Relation = relationName(rv)
+		stmt.Subname = $6
+		stmt.Newname = $8
+		$$ = stmt
 		}
 	/* RENAME FUNCTION / PROCEDURE / ROUTINE */
 	| ALTER FUNCTION FunctionWithArgTypes RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_FUNCTION,
-			Object:     $3,
-			Newname:    $6,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_FUNCTION
+		stmt.Object = $3
+		stmt.Newname = $6
+		$$ = stmt
 		}
 	| ALTER PROCEDURE FunctionWithArgTypes RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_PROCEDURE,
-			Object:     $3,
-			Newname:    $6,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_PROCEDURE
+		stmt.Object = $3
+		stmt.Newname = $6
+		$$ = stmt
 		}
 	| ALTER ROUTINE FunctionWithArgTypes RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_ROUTINE,
-			Object:     $3,
-			Newname:    $6,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_ROUTINE
+		stmt.Object = $3
+		stmt.Newname = $6
+		$$ = stmt
 		}
 	/* RENAME AGGREGATE */
 	| ALTER AGGREGATE AggregateWithArgTypes RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_AGGREGATE,
-			Object:     $3,
-			Newname:    $6,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_AGGREGATE
+		stmt.Object = $3
+		stmt.Newname = $6
+		$$ = stmt
 		}
 	/* RENAME COLLATION */
 	| ALTER COLLATION AnyName RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_COLLATION,
-			Object:     $3,
-			Newname:    $6,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_COLLATION
+		stmt.Object = $3
+		stmt.Newname = $6
+		$$ = stmt
 		}
 	/* RENAME CONVERSION */
 	| ALTER CONVERSION_P AnyName RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_CONVERSION,
-			Object:     $3,
-			Newname:    $6,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_CONVERSION
+		stmt.Object = $3
+		stmt.Newname = $6
+		$$ = stmt
 		}
 	/* RENAME DOMAIN */
 	| ALTER DOMAIN_P AnyName RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_DOMAIN,
-			Object:     $3,
-			Newname:    $6,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_DOMAIN
+		stmt.Object = $3
+		stmt.Newname = $6
+		$$ = stmt
 		}
 	| ALTER DOMAIN_P AnyName RENAME CONSTRAINT Name TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_DOMCONSTRAINT,
-			Object:     $3,
-			Subname:    $6,
-			Newname:    $8,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_DOMCONSTRAINT
+		stmt.Object = $3
+		stmt.Subname = $6
+		stmt.Newname = $8
+		$$ = stmt
 		}
 	/* RENAME SCHEMA */
 	| ALTER SCHEMA Name RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_SCHEMA,
-			Subname:    $3,
-			Newname:    $6,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_SCHEMA
+		stmt.Subname = $3
+		stmt.Newname = $6
+		$$ = stmt
 		}
 	/* RENAME SERVER */
 	| ALTER SERVER Name RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_FOREIGN_SERVER,
-			Object:     &ast.String{Str: $3},
-			Newname:    $6,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_FOREIGN_SERVER
+		object := &ast.String{}
+		object.Str = $3
+		stmt.Object = object
+		stmt.Newname = $6
+		$$ = stmt
 		}
 	/* RENAME FOREIGN DATA WRAPPER */
 	| ALTER FOREIGN DATA_P WRAPPER Name RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_FDW,
-			Object:     &ast.String{Str: $5},
-			Newname:    $8,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_FDW
+		object := &ast.String{}
+		object.Str = $5
+		stmt.Object = object
+		stmt.Newname = $8
+		$$ = stmt
 		}
 	/* RENAME TYPE */
 	| ALTER TYPE_P AnyName RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_TYPE,
-			Object:     $3,
-			Newname:    $6,
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_TYPE
+		stmt.Object = $3
+		stmt.Newname = $6
+		$$ = stmt
 		}
-		}
-	| ALTER TYPE_P AnyName RENAME ATTRIBUTE Name TO Name OptDropBehavior
+	| ALTER TYPE_P AnyName RENAME ATTRIBUTE Name TO Name DropBehaviorOpt
 		{
-		$$ = &ast.RenameStmt{
-			RenameType:   ast.OBJECT_ATTRIBUTE,
-			RelationType: ast.OBJECT_TYPE,
-			Relation:     relationName(makeRangeVarFromAnyName($3)),
-			Subname:      $6,
-			Newname:      $8,
-			Behavior:     ast.DropBehavior($9),
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_ATTRIBUTE
+		stmt.RelationType = ast.OBJECT_TYPE
+		stmt.Relation = relationName(makeRangeVarFromAnyName($3))
+		stmt.Subname = $6
+		stmt.Newname = $8
+		stmt.Behavior = ast.DropBehavior($9)
+		$$ = stmt
 		}
 	/* RENAME FOREIGN TABLE */
 	| ALTER FOREIGN TABLE TableName RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_FOREIGN_TABLE,
-			Relation:   relationName($4),
-			Newname:    $7,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_FOREIGN_TABLE
+		stmt.Relation = relationName($4)
+		stmt.Newname = $7
+		$$ = stmt
 		}
 	| ALTER FOREIGN TABLE IF_P EXISTS TableName RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_FOREIGN_TABLE,
-			Relation:   relationName($6),
-			Newname:    $9,
-			MissingOk:  true,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_FOREIGN_TABLE
+		stmt.Relation = relationName($6)
+		stmt.Newname = $9
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	| ALTER FOREIGN TABLE TableName RENAME COLUMN ColId TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType:   ast.OBJECT_COLUMN,
-			RelationType: ast.OBJECT_FOREIGN_TABLE,
-			Relation:     relationName($4),
-			Subname:      $7,
-			Newname:      $9,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_COLUMN
+		stmt.RelationType = ast.OBJECT_FOREIGN_TABLE
+		stmt.Relation = relationName($4)
+		stmt.Subname = $7
+		stmt.Newname = $9
+		$$ = stmt
 		}
 	| ALTER FOREIGN TABLE TableName RENAME ColId TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType:   ast.OBJECT_COLUMN,
-			RelationType: ast.OBJECT_FOREIGN_TABLE,
-			Relation:     relationName($4),
-			Subname:      $6,
-			Newname:      $8,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_COLUMN
+		stmt.RelationType = ast.OBJECT_FOREIGN_TABLE
+		stmt.Relation = relationName($4)
+		stmt.Subname = $6
+		stmt.Newname = $8
+		$$ = stmt
 		}
 	| ALTER FOREIGN TABLE IF_P EXISTS TableName RENAME COLUMN ColId TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType:   ast.OBJECT_COLUMN,
-			RelationType: ast.OBJECT_FOREIGN_TABLE,
-			Relation:     relationName($6),
-			Subname:      $9,
-			Newname:      $11,
-			MissingOk:    true,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_COLUMN
+		stmt.RelationType = ast.OBJECT_FOREIGN_TABLE
+		stmt.Relation = relationName($6)
+		stmt.Subname = $9
+		stmt.Newname = $11
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	| ALTER FOREIGN TABLE IF_P EXISTS TableName RENAME ColId TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType:   ast.OBJECT_COLUMN,
-			RelationType: ast.OBJECT_FOREIGN_TABLE,
-			Relation:     relationName($6),
-			Subname:      $8,
-			Newname:      $10,
-			MissingOk:    true,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_COLUMN
+		stmt.RelationType = ast.OBJECT_FOREIGN_TABLE
+		stmt.Relation = relationName($6)
+		stmt.Subname = $8
+		stmt.Newname = $10
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	/* RENAME OPERATOR CLASS / FAMILY */
 	| ALTER OPERATOR CLASS AnyName USING Name RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_OPCLASS,
-			Object:     prependList(&ast.String{Str: $6}, $4),
-			Newname:    $9,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_OPCLASS
+		stmt.Object = prependList(&ast.String{Str: $6}, $4)
+		stmt.Newname = $9
+		$$ = stmt
 		}
 	| ALTER OPERATOR FAMILY AnyName USING Name RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_OPFAMILY,
-			Object:     prependList(&ast.String{Str: $6}, $4),
-			Newname:    $9,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_OPFAMILY
+		stmt.Object = prependList(&ast.String{Str: $6}, $4)
+		stmt.Newname = $9
+		$$ = stmt
 		}
 	/* RENAME TEXT SEARCH */
 	| ALTER TEXT_P SEARCH PARSER AnyName RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_TSPARSER,
-			Object:     $5,
-			Newname:    $8,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_TSPARSER
+		stmt.Object = $5
+		stmt.Newname = $8
+		$$ = stmt
 		}
 	| ALTER TEXT_P SEARCH DICTIONARY AnyName RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_TSDICTIONARY,
-			Object:     $5,
-			Newname:    $8,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_TSDICTIONARY
+		stmt.Object = $5
+		stmt.Newname = $8
+		$$ = stmt
 		}
 	| ALTER TEXT_P SEARCH TEMPLATE AnyName RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_TSTEMPLATE,
-			Object:     $5,
-			Newname:    $8,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_TSTEMPLATE
+		stmt.Object = $5
+		stmt.Newname = $8
+		$$ = stmt
 		}
 	| ALTER TEXT_P SEARCH CONFIGURATION AnyName RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_TSCONFIGURATION,
-			Object:     $5,
-			Newname:    $8,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_TSCONFIGURATION
+		stmt.Object = $5
+		stmt.Newname = $8
+		$$ = stmt
 		}
 	/* RENAME PUBLICATION / SUBSCRIPTION */
 	| ALTER PUBLICATION Name RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_PUBLICATION,
-			Object:     &ast.String{Str: $3},
-			Newname:    $6,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_PUBLICATION
+		object := &ast.String{}
+		object.Str = $3
+		stmt.Object = object
+		stmt.Newname = $6
+		$$ = stmt
 		}
 	| ALTER SUBSCRIPTION Name RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_SUBSCRIPTION,
-			Object:     &ast.String{Str: $3},
-			Newname:    $6,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_SUBSCRIPTION
+		object := &ast.String{}
+		object.Str = $3
+		stmt.Object = object
+		stmt.Newname = $6
+		$$ = stmt
 		}
 	/* RENAME RULE */
 	| ALTER RULE Name ON QualifiedName RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_RULE,
-			Relation:   relationName(makeRangeVarFromAnyName($5)),
-			Subname:    $3,
-			Newname:    $8,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_RULE
+		stmt.Relation = relationName(makeRangeVarFromAnyName($5))
+		stmt.Subname = $3
+		stmt.Newname = $8
+		$$ = stmt
 		}
 	/* RENAME TRIGGER */
 	| ALTER TRIGGER Name ON QualifiedName RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_TRIGGER,
-			Relation:   relationName(makeRangeVarFromAnyName($5)),
-			Subname:    $3,
-			Newname:    $8,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_TRIGGER
+		stmt.Relation = relationName(makeRangeVarFromAnyName($5))
+		stmt.Subname = $3
+		stmt.Newname = $8
+		$$ = stmt
 		}
 	/* RENAME EVENT TRIGGER */
 	| ALTER EVENT TRIGGER Name RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_EVENT_TRIGGER,
-			Object:     &ast.String{Str: $4},
-			Newname:    $7,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_EVENT_TRIGGER
+		object := &ast.String{}
+		object.Str = $4
+		stmt.Object = object
+		stmt.Newname = $7
+		$$ = stmt
 		}
 	/* RENAME STATISTICS */
 	| ALTER STATISTICS AnyName RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_STATISTIC_EXT,
-			Object:     $3,
-			Newname:    $6,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_STATISTIC_EXT
+		stmt.Object = $3
+		stmt.Newname = $6
+		$$ = stmt
 		}
 	/* RENAME POLICY */
 	| ALTER POLICY Name ON QualifiedName RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_POLICY,
-			Relation:   relationName(makeRangeVarFromAnyName($5)),
-			Subname:    $3,
-			Newname:    $8,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_POLICY
+		stmt.Relation = relationName(makeRangeVarFromAnyName($5))
+		stmt.Subname = $3
+		stmt.Newname = $8
+		$$ = stmt
 		}
 	/* RENAME LANGUAGE / DATABASE / TABLESPACE / ROLE */
-	| ALTER OptProcedural LANGUAGE Name RENAME TO Name
+	| ALTER ProceduralOpt LANGUAGE Name RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_LANGUAGE,
-			Object:     &ast.String{Str: $4},
-			Newname:    $7,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_LANGUAGE
+		object := &ast.String{}
+		object.Str = $4
+		stmt.Object = object
+		stmt.Newname = $7
+		$$ = stmt
 		}
 	| ALTER DATABASE Name RENAME TO Name
 		{
-		$$ = &ast.AlterDatabaseStmt{
-			Name:     syntaxIdent(yylex, $3, yyS[yypt-3].span),
-			RenameTo: syntaxIdent(yylex, $6, yyS[yypt].span),
-		}
+
+		stmt := &ast.AlterDatabaseStmt{}
+		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt-3].span)
+		stmt.RenameTo = syntaxIdent(yylex, $6, yyS[yypt].span)
+		$$ = stmt
 		}
 	| ALTER TABLESPACE Name RENAME TO Name
 		{
-		$$ = &ast.AlterTablespaceStmt{
-			Name:     syntaxIdent(yylex, $3, yyS[yypt-3].span),
-			RenameTo: syntaxIdent(yylex, $6, yyS[yypt].span),
-		}
+
+		stmt := &ast.AlterTablespaceStmt{}
+		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt-3].span)
+		stmt.RenameTo = syntaxIdent(yylex, $6, yyS[yypt].span)
+		$$ = stmt
 		}
 	| ALTER ROLE RoleSpec RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_ROLE,
-			Subname:    $3.(*ast.RoleSpec).Rolename.Name,
-			Newname:    $6,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_ROLE
+		stmt.Subname = $3.(*ast.RoleSpec).Rolename.Name
+		stmt.Newname = $6
+		$$ = stmt
 		}
 	| ALTER USER RoleSpec RENAME TO Name
 		{
-		$$ = &ast.RenameStmt{
-			RenameType: ast.OBJECT_ROLE,
-			Subname:    $3.(*ast.RoleSpec).Rolename.Name,
-			Newname:    $6,
-		}
+
+		stmt := &ast.RenameStmt{}
+		stmt.RenameType = ast.OBJECT_ROLE
+		stmt.Subname = $3.(*ast.RoleSpec).Rolename.Name
+		stmt.Newname = $6
+		$$ = stmt
 		}
 	;
 
 // Object drops
 // DROP statement
 DropStmt:
-	DROP ObjectTypeAnyName IF_P EXISTS AnyNameList OptDropBehavior
+	DROP ObjectTypeAnyName IF_P EXISTS AnyNameList DropBehaviorOpt
 		{
-		$$ = dropObjectStmt(int($2), syntaxTableNames(yylex, $5), true, int($6))
+
+		var removeType int = int($2)
+		var objects []*ast.TableName = syntaxTableNames(yylex, $5)
+		var ifExists bool = true
+		var behavior int = int($6)
+
+		var stmt ast.Node
+		switch ast.ObjectType(removeType) {
+		case ast.OBJECT_TABLE:
+			dropTableStmt := &ast.DropTableStmt{}
+			dropTableStmt.IfExists = ifExists
+			dropTableStmt.Tables = objects
+			stmt = dropTableStmt
+
+		case ast.OBJECT_SEQUENCE:
+			dropSequenceStmt := &ast.DropSequenceStmt{}
+			dropSequenceStmt.IfExists = ifExists
+			dropSequenceStmt.Names = objects
+			stmt = dropSequenceStmt
+
+		case ast.OBJECT_VIEW:
+			dropTableStmt := &ast.DropTableStmt{}
+			dropTableStmt.Tables = objects
+			dropTableStmt.IsView = true
+			stmt = dropTableStmt
+
+		case ast.OBJECT_INDEX:
+			if len(objects) > 0 {
+				dropIndexStmt := &ast.DropIndexStmt{}
+				dropIndexStmt.IfExists = ifExists
+				dropIndexStmt.IndexName = indexNameFromTableName(objects[0])
+				stmt = dropIndexStmt
+
+			}
+		case ast.OBJECT_FUNCTION:
+			dropFunctionStmt := &ast.DropFunctionStmt{}
+			dropFunctionStmt.IfExists = ifExists
+			dropFunctionStmt.Names = objects
+			dropFunctionStmt.Behavior = ast.DropBehavior(behavior)
+
+			if len(objects) > 0 {
+				dropFunctionStmt.Name = objects[0]
+			}
+			stmt = dropFunctionStmt
+		case ast.OBJECT_PROCEDURE:
+			dropProcedureStmt := &ast.DropProcedureStmt{}
+			dropProcedureStmt.IfExists = ifExists
+			dropProcedureStmt.Names = objects
+			dropProcedureStmt.Behavior = ast.DropBehavior(behavior)
+
+			if len(objects) > 0 {
+				dropProcedureStmt.Name = objects[0]
+			}
+			stmt = dropProcedureStmt
 		}
-	| DROP ObjectTypeAnyName AnyNameList OptDropBehavior
+		if stmt == nil {
+			dropStmt := &ast.DropStmt{}
+			dropStmt.Objects = objects
+			dropStmt.RemoveType = removeType
+			dropStmt.Behavior = behavior
+			dropStmt.Missing_ok = ifExists
+			stmt = dropStmt
+
+		}
+		$$ = (ast.Node)(stmt)
+		}
+	| DROP ObjectTypeAnyName AnyNameList DropBehaviorOpt
 		{
-		$$ = dropObjectStmt(int($2), syntaxTableNames(yylex, $3), false, int($4))
+
+		var removeType int = int($2)
+		var objects []*ast.TableName = syntaxTableNames(yylex, $3)
+		var ifExists bool = false
+		var behavior int = int($4)
+
+		var stmt ast.Node
+		switch ast.ObjectType(removeType) {
+		case ast.OBJECT_TABLE:
+			dropTableStmt := &ast.DropTableStmt{}
+			dropTableStmt.IfExists = ifExists
+			dropTableStmt.Tables = objects
+			stmt = dropTableStmt
+
+		case ast.OBJECT_SEQUENCE:
+			dropSequenceStmt := &ast.DropSequenceStmt{}
+			dropSequenceStmt.IfExists = ifExists
+			dropSequenceStmt.Names = objects
+			stmt = dropSequenceStmt
+
+		case ast.OBJECT_VIEW:
+			dropTableStmt := &ast.DropTableStmt{}
+			dropTableStmt.Tables = objects
+			dropTableStmt.IsView = true
+			stmt = dropTableStmt
+
+		case ast.OBJECT_INDEX:
+			if len(objects) > 0 {
+				dropIndexStmt := &ast.DropIndexStmt{}
+				dropIndexStmt.IfExists = ifExists
+				dropIndexStmt.IndexName = indexNameFromTableName(objects[0])
+				stmt = dropIndexStmt
+
+			}
+		case ast.OBJECT_FUNCTION:
+			dropFunctionStmt := &ast.DropFunctionStmt{}
+			dropFunctionStmt.IfExists = ifExists
+			dropFunctionStmt.Names = objects
+			dropFunctionStmt.Behavior = ast.DropBehavior(behavior)
+
+			if len(objects) > 0 {
+				dropFunctionStmt.Name = objects[0]
+			}
+			stmt = dropFunctionStmt
+		case ast.OBJECT_PROCEDURE:
+			dropProcedureStmt := &ast.DropProcedureStmt{}
+			dropProcedureStmt.IfExists = ifExists
+			dropProcedureStmt.Names = objects
+			dropProcedureStmt.Behavior = ast.DropBehavior(behavior)
+
+			if len(objects) > 0 {
+				dropProcedureStmt.Name = objects[0]
+			}
+			stmt = dropProcedureStmt
+		}
+		if stmt == nil {
+			dropStmt := &ast.DropStmt{}
+			dropStmt.Objects = objects
+			dropStmt.RemoveType = removeType
+			dropStmt.Behavior = behavior
+			dropStmt.Missing_ok = ifExists
+			stmt = dropStmt
+
+		}
+		$$ = (ast.Node)(stmt)
 		}
 	/* DROP TYPE / DROP DOMAIN */
-	| DROP TYPE_P AnyNameList OptDropBehavior
+	| DROP TYPE_P AnyNameList DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList($3),
-			RemoveType: int(ast.OBJECT_TYPE),
-			Behavior:   int($4),
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList($3)
+		stmt.RemoveType = int(ast.OBJECT_TYPE)
+		stmt.Behavior = int($4)
+		$$ = stmt
 		}
-		}
-	| DROP TYPE_P IF_P EXISTS AnyNameList OptDropBehavior
+	| DROP TYPE_P IF_P EXISTS AnyNameList DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList($5),
-			RemoveType: int(ast.OBJECT_TYPE),
-			Behavior:   int($6),
-			Missing_ok: true,
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList($5)
+		stmt.RemoveType = int(ast.OBJECT_TYPE)
+		stmt.Behavior = int($6)
+		stmt.Missing_ok = true
+		$$ = stmt
 		}
-		}
-	| DROP DOMAIN_P AnyNameList OptDropBehavior
+	| DROP DOMAIN_P AnyNameList DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList($3),
-			RemoveType: int(ast.OBJECT_DOMAIN),
-			Behavior:   int($4),
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList($3)
+		stmt.RemoveType = int(ast.OBJECT_DOMAIN)
+		stmt.Behavior = int($4)
+		$$ = stmt
 		}
-		}
-	| DROP DOMAIN_P IF_P EXISTS AnyNameList OptDropBehavior
+	| DROP DOMAIN_P IF_P EXISTS AnyNameList DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList($5),
-			RemoveType: int(ast.OBJECT_DOMAIN),
-			Behavior:   int($6),
-			Missing_ok: true,
-		}
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList($5)
+		stmt.RemoveType = int(ast.OBJECT_DOMAIN)
+		stmt.Behavior = int($6)
+		stmt.Missing_ok = true
+		$$ = stmt
 		}
 	/* DROP SCHEMA / EXTENSION / LANGUAGE / PUBLICATION / SUBSCRIPTION */
-	| DROP SCHEMA NameList OptDropBehavior
+	| DROP SCHEMA NameList DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList($3),
-			RemoveType: int(ast.OBJECT_SCHEMA),
-			Behavior:   int($4),
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList($3)
+		stmt.RemoveType = int(ast.OBJECT_SCHEMA)
+		stmt.Behavior = int($4)
+		$$ = stmt
 		}
-		}
-	| DROP SCHEMA IF_P EXISTS NameList OptDropBehavior
+	| DROP SCHEMA IF_P EXISTS NameList DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList($5),
-			RemoveType: int(ast.OBJECT_SCHEMA),
-			Behavior:   int($6),
-			Missing_ok: true,
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList($5)
+		stmt.RemoveType = int(ast.OBJECT_SCHEMA)
+		stmt.Behavior = int($6)
+		stmt.Missing_ok = true
+		$$ = stmt
 		}
-		}
-	| DROP EXTENSION NameList OptDropBehavior
+	| DROP EXTENSION NameList DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList($3),
-			RemoveType: int(ast.OBJECT_EXTENSION),
-			Behavior:   int($4),
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList($3)
+		stmt.RemoveType = int(ast.OBJECT_EXTENSION)
+		stmt.Behavior = int($4)
+		$$ = stmt
 		}
-		}
-	| DROP EXTENSION IF_P EXISTS NameList OptDropBehavior
+	| DROP EXTENSION IF_P EXISTS NameList DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList($5),
-			RemoveType: int(ast.OBJECT_EXTENSION),
-			Behavior:   int($6),
-			Missing_ok: true,
-		}
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList($5)
+		stmt.RemoveType = int(ast.OBJECT_EXTENSION)
+		stmt.Behavior = int($6)
+		stmt.Missing_ok = true
+		$$ = stmt
 		}
 	/* DROP TRIGGER / POLICY / RULE ON relation */
-	| DROP TRIGGER Name ON AnyName OptDropBehavior
+	| DROP TRIGGER Name ON AnyName DropBehaviorOpt
 		{
-		$$ = dropTriggerStmt(false, $3, $5)
+
+		var ifExists bool = false
+		var name string = $3
+		var table ast.Node = $5
+
+		stmt := &ast.DropTriggerStmt{}
+		stmt.IfExists = ifExists
+
+		switch v := table.(type) {
+		case *ast.RangeVar:
+			var qualifiedName ast.QualifiedName = nameFromParts(v.Schemaname, v.Relname)
+
+			tableName := &ast.TableName{}
+			tableName.BaseTableRef.Name = qualifiedName
+
+			tableName.SetSpan(qualifiedName.Span)
+			stmt.Table = (*ast.TableName)(tableName)
+
+		case *ast.List:
+			stmt.Table = tableNameFromList(v)
 		}
-	| DROP TRIGGER IF_P EXISTS Name ON AnyName OptDropBehavior
+		var qualifiedName ast.QualifiedName = nameFromString(name)
+
+		tableName := &ast.TableName{}
+		tableName.BaseTableRef.Name = qualifiedName
+
+		tableName.SetSpan(qualifiedName.Span)
+		stmt.Name = (*ast.TableName)(tableName)
+
+		$$ = (ast.Node)(stmt)
+		}
+	| DROP TRIGGER IF_P EXISTS Name ON AnyName DropBehaviorOpt
 		{
-		$$ = dropTriggerStmt(true, $5, $7)
+
+		var ifExists bool = true
+		var name string = $5
+		var table ast.Node = $7
+
+		stmt := &ast.DropTriggerStmt{}
+		stmt.IfExists = ifExists
+
+		switch v := table.(type) {
+		case *ast.RangeVar:
+			var qualifiedName ast.QualifiedName = nameFromParts(v.Schemaname, v.Relname)
+
+			tableName := &ast.TableName{}
+			tableName.BaseTableRef.Name = qualifiedName
+
+			tableName.SetSpan(qualifiedName.Span)
+			stmt.Table = (*ast.TableName)(tableName)
+
+		case *ast.List:
+			stmt.Table = tableNameFromList(v)
 		}
-	| DROP POLICY Name ON AnyName OptDropBehavior
+		var qualifiedName ast.QualifiedName = nameFromString(name)
+
+		tableName := &ast.TableName{}
+		tableName.BaseTableRef.Name = qualifiedName
+
+		tableName.SetSpan(qualifiedName.Span)
+		stmt.Name = (*ast.TableName)(tableName)
+
+		$$ = (ast.Node)(stmt)
+		}
+	| DROP POLICY Name ON AnyName DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList(&ast.List{Items: []ast.Node{$5}}),
-			RemoveType: int(ast.OBJECT_POLICY),
-			Behavior:   int($6),
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList(&ast.List{Items: []ast.Node{$5}})
+		stmt.RemoveType = int(ast.OBJECT_POLICY)
+		stmt.Behavior = int($6)
+		$$ = stmt
 		}
-		}
-	| DROP POLICY IF_P EXISTS Name ON AnyName OptDropBehavior
+	| DROP POLICY IF_P EXISTS Name ON AnyName DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList(&ast.List{Items: []ast.Node{$7}}),
-			RemoveType: int(ast.OBJECT_POLICY),
-			Behavior:   int($8),
-			Missing_ok: true,
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList(&ast.List{Items: []ast.Node{$7}})
+		stmt.RemoveType = int(ast.OBJECT_POLICY)
+		stmt.Behavior = int($8)
+		stmt.Missing_ok = true
+		$$ = stmt
 		}
-		}
-	| DROP RULE Name ON AnyName OptDropBehavior
+	| DROP RULE Name ON AnyName DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList(&ast.List{Items: []ast.Node{$5}}),
-			RemoveType: int(ast.OBJECT_RULE),
-			Behavior:   int($6),
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList(&ast.List{Items: []ast.Node{$5}})
+		stmt.RemoveType = int(ast.OBJECT_RULE)
+		stmt.Behavior = int($6)
+		$$ = stmt
 		}
-		}
-	| DROP RULE IF_P EXISTS Name ON AnyName OptDropBehavior
+	| DROP RULE IF_P EXISTS Name ON AnyName DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList(&ast.List{Items: []ast.Node{$7}}),
-			RemoveType: int(ast.OBJECT_RULE),
-			Behavior:   int($8),
-			Missing_ok: true,
-		}
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList(&ast.List{Items: []ast.Node{$7}})
+		stmt.RemoveType = int(ast.OBJECT_RULE)
+		stmt.Behavior = int($8)
+		stmt.Missing_ok = true
+		$$ = stmt
 		}
 	/* DROP EVENT TRIGGER */
-	| DROP EVENT TRIGGER Name OptDropBehavior
+	| DROP EVENT TRIGGER Name DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList(&ast.List{Items: []ast.Node{&ast.String{Str: $4}}}),
-			RemoveType: int(ast.OBJECT_EVENT_TRIGGER),
-			Behavior:   int($5),
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList(&ast.List{Items: []ast.Node{&ast.String{Str: $4}}})
+		stmt.RemoveType = int(ast.OBJECT_EVENT_TRIGGER)
+		stmt.Behavior = int($5)
+		$$ = stmt
 		}
-		}
-	| DROP EVENT TRIGGER IF_P EXISTS Name OptDropBehavior
+	| DROP EVENT TRIGGER IF_P EXISTS Name DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList(&ast.List{Items: []ast.Node{&ast.String{Str: $6}}}),
-			RemoveType: int(ast.OBJECT_EVENT_TRIGGER),
-			Behavior:   int($7),
-			Missing_ok: true,
-		}
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList(&ast.List{Items: []ast.Node{&ast.String{Str: $6}}})
+		stmt.RemoveType = int(ast.OBJECT_EVENT_TRIGGER)
+		stmt.Behavior = int($7)
+		stmt.Missing_ok = true
+		$$ = stmt
 		}
 	/* DROP LANGUAGE / PUBLICATION / SUBSCRIPTION */
-	| DROP LANGUAGE Name OptDropBehavior
+	| DROP LANGUAGE Name DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList(&ast.List{Items: []ast.Node{&ast.String{Str: $3}}}),
-			RemoveType: int(ast.OBJECT_LANGUAGE),
-			Behavior:   int($4),
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList(&ast.List{Items: []ast.Node{&ast.String{Str: $3}}})
+		stmt.RemoveType = int(ast.OBJECT_LANGUAGE)
+		stmt.Behavior = int($4)
+		$$ = stmt
 		}
-		}
-	| DROP LANGUAGE IF_P EXISTS Name OptDropBehavior
+	| DROP LANGUAGE IF_P EXISTS Name DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList(&ast.List{Items: []ast.Node{&ast.String{Str: $5}}}),
-			RemoveType: int(ast.OBJECT_LANGUAGE),
-			Behavior:   int($6),
-			Missing_ok: true,
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList(&ast.List{Items: []ast.Node{&ast.String{Str: $5}}})
+		stmt.RemoveType = int(ast.OBJECT_LANGUAGE)
+		stmt.Behavior = int($6)
+		stmt.Missing_ok = true
+		$$ = stmt
 		}
-		}
-	| DROP PUBLICATION NameList OptDropBehavior
+	| DROP PUBLICATION NameList DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList($3),
-			RemoveType: int(ast.OBJECT_PUBLICATION),
-			Behavior:   int($4),
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList($3)
+		stmt.RemoveType = int(ast.OBJECT_PUBLICATION)
+		stmt.Behavior = int($4)
+		$$ = stmt
 		}
-		}
-	| DROP PUBLICATION IF_P EXISTS NameList OptDropBehavior
+	| DROP PUBLICATION IF_P EXISTS NameList DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList($5),
-			RemoveType: int(ast.OBJECT_PUBLICATION),
-			Behavior:   int($6),
-			Missing_ok: true,
-		}
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList($5)
+		stmt.RemoveType = int(ast.OBJECT_PUBLICATION)
+		stmt.Behavior = int($6)
+		stmt.Missing_ok = true
+		$$ = stmt
 		}
 	/* DROP INDEX CONCURRENTLY */
-	| DROP INDEX CONCURRENTLY OptIfExists AnyNameList OptDropBehavior
+	| DROP INDEX CONCURRENTLY IfExistsOpt AnyNameList DropBehaviorOpt
 		{
+
 		objects := tableNamesFromNameList($5)
 		// Preserve the single unqualified index AST when no behavior was written.
 		if len(objects) == 1 && len(objects[0].Name.Parts) == 1 && !yyS[yypt].span.Valid() {
-			$$ = &ast.DropIndexStmt{
-				IndexName:    indexNameFromList(yylex, $5.Items[0].(*ast.List)),
-				Concurrently: true,
-				IfExists:     $4,
-			}
+			dropIndexStmt := &ast.DropIndexStmt{}
+			dropIndexStmt.IndexName = indexNameFromList(yylex, $5.Items[0].(*ast.List))
+			dropIndexStmt.Concurrently = true
+			dropIndexStmt.IfExists = $4
+			$$ = dropIndexStmt
+
 		} else {
-			$$ = &ast.DropStmt{
-				Objects:    objects,
-				RemoveType: int(ast.OBJECT_INDEX),
-				Behavior:   int($6),
-				Missing_ok: $4,
-				Concurrent: true,
-			}
+			dropStmt := &ast.DropStmt{}
+			dropStmt.Objects = objects
+			dropStmt.RemoveType = int(ast.OBJECT_INDEX)
+			dropStmt.Behavior = int($6)
+			dropStmt.Missing_ok = $4
+			dropStmt.Concurrent = true
+			$$ = dropStmt
+
 		}
 		}
 	/* DROP FOREIGN DATA WRAPPER / DROP SERVER */
-	| DROP FOREIGN DATA_P WRAPPER NameList OptDropBehavior
+	| DROP FOREIGN DATA_P WRAPPER NameList DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList($5),
-			RemoveType: int(ast.OBJECT_FDW),
-			Behavior:   int($6),
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList($5)
+		stmt.RemoveType = int(ast.OBJECT_FDW)
+		stmt.Behavior = int($6)
+		$$ = stmt
 		}
-		}
-	| DROP FOREIGN DATA_P WRAPPER IF_P EXISTS NameList OptDropBehavior
+	| DROP FOREIGN DATA_P WRAPPER IF_P EXISTS NameList DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList($7),
-			RemoveType: int(ast.OBJECT_FDW),
-			Behavior:   int($8),
-			Missing_ok: true,
-		}
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList($7)
+		stmt.RemoveType = int(ast.OBJECT_FDW)
+		stmt.Behavior = int($8)
+		stmt.Missing_ok = true
+		$$ = stmt
 		}
 	;
 
@@ -5355,43 +6397,45 @@ AnyNameList:
 
 // Index definitions
 // CREATE INDEX statement
-IndexStmt:
-	CREATE OptUnique INDEX OptConcurrently IF_P NOT EXISTS OptIndexName ON TableName AccessMethodClause '(' IndexParams ')' OptInclude OptUniqueNullTreatment OptRelOptions OptTablespace WhereClauseOpt
+CreateIndexStmt:
+	CREATE UniqueOpt INDEX ConcurrentlyOpt IF_P NOT EXISTS IndexNameOpt ON TableName IndexAccessMethodClauseOpt '(' IndexParams ')' IncludeOpt UniqueNullTreatmentOpt RelOptionsClauseOpt TablespaceOpt WhereClauseOpt
 		{
-		$$ = &ast.CreateIndexStmt{
-			IndexName:        indexNameFromList(yylex, $8),
-			Table:            relationName($10),
-			Unique:           $2,
-			NullsNotDistinct: $16,
-			IfNotExists:      true,
-			Concurrently:     $4,
-			IndexColNames:    indexElemColNames($13),
-			Include:          indexIncludeNames($15),
-			Using:            $11,
-			WithOptions:      $17,
-			Tablespace:       $18,
-			Where:            exprOrNil($19),
+
+		stmt := &ast.CreateIndexStmt{}
+		stmt.IndexName = indexNameFromList(yylex, $8)
+		stmt.Table = relationName($10)
+		stmt.Unique = $2
+		stmt.NullsNotDistinct = $16
+		stmt.IfNotExists = true
+		stmt.Concurrently = $4
+		stmt.IndexColNames = indexElemColNames($13)
+		stmt.Include = indexIncludeNames($15)
+		stmt.Using = $11
+		stmt.WithOptions = $17
+		stmt.Tablespace = $18
+		stmt.Where = exprOrNil($19)
+		$$ = stmt
 		}
-		}
-	| CREATE OptUnique INDEX OptConcurrently OptIndexName ON TableName AccessMethodClause '(' IndexParams ')' OptInclude OptUniqueNullTreatment OptRelOptions OptTablespace WhereClauseOpt
+	| CREATE UniqueOpt INDEX ConcurrentlyOpt IndexNameOpt ON TableName IndexAccessMethodClauseOpt '(' IndexParams ')' IncludeOpt UniqueNullTreatmentOpt RelOptionsClauseOpt TablespaceOpt WhereClauseOpt
 		{
-		$$ = &ast.CreateIndexStmt{
-			IndexName:        indexNameFromList(yylex, $5),
-			Table:            relationName($7),
-			Unique:           $2,
-			NullsNotDistinct: $13,
-			Concurrently:     $4,
-			IndexColNames:    indexElemColNames($10),
-			Include:          indexIncludeNames($12),
-			Using:            $8,
-			WithOptions:      $14,
-			Tablespace:       $15,
-			Where:            exprOrNil($16),
-		}
+
+		stmt := &ast.CreateIndexStmt{}
+		stmt.IndexName = indexNameFromList(yylex, $5)
+		stmt.Table = relationName($7)
+		stmt.Unique = $2
+		stmt.NullsNotDistinct = $13
+		stmt.Concurrently = $4
+		stmt.IndexColNames = indexElemColNames($10)
+		stmt.Include = indexIncludeNames($12)
+		stmt.Using = $8
+		stmt.WithOptions = $14
+		stmt.Tablespace = $15
+		stmt.Where = exprOrNil($16)
+		$$ = stmt
 		}
 	;
 
-OptIndexName:
+IndexNameOpt:
 	QualifiedName
 		{
 		$$ = $1
@@ -5402,7 +6446,7 @@ OptIndexName:
 		}
 	;
 
-OptInclude:
+IncludeOpt:
 	INCLUDE '(' IndexIncludingParams ')'
 		{
 		$$ = $3
@@ -5424,7 +6468,7 @@ IndexIncludingParams:
 		}
 	;
 
-OptUnique:
+UniqueOpt:
 	UNIQUE
 		{
 		$$ = true
@@ -5435,7 +6479,7 @@ OptUnique:
 		}
 	;
 
-OptConcurrently:
+ConcurrentlyOpt:
 	CONCURRENTLY
 		{
 		$$ = true
@@ -5446,7 +6490,7 @@ OptConcurrently:
 		}
 	;
 
-OptSingleName:
+SchemaNameOpt:
 	Name
 		{
 		$$ = $1
@@ -5457,7 +6501,7 @@ OptSingleName:
 		}
 	;
 
-AccessMethodClause:
+IndexAccessMethodClauseOpt:
 	USING Name
 		{
 		$$ = syntaxIdent(yylex, $2, yyS[yypt].span)
@@ -5480,72 +6524,78 @@ IndexParams:
 	;
 
 IndexElem:
-	ColId OptCollate OptQualifiedName Order OptNullsOrder
+	ColId CollationNameClauseOpt AnyNameOpt SortDirectionOpt NullsOrderOpt
 		{
-		$$ = &ast.IndexElem{
-			Name:          $1,
-			Collation:     $2,
-			Opclass:       $3,
-			Ordering:      ast.SortByDir($4),
-			NullsOrdering: ast.SortByNulls($5),
+
+		indexElem := &ast.IndexElem{}
+		indexElem.Name = $1
+		indexElem.Collation = $2
+		indexElem.Opclass = $3
+		indexElem.Ordering = ast.SortByDir($4)
+		indexElem.NullsOrdering = ast.SortByNulls($5)
+		$$ = indexElem
 		}
-		}
-	| ColId OptCollate AnyName RelOptions Order OptNullsOrder
+	| ColId CollationNameClauseOpt AnyName RelOptions SortDirectionOpt NullsOrderOpt
 		{
-		$$ = &ast.IndexElem{
-			Name:          $1,
-			Collation:     $2,
-			Opclass:       $3,
-			Opclassopts:   $4,
-			Ordering:      ast.SortByDir($5),
-			NullsOrdering: ast.SortByNulls($6),
+
+		indexElem := &ast.IndexElem{}
+		indexElem.Name = $1
+		indexElem.Collation = $2
+		indexElem.Opclass = $3
+		indexElem.Opclassopts = $4
+		indexElem.Ordering = ast.SortByDir($5)
+		indexElem.NullsOrdering = ast.SortByNulls($6)
+		$$ = indexElem
 		}
-		}
-	| FuncExprWindowless OptCollate OptQualifiedName Order OptNullsOrder
+	| FuncExprWindowless CollationNameClauseOpt AnyNameOpt SortDirectionOpt NullsOrderOpt
 		{
-		$$ = &ast.IndexElem{
-			Expr:          $1,
-			Collation:     $2,
-			Opclass:       $3,
-			Ordering:      ast.SortByDir($4),
-			NullsOrdering: ast.SortByNulls($5),
+
+		indexElem := &ast.IndexElem{}
+		indexElem.Expr = $1
+		indexElem.Collation = $2
+		indexElem.Opclass = $3
+		indexElem.Ordering = ast.SortByDir($4)
+		indexElem.NullsOrdering = ast.SortByNulls($5)
+		$$ = indexElem
 		}
-		}
-	| FuncExprWindowless OptCollate AnyName RelOptions Order OptNullsOrder
+	| FuncExprWindowless CollationNameClauseOpt AnyName RelOptions SortDirectionOpt NullsOrderOpt
 		{
-		$$ = &ast.IndexElem{
-			Expr:          $1,
-			Collation:     $2,
-			Opclass:       $3,
-			Opclassopts:   $4,
-			Ordering:      ast.SortByDir($5),
-			NullsOrdering: ast.SortByNulls($6),
+
+		indexElem := &ast.IndexElem{}
+		indexElem.Expr = $1
+		indexElem.Collation = $2
+		indexElem.Opclass = $3
+		indexElem.Opclassopts = $4
+		indexElem.Ordering = ast.SortByDir($5)
+		indexElem.NullsOrdering = ast.SortByNulls($6)
+		$$ = indexElem
 		}
-		}
-	| '(' AExpr ')' OptCollate OptQualifiedName Order OptNullsOrder
+	| '(' AExpr ')' CollationNameClauseOpt AnyNameOpt SortDirectionOpt NullsOrderOpt
 		{
-		$$ = &ast.IndexElem{
-			Expr:          $2,
-			Collation:     $4,
-			Opclass:       $5,
-			Ordering:      ast.SortByDir($6),
-			NullsOrdering: ast.SortByNulls($7),
+
+		indexElem := &ast.IndexElem{}
+		indexElem.Expr = $2
+		indexElem.Collation = $4
+		indexElem.Opclass = $5
+		indexElem.Ordering = ast.SortByDir($6)
+		indexElem.NullsOrdering = ast.SortByNulls($7)
+		$$ = indexElem
 		}
-		}
-	| '(' AExpr ')' OptCollate AnyName RelOptions Order OptNullsOrder
+	| '(' AExpr ')' CollationNameClauseOpt AnyName RelOptions SortDirectionOpt NullsOrderOpt
 		{
-		$$ = &ast.IndexElem{
-			Expr:          $2,
-			Collation:     $4,
-			Opclass:       $5,
-			Opclassopts:   $6,
-			Ordering:      ast.SortByDir($7),
-			NullsOrdering: ast.SortByNulls($8),
-		}
+
+		indexElem := &ast.IndexElem{}
+		indexElem.Expr = $2
+		indexElem.Collation = $4
+		indexElem.Opclass = $5
+		indexElem.Opclassopts = $6
+		indexElem.Ordering = ast.SortByDir($7)
+		indexElem.NullsOrdering = ast.SortByNulls($8)
+		$$ = indexElem
 		}
 	;
 
-OptNullsOrder:
+NullsOrderOpt:
 	NULLS_LA FIRST_P
 		{
 		$$ = int64(ast.SORTBY_NULLS_FIRST)
@@ -5563,101 +6613,219 @@ OptNullsOrder:
 // View definitions
 // CREATE VIEW statement
 CreateViewStmt:
-	CREATE OptTemp VIEW QualifiedName OptColumnList OptRelOptions AS SelectStmt OptCheckOption
+	CREATE TablePersistenceOpt VIEW QualifiedName ParenthesizedColumnListOpt RelOptionsClauseOpt AS SelectStmt ViewCheckOptionOpt
 		{
-		rv := syntaxTableName(syntaxName(syntaxIdents(yylex, $4)...))
+
+		var name ast.QualifiedName = syntaxName(syntaxIdents(yylex, $4)...)
+
+		table := &ast.TableName{}
+		table.BaseTableRef.Name = name
+
+		table.SetSpan(name.Span)
+		rv := (*ast.TableName)(table)
+
 		rv.Relpersistence = relpersistenceForTemp($2)
-		$$ = &ast.CreateViewStmt{
-			Temporary:      $2 != 0,
-			ViewName:       rv,
-			Cols:           syntaxIdents(yylex, $5),
-			WithOptions:    $6,
-			Select:         $8.(ast.StmtNode),
-			HasCheckOption: $9 != 0,
-			CheckOption:    viewCheckOption($9),
+		stmt := &ast.CreateViewStmt{}
+		stmt.Temporary = $2 != 0
+		stmt.ViewName = rv
+		stmt.Cols = syntaxIdents(yylex, $5)
+		stmt.WithOptions = $6
+		stmt.Select = $8.(ast.StmtNode)
+		stmt.HasCheckOption = $9 != 0
+		stmt.CheckOption = viewCheckOption($9)
+		$$ = stmt
 		}
-		}
-	| CREATE OR REPLACE OptTemp VIEW QualifiedName OptColumnList OptRelOptions AS SelectStmt OptCheckOption
+	| CREATE OR REPLACE TablePersistenceOpt VIEW QualifiedName ParenthesizedColumnListOpt RelOptionsClauseOpt AS SelectStmt ViewCheckOptionOpt
 		{
-		rv := syntaxTableName(syntaxName(syntaxIdents(yylex, $6)...))
+
+		var name ast.QualifiedName = syntaxName(syntaxIdents(yylex, $6)...)
+
+		table := &ast.TableName{}
+		table.BaseTableRef.Name = name
+
+		table.SetSpan(name.Span)
+		rv := (*ast.TableName)(table)
+
 		rv.Relpersistence = relpersistenceForTemp($4)
-		$$ = &ast.CreateViewStmt{
-			OrReplace:      true,
-			Temporary:      $4 != 0,
-			ViewName:       rv,
-			Cols:           syntaxIdents(yylex, $7),
-			WithOptions:    $8,
-			Select:         $10.(ast.StmtNode),
-			HasCheckOption: $11 != 0,
-			CheckOption:    viewCheckOption($11),
+		stmt := &ast.CreateViewStmt{}
+		stmt.OrReplace = true
+		stmt.Temporary = $4 != 0
+		stmt.ViewName = rv
+		stmt.Cols = syntaxIdents(yylex, $7)
+		stmt.WithOptions = $8
+		stmt.Select = $10.(ast.StmtNode)
+		stmt.HasCheckOption = $11 != 0
+		stmt.CheckOption = viewCheckOption($11)
+		$$ = stmt
 		}
-		}
-	| CREATE OptTemp RECURSIVE VIEW QualifiedName '(' ColumnList ')' OptRelOptions AS SelectStmt OptCheckOption
+	| CREATE TablePersistenceOpt RECURSIVE VIEW QualifiedName '(' ColumnList ')' RelOptionsClauseOpt AS SelectStmt ViewCheckOptionOpt
 		{
-		rv := syntaxTableName(syntaxName(syntaxIdents(yylex, $5)...))
-		rv.Relpersistence = relpersistenceForTemp($2)
-		cte := &ast.CommonTableExpression{BaseCommonTableExpression: pkast.BaseCommonTableExpression{
-			Name:    lastNameIdent(rv.Name),
-			Columns: syntaxIdents(yylex, $7),
-			Query:   $11.(ast.StmtNode),
-		}}
-		wc := &ast.WithClause{BaseWithClause: pkast.BaseWithClause{
-			CTEs:        []ast.CTENode{cte},
-			IsRecursive: true,
-		}}
-		sel := &ast.SelectStmt{
-			SelectStmtOpts: &ast.SelectStmtOpts{},
-			Fields: &ast.FieldList{Items: []*ast.SelectItem{
-				syntaxSelectItem(syntaxWildcard(ast.QualifiedName{}, loc.InvalidSpan()), lex.Ident{Span: loc.InvalidSpan()}, loc.InvalidSpan()),
-			}},
-			From: syntaxFromClause(syntaxTableSource(syntaxTableName(rv.Name), loc.InvalidSpan())),
-			With: wc,
+
+		var name ast.QualifiedName = syntaxName(syntaxIdents(yylex, $5)...)
+
+		viewTable := &ast.TableName{}
+		viewTable.BaseTableRef.Name = name
+
+		viewTable.SetSpan(name.Span)
+		viewName := (*ast.TableName)(viewTable)
+
+		viewName.Relpersistence = relpersistenceForTemp($2)
+		cte := &ast.CommonTableExpression{}
+		cte.BaseCommonTableExpression.Name = lastNameIdent(viewName.Name)
+		cte.BaseCommonTableExpression.Columns = syntaxIdents(yylex, $7)
+		cte.BaseCommonTableExpression.Query = $11.(ast.StmtNode)
+
+		withClause := &ast.WithClause{}
+		withClause.BaseWithClause.CTEs = []ast.CTENode{cte}
+		withClause.BaseWithClause.IsRecursive = true
+
+		selectStmt := &ast.SelectStmt{}
+		selectStmt.SelectStmtOpts = &ast.SelectStmtOpts{}
+		fields := &ast.FieldList{}
+		var qualifier ast.QualifiedName = ast.QualifiedName{}
+		var wildcardSpan loc.Span = loc.InvalidSpan()
+
+		wildcard := &ast.WildcardExpr{}
+		wildcard.Qualifier = qualifier
+
+		wildcard.SetSpan(wildcardSpan)
+		var expr ast.ExprNode = (*ast.WildcardExpr)(wildcard)
+
+		var alias lex.Ident = lex.Ident{Span: loc.InvalidSpan()}
+		var itemSpan loc.Span = loc.InvalidSpan()
+
+		item := &ast.SelectItem{}
+		item.Expr = expr
+		item.Alias = alias
+
+		item.SetSpan(itemSpan)
+		nested := (*ast.SelectItem)(item)
+
+		fields.Items = []*ast.SelectItem{
+			nested,
 		}
-		$$ = &ast.CreateViewStmt{
-			Temporary:      $2 != 0,
-			ViewName:       rv,
-			Cols:           syntaxIdents(yylex, $7),
-			WithOptions:    $9,
-			Select:         sel,
-			HasCheckOption: $12 != 0,
-			CheckOption:    viewCheckOption($12),
+		selectStmt.Fields = fields
+		var qualifiedName ast.QualifiedName = viewName.Name
+
+		sourceTable := &ast.TableName{}
+		sourceTable.BaseTableRef.Name = qualifiedName
+
+		sourceTable.SetSpan(qualifiedName.Span)
+		var source ast.ResultSetNode = (*ast.TableName)(sourceTable)
+
+		var span loc.Span = loc.InvalidSpan()
+
+		tableSource := &ast.TableSource{}
+		tableSource.BaseTableSource.Source = source
+		tableSource.BaseTableSource.Alias = lex.Ident{Span: loc.InvalidSpan()}
+
+		tableSource.SetSpan(span)
+		var table ast.ResultSetNode = (*ast.TableSource)(tableSource)
+
+		fromClause := &ast.FromClause{}
+		fromClause.BaseFromClause.Table = table
+
+		fromClause.SetSpan(table.Span())
+		selectStmt.From = (*ast.FromClause)(fromClause)
+
+		selectStmt.With = withClause
+
+		createViewStmt := &ast.CreateViewStmt{}
+		createViewStmt.Temporary = $2 != 0
+		createViewStmt.ViewName = viewName
+		createViewStmt.Cols = syntaxIdents(yylex, $7)
+		createViewStmt.WithOptions = $9
+		createViewStmt.Select = selectStmt
+		createViewStmt.HasCheckOption = $12 != 0
+		createViewStmt.CheckOption = viewCheckOption($12)
+		$$ = createViewStmt
 		}
-		}
-	| CREATE OR REPLACE OptTemp RECURSIVE VIEW QualifiedName '(' ColumnList ')' OptRelOptions AS SelectStmt OptCheckOption
+	| CREATE OR REPLACE TablePersistenceOpt RECURSIVE VIEW QualifiedName '(' ColumnList ')' RelOptionsClauseOpt AS SelectStmt ViewCheckOptionOpt
 		{
-		rv := syntaxTableName(syntaxName(syntaxIdents(yylex, $7)...))
-		rv.Relpersistence = relpersistenceForTemp($4)
-		cte := &ast.CommonTableExpression{BaseCommonTableExpression: pkast.BaseCommonTableExpression{
-			Name:    lastNameIdent(rv.Name),
-			Columns: syntaxIdents(yylex, $9),
-			Query:   $13.(ast.StmtNode),
-		}}
-		wc := &ast.WithClause{BaseWithClause: pkast.BaseWithClause{
-			CTEs:        []ast.CTENode{cte},
-			IsRecursive: true,
-		}}
-		sel := &ast.SelectStmt{
-			SelectStmtOpts: &ast.SelectStmtOpts{},
-			Fields: &ast.FieldList{Items: []*ast.SelectItem{
-				syntaxSelectItem(syntaxWildcard(ast.QualifiedName{}, loc.InvalidSpan()), lex.Ident{Span: loc.InvalidSpan()}, loc.InvalidSpan()),
-			}},
-			From: syntaxFromClause(syntaxTableSource(syntaxTableName(rv.Name), loc.InvalidSpan())),
-			With: wc,
+
+		var name ast.QualifiedName = syntaxName(syntaxIdents(yylex, $7)...)
+
+		viewTable := &ast.TableName{}
+		viewTable.BaseTableRef.Name = name
+
+		viewTable.SetSpan(name.Span)
+		viewName := (*ast.TableName)(viewTable)
+
+		viewName.Relpersistence = relpersistenceForTemp($4)
+		cte := &ast.CommonTableExpression{}
+		cte.BaseCommonTableExpression.Name = lastNameIdent(viewName.Name)
+		cte.BaseCommonTableExpression.Columns = syntaxIdents(yylex, $9)
+		cte.BaseCommonTableExpression.Query = $13.(ast.StmtNode)
+
+		withClause := &ast.WithClause{}
+		withClause.BaseWithClause.CTEs = []ast.CTENode{cte}
+		withClause.BaseWithClause.IsRecursive = true
+
+		selectStmt := &ast.SelectStmt{}
+		selectStmt.SelectStmtOpts = &ast.SelectStmtOpts{}
+		fields := &ast.FieldList{}
+		var qualifier ast.QualifiedName = ast.QualifiedName{}
+		var wildcardSpan loc.Span = loc.InvalidSpan()
+
+		wildcard := &ast.WildcardExpr{}
+		wildcard.Qualifier = qualifier
+
+		wildcard.SetSpan(wildcardSpan)
+		var expr ast.ExprNode = (*ast.WildcardExpr)(wildcard)
+
+		var alias lex.Ident = lex.Ident{Span: loc.InvalidSpan()}
+		var itemSpan loc.Span = loc.InvalidSpan()
+
+		item := &ast.SelectItem{}
+		item.Expr = expr
+		item.Alias = alias
+
+		item.SetSpan(itemSpan)
+		nested := (*ast.SelectItem)(item)
+
+		fields.Items = []*ast.SelectItem{
+			nested,
 		}
-		$$ = &ast.CreateViewStmt{
-			OrReplace:      true,
-			Temporary:      $4 != 0,
-			ViewName:       rv,
-			Cols:           syntaxIdents(yylex, $9),
-			WithOptions:    $11,
-			Select:         sel,
-			HasCheckOption: $14 != 0,
-			CheckOption:    viewCheckOption($14),
-		}
+		selectStmt.Fields = fields
+		var qualifiedName ast.QualifiedName = viewName.Name
+
+		sourceTable := &ast.TableName{}
+		sourceTable.BaseTableRef.Name = qualifiedName
+
+		sourceTable.SetSpan(qualifiedName.Span)
+		var source ast.ResultSetNode = (*ast.TableName)(sourceTable)
+
+		var span loc.Span = loc.InvalidSpan()
+
+		tableSource := &ast.TableSource{}
+		tableSource.BaseTableSource.Source = source
+		tableSource.BaseTableSource.Alias = lex.Ident{Span: loc.InvalidSpan()}
+
+		tableSource.SetSpan(span)
+		var table ast.ResultSetNode = (*ast.TableSource)(tableSource)
+
+		fromClause := &ast.FromClause{}
+		fromClause.BaseFromClause.Table = table
+
+		fromClause.SetSpan(table.Span())
+		selectStmt.From = (*ast.FromClause)(fromClause)
+
+		selectStmt.With = withClause
+
+		createViewStmt := &ast.CreateViewStmt{}
+		createViewStmt.OrReplace = true
+		createViewStmt.Temporary = $4 != 0
+		createViewStmt.ViewName = viewName
+		createViewStmt.Cols = syntaxIdents(yylex, $9)
+		createViewStmt.WithOptions = $11
+		createViewStmt.Select = selectStmt
+		createViewStmt.HasCheckOption = $14 != 0
+		createViewStmt.CheckOption = viewCheckOption($14)
+		$$ = createViewStmt
 		}
 	;
 
-OptCheckOption:
+ViewCheckOptionOpt:
 	WITH CHECK OPTION
 		{
 		$$ = int64(VIEW_CHECK_OPTION_LOCAL)
@@ -5679,52 +6847,56 @@ OptCheckOption:
 // Routine definitions
 // CREATE FUNCTION / CREATE PROCEDURE
 CreateFunctionStmt:
-	CREATE OptOrReplace FUNCTION FunctionName FuncArgsWithDefaults RETURNS FuncReturn OptCreateFuncOptList OptRoutineBody
+	CREATE OrReplaceOpt FUNCTION FunctionName FuncArgsWithDefaults RETURNS FuncReturn CreateFuncOptionListOpt RoutineBodyOpt
 		{
-		$$ = &ast.CreateFunctionStmt{
-			OrReplace: $2,
-			Name:      tableNameFromList($4),
-			Params:    $5,
-			Returns:   $7,
-			Options:   defElems($8),
-			Body:      $9,
+
+		stmt := &ast.CreateFunctionStmt{}
+		stmt.OrReplace = $2
+		stmt.Name = tableNameFromList($4)
+		stmt.Params = $5
+		stmt.Returns = $7
+		stmt.Options = defElems($8)
+		stmt.Body = $9
+		$$ = stmt
 		}
-		}
-	| CREATE OptOrReplace FUNCTION FunctionName FuncArgsWithDefaults RETURNS TABLE '(' TableFuncColumnList ')' OptCreateFuncOptList OptRoutineBody
+	| CREATE OrReplaceOpt FUNCTION FunctionName FuncArgsWithDefaults RETURNS TABLE '(' TableFuncColumnList ')' CreateFuncOptionListOpt RoutineBodyOpt
 		{
-		$$ = &ast.CreateFunctionStmt{
-			OrReplace:   $2,
-			Name:        tableNameFromList($4),
-			Params:      $5,
-			ReturnTable: $9,
-			Options:     defElems($11),
-			Body:        $12,
+
+		stmt := &ast.CreateFunctionStmt{}
+		stmt.OrReplace = $2
+		stmt.Name = tableNameFromList($4)
+		stmt.Params = $5
+		stmt.ReturnTable = $9
+		stmt.Options = defElems($11)
+		stmt.Body = $12
+		$$ = stmt
 		}
-		}
-	| CREATE OptOrReplace FUNCTION FunctionName FuncArgsWithDefaults OptCreateFuncOptList OptRoutineBody
+	| CREATE OrReplaceOpt FUNCTION FunctionName FuncArgsWithDefaults CreateFuncOptionListOpt RoutineBodyOpt
 		{
-		$$ = &ast.CreateFunctionStmt{
-			OrReplace: $2,
-			Name:      tableNameFromList($4),
-			Params:    $5,
-			Options:   defElems($6),
-			Body:      $7,
+
+		stmt := &ast.CreateFunctionStmt{}
+		stmt.OrReplace = $2
+		stmt.Name = tableNameFromList($4)
+		stmt.Params = $5
+		stmt.Options = defElems($6)
+		stmt.Body = $7
+		$$ = stmt
 		}
-		}
-	| CREATE OptOrReplace PROCEDURE FunctionName FuncArgsWithDefaults OptCreateFuncOptList OptRoutineBody
+	| CREATE OrReplaceOpt PROCEDURE FunctionName FuncArgsWithDefaults CreateFuncOptionListOpt RoutineBodyOpt
 		{
-		$$ = &ast.CreateFunctionStmt{
-			OrReplace:   $2,
-			IsProcedure: true,
-			Name:        tableNameFromList($4),
-			Params:      $5,
-			Options:     defElems($6),
-			Body:        $7,
-		}
+
+		stmt := &ast.CreateFunctionStmt{}
+		stmt.OrReplace = $2
+		stmt.IsProcedure = true
+		stmt.Name = tableNameFromList($4)
+		stmt.Params = $5
+		stmt.Options = defElems($6)
+		stmt.Body = $7
+		$$ = stmt
 		}
 	;
 
-OptOrReplace:
+OrReplaceOpt:
 	OR REPLACE
 		{
 		$$ = true
@@ -5764,56 +6936,61 @@ FuncArgWithDefault:
 		}
 	| FuncArg DEFAULT AExpr
 		{
-		fp := $1.(*ast.FunctionParameter)
-		fp.Defexpr = $3
-		$$ = fp
+		param := $1.(*ast.FunctionParameter)
+		param.Defexpr = $3
+		$$ = param
 		}
 	| FuncArg '=' AExpr
 		{
-		fp := $1.(*ast.FunctionParameter)
-		fp.Defexpr = $3
-		$$ = fp
+		param := $1.(*ast.FunctionParameter)
+		param.Defexpr = $3
+		$$ = param
 		}
 	;
 
 FuncArg:
 	ArgClass ParamName FuncType
 		{
-		$$ = &ast.FunctionParameter{
-			Name:    $2,
-			ArgType: $3,
-			Mode:    ast.FunctionParameterMode($1),
-		}
+
+		param := &ast.FunctionParameter{}
+		param.Name = $2
+		param.ArgType = $3
+		param.Mode = ast.FunctionParameterMode($1)
+		$$ = param
 		}
 	| ParamName ArgClass FuncType
 		{
-		$$ = &ast.FunctionParameter{
-			Name:    $1,
-			ArgType: $3,
-			Mode:    ast.FunctionParameterMode($2),
-		}
+
+		param := &ast.FunctionParameter{}
+		param.Name = $1
+		param.ArgType = $3
+		param.Mode = ast.FunctionParameterMode($2)
+		$$ = param
 		}
 	| ParamName FuncType
 		{
-		$$ = &ast.FunctionParameter{
-			Name:    $1,
-			ArgType: $2,
-			Mode:    ast.FUNC_PARAM_IN,
-		}
+
+		param := &ast.FunctionParameter{}
+		param.Name = $1
+		param.ArgType = $2
+		param.Mode = ast.FUNC_PARAM_IN
+		$$ = param
 		}
 	| ArgClass FuncType
 		{
-		$$ = &ast.FunctionParameter{
-			ArgType: $2,
-			Mode:    ast.FunctionParameterMode($1),
-		}
+
+		param := &ast.FunctionParameter{}
+		param.ArgType = $2
+		param.Mode = ast.FunctionParameterMode($1)
+		$$ = param
 		}
 	| FuncType
 		{
-		$$ = &ast.FunctionParameter{
-			ArgType: $1,
-			Mode:    ast.FUNC_PARAM_IN,
-		}
+
+		param := &ast.FunctionParameter{}
+		param.ArgType = $1
+		param.Mode = ast.FUNC_PARAM_IN
+		$$ = param
 		}
 	;
 
@@ -5868,11 +7045,12 @@ TableFuncColumnList:
 TableFuncColumn:
 	ParamName FuncType
 		{
-		$$ = &ast.FunctionParameter{
-			Name:    $1,
-			ArgType: $2,
-			Mode:    ast.FUNC_PARAM_TABLE,
-		}
+
+		param := &ast.FunctionParameter{}
+		param.Name = $1
+		param.ArgType = $2
+		param.Mode = ast.FUNC_PARAM_TABLE
+		$$ = param
 		}
 	;
 
@@ -5894,8 +7072,8 @@ FuncType:
 		}
 	;
 
-OptCreateFuncOptList:
-	CreateFuncOptList
+CreateFuncOptionListOpt:
+	CreateFuncOptionList
 		{
 		$$ = $1
 		}
@@ -5905,25 +7083,28 @@ OptCreateFuncOptList:
 		}
 	;
 
-CreateFuncOptList:
-	CreateFuncOptItem
+CreateFuncOptionList:
+	CreateFuncOptionItem
 		{
 		$$ = makeList($1)
 		}
-	| CreateFuncOptList CreateFuncOptItem
+	| CreateFuncOptionList CreateFuncOptionItem
 		{
 		$$ = appendList($1, $2)
 		}
 	;
 
-OptRoutineBody:
+RoutineBodyOpt:
 	ReturnStmt
 		{
 		$$ = $1
 		}
 	| BEGIN_P ATOMIC RoutineBodyStmtList END_P
 		{
-		$$ = &ast.BeginAtomicStmt{List: $3}
+
+		stmt := &ast.BeginAtomicStmt{}
+		stmt.List = $3
+		$$ = stmt
 		}
 	| /* EMPTY */
 		{
@@ -5947,7 +7128,7 @@ RoutineBodyStmtList:
 	;
 
 RoutineBodyStmt:
-	StatementNoLegacy
+	StatementWithoutBeginEndTransactions
 		{
 		$$ = $1
 		}
@@ -5960,42 +7141,51 @@ RoutineBodyStmt:
 ReturnStmt:
 	RETURN AExpr
 		{
-		$$ = &ast.ReturnStmt{
-			Expr: $2,
-		}
+
+		stmt := &ast.ReturnStmt{}
+		stmt.Expr = $2
+		$$ = stmt
 		}
 	;
 
-CreateFuncOptItem:
+CreateFuncOptionItem:
 	AS FuncAs
 		{
-		$$ = &ast.DefElem{
-			Defname: "as",
-			Arg:     $2,
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "as"
+		defElem.Arg = $2
+		$$ = defElem
 		}
 	| LANGUAGE NonReservedWordOrSConst
 		{
-		$$ = &ast.DefElem{
-			Defname: "language",
-			Arg:     &ast.String{Str: $2},
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "language"
+		arg := &ast.String{}
+		arg.Str = $2
+		defElem.Arg = arg
+		$$ = defElem
 		}
 	| TRANSFORM TransformTypeList
 		{
-		$$ = &ast.DefElem{
-			Defname: "transform",
-			Arg:     $2,
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "transform"
+		defElem.Arg = $2
+		$$ = defElem
 		}
 	| WINDOW
 		{
-		$$ = &ast.DefElem{
-			Defname: "window",
-			Arg:     &ast.Integer{Ival: 1},
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "window"
+		arg := &ast.Integer{}
+		arg.Ival = 1
+		defElem.Arg = arg
+		$$ = defElem
 		}
-		}
-	| CommonFuncOptItem
+	| CommonFuncOptionItem
 		{
 		$$ = $1
 		}
@@ -6015,213 +7205,285 @@ FuncAs:
 TransformTypeList:
 	FOR TYPE_P Typename
 		{
-		$$ = makeList(typeNameNode($3))
+
+		var tp *types.FieldType = $3
+
+		dataType := &ast.DataType{}
+		dataType.Type = tp
+		dataTypeNode := (ast.Node)(dataType)
+
+		$$ = makeList(dataTypeNode)
 		}
 	| TransformTypeList ',' FOR TYPE_P Typename
 		{
-		$$ = appendList($1, typeNameNode($5))
+
+		var tp *types.FieldType = $5
+
+		dataType := &ast.DataType{}
+		dataType.Type = tp
+		dataTypeNode := (ast.Node)(dataType)
+
+		$$ = appendList($1, dataTypeNode)
 		}
 	;
 
-CommonFuncOptItem:
+CommonFuncOptionItem:
 	IMMUTABLE
 		{
-		$$ = &ast.DefElem{
-			Defname: "volatility",
-			Arg:     &ast.String{Str: "immutable"},
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "volatility"
+		arg := &ast.String{}
+		arg.Str = "immutable"
+		defElem.Arg = arg
+		$$ = defElem
 		}
 	| STABLE
 		{
-		$$ = &ast.DefElem{
-			Defname: "volatility",
-			Arg:     &ast.String{Str: "stable"},
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "volatility"
+		arg := &ast.String{}
+		arg.Str = "stable"
+		defElem.Arg = arg
+		$$ = defElem
 		}
 	| VOLATILE
 		{
-		$$ = &ast.DefElem{
-			Defname: "volatility",
-			Arg:     &ast.String{Str: "volatile"},
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "volatility"
+		arg := &ast.String{}
+		arg.Str = "volatile"
+		defElem.Arg = arg
+		$$ = defElem
 		}
 	| STRICT_P
 		{
-		$$ = &ast.DefElem{
-			Defname: "strict",
-			Arg:     &ast.Integer{Ival: 1},
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "strict"
+		arg := &ast.Integer{}
+		arg.Ival = 1
+		defElem.Arg = arg
+		$$ = defElem
 		}
 	| CALLED ON NULL_P INPUT_P
 		{
-		$$ = &ast.DefElem{
-			Defname: "strict",
-			Arg:     &ast.Integer{Ival: 0},
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "strict"
+		arg := &ast.Integer{}
+		arg.Ival = 0
+		defElem.Arg = arg
+		$$ = defElem
 		}
 	| RETURNS NULL_P ON NULL_P INPUT_P
 		{
-		$$ = &ast.DefElem{
-			Defname: "strict",
-			Arg:     &ast.Integer{Ival: 1},
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "strict"
+		arg := &ast.Integer{}
+		arg.Ival = 1
+		defElem.Arg = arg
+		$$ = defElem
 		}
 	| SECURITY DEFINER
 		{
-		$$ = &ast.DefElem{
-			Defname: "security",
-			Arg:     &ast.Integer{Ival: 1},
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "security"
+		arg := &ast.Integer{}
+		arg.Ival = 1
+		defElem.Arg = arg
+		$$ = defElem
 		}
 	| SECURITY INVOKER
 		{
-		$$ = &ast.DefElem{
-			Defname: "security",
-			Arg:     &ast.Integer{Ival: 0},
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "security"
+		arg := &ast.Integer{}
+		arg.Ival = 0
+		defElem.Arg = arg
+		$$ = defElem
 		}
 	| LEAKPROOF
 		{
-		$$ = &ast.DefElem{
-			Defname: "leakproof",
-			Arg:     &ast.Integer{Ival: 1},
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "leakproof"
+		arg := &ast.Integer{}
+		arg.Ival = 1
+		defElem.Arg = arg
+		$$ = defElem
 		}
 	| NOT LEAKPROOF
 		{
-		$$ = &ast.DefElem{
-			Defname: "leakproof",
-			Arg:     &ast.Integer{Ival: 0},
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "leakproof"
+		arg := &ast.Integer{}
+		arg.Ival = 0
+		defElem.Arg = arg
+		$$ = defElem
 		}
 	| COST NumericOnly
 		{
-		$$ = &ast.DefElem{
-			Defname: "cost",
-			Arg:     $2,
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "cost"
+		defElem.Arg = $2
+		$$ = defElem
 		}
 	| ROWS NumericOnly
 		{
-		$$ = &ast.DefElem{
-			Defname: "rows",
-			Arg:     $2,
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "rows"
+		defElem.Arg = $2
+		$$ = defElem
 		}
 	| PARALLEL ColId
 		{
-		$$ = &ast.DefElem{
-			Defname: "parallel",
-			Arg:     &ast.String{Str: $2},
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "parallel"
+		arg := &ast.String{}
+		arg.Str = $2
+		defElem.Arg = arg
+		$$ = defElem
 		}
 	| SET SetRestMore
 		{
-		$$ = &ast.DefElem{
-			Defname: "set",
-			Arg:     $2,
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "set"
+		defElem.Arg = $2
+		$$ = defElem
 		}
-		}
-	| VariableResetStmt
+	| ResetStmt
 		{
-		$$ = &ast.DefElem{
-			Defname: "set",
-			Arg:     $1,
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "set"
+		defElem.Arg = $1
+		$$ = defElem
 		}
 	| SUPPORT AnyName
 		{
-		$$ = &ast.DefElem{
-			Defname: "support",
-			Arg:     $2,
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "support"
+		defElem.Arg = $2
+		$$ = defElem
 		}
 	;
 
 // Transactions
 // Transaction statements
 TransactionStmt:
-	ABORT_P OptTransaction OptTransactionChain
+	ABORT_P TransactionKeywordOpt TransactionChainOpt
 		{
 		$$ = &ast.RollbackStmt{}
 		}
-	| START TRANSACTION TransactionModeListOrEmpty
+	| START TRANSACTION TransactionModeListOpt
 		{
+
 		isolation, readOnly, deferrable := transactionModes($3)
-		$$ = &ast.BeginStmt{
-			IsolationLevel: isolation,
-			ReadOnly:       readOnly,
-			Deferrable:     deferrable,
-		}
+		stmt := &ast.BeginStmt{}
+		stmt.IsolationLevel = isolation
+		stmt.ReadOnly = readOnly
+		stmt.Deferrable = deferrable
+		$$ = stmt
 		}
 	| PREPARE TRANSACTION SConst
 		{
-		$$ = &ast.TransactionStmt{
-			Kind: ast.TRANS_STMT_PREPARE,
-			Gid:  $3,
-		}
+
+		stmt := &ast.TransactionStmt{}
+		stmt.Kind = ast.TRANS_STMT_PREPARE
+		stmt.Gid = $3
+		$$ = stmt
 		}
 	| COMMIT PREPARED SConst
 		{
-		$$ = &ast.TransactionStmt{
-			Kind: ast.TRANS_STMT_COMMIT_PREPARED,
-			Gid:  $3,
-		}
+
+		stmt := &ast.TransactionStmt{}
+		stmt.Kind = ast.TRANS_STMT_COMMIT_PREPARED
+		stmt.Gid = $3
+		$$ = stmt
 		}
 	| ROLLBACK PREPARED SConst
 		{
-		$$ = &ast.TransactionStmt{
-			Kind: ast.TRANS_STMT_ROLLBACK_PREPARED,
-			Gid:  $3,
+
+		stmt := &ast.TransactionStmt{}
+		stmt.Kind = ast.TRANS_STMT_ROLLBACK_PREPARED
+		stmt.Gid = $3
+		$$ = stmt
 		}
-		}
-	| COMMIT OptTransaction OptTransactionChain
+	| COMMIT TransactionKeywordOpt TransactionChainOpt
 		{
 		$$ = &ast.CommitStmt{}
 		}
-	| ROLLBACK OptTransaction OptTransactionChain
+	| ROLLBACK TransactionKeywordOpt TransactionChainOpt
 		{
 		$$ = &ast.RollbackStmt{}
 		}
-	| ROLLBACK OptTransaction TO SAVEPOINT ColId
+	| ROLLBACK TransactionKeywordOpt TO SAVEPOINT ColId
 		{
-		$$ = &ast.RollbackStmt{SavepointName: $5}
+
+		stmt := &ast.RollbackStmt{}
+		stmt.SavepointName = $5
+		$$ = stmt
 		}
-	| ROLLBACK OptTransaction TO ColId
+	| ROLLBACK TransactionKeywordOpt TO ColId
 		{
-		$$ = &ast.RollbackStmt{SavepointName: $4}
+
+		stmt := &ast.RollbackStmt{}
+		stmt.SavepointName = $4
+		$$ = stmt
 		}
 	| SAVEPOINT ColId
 		{
-		$$ = &ast.SavepointStmt{Name: $2}
+
+		stmt := &ast.SavepointStmt{}
+		stmt.Name = $2
+		$$ = stmt
 		}
 	| RELEASE SAVEPOINT ColId
 		{
-		$$ = &ast.ReleaseSavepointStmt{Name: $3}
+
+		stmt := &ast.ReleaseSavepointStmt{}
+		stmt.Name = $3
+		$$ = stmt
 		}
 	| RELEASE ColId
 		{
-		$$ = &ast.ReleaseSavepointStmt{Name: $2}
+
+		stmt := &ast.ReleaseSavepointStmt{}
+		stmt.Name = $2
+		$$ = stmt
 		}
 	;
 
-TransactionStmtLegacy:
-	BEGIN_P OptTransaction TransactionModeListOrEmpty
+BeginEndTransactionStmt:
+	BEGIN_P TransactionKeywordOpt TransactionModeListOpt
 		{
+
 		isolation, readOnly, deferrable := transactionModes($3)
-		$$ = &ast.BeginStmt{
-			IsolationLevel: isolation,
-			ReadOnly:       readOnly,
-			Deferrable:     deferrable,
+		stmt := &ast.BeginStmt{}
+		stmt.IsolationLevel = isolation
+		stmt.ReadOnly = readOnly
+		stmt.Deferrable = deferrable
+		$$ = stmt
 		}
-		}
-	| END_P OptTransaction OptTransactionChain
+	| END_P TransactionKeywordOpt TransactionChainOpt
 		{
 		$$ = &ast.CommitStmt{}
 		}
 	;
 
-OptTransaction:
+TransactionKeywordOpt:
 	WORK
 		{
 
@@ -6236,7 +7498,7 @@ OptTransaction:
 		}
 	;
 
-OptTransactionChain:
+TransactionChainOpt:
 	AND CHAIN
 		{
 		$$ = true
@@ -6256,45 +7518,50 @@ OptTransactionChain:
 ExplainStmt:
 	EXPLAIN ExplainableStmt
 		{
-		$$ = &ast.ExplainStmt{
-			Stmt: $2.(ast.StmtNode),
-		}
+
+		stmt := &ast.ExplainStmt{}
+		stmt.Stmt = $2.(ast.StmtNode)
+		$$ = stmt
 		}
 	| EXPLAIN ANALYZE ExplainableStmt
 		{
-		$$ = &ast.ExplainStmt{
-			Stmt:    $3.(ast.StmtNode),
-			Analyze: true,
-			Options: []string{"analyze"},
-		}
+
+		stmt := &ast.ExplainStmt{}
+		stmt.Stmt = $3.(ast.StmtNode)
+		stmt.Analyze = true
+		stmt.Options = []string{"analyze"}
+		$$ = stmt
 		}
 	| EXPLAIN VERBOSE ExplainableStmt
 		{
-		$$ = &ast.ExplainStmt{
-			Stmt:    $3.(ast.StmtNode),
-			Options: []string{"verbose"},
-		}
+
+		stmt := &ast.ExplainStmt{}
+		stmt.Stmt = $3.(ast.StmtNode)
+		stmt.Options = []string{"verbose"}
+		$$ = stmt
 		}
 	| EXPLAIN ANALYZE VERBOSE ExplainableStmt
 		{
-		$$ = &ast.ExplainStmt{
-			Stmt:    $4.(ast.StmtNode),
-			Analyze: true,
-			Options: []string{"analyze", "verbose"},
-		}
+
+		stmt := &ast.ExplainStmt{}
+		stmt.Stmt = $4.(ast.StmtNode)
+		stmt.Analyze = true
+		stmt.Options = []string{"analyze", "verbose"}
+		$$ = stmt
 		}
 	| EXPLAIN '(' UtilityOptionList ')' ExplainableStmt
 		{
+
 		options := explainOptionList($3)
 		format, err := explainFormat(options)
 		if err != nil {
 			yylex.Error(err.Error())
 		}
-		$$ = &ast.ExplainStmt{
-			Stmt:    $5.(ast.StmtNode),
-			Options: options,
-			Format:  format,
-		}
+		stmt := &ast.ExplainStmt{}
+		stmt.Stmt = $5.(ast.StmtNode)
+		stmt.Options = options
+		stmt.Format = format
+		$$ = stmt
 		}
 	;
 
@@ -6347,17 +7614,18 @@ ExplainableStmt:
 
 // COPY statement
 CopyStmt:
-	COPY OptBinary TableName OptColumnList CopyFrom OptProgram CopyFileName CopyDelimiter CopyOptWith CopyOptions WhereClauseOpt
+	COPY BinaryOpt TableName ParenthesizedColumnListOpt CopyFrom ProgramOpt CopyFileName CopyDelimiterOpt CopyWithKeywordOpt CopyOptions WhereClauseOpt
 		{
+
 		rv := relationName($3)
-		stmt := &ast.CopyStmt{
-			Table:       rv,
-			Columns:     columnNamesFromList($4),
-			IsFrom:      $5,
-			Program:     $6,
-			Std:         $7 == nil,
-			WhereClause: $11,
-		}
+		stmt := &ast.CopyStmt{}
+		stmt.Table = rv
+		stmt.Columns = columnNamesFromList($4)
+		stmt.IsFrom = $5
+		stmt.Program = $6
+		stmt.Std = $7 == nil
+		stmt.WhereClause = $11
+
 		if $7 != nil {
 			stmt.FileName = *$7
 		} else if $6 {
@@ -6374,15 +7642,16 @@ CopyStmt:
 		stmt.Options = defElems(opts)
 		$$ = stmt
 		}
-	| COPY '(' PreparableStmt ')' TO OptProgram CopyFileName CopyOptWith CopyOptions
+	| COPY '(' PreparableStmt ')' TO ProgramOpt CopyFileName CopyWithKeywordOpt CopyOptions
 		{
-		stmt := &ast.CopyStmt{
-			Query:   $3,
-			IsFrom:  false,
-			Program: $6,
-			Std:     $7 == nil,
-			Options: defElems($9),
-		}
+
+		stmt := &ast.CopyStmt{}
+		stmt.Query = $3
+		stmt.IsFrom = false
+		stmt.Program = $6
+		stmt.Std = $7 == nil
+		stmt.Options = defElems($9)
+
 		if $7 != nil {
 			stmt.FileName = *$7
 		} else if $6 {
@@ -6403,7 +7672,7 @@ CopyFrom:
 		}
 	;
 
-OptProgram:
+ProgramOpt:
 	PROGRAM
 		{
 		$$ = true
@@ -6434,7 +7703,7 @@ CopyFileName:
 		}
 	;
 
-CopyOptWith:
+CopyWithKeywordOpt:
 	WITH
 		{
 
@@ -6446,7 +7715,7 @@ CopyOptWith:
 	;
 
 CopyOptions:
-	CopyOptList
+	CopyOptionListOpt
 		{
 		$$ = $1
 		}
@@ -6457,8 +7726,8 @@ CopyOptions:
 	;
 
 /* old-style COPY option syntax */
-CopyOptList:
-	CopyOptList CopyOptItem
+CopyOptionListOpt:
+	CopyOptionListOpt CopyOptionItem
 		{
 		$$ = appendList($1, $2)
 		}
@@ -6468,74 +7737,158 @@ CopyOptList:
 		}
 	;
 
-CopyOptItem:
+CopyOptionItem:
 	BINARY
 		{
-		$$ = &ast.DefElem{Defname: "format", Arg: &ast.String{Str: "binary"}}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "format"
+		arg := &ast.String{}
+		arg.Str = "binary"
+		defElem.Arg = arg
+		$$ = defElem
 		}
 	| FREEZE
 		{
-		$$ = &ast.DefElem{Defname: "freeze", Arg: &ast.Boolean{Boolval: true}}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "freeze"
+		arg := &ast.Boolean{}
+		arg.Boolval = true
+		defElem.Arg = arg
+		$$ = defElem
 		}
-	| DELIMITER OptAs SConst
+	| DELIMITER AsOpt SConst
 		{
-		$$ = &ast.DefElem{Defname: "delimiter", Arg: &ast.String{Str: $3}}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "delimiter"
+		arg := &ast.String{}
+		arg.Str = $3
+		defElem.Arg = arg
+		$$ = defElem
 		}
-	| NULL_P OptAs SConst
+	| NULL_P AsOpt SConst
 		{
-		$$ = &ast.DefElem{Defname: "null", Arg: &ast.String{Str: $3}}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "null"
+		arg := &ast.String{}
+		arg.Str = $3
+		defElem.Arg = arg
+		$$ = defElem
 		}
 	| CSV
 		{
-		$$ = &ast.DefElem{Defname: "format", Arg: &ast.String{Str: "csv"}}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "format"
+		arg := &ast.String{}
+		arg.Str = "csv"
+		defElem.Arg = arg
+		$$ = defElem
 		}
 	| HEADER_P
 		{
-		$$ = &ast.DefElem{Defname: "header", Arg: &ast.Boolean{Boolval: true}}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "header"
+		arg := &ast.Boolean{}
+		arg.Boolval = true
+		defElem.Arg = arg
+		$$ = defElem
 		}
-	| QUOTE OptAs SConst
+	| QUOTE AsOpt SConst
 		{
-		$$ = &ast.DefElem{Defname: "quote", Arg: &ast.String{Str: $3}}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "quote"
+		arg := &ast.String{}
+		arg.Str = $3
+		defElem.Arg = arg
+		$$ = defElem
 		}
-	| ESCAPE OptAs SConst
+	| ESCAPE AsOpt SConst
 		{
-		$$ = &ast.DefElem{Defname: "escape", Arg: &ast.String{Str: $3}}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "escape"
+		arg := &ast.String{}
+		arg.Str = $3
+		defElem.Arg = arg
+		$$ = defElem
 		}
 	| FORCE QUOTE ColumnList
 		{
-		$$ = &ast.DefElem{Defname: "force_quote", Arg: $3}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "force_quote"
+		defElem.Arg = $3
+		$$ = defElem
 		}
 	| FORCE QUOTE '*'
 		{
-		$$ = &ast.DefElem{Defname: "force_quote", Arg: &ast.A_Star{}}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "force_quote"
+		defElem.Arg = &ast.A_Star{}
+		$$ = defElem
 		}
 	| FORCE NOT NULL_P ColumnList
 		{
-		$$ = &ast.DefElem{Defname: "force_not_null", Arg: $4}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "force_not_null"
+		defElem.Arg = $4
+		$$ = defElem
 		}
 	| FORCE NOT NULL_P '*'
 		{
-		$$ = &ast.DefElem{Defname: "force_not_null", Arg: &ast.A_Star{}}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "force_not_null"
+		defElem.Arg = &ast.A_Star{}
+		$$ = defElem
 		}
 	| FORCE NULL_P ColumnList
 		{
-		$$ = &ast.DefElem{Defname: "force_null", Arg: $3}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "force_null"
+		defElem.Arg = $3
+		$$ = defElem
 		}
 	| FORCE NULL_P '*'
 		{
-		$$ = &ast.DefElem{Defname: "force_null", Arg: &ast.A_Star{}}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "force_null"
+		defElem.Arg = &ast.A_Star{}
+		$$ = defElem
 		}
 	| ENCODING SConst
 		{
-		$$ = &ast.DefElem{Defname: "encoding", Arg: &ast.String{Str: $2}}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "encoding"
+		arg := &ast.String{}
+		arg.Str = $2
+		defElem.Arg = arg
+		$$ = defElem
 		}
 	;
 
 /* The following exist for backward compatibility with very old versions */
-OptBinary:
+BinaryOpt:
 	BINARY
 		{
-		$$ = &ast.DefElem{Defname: "format", Arg: &ast.String{Str: "binary"}}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "format"
+		arg := &ast.String{}
+		arg.Str = "binary"
+		defElem.Arg = arg
+		$$ = defElem
 		}
 	| /* EMPTY */
 		{
@@ -6543,10 +7896,16 @@ OptBinary:
 		}
 	;
 
-CopyDelimiter:
-	OptUsing DELIMITERS SConst
+CopyDelimiterOpt:
+	UsingOpt DELIMITERS SConst
 		{
-		$$ = &ast.DefElem{Defname: "delimiter", Arg: &ast.String{Str: $3}}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "delimiter"
+		arg := &ast.String{}
+		arg.Str = $3
+		defElem.Arg = arg
+		$$ = defElem
 		}
 	| /* EMPTY */
 		{
@@ -6554,7 +7913,7 @@ CopyDelimiter:
 		}
 	;
 
-OptUsing:
+UsingOpt:
 	USING
 	|
 	;
@@ -6572,12 +7931,13 @@ UtilityOptionList:
 	;
 
 UtilityOptionElem:
-	UtilityOptionName UtilityOptionArg
+	UtilityOptionName UtilityOptionArgOpt
 		{
-		$$ = &ast.DefElem{
-			Defname: $1,
-			Arg:     $2,
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = $1
+		defElem.Arg = $2
+		$$ = defElem
 		}
 	;
 
@@ -6604,10 +7964,13 @@ UtilityOptionName:
 		}
 	;
 
-UtilityOptionArg:
-	OptBooleanOrString
+UtilityOptionArgOpt:
+	BooleanOrString
 		{
-		$$ = &ast.String{Str: $1}
+
+		value := &ast.String{}
+		value.Str = $1
+		$$ = value
 		}
 	| NumericOnly
 		{
@@ -6619,7 +7982,10 @@ UtilityOptionArg:
 		}
 	| DEFAULT
 		{
-		$$ = &ast.String{Str: "default"}
+
+		value := &ast.String{}
+		value.Str = "default"
+		$$ = value
 		}
 	| '(' UtilityOptionArgList ')'
 		{
@@ -6632,17 +7998,17 @@ UtilityOptionArg:
 	;
 
 UtilityOptionArgList:
-	OptBooleanOrString
+	BooleanOrString
 		{
 		$$ = makeList(&ast.String{Str: $1})
 		}
-	| UtilityOptionArgList ',' OptBooleanOrString
+	| UtilityOptionArgList ',' BooleanOrString
 		{
 		$$ = appendList($1, &ast.String{Str: $3})
 		}
 	;
 
-OptBooleanOrString:
+BooleanOrString:
 	TRUE_P
 		{
 		$$ = "true"
@@ -6664,21 +8030,33 @@ OptBooleanOrString:
 NumericOnly:
 	FCONST
 		{
-		$$ = &ast.Float{Fval: $1}
+
+		value := &ast.Float{}
+		value.Fval = $1
+		$$ = value
 		}
 	| '+' FCONST
 		{
-		$$ = &ast.Float{Fval: $2}
+
+		value := &ast.Float{}
+		value.Fval = $2
+		$$ = value
 		}
 	| '-' FCONST
 		{
-		f := &ast.Float{Fval: $2}
-		doNegateFloat(f)
-		$$ = f
+
+		value := &ast.Float{}
+		value.Fval = $2
+
+		doNegateFloat(value)
+		$$ = value
 		}
 	| SignedIconst
 		{
-		$$ = &ast.Integer{Ival: int64($1)}
+
+		value := &ast.Integer{}
+		value.Ival = int64($1)
+		$$ = value
 		}
 	;
 
@@ -6741,207 +8119,236 @@ NonReservedWord:
 // Access control
 // GRANT / REVOKE statements
 GrantStmt:
-	GRANT Privileges ON PrivilegeTarget TO GranteeList OptGrantGrantOption OptGrantedBy
+	GRANT Privileges ON PrivilegeTarget TO GranteeList WithGrantOptionOpt GrantedByOpt
 		{
+
 		t := $4.(*ast.PrivilegeTarget)
-		$$ = &ast.GrantStmt{
-			ObjectType:  t.ObjectType,
-			Objects:     t.Objects,
-			TargetNodes: t.TargetNodes,
-			Privs:       privElems($2),
-			Users:       userSpecs($6),
-			GrantOption: $7,
-			Grantor:     roleSpecOrNil($8),
-		}
+		stmt := &ast.GrantStmt{}
+		stmt.ObjectType = t.ObjectType
+		stmt.Objects = t.Objects
+		stmt.TargetNodes = t.TargetNodes
+		stmt.Privs = privElems($2)
+		stmt.Users = userSpecs($6)
+		stmt.GrantOption = $7
+		stmt.Grantor = roleSpecOrNil($8)
+		$$ = stmt
 		}
 	;
 
 RevokeStmt:
-	REVOKE Privileges ON PrivilegeTarget FROM GranteeList OptGrantedBy OptDropBehavior
+	REVOKE Privileges ON PrivilegeTarget FROM GranteeList GrantedByOpt DropBehaviorOpt
 		{
+
 		t := $4.(*ast.PrivilegeTarget)
-		$$ = &ast.RevokeStmt{
-			ObjectType:  t.ObjectType,
-			Objects:     t.Objects,
-			TargetNodes: t.TargetNodes,
-			Privs:       privElems($2),
-			Users:       userSpecs($6),
-			Behavior:    ast.DropBehavior($8),
-			Grantor:     roleSpecOrNil($7),
+		stmt := &ast.RevokeStmt{}
+		stmt.ObjectType = t.ObjectType
+		stmt.Objects = t.Objects
+		stmt.TargetNodes = t.TargetNodes
+		stmt.Privs = privElems($2)
+		stmt.Users = userSpecs($6)
+		stmt.Behavior = ast.DropBehavior($8)
+		stmt.Grantor = roleSpecOrNil($7)
+		$$ = stmt
 		}
-		}
-	| REVOKE GRANT OPTION FOR Privileges ON PrivilegeTarget FROM GranteeList OptGrantedBy OptDropBehavior
+	| REVOKE GRANT OPTION FOR Privileges ON PrivilegeTarget FROM GranteeList GrantedByOpt DropBehaviorOpt
 		{
+
 		t := $7.(*ast.PrivilegeTarget)
-		$$ = &ast.RevokeStmt{
-			ObjectType:  t.ObjectType,
-			Objects:     t.Objects,
-			TargetNodes: t.TargetNodes,
-			Privs:       privElems($5),
-			Users:       userSpecs($9),
-			Behavior:    ast.DropBehavior($11),
-			GrantOption: true,
-			Grantor:     roleSpecOrNil($10),
-		}
+		stmt := &ast.RevokeStmt{}
+		stmt.ObjectType = t.ObjectType
+		stmt.Objects = t.Objects
+		stmt.TargetNodes = t.TargetNodes
+		stmt.Privs = privElems($5)
+		stmt.Users = userSpecs($9)
+		stmt.Behavior = ast.DropBehavior($11)
+		stmt.GrantOption = true
+		stmt.Grantor = roleSpecOrNil($10)
+		$$ = stmt
 		}
 	;
 
 PrivilegeTarget:
 	AnyNameList
 		{
-		$$ = &ast.PrivilegeTarget{
-			ObjectType: ast.ObjectTypeTable,
-			Objects:    tableNamesFromNameList($1),
-		}
+
+		privilegeTarget := &ast.PrivilegeTarget{}
+		privilegeTarget.ObjectType = ast.ObjectTypeTable
+		privilegeTarget.Objects = tableNamesFromNameList($1)
+		$$ = privilegeTarget
 		}
 	| TABLE AnyNameList
 		{
-		$$ = &ast.PrivilegeTarget{
-			ObjectType: ast.ObjectTypeTable,
-			Objects:    tableNamesFromNameList($2),
-		}
+
+		privilegeTarget := &ast.PrivilegeTarget{}
+		privilegeTarget.ObjectType = ast.ObjectTypeTable
+		privilegeTarget.Objects = tableNamesFromNameList($2)
+		$$ = privilegeTarget
 		}
 	| SEQUENCE AnyNameList
 		{
-		$$ = &ast.PrivilegeTarget{
-			ObjectType: ast.ObjectTypeSequence,
-			Objects:    tableNamesFromNameList($2),
-		}
+
+		privilegeTarget := &ast.PrivilegeTarget{}
+		privilegeTarget.ObjectType = ast.ObjectTypeSequence
+		privilegeTarget.Objects = tableNamesFromNameList($2)
+		$$ = privilegeTarget
 		}
 	| FOREIGN DATA_P WRAPPER NameList
 		{
-		$$ = &ast.PrivilegeTarget{
-			ObjectType: ast.ObjectTypeForeignDataWrapper,
-			Objects:    tableNamesFromNameList($4),
-		}
+
+		privilegeTarget := &ast.PrivilegeTarget{}
+		privilegeTarget.ObjectType = ast.ObjectTypeForeignDataWrapper
+		privilegeTarget.Objects = tableNamesFromNameList($4)
+		$$ = privilegeTarget
 		}
 	| FOREIGN SERVER NameList
 		{
-		$$ = &ast.PrivilegeTarget{
-			ObjectType: ast.ObjectTypeForeignServer,
-			Objects:    tableNamesFromNameList($3),
-		}
+
+		privilegeTarget := &ast.PrivilegeTarget{}
+		privilegeTarget.ObjectType = ast.ObjectTypeForeignServer
+		privilegeTarget.Objects = tableNamesFromNameList($3)
+		$$ = privilegeTarget
 		}
 	| FUNCTION FunctionWithArgTypesList
 		{
-		$$ = &ast.PrivilegeTarget{
-			ObjectType:  ast.ObjectTypeFunction,
-			Objects:     objectWithArgsNames($2),
-			TargetNodes: $2,
-		}
+
+		privilegeTarget := &ast.PrivilegeTarget{}
+		privilegeTarget.ObjectType = ast.ObjectTypeFunction
+		privilegeTarget.Objects = objectWithArgsNames($2)
+		privilegeTarget.TargetNodes = $2
+		$$ = privilegeTarget
 		}
 	| PROCEDURE FunctionWithArgTypesList
 		{
-		$$ = &ast.PrivilegeTarget{
-			ObjectType:  ast.ObjectTypeProcedure,
-			Objects:     objectWithArgsNames($2),
-			TargetNodes: $2,
-		}
+
+		privilegeTarget := &ast.PrivilegeTarget{}
+		privilegeTarget.ObjectType = ast.ObjectTypeProcedure
+		privilegeTarget.Objects = objectWithArgsNames($2)
+		privilegeTarget.TargetNodes = $2
+		$$ = privilegeTarget
 		}
 	| ROUTINE FunctionWithArgTypesList
 		{
-		$$ = &ast.PrivilegeTarget{
-			ObjectType:  ast.ObjectTypeRoutine,
-			Objects:     objectWithArgsNames($2),
-			TargetNodes: $2,
-		}
+
+		privilegeTarget := &ast.PrivilegeTarget{}
+		privilegeTarget.ObjectType = ast.ObjectTypeRoutine
+		privilegeTarget.Objects = objectWithArgsNames($2)
+		privilegeTarget.TargetNodes = $2
+		$$ = privilegeTarget
 		}
 	| TYPE_P AnyNameList
 		{
-		$$ = &ast.PrivilegeTarget{
-			ObjectType: ast.ObjectTypeUserType,
-			Objects:    tableNamesFromNameList($2),
-		}
+
+		privilegeTarget := &ast.PrivilegeTarget{}
+		privilegeTarget.ObjectType = ast.ObjectTypeUserType
+		privilegeTarget.Objects = tableNamesFromNameList($2)
+		$$ = privilegeTarget
 		}
 	| DOMAIN_P AnyNameList
 		{
-		$$ = &ast.PrivilegeTarget{
-			ObjectType: ast.ObjectTypeDomain,
-			Objects:    tableNamesFromNameList($2),
-		}
+
+		privilegeTarget := &ast.PrivilegeTarget{}
+		privilegeTarget.ObjectType = ast.ObjectTypeDomain
+		privilegeTarget.Objects = tableNamesFromNameList($2)
+		$$ = privilegeTarget
 		}
 	| LANGUAGE NameList
 		{
-		$$ = &ast.PrivilegeTarget{
-			ObjectType: ast.ObjectTypeLanguage,
-			Objects:    tableNamesFromNameList($2),
-		}
+
+		privilegeTarget := &ast.PrivilegeTarget{}
+		privilegeTarget.ObjectType = ast.ObjectTypeLanguage
+		privilegeTarget.Objects = tableNamesFromNameList($2)
+		$$ = privilegeTarget
 		}
 	| LARGE_P OBJECT_P NumericOnlyList
 		{
-		$$ = &ast.PrivilegeTarget{
-			ObjectType:  ast.ObjectTypeLargeObject,
-			TargetNodes: $3,
-		}
+
+		privilegeTarget := &ast.PrivilegeTarget{}
+		privilegeTarget.ObjectType = ast.ObjectTypeLargeObject
+		privilegeTarget.TargetNodes = $3
+		$$ = privilegeTarget
 		}
 	| SCHEMA NameList
 		{
-		$$ = &ast.PrivilegeTarget{
-			ObjectType: ast.ObjectTypeSchema,
-			Objects:    tableNamesFromNameList($2),
-		}
+
+		privilegeTarget := &ast.PrivilegeTarget{}
+		privilegeTarget.ObjectType = ast.ObjectTypeSchema
+		privilegeTarget.Objects = tableNamesFromNameList($2)
+		$$ = privilegeTarget
 		}
 	| DATABASE NameList
 		{
-		$$ = &ast.PrivilegeTarget{
-			ObjectType: ast.ObjectTypeDatabase,
-			Objects:    tableNamesFromNameList($2),
-		}
+
+		privilegeTarget := &ast.PrivilegeTarget{}
+		privilegeTarget.ObjectType = ast.ObjectTypeDatabase
+		privilegeTarget.Objects = tableNamesFromNameList($2)
+		$$ = privilegeTarget
 		}
 	| TABLESPACE NameList
 		{
-		$$ = &ast.PrivilegeTarget{
-			ObjectType: ast.ObjectTypeTablespace,
-			Objects:    tableNamesFromNameList($2),
-		}
+
+		privilegeTarget := &ast.PrivilegeTarget{}
+		privilegeTarget.ObjectType = ast.ObjectTypeTablespace
+		privilegeTarget.Objects = tableNamesFromNameList($2)
+		$$ = privilegeTarget
 		}
 	| ALL TABLES IN_P SCHEMA NameList
 		{
-		$$ = &ast.PrivilegeTarget{
-			ObjectType: ast.ObjectTypeAllTablesInSchema,
-			Objects:    tableNamesFromNameList($5),
-		}
+
+		privilegeTarget := &ast.PrivilegeTarget{}
+		privilegeTarget.ObjectType = ast.ObjectTypeAllTablesInSchema
+		privilegeTarget.Objects = tableNamesFromNameList($5)
+		$$ = privilegeTarget
 		}
 	| ALL SEQUENCES IN_P SCHEMA NameList
 		{
-		$$ = &ast.PrivilegeTarget{
-			ObjectType: ast.ObjectTypeAllSequencesInSchema,
-			Objects:    tableNamesFromNameList($5),
-		}
+
+		privilegeTarget := &ast.PrivilegeTarget{}
+		privilegeTarget.ObjectType = ast.ObjectTypeAllSequencesInSchema
+		privilegeTarget.Objects = tableNamesFromNameList($5)
+		$$ = privilegeTarget
 		}
 	| ALL FUNCTIONS IN_P SCHEMA NameList
 		{
-		$$ = &ast.PrivilegeTarget{
-			ObjectType: ast.ObjectTypeAllFunctionsInSchema,
-			Objects:    tableNamesFromNameList($5),
-		}
+
+		privilegeTarget := &ast.PrivilegeTarget{}
+		privilegeTarget.ObjectType = ast.ObjectTypeAllFunctionsInSchema
+		privilegeTarget.Objects = tableNamesFromNameList($5)
+		$$ = privilegeTarget
 		}
 	| ALL PROCEDURES IN_P SCHEMA NameList
 		{
-		$$ = &ast.PrivilegeTarget{
-			ObjectType: ast.ObjectTypeAllProceduresInSchema,
-			Objects:    tableNamesFromNameList($5),
-		}
+
+		privilegeTarget := &ast.PrivilegeTarget{}
+		privilegeTarget.ObjectType = ast.ObjectTypeAllProceduresInSchema
+		privilegeTarget.Objects = tableNamesFromNameList($5)
+		$$ = privilegeTarget
 		}
 	| ALL ROUTINES IN_P SCHEMA NameList
 		{
-		$$ = &ast.PrivilegeTarget{
-			ObjectType: ast.ObjectTypeAllRoutinesInSchema,
-			Objects:    tableNamesFromNameList($5),
-		}
+
+		privilegeTarget := &ast.PrivilegeTarget{}
+		privilegeTarget.ObjectType = ast.ObjectTypeAllRoutinesInSchema
+		privilegeTarget.Objects = tableNamesFromNameList($5)
+		$$ = privilegeTarget
 		}
 	;
 
 Privileges:
 	ALL PRIVILEGES '(' ColumnList ')'
 		{
-		ap := &ast.AccessPriv{Cols: $4}
-		$$ = makeList(ap)
+
+		accessPriv := &ast.AccessPriv{}
+		accessPriv.Cols = $4
+
+		$$ = makeList(accessPriv)
 		}
 	| ALL '(' ColumnList ')'
 		{
-		ap := &ast.AccessPriv{Cols: $3}
-		$$ = makeList(ap)
+
+		accessPriv := &ast.AccessPriv{}
+		accessPriv.Cols = $3
+
+		$$ = makeList(accessPriv)
 		}
 	| ALL PRIVILEGES
 		{
@@ -6969,25 +8376,44 @@ PrivilegeList:
 	;
 
 Privilege:
-	SELECT OptColumnList
+	SELECT ParenthesizedColumnListOpt
 		{
-		$$ = &ast.AccessPriv{PrivName: "select", Cols: $2}
+
+		accessPriv := &ast.AccessPriv{}
+		accessPriv.PrivName = "select"
+		accessPriv.Cols = $2
+		$$ = accessPriv
 		}
-	| REFERENCES OptColumnList
+	| REFERENCES ParenthesizedColumnListOpt
 		{
-		$$ = &ast.AccessPriv{PrivName: "references", Cols: $2}
+
+		accessPriv := &ast.AccessPriv{}
+		accessPriv.PrivName = "references"
+		accessPriv.Cols = $2
+		$$ = accessPriv
 		}
-	| CREATE OptColumnList
+	| CREATE ParenthesizedColumnListOpt
 		{
-		$$ = &ast.AccessPriv{PrivName: "create", Cols: $2}
+
+		accessPriv := &ast.AccessPriv{}
+		accessPriv.PrivName = "create"
+		accessPriv.Cols = $2
+		$$ = accessPriv
 		}
 	| ALTER SYSTEM_P
 		{
-		$$ = &ast.AccessPriv{PrivName: "alter system"}
+
+		accessPriv := &ast.AccessPriv{}
+		accessPriv.PrivName = "alter system"
+		$$ = accessPriv
 		}
-	| ColId OptColumnList
+	| ColId ParenthesizedColumnListOpt
 		{
-		$$ = &ast.AccessPriv{PrivName: $1, Cols: $2}
+
+		accessPriv := &ast.AccessPriv{}
+		accessPriv.PrivName = $1
+		accessPriv.Cols = $2
+		$$ = accessPriv
 		}
 	;
 
@@ -7016,35 +8442,40 @@ Grantee:
 RoleSpec:
 	ColId
 		{
-		$$ = &ast.RoleSpec{
-			Roletype: int(ast.ROLESPEC_CSTRING),
-			Rolename: syntaxIdent(yylex, $1, yyS[yypt].span),
-		}
+
+		role := &ast.RoleSpec{}
+		role.Roletype = int(ast.ROLESPEC_CSTRING)
+		role.Rolename = syntaxIdent(yylex, $1, yyS[yypt].span)
+		$$ = role
+
 		if $1 == "public" && $$.(*ast.RoleSpec).Rolename.Quote == lex.QuoteUnquoted {
 			$$.(*ast.RoleSpec).Roletype = int(ast.ROLESPEC_PUBLIC)
 		}
 		}
 	| CURRENT_ROLE
 		{
-		$$ = &ast.RoleSpec{
-			Roletype: int(ast.ROLESPEC_CURRENT_ROLE),
-		}
+
+		role := &ast.RoleSpec{}
+		role.Roletype = int(ast.ROLESPEC_CURRENT_ROLE)
+		$$ = role
 		}
 	| CURRENT_USER
 		{
-		$$ = &ast.RoleSpec{
-			Roletype: int(ast.ROLESPEC_CURRENT_USER),
-		}
+
+		role := &ast.RoleSpec{}
+		role.Roletype = int(ast.ROLESPEC_CURRENT_USER)
+		$$ = role
 		}
 	| SESSION_USER
 		{
-		$$ = &ast.RoleSpec{
-			Roletype: int(ast.ROLESPEC_SESSION_USER),
-		}
+
+		role := &ast.RoleSpec{}
+		role.Roletype = int(ast.ROLESPEC_SESSION_USER)
+		$$ = role
 		}
 	;
 
-OptGrantGrantOption:
+WithGrantOptionOpt:
 	WITH GRANT OPTION
 		{
 		$$ = true
@@ -7057,81 +8488,102 @@ OptGrantGrantOption:
 
 // GRANT / REVOKE ROLE statements
 GrantRoleStmt:
-	GRANT PrivilegeList TO RoleList OptGrantedBy
+	GRANT PrivilegeList TO RoleList GrantedByOpt
 		{
-		$$ = &ast.GrantRoleStmt{
-			Roles:   grantRoleNames($2, yylex),
-			Users:   $4,
-			Grantor: roleSpecOrNil($5),
+
+		stmt := &ast.GrantRoleStmt{}
+		stmt.Roles = grantRoleNames($2, yylex)
+		stmt.Users = $4
+		stmt.Grantor = roleSpecOrNil($5)
+		$$ = stmt
 		}
-		}
-	| GRANT PrivilegeList TO RoleList WITH GrantRoleOptList OptGrantedBy
+	| GRANT PrivilegeList TO RoleList WITH GrantRoleOptionList GrantedByOpt
 		{
-		$$ = &ast.GrantRoleStmt{
-			Roles:   grantRoleNames($2, yylex),
-			Users:   $4,
-			Options: $6,
-			Grantor: roleSpecOrNil($7),
-		}
+
+		stmt := &ast.GrantRoleStmt{}
+		stmt.Roles = grantRoleNames($2, yylex)
+		stmt.Users = $4
+		stmt.Options = $6
+		stmt.Grantor = roleSpecOrNil($7)
+		$$ = stmt
 		}
 	;
 
 RevokeRoleStmt:
-	REVOKE PrivilegeList FROM RoleList OptGrantedBy OptDropBehavior
+	REVOKE PrivilegeList FROM RoleList GrantedByOpt DropBehaviorOpt
 		{
-		$$ = &ast.RevokeRoleStmt{
-			Roles:    grantRoleNames($2, yylex),
-			Users:    $4,
-			Grantor:  roleSpecOrNil($5),
-			Behavior: ast.DropBehavior($6),
+
+		stmt := &ast.RevokeRoleStmt{}
+		stmt.Roles = grantRoleNames($2, yylex)
+		stmt.Users = $4
+		stmt.Grantor = roleSpecOrNil($5)
+		stmt.Behavior = ast.DropBehavior($6)
+		$$ = stmt
 		}
-		}
-	| REVOKE ColId OPTION FOR PrivilegeList FROM RoleList OptGrantedBy OptDropBehavior
+	| REVOKE ColId OPTION FOR PrivilegeList FROM RoleList GrantedByOpt DropBehaviorOpt
 		{
-		$$ = &ast.RevokeRoleStmt{
-			Roles:       grantRoleNames($5, yylex),
-			Users:       $7,
-			GrantOption: $2,
-			Grantor:     roleSpecOrNil($8),
-			Behavior:    ast.DropBehavior($9),
-		}
+
+		stmt := &ast.RevokeRoleStmt{}
+		stmt.Roles = grantRoleNames($5, yylex)
+		stmt.Users = $7
+		stmt.GrantOption = $2
+		stmt.Grantor = roleSpecOrNil($8)
+		stmt.Behavior = ast.DropBehavior($9)
+		$$ = stmt
 		}
 	;
 
-GrantRoleOptList:
-	GrantRoleOptList ',' GrantRoleOpt
+GrantRoleOptionList:
+	GrantRoleOptionList ',' GrantRoleOption
 		{
 		$$ = appendList($1, $3)
 		}
-	| GrantRoleOpt
+	| GrantRoleOption
 		{
 		$$ = makeList($1)
 		}
 	;
 
-GrantRoleOpt:
-	ColLabel GrantRoleOptValue
+GrantRoleOption:
+	ColLabel GrantRoleOptionValue
 		{
-		$$ = makeDefElem($1, $2)
+
+		var name string = $1
+		var arg ast.Node = $2
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	;
 
-GrantRoleOptValue:
+GrantRoleOptionValue:
 	OPTION
 		{
-		$$ = &ast.Boolean{Boolval: true}
+
+		value := &ast.Boolean{}
+		value.Boolval = true
+		$$ = value
 		}
 	| TRUE_P
 		{
-		$$ = &ast.Boolean{Boolval: true}
+
+		value := &ast.Boolean{}
+		value.Boolval = true
+		$$ = value
 		}
 	| FALSE_P
 		{
-		$$ = &ast.Boolean{Boolval: false}
+
+		value := &ast.Boolean{}
+		value.Boolval = false
+		$$ = value
 		}
 	;
 
-OptGrantedBy:
+GrantedByOpt:
 	GRANTED BY RoleSpec
 		{
 		$$ = $3
@@ -7144,31 +8596,72 @@ OptGrantedBy:
 
 // CREATE ROLE / USER / GROUP
 CreateRoleStmt:
-	CREATE ROLE RoleId OptWithOptions OptRoleList
+	CREATE ROLE RoleId WithKeywordOpt CreateRoleOptionListOpt
 		{
-		$$ = createUserStmt(true, syntaxIdent(yylex, $3, yyS[yypt-2].span), $5)
+
+		var role bool = true
+		var name lex.Ident = syntaxIdent(yylex, $3, yyS[yypt-2].span)
+		var options *ast.List = $5
+
+		spec := &ast.UserSpec{}
+		spec.User = &auth.UserIdentity{Username: name.Name}
+		spec.IsRole = role
+
+		if opt := authOption(options); opt != nil {
+			spec.AuthOpt = opt
+		}
+		stmt := &ast.CreateUserStmt{}
+		stmt.IsCreateRole = role
+		stmt.Specs = []*ast.UserSpec{spec}
+		stmt.RoleOptions = options
+		roleSpec := &ast.RoleSpec{}
+		roleSpec.Roletype = int(ast.ROLESPEC_CSTRING)
+		roleSpec.Rolename = name
+		stmt.Role = roleSpec
+		$$ = (ast.Node)(stmt)
 		}
 	;
 
 CreateUserStmt:
-	CREATE USER RoleId OptWithOptions OptRoleList
+	CREATE USER RoleId WithKeywordOpt CreateRoleOptionListOpt
 		{
-		$$ = createUserStmt(false, syntaxIdent(yylex, $3, yyS[yypt-2].span), $5)
+
+		var role bool = false
+		var name lex.Ident = syntaxIdent(yylex, $3, yyS[yypt-2].span)
+		var options *ast.List = $5
+
+		spec := &ast.UserSpec{}
+		spec.User = &auth.UserIdentity{Username: name.Name}
+		spec.IsRole = role
+
+		if opt := authOption(options); opt != nil {
+			spec.AuthOpt = opt
+		}
+		stmt := &ast.CreateUserStmt{}
+		stmt.IsCreateRole = role
+		stmt.Specs = []*ast.UserSpec{spec}
+		stmt.RoleOptions = options
+		roleSpec := &ast.RoleSpec{}
+		roleSpec.Roletype = int(ast.ROLESPEC_CSTRING)
+		roleSpec.Rolename = name
+		stmt.Role = roleSpec
+		$$ = (ast.Node)(stmt)
 		}
 	;
 
 CreateGroupStmt:
-	CREATE GROUP_P RoleId OptWithOptions OptRoleList
+	CREATE GROUP_P RoleId WithKeywordOpt CreateRoleOptionListOpt
 		{
-		$$ = &ast.CreateRoleStmt{
-			StmtType: ast.ROLESTMT_GROUP,
-			Role:     $3,
-			Options:  $5,
-		}
+
+		stmt := &ast.CreateRoleStmt{}
+		stmt.StmtType = ast.ROLESTMT_GROUP
+		stmt.Role = $3
+		stmt.Options = $5
+		$$ = stmt
 		}
 	;
 
-OptWithOptions:
+WithKeywordOpt:
 	WITH
 		{
 
@@ -7183,8 +8676,8 @@ OptWithOptions:
 		}
 	;
 
-OptRoleList:
-	OptRoleList CreateOptRoleElem
+CreateRoleOptionListOpt:
+	CreateRoleOptionListOpt CreateRoleOption
 		{
 		$$ = appendList($1, $2)
 		}
@@ -7194,8 +8687,8 @@ OptRoleList:
 		}
 	;
 
-AlterOptRoleList:
-	AlterOptRoleList AlterOptRoleElem
+AlterRoleOptionListOpt:
+	AlterRoleOptionListOpt AlterRoleOption
 		{
 		$$ = appendList($1, $2)
 		}
@@ -7205,18 +8698,46 @@ AlterOptRoleList:
 		}
 	;
 
-AlterOptRoleElem:
+AlterRoleOption:
 	PASSWORD SConst
 		{
-		$$ = makeDefElem("password", &ast.String{Str: $2})
+
+		var name string = "password"
+		value := &ast.String{}
+		value.Str = $2
+		var arg ast.Node = value
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| PASSWORD NULL_P
 		{
-		$$ = makeDefElem("password", nil)
+
+		var name string = "password"
+		var arg ast.Node = nil
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| ENCRYPTED PASSWORD SConst
 		{
-		$$ = makeDefElem("password", &ast.String{Str: $3})
+
+		var name string = "password"
+		value := &ast.String{}
+		value.Str = $3
+		var arg ast.Node = value
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| UNENCRYPTED PASSWORD SConst
 		{
@@ -7225,49 +8746,218 @@ AlterOptRoleElem:
 		}
 	| INHERIT
 		{
-		$$ = makeDefElem("inherit", &ast.Boolean{Boolval: true})
+
+		var name string = "inherit"
+		value := &ast.Boolean{}
+		value.Boolval = true
+		var arg ast.Node = value
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| CONNECTION LIMIT SignedIconst
 		{
-		$$ = makeDefElem("connectionlimit", &ast.Integer{Ival: int64($3)})
+
+		var name string = "connectionlimit"
+		value := &ast.Integer{}
+		value.Ival = int64($3)
+		var arg ast.Node = value
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| VALID UNTIL SConst
 		{
-		$$ = makeDefElem("validUntil", &ast.String{Str: $3})
+
+		var name string = "validUntil"
+		value := &ast.String{}
+		value.Str = $3
+		var arg ast.Node = value
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| USER RoleList
 		{
-		$$ = makeDefElem("rolemembers", $2)
+
+		var name string = "rolemembers"
+		var arg ast.Node = $2
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| IDENT
 		{
+
 		switch $1 {
 		case "superuser":
-			$$ = makeDefElem("superuser", &ast.Boolean{Boolval: true})
+			var name string = "superuser"
+			value := &ast.Boolean{}
+			value.Boolval = true
+			var arg ast.Node = value
+
+			defElem := &ast.DefElem{}
+			defElem.Defname = name
+			defElem.Arg = arg
+			defElem.Location = -1
+			$$ = (ast.Node)(defElem)
+
 		case "nosuperuser":
-			$$ = makeDefElem("superuser", &ast.Boolean{Boolval: false})
+			var name string = "superuser"
+			value := &ast.Boolean{}
+			value.Boolval = false
+			var arg ast.Node = value
+
+			defElem := &ast.DefElem{}
+			defElem.Defname = name
+			defElem.Arg = arg
+			defElem.Location = -1
+			$$ = (ast.Node)(defElem)
+
 		case "createrole":
-			$$ = makeDefElem("createrole", &ast.Boolean{Boolval: true})
+			var name string = "createrole"
+			value := &ast.Boolean{}
+			value.Boolval = true
+			var arg ast.Node = value
+
+			defElem := &ast.DefElem{}
+			defElem.Defname = name
+			defElem.Arg = arg
+			defElem.Location = -1
+			$$ = (ast.Node)(defElem)
+
 		case "nocreaterole":
-			$$ = makeDefElem("createrole", &ast.Boolean{Boolval: false})
+			var name string = "createrole"
+			value := &ast.Boolean{}
+			value.Boolval = false
+			var arg ast.Node = value
+
+			defElem := &ast.DefElem{}
+			defElem.Defname = name
+			defElem.Arg = arg
+			defElem.Location = -1
+			$$ = (ast.Node)(defElem)
+
 		case "replication":
-			$$ = makeDefElem("isreplication", &ast.Boolean{Boolval: true})
+			var name string = "isreplication"
+			value := &ast.Boolean{}
+			value.Boolval = true
+			var arg ast.Node = value
+
+			defElem := &ast.DefElem{}
+			defElem.Defname = name
+			defElem.Arg = arg
+			defElem.Location = -1
+			$$ = (ast.Node)(defElem)
+
 		case "noreplication":
-			$$ = makeDefElem("isreplication", &ast.Boolean{Boolval: false})
+			var name string = "isreplication"
+			value := &ast.Boolean{}
+			value.Boolval = false
+			var arg ast.Node = value
+
+			defElem := &ast.DefElem{}
+			defElem.Defname = name
+			defElem.Arg = arg
+			defElem.Location = -1
+			$$ = (ast.Node)(defElem)
+
 		case "createdb":
-			$$ = makeDefElem("createdb", &ast.Boolean{Boolval: true})
+			var name string = "createdb"
+			value := &ast.Boolean{}
+			value.Boolval = true
+			var arg ast.Node = value
+
+			defElem := &ast.DefElem{}
+			defElem.Defname = name
+			defElem.Arg = arg
+			defElem.Location = -1
+			$$ = (ast.Node)(defElem)
+
 		case "nocreatedb":
-			$$ = makeDefElem("createdb", &ast.Boolean{Boolval: false})
+			var name string = "createdb"
+			value := &ast.Boolean{}
+			value.Boolval = false
+			var arg ast.Node = value
+
+			defElem := &ast.DefElem{}
+			defElem.Defname = name
+			defElem.Arg = arg
+			defElem.Location = -1
+			$$ = (ast.Node)(defElem)
+
 		case "login":
-			$$ = makeDefElem("canlogin", &ast.Boolean{Boolval: true})
+			var name string = "canlogin"
+			value := &ast.Boolean{}
+			value.Boolval = true
+			var arg ast.Node = value
+
+			defElem := &ast.DefElem{}
+			defElem.Defname = name
+			defElem.Arg = arg
+			defElem.Location = -1
+			$$ = (ast.Node)(defElem)
+
 		case "nologin":
-			$$ = makeDefElem("canlogin", &ast.Boolean{Boolval: false})
+			var name string = "canlogin"
+			value := &ast.Boolean{}
+			value.Boolval = false
+			var arg ast.Node = value
+
+			defElem := &ast.DefElem{}
+			defElem.Defname = name
+			defElem.Arg = arg
+			defElem.Location = -1
+			$$ = (ast.Node)(defElem)
+
 		case "bypassrls":
-			$$ = makeDefElem("bypassrls", &ast.Boolean{Boolval: true})
+			var name string = "bypassrls"
+			value := &ast.Boolean{}
+			value.Boolval = true
+			var arg ast.Node = value
+
+			defElem := &ast.DefElem{}
+			defElem.Defname = name
+			defElem.Arg = arg
+			defElem.Location = -1
+			$$ = (ast.Node)(defElem)
+
 		case "nobypassrls":
-			$$ = makeDefElem("bypassrls", &ast.Boolean{Boolval: false})
+			var name string = "bypassrls"
+			value := &ast.Boolean{}
+			value.Boolval = false
+			var arg ast.Node = value
+
+			defElem := &ast.DefElem{}
+			defElem.Defname = name
+			defElem.Arg = arg
+			defElem.Location = -1
+			$$ = (ast.Node)(defElem)
+
 		case "noinherit":
-			$$ = makeDefElem("inherit", &ast.Boolean{Boolval: false})
+			var name string = "inherit"
+			value := &ast.Boolean{}
+			value.Boolval = false
+			var arg ast.Node = value
+
+			defElem := &ast.DefElem{}
+			defElem.Defname = name
+			defElem.Arg = arg
+			defElem.Location = -1
+			$$ = (ast.Node)(defElem)
+
 		default:
 			yylex.Error("unrecognized role option \"" + $1 + "\"")
 			$$ = nil
@@ -7275,30 +8965,72 @@ AlterOptRoleElem:
 		}
 	;
 
-CreateOptRoleElem:
-	AlterOptRoleElem
+CreateRoleOption:
+	AlterRoleOption
 		{
 		$$ = $1
 		}
 	| SYSID IConst
 		{
-		$$ = makeDefElem("sysid", &ast.Integer{Ival: int64($2)})
+
+		var name string = "sysid"
+		value := &ast.Integer{}
+		value.Ival = int64($2)
+		var arg ast.Node = value
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| ADMIN RoleList
 		{
-		$$ = makeDefElem("adminmembers", $2)
+
+		var name string = "adminmembers"
+		var arg ast.Node = $2
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| ROLE RoleList
 		{
-		$$ = makeDefElem("rolemembers", $2)
+
+		var name string = "rolemembers"
+		var arg ast.Node = $2
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| IN_P ROLE RoleList
 		{
-		$$ = makeDefElem("addroleto", $3)
+
+		var name string = "addroleto"
+		var arg ast.Node = $3
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| IN_P GROUP_P RoleList
 		{
-		$$ = makeDefElem("addroleto", $3)
+
+		var name string = "addroleto"
+		var arg ast.Node = $3
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	;
 
@@ -7306,31 +9038,178 @@ CreateOptRoleElem:
 AlterRoleStmt:
 	ALTER ROLE RoleSpec
 		{
-		$$ = alterUserStmt(true, $3, nil)
+
+		var role bool = true
+		var spec ast.Node = $3
+		var options *ast.List = nil
+
+		stmt := &ast.AlterUserStmt{}
+		stmt.IsAlterRole = role
+		stmt.RoleOptions = options
+
+		if s, ok := spec.(*ast.RoleSpec); ok {
+			stmt.Role = s
+			user := &auth.UserIdentity{Username: s.Rolename.Name}
+			spec := &ast.UserSpec{}
+			spec.User = user
+			spec.IsRole = role
+			stmt.Specs = []*ast.UserSpec{spec}
 		}
-	| ALTER ROLE RoleSpec WITH AlterOptRoleList
-		{
-		$$ = alterUserStmt(true, $3, $5)
+		if opt := authOption(options); opt != nil {
+			stmt.CurrentAuth = opt
 		}
-	| ALTER ROLE RoleSpec AlterOptRoleElem AlterOptRoleList
-		{
-		$$ = alterUserStmt(true, $3, prependList($4, $5))
+		$$ = (ast.Node)(stmt)
+
 		}
-	| ALTER USER RoleSpec WITH AlterOptRoleList
+	| ALTER ROLE RoleSpec WITH AlterRoleOptionListOpt
 		{
-		$$ = alterUserStmt(false, $3, $5)
+
+		var role bool = true
+		var spec ast.Node = $3
+		var options *ast.List = $5
+
+		stmt := &ast.AlterUserStmt{}
+		stmt.IsAlterRole = role
+		stmt.RoleOptions = options
+
+		if s, ok := spec.(*ast.RoleSpec); ok {
+			stmt.Role = s
+			user := &auth.UserIdentity{Username: s.Rolename.Name}
+			spec := &ast.UserSpec{}
+			spec.User = user
+			spec.IsRole = role
+			stmt.Specs = []*ast.UserSpec{spec}
 		}
-	| ALTER USER RoleSpec AlterOptRoleElem AlterOptRoleList
-		{
-		$$ = alterUserStmt(false, $3, prependList($4, $5))
+		if opt := authOption(options); opt != nil {
+			stmt.CurrentAuth = opt
 		}
-	| ALTER GROUP_P RoleSpec WITH AlterOptRoleList
-		{
-		$$ = alterUserStmt(true, $3, $5)
+		$$ = (ast.Node)(stmt)
+
 		}
-	| ALTER GROUP_P RoleSpec AlterOptRoleElem AlterOptRoleList
+	| ALTER ROLE RoleSpec AlterRoleOption AlterRoleOptionListOpt
 		{
-		$$ = alterUserStmt(true, $3, prependList($4, $5))
+
+		var role bool = true
+		var spec ast.Node = $3
+		var options *ast.List = prependList($4, $5)
+
+		stmt := &ast.AlterUserStmt{}
+		stmt.IsAlterRole = role
+		stmt.RoleOptions = options
+
+		if s, ok := spec.(*ast.RoleSpec); ok {
+			stmt.Role = s
+			user := &auth.UserIdentity{Username: s.Rolename.Name}
+			spec := &ast.UserSpec{}
+			spec.User = user
+			spec.IsRole = role
+			stmt.Specs = []*ast.UserSpec{spec}
+		}
+		if opt := authOption(options); opt != nil {
+			stmt.CurrentAuth = opt
+		}
+		$$ = (ast.Node)(stmt)
+
+		}
+	| ALTER USER RoleSpec WITH AlterRoleOptionListOpt
+		{
+
+		var role bool = false
+		var spec ast.Node = $3
+		var options *ast.List = $5
+
+		stmt := &ast.AlterUserStmt{}
+		stmt.IsAlterRole = role
+		stmt.RoleOptions = options
+
+		if s, ok := spec.(*ast.RoleSpec); ok {
+			stmt.Role = s
+			user := &auth.UserIdentity{Username: s.Rolename.Name}
+			spec := &ast.UserSpec{}
+			spec.User = user
+			spec.IsRole = role
+			stmt.Specs = []*ast.UserSpec{spec}
+		}
+		if opt := authOption(options); opt != nil {
+			stmt.CurrentAuth = opt
+		}
+		$$ = (ast.Node)(stmt)
+
+		}
+	| ALTER USER RoleSpec AlterRoleOption AlterRoleOptionListOpt
+		{
+
+		var role bool = false
+		var spec ast.Node = $3
+		var options *ast.List = prependList($4, $5)
+
+		stmt := &ast.AlterUserStmt{}
+		stmt.IsAlterRole = role
+		stmt.RoleOptions = options
+
+		if s, ok := spec.(*ast.RoleSpec); ok {
+			stmt.Role = s
+			user := &auth.UserIdentity{Username: s.Rolename.Name}
+			spec := &ast.UserSpec{}
+			spec.User = user
+			spec.IsRole = role
+			stmt.Specs = []*ast.UserSpec{spec}
+		}
+		if opt := authOption(options); opt != nil {
+			stmt.CurrentAuth = opt
+		}
+		$$ = (ast.Node)(stmt)
+
+		}
+	| ALTER GROUP_P RoleSpec WITH AlterRoleOptionListOpt
+		{
+
+		var role bool = true
+		var spec ast.Node = $3
+		var options *ast.List = $5
+
+		stmt := &ast.AlterUserStmt{}
+		stmt.IsAlterRole = role
+		stmt.RoleOptions = options
+
+		if s, ok := spec.(*ast.RoleSpec); ok {
+			stmt.Role = s
+			user := &auth.UserIdentity{Username: s.Rolename.Name}
+			spec := &ast.UserSpec{}
+			spec.User = user
+			spec.IsRole = role
+			stmt.Specs = []*ast.UserSpec{spec}
+		}
+		if opt := authOption(options); opt != nil {
+			stmt.CurrentAuth = opt
+		}
+		$$ = (ast.Node)(stmt)
+
+		}
+	| ALTER GROUP_P RoleSpec AlterRoleOption AlterRoleOptionListOpt
+		{
+
+		var role bool = true
+		var spec ast.Node = $3
+		var options *ast.List = prependList($4, $5)
+
+		stmt := &ast.AlterUserStmt{}
+		stmt.IsAlterRole = role
+		stmt.RoleOptions = options
+
+		if s, ok := spec.(*ast.RoleSpec); ok {
+			stmt.Role = s
+			user := &auth.UserIdentity{Username: s.Rolename.Name}
+			spec := &ast.UserSpec{}
+			spec.User = user
+			spec.IsRole = role
+			stmt.Specs = []*ast.UserSpec{spec}
+		}
+		if opt := authOption(options); opt != nil {
+			stmt.CurrentAuth = opt
+		}
+		$$ = (ast.Node)(stmt)
+
 		}
 	;
 
@@ -7338,59 +9217,67 @@ AlterRoleStmt:
 AlterRoleSetStmt:
 	ALTER ROLE RoleSpec SetResetClause
 		{
-		$$ = &ast.AlterRoleSetStmt{
-			Role:    $3.(*ast.RoleSpec),
-			Setstmt: $4,
-		}
+
+		stmt := &ast.AlterRoleSetStmt{}
+		stmt.Role = $3.(*ast.RoleSpec)
+		stmt.Setstmt = $4
+		$$ = stmt
 		}
 	| ALTER ROLE RoleSpec IN_P DATABASE Name SetResetClause
 		{
-		$$ = &ast.AlterRoleSetStmt{
-			Role:     $3.(*ast.RoleSpec),
-			Database: $6,
-			Setstmt:  $7,
-		}
+
+		stmt := &ast.AlterRoleSetStmt{}
+		stmt.Role = $3.(*ast.RoleSpec)
+		stmt.Database = $6
+		stmt.Setstmt = $7
+		$$ = stmt
 		}
 	| ALTER ROLE ALL SetResetClause
 		{
-		$$ = &ast.AlterRoleSetStmt{
-			Setstmt: $4,
-		}
+
+		stmt := &ast.AlterRoleSetStmt{}
+		stmt.Setstmt = $4
+		$$ = stmt
 		}
 	| ALTER ROLE ALL IN_P DATABASE Name SetResetClause
 		{
-		$$ = &ast.AlterRoleSetStmt{
-			Database: $6,
-			Setstmt:  $7,
-		}
+
+		stmt := &ast.AlterRoleSetStmt{}
+		stmt.Database = $6
+		stmt.Setstmt = $7
+		$$ = stmt
 		}
 	| ALTER USER RoleSpec SetResetClause
 		{
-		$$ = &ast.AlterRoleSetStmt{
-			Role:    $3.(*ast.RoleSpec),
-			Setstmt: $4,
-		}
+
+		stmt := &ast.AlterRoleSetStmt{}
+		stmt.Role = $3.(*ast.RoleSpec)
+		stmt.Setstmt = $4
+		$$ = stmt
 		}
 	| ALTER USER RoleSpec IN_P DATABASE Name SetResetClause
 		{
-		$$ = &ast.AlterRoleSetStmt{
-			Role:     $3.(*ast.RoleSpec),
-			Database: $6,
-			Setstmt:  $7,
-		}
+
+		stmt := &ast.AlterRoleSetStmt{}
+		stmt.Role = $3.(*ast.RoleSpec)
+		stmt.Database = $6
+		stmt.Setstmt = $7
+		$$ = stmt
 		}
 	| ALTER USER ALL SetResetClause
 		{
-		$$ = &ast.AlterRoleSetStmt{
-			Setstmt: $4,
-		}
+
+		stmt := &ast.AlterRoleSetStmt{}
+		stmt.Setstmt = $4
+		$$ = stmt
 		}
 	| ALTER USER ALL IN_P DATABASE Name SetResetClause
 		{
-		$$ = &ast.AlterRoleSetStmt{
-			Database: $6,
-			Setstmt:  $7,
-		}
+
+		stmt := &ast.AlterRoleSetStmt{}
+		stmt.Database = $6
+		stmt.Setstmt = $7
+		$$ = stmt
 		}
 	;
 
@@ -7399,7 +9286,7 @@ SetResetClause:
 		{
 		$$ = $2
 		}
-	| VariableResetStmt
+	| ResetStmt
 		{
 		$$ = $1
 		}
@@ -7409,27 +9296,141 @@ SetResetClause:
 DropRoleStmt:
 	DROP ROLE RoleList
 		{
-		$$ = dropUserStmt(true, false, $3)
+
+		var role bool = true
+		var ifExists bool = false
+		var roles *ast.List = $3
+
+		stmt := &ast.DropUserStmt{}
+		stmt.IsDropRole = role
+		stmt.IfExists = ifExists
+
+		if roles != nil {
+			for _, item := range roles.Items {
+				switch v := item.(type) {
+				case *ast.RoleSpec:
+					stmt.UserList = append(stmt.UserList, &auth.UserIdentity{Username: v.Rolename.Name})
+				case *ast.String:
+					stmt.UserList = append(stmt.UserList, &auth.UserIdentity{Username: v.Str})
+				}
+			}
+		}
+		$$ = (ast.Node)(stmt)
 		}
 	| DROP ROLE IF_P EXISTS RoleList
 		{
-		$$ = dropUserStmt(true, true, $5)
+
+		var role bool = true
+		var ifExists bool = true
+		var roles *ast.List = $5
+
+		stmt := &ast.DropUserStmt{}
+		stmt.IsDropRole = role
+		stmt.IfExists = ifExists
+
+		if roles != nil {
+			for _, item := range roles.Items {
+				switch v := item.(type) {
+				case *ast.RoleSpec:
+					stmt.UserList = append(stmt.UserList, &auth.UserIdentity{Username: v.Rolename.Name})
+				case *ast.String:
+					stmt.UserList = append(stmt.UserList, &auth.UserIdentity{Username: v.Str})
+				}
+			}
+		}
+		$$ = (ast.Node)(stmt)
 		}
 	| DROP USER RoleList
 		{
-		$$ = dropUserStmt(false, false, $3)
+
+		var role bool = false
+		var ifExists bool = false
+		var roles *ast.List = $3
+
+		stmt := &ast.DropUserStmt{}
+		stmt.IsDropRole = role
+		stmt.IfExists = ifExists
+
+		if roles != nil {
+			for _, item := range roles.Items {
+				switch v := item.(type) {
+				case *ast.RoleSpec:
+					stmt.UserList = append(stmt.UserList, &auth.UserIdentity{Username: v.Rolename.Name})
+				case *ast.String:
+					stmt.UserList = append(stmt.UserList, &auth.UserIdentity{Username: v.Str})
+				}
+			}
+		}
+		$$ = (ast.Node)(stmt)
 		}
 	| DROP USER IF_P EXISTS RoleList
 		{
-		$$ = dropUserStmt(false, true, $5)
+
+		var role bool = false
+		var ifExists bool = true
+		var roles *ast.List = $5
+
+		stmt := &ast.DropUserStmt{}
+		stmt.IsDropRole = role
+		stmt.IfExists = ifExists
+
+		if roles != nil {
+			for _, item := range roles.Items {
+				switch v := item.(type) {
+				case *ast.RoleSpec:
+					stmt.UserList = append(stmt.UserList, &auth.UserIdentity{Username: v.Rolename.Name})
+				case *ast.String:
+					stmt.UserList = append(stmt.UserList, &auth.UserIdentity{Username: v.Str})
+				}
+			}
+		}
+		$$ = (ast.Node)(stmt)
 		}
 	| DROP GROUP_P RoleList
 		{
-		$$ = dropUserStmt(true, false, $3)
+
+		var role bool = true
+		var ifExists bool = false
+		var roles *ast.List = $3
+
+		stmt := &ast.DropUserStmt{}
+		stmt.IsDropRole = role
+		stmt.IfExists = ifExists
+
+		if roles != nil {
+			for _, item := range roles.Items {
+				switch v := item.(type) {
+				case *ast.RoleSpec:
+					stmt.UserList = append(stmt.UserList, &auth.UserIdentity{Username: v.Rolename.Name})
+				case *ast.String:
+					stmt.UserList = append(stmt.UserList, &auth.UserIdentity{Username: v.Str})
+				}
+			}
+		}
+		$$ = (ast.Node)(stmt)
 		}
 	| DROP GROUP_P IF_P EXISTS RoleList
 		{
-		$$ = dropUserStmt(true, true, $5)
+
+		var role bool = true
+		var ifExists bool = true
+		var roles *ast.List = $5
+
+		stmt := &ast.DropUserStmt{}
+		stmt.IsDropRole = role
+		stmt.IfExists = ifExists
+
+		if roles != nil {
+			for _, item := range roles.Items {
+				switch v := item.(type) {
+				case *ast.RoleSpec:
+					stmt.UserList = append(stmt.UserList, &auth.UserIdentity{Username: v.Rolename.Name})
+				case *ast.String:
+					stmt.UserList = append(stmt.UserList, &auth.UserIdentity{Username: v.Str})
+				}
+			}
+		}
+		$$ = (ast.Node)(stmt)
 		}
 	;
 
@@ -7437,11 +9438,21 @@ DropRoleStmt:
 AlterGroupStmt:
 	ALTER GROUP_P RoleSpec AddDrop USER RoleList
 		{
-		$$ = &ast.AlterRoleStmt{
-			Role:    $3.(*ast.RoleSpec),
-			Action:  int($4),
-			Options: makeList(makeDefElem("rolemembers", $6)),
-		}
+
+		stmt := &ast.AlterRoleStmt{}
+		stmt.Role = $3.(*ast.RoleSpec)
+		stmt.Action = int($4)
+		var name string = "rolemembers"
+		var arg ast.Node = $6
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		defElemNode := (ast.Node)(defElem)
+
+		stmt.Options = makeList(defElemNode)
+		$$ = stmt
 		}
 	;
 
@@ -7458,25 +9469,27 @@ AddDrop:
 
 // CREATE DATABASE statement
 CreateDatabaseStmt:
-	CREATE DATABASE Name OptWithOptions CreateDatabaseOptList
+	CREATE DATABASE Name WithKeywordOpt CreateDatabaseOptionListOpt
 		{
-		$$ = &ast.CreateDatabaseStmt{
-			Name:    syntaxIdent(yylex, $3, yyS[yypt-2].span),
-			Options: databaseOptions($5),
+
+		stmt := &ast.CreateDatabaseStmt{}
+		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt-2].span)
+		stmt.Options = databaseOptions($5)
+		$$ = stmt
 		}
-		}
-	| CREATE DATABASE IF_P NOT EXISTS Name OptWithOptions CreateDatabaseOptList
+	| CREATE DATABASE IF_P NOT EXISTS Name WithKeywordOpt CreateDatabaseOptionListOpt
 		{
-		$$ = &ast.CreateDatabaseStmt{
-			Name:        syntaxIdent(yylex, $6, yyS[yypt-2].span),
-			Options:     databaseOptions($8),
-			IfNotExists: true,
-		}
+
+		stmt := &ast.CreateDatabaseStmt{}
+		stmt.Name = syntaxIdent(yylex, $6, yyS[yypt-2].span)
+		stmt.Options = databaseOptions($8)
+		stmt.IfNotExists = true
+		$$ = stmt
 		}
 	;
 
-CreateDatabaseOptList:
-	CreateDatabaseOptItems
+CreateDatabaseOptionListOpt:
+	CreateDatabaseOptionList
 		{
 		$$ = $1
 		}
@@ -7486,29 +9499,55 @@ CreateDatabaseOptList:
 		}
 	;
 
-CreateDatabaseOptItems:
-	CreateDatabaseOptItem
+CreateDatabaseOptionList:
+	CreateDatabaseOptionItem
 		{
 		$$ = makeList($1)
 		}
-	| CreateDatabaseOptItems CreateDatabaseOptItem
+	| CreateDatabaseOptionList CreateDatabaseOptionItem
 		{
 		$$ = appendList($1, $2)
 		}
 	;
 
-CreateDatabaseOptItem:
-	CreateDatabaseOptName OptEqual NumericOnly
+CreateDatabaseOptionItem:
+	CreateDatabaseOptionName EqOpt NumericOnly
 		{
-		$$ = makeDefElem($1, $3)
+
+		var name string = $1
+		var arg ast.Node = $3
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
-	| CreateDatabaseOptName OptEqual OptBooleanOrString
+	| CreateDatabaseOptionName EqOpt BooleanOrString
 		{
-		$$ = makeDefElem($1, &ast.String{Str: $3})
+
+		var name string = $1
+		value := &ast.String{}
+		value.Str = $3
+		var arg ast.Node = value
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
-	| CreateDatabaseOptName OptEqual DEFAULT
+	| CreateDatabaseOptionName EqOpt DEFAULT
 		{
-		$$ = makeDefElem($1, nil)
+
+		var name string = $1
+		var arg ast.Node = nil
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	;
 
@@ -7518,7 +9557,7 @@ CreateDatabaseOptItem:
  * we need, and allow IDENT so that database option names don't have to be
  * parser keywords unless they are already keywords for other reasons.
  */
-CreateDatabaseOptName:
+CreateDatabaseOptionName:
 	IDENT
 		{
 		$$ = $1
@@ -7553,7 +9592,7 @@ CreateDatabaseOptName:
  * Though the equals sign doesn't match other WITH options, pg_dump uses
  * equals for backward compatibility, and it doesn't seem worth removing it.
  */
-OptEqual:
+EqOpt:
 	'='
 		{
 
@@ -7566,36 +9605,40 @@ OptEqual:
 
 // ALTER DATABASE
 AlterDatabaseStmt:
-	ALTER DATABASE Name WITH CreateDatabaseOptList
+	ALTER DATABASE Name WITH CreateDatabaseOptionListOpt
 		{
-		$$ = &ast.AlterDatabaseStmt{
-			Name:    syntaxIdent(yylex, $3, yyS[yypt-2].span),
-			Options: defElemsToDatabaseOptions($5),
+
+		stmt := &ast.AlterDatabaseStmt{}
+		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt-2].span)
+		stmt.Options = defElemsToDatabaseOptions($5)
+		$$ = stmt
 		}
-		}
-	| ALTER DATABASE Name CreateDatabaseOptList
+	| ALTER DATABASE Name CreateDatabaseOptionListOpt
 		{
-		$$ = &ast.AlterDatabaseStmt{
-			Name:    syntaxIdent(yylex, $3, yyS[yypt-1].span),
-			Options: defElemsToDatabaseOptions($4),
-		}
+
+		stmt := &ast.AlterDatabaseStmt{}
+		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt-1].span)
+		stmt.Options = defElemsToDatabaseOptions($4)
+		$$ = stmt
 		}
 	| ALTER DATABASE Name SET TABLESPACE Name
 		{
-		$$ = &ast.AlterDatabaseStmt{
-			Name:       syntaxIdent(yylex, $3, yyS[yypt-3].span),
-			Tablespace: syntaxIdent(yylex, $6, yyS[yypt].span),
-		}
+
+		stmt := &ast.AlterDatabaseStmt{}
+		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt-3].span)
+		stmt.Tablespace = syntaxIdent(yylex, $6, yyS[yypt].span)
+		$$ = stmt
 		}
 	;
 
 AlterDatabaseSetStmt:
 	ALTER DATABASE Name SetResetClause
 		{
-		$$ = &ast.AlterDatabaseSetStmt{
-			Dbname:  syntaxIdent(yylex, $3, yyS[yypt-1].span),
-			Setstmt: $4,
-		}
+
+		stmt := &ast.AlterDatabaseSetStmt{}
+		stmt.Dbname = syntaxIdent(yylex, $3, yyS[yypt-1].span)
+		stmt.Setstmt = $4
+		$$ = stmt
 		}
 	;
 
@@ -7603,33 +9646,37 @@ AlterDatabaseSetStmt:
 DropDatabaseStmt:
 	DROP DATABASE Name
 		{
-		$$ = &ast.DropdbStmt{
-			Dbname:    syntaxIdent(yylex, $3, yyS[yypt].span),
-			MissingOk: false,
-		}
+
+		stmt := &ast.DropdbStmt{}
+		stmt.Dbname = syntaxIdent(yylex, $3, yyS[yypt].span)
+		stmt.MissingOk = false
+		$$ = stmt
 		}
 	| DROP DATABASE IF_P EXISTS Name
 		{
-		$$ = &ast.DropdbStmt{
-			Dbname:    syntaxIdent(yylex, $5, yyS[yypt].span),
-			MissingOk: true,
+
+		stmt := &ast.DropdbStmt{}
+		stmt.Dbname = syntaxIdent(yylex, $5, yyS[yypt].span)
+		stmt.MissingOk = true
+		$$ = stmt
 		}
-		}
-	| DROP DATABASE Name OptWithOptions '(' DropOptionList ')'
+	| DROP DATABASE Name WithKeywordOpt '(' DropOptionList ')'
 		{
-		$$ = &ast.DropdbStmt{
-			Dbname:    syntaxIdent(yylex, $3, yyS[yypt-5].span),
-			MissingOk: false,
-			Options:   $6,
+
+		stmt := &ast.DropdbStmt{}
+		stmt.Dbname = syntaxIdent(yylex, $3, yyS[yypt-5].span)
+		stmt.MissingOk = false
+		stmt.Options = $6
+		$$ = stmt
 		}
-		}
-	| DROP DATABASE IF_P EXISTS Name OptWithOptions '(' DropOptionList ')'
+	| DROP DATABASE IF_P EXISTS Name WithKeywordOpt '(' DropOptionList ')'
 		{
-		$$ = &ast.DropdbStmt{
-			Dbname:    syntaxIdent(yylex, $5, yyS[yypt-7].span),
-			MissingOk: true,
-			Options:   $8,
-		}
+
+		stmt := &ast.DropdbStmt{}
+		stmt.Dbname = syntaxIdent(yylex, $5, yyS[yypt-7].span)
+		stmt.MissingOk = true
+		stmt.Options = $8
+		$$ = stmt
 		}
 	;
 
@@ -7647,7 +9694,15 @@ DropOptionList:
 DropOption:
 	FORCE
 		{
-		$$ = makeDefElem("force", nil)
+
+		var name string = "force"
+		var arg ast.Node = nil
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	;
 
@@ -7655,52 +9710,58 @@ DropOption:
 AlterSystemStmt:
 	ALTER SYSTEM_P SET GenericSet
 		{
-		$$ = &ast.AlterSystemStmt{
-			Setstmt: $4,
-		}
+
+		stmt := &ast.AlterSystemStmt{}
+		stmt.Setstmt = $4
+		$$ = stmt
 		}
 	| ALTER SYSTEM_P RESET GenericReset
 		{
-		$$ = &ast.AlterSystemStmt{
-			Setstmt: $4,
-		}
+
+		stmt := &ast.AlterSystemStmt{}
+		stmt.Setstmt = $4
+		$$ = stmt
 		}
 	;
 
 // CREATE SCHEMA
 CreateSchemaStmt:
-	CREATE SCHEMA OptSingleName AUTHORIZATION RoleSpec OptSchemaEltList
+	CREATE SCHEMA SchemaNameOpt AUTHORIZATION RoleSpec SchemaElementListOpt
 		{
-		$$ = &ast.CreateSchemaStmt{
-			Name:          syntaxIdent(yylex, $3, yyS[yypt-3].span),
-			Authorization: $5.(*ast.RoleSpec),
+
+		stmt := &ast.CreateSchemaStmt{}
+		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt-3].span)
+		stmt.Authorization = $5.(*ast.RoleSpec)
+		$$ = stmt
 		}
-		}
-	| CREATE SCHEMA ColId OptSchemaEltList
+	| CREATE SCHEMA ColId SchemaElementListOpt
 		{
-		$$ = &ast.CreateSchemaStmt{
-			Name: syntaxIdent(yylex, $3, yyS[yypt-1].span),
+
+		stmt := &ast.CreateSchemaStmt{}
+		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt-1].span)
+		$$ = stmt
 		}
-		}
-	| CREATE SCHEMA IF_P NOT EXISTS OptSingleName AUTHORIZATION RoleSpec OptSchemaEltList
+	| CREATE SCHEMA IF_P NOT EXISTS SchemaNameOpt AUTHORIZATION RoleSpec SchemaElementListOpt
 		{
-		$$ = &ast.CreateSchemaStmt{
-			Name:          syntaxIdent(yylex, $6, yyS[yypt-3].span),
-			Authorization: $8.(*ast.RoleSpec),
-			IfNotExists:   true,
+
+		stmt := &ast.CreateSchemaStmt{}
+		stmt.Name = syntaxIdent(yylex, $6, yyS[yypt-3].span)
+		stmt.Authorization = $8.(*ast.RoleSpec)
+		stmt.IfNotExists = true
+		$$ = stmt
 		}
-		}
-	| CREATE SCHEMA IF_P NOT EXISTS ColId OptSchemaEltList
+	| CREATE SCHEMA IF_P NOT EXISTS ColId SchemaElementListOpt
 		{
-		$$ = &ast.CreateSchemaStmt{
-			Name:        syntaxIdent(yylex, $6, yyS[yypt-1].span),
-			IfNotExists: true,
-		}
+
+		stmt := &ast.CreateSchemaStmt{}
+		stmt.Name = syntaxIdent(yylex, $6, yyS[yypt-1].span)
+		stmt.IfNotExists = true
+		$$ = stmt
 		}
 	;
 
-OptSchemaEltList:
-	OptSchemaEltList SchemaStmt
+SchemaElementListOpt:
+	SchemaElementListOpt SchemaStmt
 		{
 		$$ = appendList($1, $2)
 		}
@@ -7715,7 +9776,7 @@ SchemaStmt:
 		{
 		$$ = $1
 		}
-	| IndexStmt
+	| CreateIndexStmt
 		{
 		$$ = $1
 		}
@@ -7739,49 +9800,53 @@ SchemaStmt:
 
 // CREATE SEQUENCE / ALTER SEQUENCE
 CreateSequenceStmt:
-	CREATE OptTemp SEQUENCE QualifiedName OptSequenceOptList
+	CREATE TablePersistenceOpt SEQUENCE QualifiedName SequenceOptionListOpt
 		{
+
 		rv := makeRangeVar($4)
 		relationName(rv).Relpersistence = relpersistenceForTemp($2)
-		$$ = &ast.CreateSequenceStmt{
-			Name:    relationName(rv),
-			Options: $5,
+		stmt := &ast.CreateSequenceStmt{}
+		stmt.Name = relationName(rv)
+		stmt.Options = $5
+		$$ = stmt
 		}
-		}
-	| CREATE OptTemp SEQUENCE IF_P NOT EXISTS QualifiedName OptSequenceOptList
+	| CREATE TablePersistenceOpt SEQUENCE IF_P NOT EXISTS QualifiedName SequenceOptionListOpt
 		{
+
 		rv := makeRangeVar($7)
 		relationName(rv).Relpersistence = relpersistenceForTemp($2)
-		$$ = &ast.CreateSequenceStmt{
-			Name:        relationName(rv),
-			Options:     $8,
-			IfNotExists: true,
-		}
+		stmt := &ast.CreateSequenceStmt{}
+		stmt.Name = relationName(rv)
+		stmt.Options = $8
+		stmt.IfNotExists = true
+		$$ = stmt
 		}
 	;
 
 AlterSequenceStmt:
-	ALTER SEQUENCE QualifiedName SequenceOptList
+	ALTER SEQUENCE QualifiedName SequenceOptionList
 		{
+
 		rv := makeRangeVar($3)
-		$$ = &ast.AlterSeqStmt{
-			Sequence: relationName(rv),
-			Options:  $4,
+		stmt := &ast.AlterSeqStmt{}
+		stmt.Sequence = relationName(rv)
+		stmt.Options = $4
+		$$ = stmt
 		}
-		}
-	| ALTER SEQUENCE IF_P EXISTS QualifiedName SequenceOptList
+	| ALTER SEQUENCE IF_P EXISTS QualifiedName SequenceOptionList
 		{
+
 		rv := makeRangeVar($5)
-		$$ = &ast.AlterSeqStmt{
-			Sequence:  relationName(rv),
-			Options:   $6,
-			MissingOk: true,
-		}
+		stmt := &ast.AlterSeqStmt{}
+		stmt.Sequence = relationName(rv)
+		stmt.Options = $6
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	;
 
-OptParenthesizedSequenceOptList:
-	'(' SequenceOptList ')'
+ParenthesizedSequenceOptionListOpt:
+	'(' SequenceOptionList ')'
 		{
 		$$ = $2
 		}
@@ -7791,8 +9856,8 @@ OptParenthesizedSequenceOptList:
 		}
 	;
 
-OptSequenceOptList:
-	SequenceOptList
+SequenceOptionListOpt:
+	SequenceOptionList
 		{
 		$$ = $1
 		}
@@ -7802,85 +9867,225 @@ OptSequenceOptList:
 		}
 	;
 
-SequenceOptList:
-	SequenceOptElem
+SequenceOptionList:
+	SequenceOptionElem
 		{
 		$$ = makeList($1)
 		}
-	| SequenceOptList SequenceOptElem
+	| SequenceOptionList SequenceOptionElem
 		{
 		$$ = appendList($1, $2)
 		}
 	;
 
-SequenceOptElem:
+SequenceOptionElem:
 	AS SimpleTypename
 		{
-		$$ = makeDefElem("as", typeNameNode($2))
+
+		var name string = "as"
+		var tp *types.FieldType = $2
+
+		dataType := &ast.DataType{}
+		dataType.Type = tp
+		var arg ast.Node = (ast.Node)(dataType)
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| CACHE NumericOnly
 		{
-		$$ = makeDefElem("cache", $2)
+
+		var name string = "cache"
+		var arg ast.Node = $2
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| CYCLE
 		{
-		$$ = makeDefElem("cycle", &ast.Boolean{Boolval: true})
+
+		var name string = "cycle"
+		value := &ast.Boolean{}
+		value.Boolval = true
+		var arg ast.Node = value
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| NO CYCLE
 		{
-		$$ = makeDefElem("cycle", &ast.Boolean{Boolval: false})
+
+		var name string = "cycle"
+		value := &ast.Boolean{}
+		value.Boolval = false
+		var arg ast.Node = value
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
-	| INCREMENT OptBy NumericOnly
+	| INCREMENT ByOpt NumericOnly
 		{
-		$$ = makeDefElem("increment", $3)
+
+		var name string = "increment"
+		var arg ast.Node = $3
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| MAXVALUE NumericOnly
 		{
-		$$ = makeDefElem("maxvalue", $2)
+
+		var name string = "maxvalue"
+		var arg ast.Node = $2
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| MINVALUE NumericOnly
 		{
-		$$ = makeDefElem("minvalue", $2)
+
+		var name string = "minvalue"
+		var arg ast.Node = $2
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| NO MAXVALUE
 		{
-		$$ = makeDefElem("maxvalue", nil)
+
+		var name string = "maxvalue"
+		var arg ast.Node = nil
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| NO MINVALUE
 		{
-		$$ = makeDefElem("minvalue", nil)
+
+		var name string = "minvalue"
+		var arg ast.Node = nil
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| OWNED BY AnyName
 		{
-		$$ = makeDefElem("owned_by", $3)
+
+		var name string = "owned_by"
+		var arg ast.Node = $3
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| SEQUENCE NAME_P AnyName
 		{
-		$$ = makeDefElem("sequence_name", $3)
+
+		var name string = "sequence_name"
+		var arg ast.Node = $3
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
-	| START OptWithOptions NumericOnly
+	| START WithKeywordOpt NumericOnly
 		{
-		$$ = makeDefElem("start", $3)
+
+		var name string = "start"
+		var arg ast.Node = $3
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| RESTART
 		{
-		$$ = makeDefElem("restart", nil)
+
+		var name string = "restart"
+		var arg ast.Node = nil
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
-	| RESTART OptWithOptions NumericOnly
+	| RESTART WithKeywordOpt NumericOnly
 		{
-		$$ = makeDefElem("restart", $3)
+
+		var name string = "restart"
+		var arg ast.Node = $3
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| LOGGED
 		{
-		$$ = makeDefElem("logged", &ast.Boolean{Boolval: true})
+
+		var name string = "logged"
+		value := &ast.Boolean{}
+		value.Boolval = true
+		var arg ast.Node = value
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| UNLOGGED
 		{
-		$$ = makeDefElem("logged", &ast.Boolean{Boolval: false})
+
+		var name string = "logged"
+		value := &ast.Boolean{}
+		value.Boolval = false
+		var arg ast.Node = value
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	;
 
-OptBy:
+ByOpt:
 	BY
 		{
 		/* nothing */
@@ -7916,35 +10121,60 @@ AlterIdentityColumnOptionList:
 AlterIdentityColumnOption:
 	RESTART
 		{
-		$$ = makeDefElem("restart", nil)
+
+		var name string = "restart"
+		var arg ast.Node = nil
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
-	| RESTART OptWithOptions NumericOnly
+	| RESTART WithKeywordOpt NumericOnly
 		{
-		$$ = makeDefElem("restart", $3)
+
+		var name string = "restart"
+		var arg ast.Node = $3
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
-	| SET SequenceOptElem
+	| SET SequenceOptionElem
 		{
 		$$ = $2
 		}
 	| SET GENERATED GeneratedWhen
 		{
-		$$ = makeDefElem("generated", makeIntConst($3))
+
+		var name string = "generated"
+		var arg ast.Node = makeIntConst($3)
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	;
 
 // CREATE DOMAIN
 CreateDomainStmt:
-	CREATE DOMAIN_P AnyName OptAs Typename OptColumnConstraints
+	CREATE DOMAIN_P AnyName AsOpt Typename ColumnConstraintListOpt
 		{
-		$$ = &ast.CreateDomainStmt{
-			Domainname:  $3,
-			Typname:     $5,
-			Constraints: $6,
-		}
+
+		stmt := &ast.CreateDomainStmt{}
+		stmt.Domainname = $3
+		stmt.Typname = $5
+		stmt.Constraints = $6
+		$$ = stmt
 		}
 	;
 
-OptAs:
+AsOpt:
 	AS
 		{
 		/* nothing */
@@ -7959,118 +10189,130 @@ OptAs:
 AlterDomainStmt:
 	ALTER DOMAIN_P AnyName AlterColumnDefault
 		{
-		n := $4.(*ast.AlterDomainStmt)
-		n.Typname = $3
-		$$ = n
+		stmt := $4.(*ast.AlterDomainStmt)
+		stmt.Typname = $3
+		$$ = stmt
 		}
 	| ALTER DOMAIN_P AnyName DROP NOT NULL_P
 		{
-		$$ = &ast.AlterDomainStmt{
-			Subtype: 'N',
-			Typname: $3,
-		}
+
+		stmt := &ast.AlterDomainStmt{}
+		stmt.Subtype = 'N'
+		stmt.Typname = $3
+		$$ = stmt
 		}
 	| ALTER DOMAIN_P AnyName SET NOT NULL_P
 		{
-		$$ = &ast.AlterDomainStmt{
-			Subtype: 'O',
-			Typname: $3,
-		}
+
+		stmt := &ast.AlterDomainStmt{}
+		stmt.Subtype = 'O'
+		stmt.Typname = $3
+		$$ = stmt
 		}
 	| ALTER DOMAIN_P AnyName ADD_P DomainConstraint
 		{
-		$$ = &ast.AlterDomainStmt{
-			Subtype: 'C',
-			Typname: $3,
-			Def:     $5,
+
+		stmt := &ast.AlterDomainStmt{}
+		stmt.Subtype = 'C'
+		stmt.Typname = $3
+		stmt.Def = $5
+		$$ = stmt
 		}
-		}
-	| ALTER DOMAIN_P AnyName DROP CONSTRAINT Name OptDropBehavior
+	| ALTER DOMAIN_P AnyName DROP CONSTRAINT Name DropBehaviorOpt
 		{
-		$$ = &ast.AlterDomainStmt{
-			Subtype:  'X',
-			Typname:  $3,
-			Name:     $6,
-			Behavior: ast.DropBehavior($7),
+
+		stmt := &ast.AlterDomainStmt{}
+		stmt.Subtype = 'X'
+		stmt.Typname = $3
+		stmt.Name = $6
+		stmt.Behavior = ast.DropBehavior($7)
+		$$ = stmt
 		}
-		}
-	| ALTER DOMAIN_P AnyName DROP CONSTRAINT IF_P EXISTS Name OptDropBehavior
+	| ALTER DOMAIN_P AnyName DROP CONSTRAINT IF_P EXISTS Name DropBehaviorOpt
 		{
-		$$ = &ast.AlterDomainStmt{
-			Subtype:   'X',
-			Typname:   $3,
-			Name:      $8,
-			Behavior:  ast.DropBehavior($9),
-			MissingOk: true,
-		}
+
+		stmt := &ast.AlterDomainStmt{}
+		stmt.Subtype = 'X'
+		stmt.Typname = $3
+		stmt.Name = $8
+		stmt.Behavior = ast.DropBehavior($9)
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	| ALTER DOMAIN_P AnyName VALIDATE CONSTRAINT Name
 		{
-		$$ = &ast.AlterDomainStmt{
-			Subtype: 'V',
-			Typname: $3,
-			Name:    $6,
-		}
+
+		stmt := &ast.AlterDomainStmt{}
+		stmt.Subtype = 'V'
+		stmt.Typname = $3
+		stmt.Name = $6
+		$$ = stmt
 		}
 	;
 
 AlterColumnDefault:
 	SET DEFAULT AExpr
 		{
-		$$ = &ast.AlterDomainStmt{
-			Subtype: 'T',
-			Def:     $3,
-		}
+
+		stmt := &ast.AlterDomainStmt{}
+		stmt.Subtype = 'T'
+		stmt.Def = $3
+		$$ = stmt
 		}
 	| DROP DEFAULT
 		{
-		$$ = &ast.AlterDomainStmt{
-			Subtype: 'T',
-		}
+
+		stmt := &ast.AlterDomainStmt{}
+		stmt.Subtype = 'T'
+		$$ = stmt
 		}
 	;
 
 // ALTER TYPE ... ENUM / ALTER TYPE ... COMPOSITE / ALTER COLLATION
 AlterEnumStmt:
-	ALTER TYPE_P AnyName ADD_P VALUE_P OptIfNotExists SConst
+	ALTER TYPE_P AnyName ADD_P VALUE_P IfNotExistsOpt SConst
 		{
-		$$ = &ast.AlterEnumStmt{
-			Typname:            $3,
-			Newval:             $7,
-			SkipIfNewvalExists: $6,
+
+		stmt := &ast.AlterEnumStmt{}
+		stmt.Typname = $3
+		stmt.Newval = $7
+		stmt.SkipIfNewvalExists = $6
+		$$ = stmt
 		}
-		}
-	| ALTER TYPE_P AnyName ADD_P VALUE_P OptIfNotExists SConst BEFORE SConst
+	| ALTER TYPE_P AnyName ADD_P VALUE_P IfNotExistsOpt SConst BEFORE SConst
 		{
-		$$ = &ast.AlterEnumStmt{
-			Typname:            $3,
-			Newval:             $7,
-			NewvalNeighbor:     $9,
-			NewvalIsAfter:      false,
-			SkipIfNewvalExists: $6,
+
+		stmt := &ast.AlterEnumStmt{}
+		stmt.Typname = $3
+		stmt.Newval = $7
+		stmt.NewvalNeighbor = $9
+		stmt.NewvalIsAfter = false
+		stmt.SkipIfNewvalExists = $6
+		$$ = stmt
 		}
-		}
-	| ALTER TYPE_P AnyName ADD_P VALUE_P OptIfNotExists SConst AFTER SConst
+	| ALTER TYPE_P AnyName ADD_P VALUE_P IfNotExistsOpt SConst AFTER SConst
 		{
-		$$ = &ast.AlterEnumStmt{
-			Typname:            $3,
-			Newval:             $7,
-			NewvalNeighbor:     $9,
-			NewvalIsAfter:      true,
-			SkipIfNewvalExists: $6,
-		}
+
+		stmt := &ast.AlterEnumStmt{}
+		stmt.Typname = $3
+		stmt.Newval = $7
+		stmt.NewvalNeighbor = $9
+		stmt.NewvalIsAfter = true
+		stmt.SkipIfNewvalExists = $6
+		$$ = stmt
 		}
 	| ALTER TYPE_P AnyName RENAME VALUE_P SConst TO SConst
 		{
-		$$ = &ast.AlterEnumStmt{
-			Typname: $3,
-			Oldval:  $6,
-			Newval:  $8,
-		}
+
+		stmt := &ast.AlterEnumStmt{}
+		stmt.Typname = $3
+		stmt.Oldval = $6
+		stmt.Newval = $8
+		$$ = stmt
 		}
 	;
 
-OptIfNotExists:
+IfNotExistsOpt:
 	IF_P NOT EXISTS
 		{
 		$$ = true
@@ -8084,19 +10326,21 @@ OptIfNotExists:
 AlterCollationStmt:
 	ALTER COLLATION AnyName REFRESH VERSION_P
 		{
-		$$ = &ast.AlterCollationStmt{
-			Collname: $3,
-		}
+
+		stmt := &ast.AlterCollationStmt{}
+		stmt.Collname = $3
+		$$ = stmt
 		}
 	;
 
 AlterCompositeTypeStmt:
 	ALTER TYPE_P AnyName AlterTypeCmds
 		{
-		rv := &ast.RangeVar{
-			Inh:      true,
-			Location: -1,
-		}
+
+		rv := &ast.RangeVar{}
+		rv.Inh = true
+		rv.Location = -1
+
 		/* Convert any_name to schema.rel */
 		names := $3
 		if names != nil && len(names.Items) > 0 {
@@ -8112,11 +10356,11 @@ AlterCompositeTypeStmt:
 				rv.Relname = names.Items[2].(*ast.String).Str
 			}
 		}
-		$$ = &ast.AlterTableStmt{
-			Objtype: "TYPE",
-			Table:   relationName(rv),
-			Specs:   alterTableSpecs($4),
-		}
+		stmt := &ast.AlterTableStmt{}
+		stmt.Objtype = "TYPE"
+		stmt.Table = relationName(rv)
+		stmt.Specs = alterTableSpecs($4)
+		$$ = stmt
 		}
 	;
 
@@ -8132,96 +10376,127 @@ AlterTypeCmds:
 	;
 
 AlterTypeCmd:
-	ADD_P ATTRIBUTE TableFuncElement OptDropBehavior
+	ADD_P ATTRIBUTE TableFuncElement DropBehaviorOpt
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:         ast.AlterTableAddColumns,
-			Attribute:  true,
-			NewColumns: []*ast.ColumnDef{$3.(*ast.ColumnDef)},
-			Behavior:   ast.DropBehavior(int($4)),
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableAddColumns
+		spec.Attribute = true
+		spec.NewColumns = []*ast.ColumnDef{$3.(*ast.ColumnDef)}
+		spec.Behavior = ast.DropBehavior(int($4))
+		$$ = spec
 		}
-		}
-	| DROP ATTRIBUTE ColId OptDropBehavior
+	| DROP ATTRIBUTE ColId DropBehaviorOpt
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableDropColumn,
-			Attribute:     true,
-			OldColumnName: &ast.ColumnName{Name: $3},
-			Behavior:      ast.DropBehavior(int($4)),
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableDropColumn
+		spec.Attribute = true
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		spec.Behavior = ast.DropBehavior(int($4))
+		$$ = spec
 		}
-		}
-	| DROP ATTRIBUTE IF_P EXISTS ColId OptDropBehavior
+	| DROP ATTRIBUTE IF_P EXISTS ColId DropBehaviorOpt
 		{
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableDropColumn,
-			Attribute:     true,
-			OldColumnName: &ast.ColumnName{Name: $5},
-			Behavior:      ast.DropBehavior(int($6)),
-			MissingOk:     true,
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableDropColumn
+		spec.Attribute = true
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $5
+		spec.OldColumnName = oldColumnName
+		spec.Behavior = ast.DropBehavior(int($6))
+		spec.MissingOk = true
+		$$ = spec
 		}
-		}
-	| ALTER ATTRIBUTE ColId SET DATA_P TYPE_P Typename OptCollateClause OptDropBehavior
+	| ALTER ATTRIBUTE ColId SET DATA_P TYPE_P Typename CollationClauseOpt DropBehaviorOpt
 		{
-		coldef := &ast.ColumnDef{
-			Name: &ast.ColumnName{Name: $3},
-			Tp:   $7,
-		}
+
+		coldef := &ast.ColumnDef{}
+		name := &ast.ColumnName{}
+		name.Name = $3
+		coldef.Name = name
+		coldef.Tp = $7
+
 		if $8 != nil {
-			coldef.Options = append(coldef.Options, &ast.ColumnOption{Tp: ast.ColumnOptionCollate, StrValue: nameListString($8)})
+			existingOptions := coldef.Options
+			collationOption := &ast.ColumnOption{}
+			collationOption.Tp = ast.ColumnOptionCollate
+			collationOption.StrValue = nameListString($8)
+			coldef.Options = append(existingOptions, collationOption)
 		}
-		$$ = &ast.AlterTableSpec{
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableAlterColumnType
+		spec.Attribute = true
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		spec.NewColumns = []*ast.ColumnDef{coldef}
+		spec.Behavior = ast.DropBehavior(int($9))
+		$$ = spec
 
-			Tp:            ast.AlterTableAlterColumnType,
-			Attribute:     true,
-			OldColumnName: &ast.ColumnName{Name: $3},
-			NewColumns:    []*ast.ColumnDef{coldef},
-			Behavior:      ast.DropBehavior(int($9)),
 		}
-		}
-	| ALTER ATTRIBUTE ColId TYPE_P Typename OptCollateClause OptDropBehavior
+	| ALTER ATTRIBUTE ColId TYPE_P Typename CollationClauseOpt DropBehaviorOpt
 		{
-		coldef := &ast.ColumnDef{
-			Name: &ast.ColumnName{Name: $3},
-			Tp:   $5,
-		}
-		if $6 != nil {
-			coldef.Options = append(coldef.Options, &ast.ColumnOption{Tp: ast.ColumnOptionCollate, StrValue: nameListString($6)})
-		}
-		$$ = &ast.AlterTableSpec{
 
-			Tp:            ast.AlterTableAlterColumnType,
-			Attribute:     true,
-			OldColumnName: &ast.ColumnName{Name: $3},
-			NewColumns:    []*ast.ColumnDef{coldef},
-			Behavior:      ast.DropBehavior(int($7)),
+		coldef := &ast.ColumnDef{}
+		name := &ast.ColumnName{}
+		name.Name = $3
+		coldef.Name = name
+		coldef.Tp = $5
+
+		if $6 != nil {
+			existingOptions := coldef.Options
+			collationOption := &ast.ColumnOption{}
+			collationOption.Tp = ast.ColumnOptionCollate
+			collationOption.StrValue = nameListString($6)
+			coldef.Options = append(existingOptions, collationOption)
 		}
+		spec := &ast.AlterTableSpec{}
+		spec.Tp = ast.AlterTableAlterColumnType
+		spec.Attribute = true
+		oldColumnName := &ast.ColumnName{}
+		oldColumnName.Name = $3
+		spec.OldColumnName = oldColumnName
+		spec.NewColumns = []*ast.ColumnDef{coldef}
+		spec.Behavior = ast.DropBehavior(int($7))
+		$$ = spec
+
 		}
 	;
 
 TableFuncElement:
-	ColId Typename OptCollateClause
+	ColId Typename CollationClauseOpt
 		{
-		coldef := &ast.ColumnDef{
-			Name: &ast.ColumnName{Name: $1},
-			Tp:   $2,
-		}
+
+		column := &ast.ColumnDef{}
+		name := &ast.ColumnName{}
+		name.Name = $1
+		column.Name = name
+		column.Tp = $2
+
 		if $3 != nil {
-			coldef.Options = append(coldef.Options, &ast.ColumnOption{Tp: ast.ColumnOptionCollate, StrValue: nameListString($3)})
+			existingOptions := column.Options
+			collationOption := &ast.ColumnOption{}
+			collationOption.Tp = ast.ColumnOptionCollate
+			collationOption.StrValue = nameListString($3)
+			column.Options = append(existingOptions, collationOption)
 		}
-		$$ = coldef
+		$$ = column
+
 		}
 	;
 
-OptCollateClause:
+CollationClauseOpt:
 	COLLATE AnyName
 		{
-		$$ = &ast.CollateClause{
-			Collname: $2,
-			Location: -1,
-		}
+
+		collateClause := &ast.CollateClause{}
+		collateClause.Collname = $2
+		collateClause.Location = -1
+		$$ = collateClause
 		}
 	| /* EMPTY */
 		{
@@ -8231,146 +10506,180 @@ OptCollateClause:
 
 // DefineStmt - CREATE AGGREGATE/OPERATOR/TYPE/TEXT SEARCH/COLLATION
 DefineStmt:
-	CREATE OptOrReplace AGGREGATE FunctionName AggrArgs Definition
+	CREATE OrReplaceOpt AGGREGATE FunctionName AggrArgs Definition
 		{
-		$$ = &ast.DefineStmt{
-			Kind:       ast.OBJECT_AGGREGATE,
-			Oldstyle:   false,
-			Replace:    $2,
-			Defnames:   $4,
-			Args:       nodeList($5),
-			Definition: $6,
+
+		stmt := &ast.DefineStmt{}
+		stmt.Kind = ast.OBJECT_AGGREGATE
+		stmt.Oldstyle = false
+		stmt.Replace = $2
+		stmt.Defnames = $4
+		stmt.Args = nodeList($5)
+		stmt.Definition = $6
+		$$ = stmt
 		}
-		}
-	| CREATE OptOrReplace AGGREGATE FunctionName OldAggrDefinition
+	| CREATE OrReplaceOpt AGGREGATE FunctionName OldAggrDefinition
 		{
-		$$ = &ast.DefineStmt{
-			Kind:       ast.OBJECT_AGGREGATE,
-			Oldstyle:   true,
-			Replace:    $2,
-			Defnames:   $4,
-			Definition: $5,
-		}
+
+		stmt := &ast.DefineStmt{}
+		stmt.Kind = ast.OBJECT_AGGREGATE
+		stmt.Oldstyle = true
+		stmt.Replace = $2
+		stmt.Defnames = $4
+		stmt.Definition = $5
+		$$ = stmt
 		}
 	| CREATE OPERATOR AnyOperator Definition
 		{
-		$$ = &ast.DefineStmt{
-			Kind:       ast.OBJECT_OPERATOR,
-			Defnames:   $3,
-			Definition: $4,
-		}
+
+		stmt := &ast.DefineStmt{}
+		stmt.Kind = ast.OBJECT_OPERATOR
+		stmt.Defnames = $3
+		stmt.Definition = $4
+		$$ = stmt
 		}
 	| CREATE TYPE_P AnyName Definition
 		{
-		$$ = &ast.DefineStmt{
-			Kind:       ast.OBJECT_TYPE,
-			Defnames:   $3,
-			Definition: $4,
-		}
+
+		stmt := &ast.DefineStmt{}
+		stmt.Kind = ast.OBJECT_TYPE
+		stmt.Defnames = $3
+		stmt.Definition = $4
+		$$ = stmt
 		}
 	| CREATE TYPE_P AnyName
 		{
+
 		/* Shell type (identified by lack of definition) */
-		$$ = &ast.DefineStmt{
-			Kind:     ast.OBJECT_TYPE,
-			Defnames: $3,
-		}
+		stmt := &ast.DefineStmt{}
+		stmt.Kind = ast.OBJECT_TYPE
+		stmt.Defnames = $3
+		$$ = stmt
 		}
 	| CREATE TEXT_P SEARCH PARSER AnyName Definition
 		{
-		$$ = &ast.DefineStmt{
-			Kind:       ast.OBJECT_TSPARSER,
-			Defnames:   $5,
-			Definition: $6,
-		}
+
+		stmt := &ast.DefineStmt{}
+		stmt.Kind = ast.OBJECT_TSPARSER
+		stmt.Defnames = $5
+		stmt.Definition = $6
+		$$ = stmt
 		}
 	| CREATE TEXT_P SEARCH DICTIONARY AnyName Definition
 		{
-		$$ = &ast.DefineStmt{
-			Kind:       ast.OBJECT_TSDICTIONARY,
-			Defnames:   $5,
-			Definition: $6,
-		}
+
+		stmt := &ast.DefineStmt{}
+		stmt.Kind = ast.OBJECT_TSDICTIONARY
+		stmt.Defnames = $5
+		stmt.Definition = $6
+		$$ = stmt
 		}
 	| CREATE TEXT_P SEARCH TEMPLATE AnyName Definition
 		{
-		$$ = &ast.DefineStmt{
-			Kind:       ast.OBJECT_TSTEMPLATE,
-			Defnames:   $5,
-			Definition: $6,
-		}
+
+		stmt := &ast.DefineStmt{}
+		stmt.Kind = ast.OBJECT_TSTEMPLATE
+		stmt.Defnames = $5
+		stmt.Definition = $6
+		$$ = stmt
 		}
 	| CREATE TEXT_P SEARCH CONFIGURATION AnyName Definition
 		{
-		$$ = &ast.DefineStmt{
-			Kind:       ast.OBJECT_TSCONFIGURATION,
-			Defnames:   $5,
-			Definition: $6,
-		}
+
+		stmt := &ast.DefineStmt{}
+		stmt.Kind = ast.OBJECT_TSCONFIGURATION
+		stmt.Defnames = $5
+		stmt.Definition = $6
+		$$ = stmt
 		}
 	| CREATE COLLATION AnyName Definition
 		{
-		$$ = &ast.DefineStmt{
-			Kind:       ast.OBJECT_COLLATION,
-			Defnames:   $3,
-			Definition: $4,
-		}
+
+		stmt := &ast.DefineStmt{}
+		stmt.Kind = ast.OBJECT_COLLATION
+		stmt.Defnames = $3
+		stmt.Definition = $4
+		$$ = stmt
 		}
 	| CREATE COLLATION IF_P NOT EXISTS AnyName Definition
 		{
-		$$ = &ast.DefineStmt{
-			Kind:        ast.OBJECT_COLLATION,
-			Defnames:    $6,
-			Definition:  $7,
-			IfNotExists: true,
-		}
+
+		stmt := &ast.DefineStmt{}
+		stmt.Kind = ast.OBJECT_COLLATION
+		stmt.Defnames = $6
+		stmt.Definition = $7
+		stmt.IfNotExists = true
+		$$ = stmt
 		}
 	| CREATE COLLATION AnyName FROM AnyName
 		{
-		$$ = &ast.DefineStmt{
-			Kind:       ast.OBJECT_COLLATION,
-			Defnames:   $3,
-			Definition: makeList(makeDefElem("from", $5)),
-		}
+
+		stmt := &ast.DefineStmt{}
+		stmt.Kind = ast.OBJECT_COLLATION
+		stmt.Defnames = $3
+		var name string = "from"
+		var arg ast.Node = $5
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		defElemNode := (ast.Node)(defElem)
+
+		stmt.Definition = makeList(defElemNode)
+		$$ = stmt
 		}
 	| CREATE COLLATION IF_P NOT EXISTS AnyName FROM AnyName
 		{
-		$$ = &ast.DefineStmt{
-			Kind:        ast.OBJECT_COLLATION,
-			Defnames:    $6,
-			Definition:  makeList(makeDefElem("from", $8)),
-			IfNotExists: true,
-		}
+
+		stmt := &ast.DefineStmt{}
+		stmt.Kind = ast.OBJECT_COLLATION
+		stmt.Defnames = $6
+		var name string = "from"
+		var arg ast.Node = $8
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		defElemNode := (ast.Node)(defElem)
+
+		stmt.Definition = makeList(defElemNode)
+		stmt.IfNotExists = true
+		$$ = stmt
 		}
 	;
 
 CompositeTypeStmt:
-	CREATE TYPE_P AnyName AS '(' OptTableFuncElementList ')'
+	CREATE TYPE_P AnyName AS '(' TableFuncElementListOpt ')'
 		{
-		$$ = &ast.CompositeTypeStmt{
-			Typevar:    makeRangeVarFromAnyName($3),
-			Coldeflist: $6,
-		}
+
+		stmt := &ast.CompositeTypeStmt{}
+		stmt.Typevar = makeRangeVarFromAnyName($3)
+		stmt.Coldeflist = $6
+		$$ = stmt
 		}
 	;
 
 CreateEnumStmt:
-	CREATE TYPE_P AnyName AS ENUM_P '(' OptEnumValList ')'
+	CREATE TYPE_P AnyName AS ENUM_P '(' EnumValListOpt ')'
 		{
-		$$ = &ast.CreateEnumStmt{
-			TypeName: tableNameFromList($3),
-			Vals:     $7,
-		}
+
+		stmt := &ast.CreateEnumStmt{}
+		stmt.TypeName = tableNameFromList($3)
+		stmt.Vals = $7
+		$$ = stmt
 		}
 	;
 
 CreateRangeStmt:
 	CREATE TYPE_P AnyName AS RANGE Definition
 		{
-		$$ = &ast.CreateRangeStmt{
-			TypeName: tableNameFromList($3),
-			Params:   $6,
-		}
+
+		stmt := &ast.CreateRangeStmt{}
+		stmt.TypeName = tableNameFromList($3)
+		stmt.Params = $6
+		$$ = stmt
 		}
 	;
 
@@ -8395,11 +10704,27 @@ DefList:
 DefElem:
 	ColLabel '=' DefArg
 		{
-		$$ = makeDefElem($1, $3)
+
+		var name string = $1
+		var arg ast.Node = $3
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| ColLabel
 		{
-		$$ = makeDefElem($1, nil)
+
+		var name string = $1
+		var arg ast.Node = nil
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	;
 
@@ -8407,11 +10732,19 @@ DefElem:
 DefArg:
 	FuncType
 		{
-		$$ = typeNameNode($1)
+
+		var tp *types.FieldType = $1
+
+		dataType := &ast.DataType{}
+		dataType.Type = tp
+		$$ = (ast.Node)(dataType)
 		}
 	| ReservedKeyword
 		{
-		$$ = &ast.String{Str: $1}
+
+		value := &ast.String{}
+		value.Str = $1
+		$$ = value
 		}
 	| QualAllOp
 		{
@@ -8423,11 +10756,17 @@ DefArg:
 		}
 	| SConst
 		{
-		$$ = &ast.String{Str: $1}
+
+		value := &ast.String{}
+		value.Str = $1
+		$$ = value
 		}
 	| NONE
 		{
-		$$ = &ast.String{Str: "none"}
+
+		value := &ast.String{}
+		value.Str = "none"
+		$$ = value
 		}
 	;
 
@@ -8457,11 +10796,19 @@ OldAggrList:
 OldAggrElem:
 	IDENT '=' DefArg
 		{
-		$$ = makeDefElem($1, $3)
+
+		var name string = $1
+		var arg ast.Node = $3
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	;
 
-OptEnumValList:
+EnumValListOpt:
 	EnumValList
 		{
 		$$ = $1
@@ -8483,7 +10830,7 @@ EnumValList:
 		}
 	;
 
-OptTableFuncElementList:
+TableFuncElementListOpt:
 	TableFuncElementList
 		{
 		$$ = $1
@@ -8694,33 +11041,103 @@ SelectNoParens:
 		{
 		$$ = $1
 		}
-	| SelectClause OrderBy
+	| SelectClause OrderByClause
 		{
 		$$ = setSelectOptions($1, $2, nil, nil)
 		}
-	| SelectClause OrderByOpt ForLockingClause OptSelectLimit
+	| SelectClause OrderByClauseOpt ForLockingClause SelectLimitOpt
 		{
 		$$ = setSelectOptions($1, $2, $3, $4)
 		}
-	| SelectClause OrderByOpt SelectLimit OptForLockingClause
+	| SelectClause OrderByClauseOpt SelectLimit ForLockingClauseOpt
 		{
 		$$ = setSelectOptions($1, $2, $4, $3)
 		}
 	| WithClause SelectClause
 		{
-		$$ = setWithClause($2, $1)
+
+		var query ast.Node = $2
+		var withNode ast.Node = $1
+
+		if withClause, ok := withNode.(*ast.WithClause); ok {
+			query = selectClauseNode(query)
+			switch queryStmt := query.(type) {
+			case *ast.SelectStmt:
+				queryStmt.With = withClause
+			case *ast.SetOprStmt:
+				queryStmt.With = withClause
+			case *ast.QueryTailStmt:
+				queryStmt.With = withClause
+			}
 		}
-	| WithClause SelectClause OrderBy
-		{
-		$$ = setSelectOptions(setWithClause($2, $1), $3, nil, nil)
+		$$ = (ast.Node)(query)
+
 		}
-	| WithClause SelectClause OrderByOpt ForLockingClause OptSelectLimit
+	| WithClause SelectClause OrderByClause
 		{
-		$$ = setSelectOptions(setWithClause($2, $1), $3, $4, $5)
+
+		var query ast.Node = $2
+		var withNode ast.Node = $1
+
+		if withClause, ok := withNode.(*ast.WithClause); ok {
+			query = selectClauseNode(query)
+			switch queryStmt := query.(type) {
+			case *ast.SelectStmt:
+				queryStmt.With = withClause
+			case *ast.SetOprStmt:
+				queryStmt.With = withClause
+			case *ast.QueryTailStmt:
+				queryStmt.With = withClause
+			}
 		}
-	| WithClause SelectClause OrderByOpt SelectLimit OptForLockingClause
+		queryTarget := (ast.Node)(query)
+
+		$$ = setSelectOptions(queryTarget, $3, nil, nil)
+
+		}
+	| WithClause SelectClause OrderByClauseOpt ForLockingClause SelectLimitOpt
 		{
-		$$ = setSelectOptions(setWithClause($2, $1), $3, $5, $4)
+
+		var query ast.Node = $2
+		var withNode ast.Node = $1
+
+		if withClause, ok := withNode.(*ast.WithClause); ok {
+			query = selectClauseNode(query)
+			switch queryStmt := query.(type) {
+			case *ast.SelectStmt:
+				queryStmt.With = withClause
+			case *ast.SetOprStmt:
+				queryStmt.With = withClause
+			case *ast.QueryTailStmt:
+				queryStmt.With = withClause
+			}
+		}
+		queryTarget := (ast.Node)(query)
+
+		$$ = setSelectOptions(queryTarget, $3, $4, $5)
+
+		}
+	| WithClause SelectClause OrderByClauseOpt SelectLimit ForLockingClauseOpt
+		{
+
+		var query ast.Node = $2
+		var withNode ast.Node = $1
+
+		if withClause, ok := withNode.(*ast.WithClause); ok {
+			query = selectClauseNode(query)
+			switch queryStmt := query.(type) {
+			case *ast.SelectStmt:
+				queryStmt.With = withClause
+			case *ast.SetOprStmt:
+				queryStmt.With = withClause
+			case *ast.QueryTailStmt:
+				queryStmt.With = withClause
+			}
+		}
+		queryTarget := (ast.Node)(query)
+
+		$$ = setSelectOptions(queryTarget, $3, $5, $4)
+
 		}
 	;
 
@@ -8736,51 +11153,151 @@ SelectClause:
 	;
 
 SimpleSelect:
-	SELECT OptAllClause FieldListOpt IntoClause TableRefsClause WhereClauseOpt GroupByClause HavingClause WindowClauseOpt
+	SELECT AllKeywordOpt FieldListOpt IntoClauseOpt FromClauseOpt WhereClauseOpt GroupByClauseOpt HavingClauseOpt WindowClauseOpt
 		{
-		n := &ast.SelectStmt{
-			SelectStmtOpts: &ast.SelectStmtOpts{},
-			Fields:         &ast.FieldList{Items: $3},
+
+		stmt := &ast.SelectStmt{}
+		stmt.SelectStmtOpts = &ast.SelectStmtOpts{}
+		fields := &ast.FieldList{}
+		fields.Items = $3
+		stmt.Fields = fields
+
+		stmt.Fields.SetSpan(yyS[yypt-6].span)
+		var selectStmt *ast.SelectStmt = stmt
+		var from []ast.ResultSetNode = $5
+		var where ast.ExprNode = $6
+		var group *GroupClause = $7
+		var having ast.ExprNode = $8
+		var window ast.Node = $9
+
+		if len(from) > 0 {
+			selectStmt.From = fromClauseOfNodes(from)
 		}
-		n.Fields.SetSpan(yyS[yypt-6].span)
-		applySelectClauses(n, $5, $6, $7, $8, $9)
-		if n.From != nil {
-			n.From.SetSpan(yyS[yypt-4].span)
+		if where != nil {
+			selectStmt.Where = where
+		}
+		if group != nil && group.List != nil {
+			groupBy := &ast.GroupByClause{}
+			groupBy.BaseGroupByClause.Items = groupItemsFromList(group.List)
+			groupBy.Distinct = group.Distinct
+			selectStmt.GroupBy = groupBy
+		}
+		if having != nil {
+			selectStmt.Having = having
+		}
+		if window != nil {
+			selectStmt.WindowSpecs = windowSpecNodesFromList(window.(*ast.List))
+		}
+
+		if stmt.From != nil {
+			stmt.From.SetSpan(yyS[yypt-4].span)
 		}
 		if $4 != nil {
-			n.IntoTable = $4.(*ast.IntoClause)
+			stmt.IntoTable = $4.(*ast.IntoClause)
 		}
-		$$ = n
+		$$ = stmt
+
 		}
-	| SELECT DistinctClause FieldList IntoClause TableRefsClause WhereClauseOpt GroupByClause HavingClause WindowClauseOpt
+	| SELECT DistinctClause FieldList IntoClauseOpt FromClauseOpt WhereClauseOpt GroupByClauseOpt HavingClauseOpt WindowClauseOpt
 		{
-		n := &ast.SelectStmt{
-			Distinct:       true,
-			SelectStmtOpts: &ast.SelectStmtOpts{},
-			Fields:         &ast.FieldList{Items: $3},
+
+		stmt := &ast.SelectStmt{}
+		stmt.Distinct = true
+		stmt.SelectStmtOpts = &ast.SelectStmtOpts{}
+		fields := &ast.FieldList{}
+		fields.Items = $3
+		stmt.Fields = fields
+
+		stmt.Fields.SetSpan(yyS[yypt-6].span)
+		stmt.DistinctOn = byItemsFromExprs($2)
+		var selectStmt *ast.SelectStmt = stmt
+		var from []ast.ResultSetNode = $5
+		var where ast.ExprNode = $6
+		var group *GroupClause = $7
+		var having ast.ExprNode = $8
+		var window ast.Node = $9
+
+		if len(from) > 0 {
+			selectStmt.From = fromClauseOfNodes(from)
 		}
-		n.Fields.SetSpan(yyS[yypt-6].span)
-		n.DistinctOn = byItemsFromExprs($2)
-		applySelectClauses(n, $5, $6, $7, $8, $9)
-		if n.From != nil {
-			n.From.SetSpan(yyS[yypt-4].span)
+		if where != nil {
+			selectStmt.Where = where
+		}
+		if group != nil && group.List != nil {
+			groupBy := &ast.GroupByClause{}
+			groupBy.BaseGroupByClause.Items = groupItemsFromList(group.List)
+			groupBy.Distinct = group.Distinct
+			selectStmt.GroupBy = groupBy
+		}
+		if having != nil {
+			selectStmt.Having = having
+		}
+		if window != nil {
+			selectStmt.WindowSpecs = windowSpecNodesFromList(window.(*ast.List))
+		}
+
+		if stmt.From != nil {
+			stmt.From.SetSpan(yyS[yypt-4].span)
 		}
 		if $4 != nil {
-			n.IntoTable = $4.(*ast.IntoClause)
+			stmt.IntoTable = $4.(*ast.IntoClause)
 		}
-		$$ = n
+		$$ = stmt
+
 		}
-	| SelectClause UNION SetQuantifier SelectClause
+	| SelectClause UNION SetQuantifierOpt SelectClause
 		{
-		$$ = makeSetOp(ast.Union, $3 == SET_QUANTIFIER_ALL, $1, $4)
+
+		var op ast.SetOprType = ast.Union
+		var all bool = $3 == SET_QUANTIFIER_ALL
+		var larg ast.Node = $1
+		var rarg ast.Node = $4
+
+		operator := op
+		if all {
+			operator = allSetOprType(op)
 		}
-	| SelectClause INTERSECT SetQuantifier SelectClause
-		{
-		$$ = makeSetOp(ast.Intersect, $3 == SET_QUANTIFIER_ALL, $1, $4)
+		stmt := &ast.SetOprStmt{}
+		stmt.BaseSetOperation.Left = queryNodeOf(larg)
+		stmt.BaseSetOperation.Right = queryNodeOf(rarg)
+		stmt.BaseSetOperation.Operator = operator
+		$$ = (ast.Node)(stmt)
 		}
-	| SelectClause EXCEPT SetQuantifier SelectClause
+	| SelectClause INTERSECT SetQuantifierOpt SelectClause
 		{
-		$$ = makeSetOp(ast.Except, $3 == SET_QUANTIFIER_ALL, $1, $4)
+
+		var op ast.SetOprType = ast.Intersect
+		var all bool = $3 == SET_QUANTIFIER_ALL
+		var larg ast.Node = $1
+		var rarg ast.Node = $4
+
+		operator := op
+		if all {
+			operator = allSetOprType(op)
+		}
+		stmt := &ast.SetOprStmt{}
+		stmt.BaseSetOperation.Left = queryNodeOf(larg)
+		stmt.BaseSetOperation.Right = queryNodeOf(rarg)
+		stmt.BaseSetOperation.Operator = operator
+		$$ = (ast.Node)(stmt)
+		}
+	| SelectClause EXCEPT SetQuantifierOpt SelectClause
+		{
+
+		var op ast.SetOprType = ast.Except
+		var all bool = $3 == SET_QUANTIFIER_ALL
+		var larg ast.Node = $1
+		var rarg ast.Node = $4
+
+		operator := op
+		if all {
+			operator = allSetOprType(op)
+		}
+		stmt := &ast.SetOprStmt{}
+		stmt.BaseSetOperation.Left = queryNodeOf(larg)
+		stmt.BaseSetOperation.Right = queryNodeOf(rarg)
+		stmt.BaseSetOperation.Operator = operator
+		$$ = (ast.Node)(stmt)
 		}
 	| ValuesClause
 		{
@@ -8788,26 +11305,38 @@ SimpleSelect:
 		}
 	| TABLE TableName
 		{
-		$$ = &ast.TableStmt{
-			Table: tableNameFromSource($2),
-		}
+
+		stmt := &ast.TableStmt{}
+		stmt.Table = tableNameFromSource($2)
+		$$ = stmt
 		}
 	;
 
 ValuesClause:
 	VALUES '(' ExpressionList ')'
 		{
-		$$ = &ast.ValuesStmt{Rows: []*ast.RowExpr{{Items: $3}}}
+
+		stmt := &ast.ValuesStmt{}
+		row := &ast.RowExpr{}
+		row.Items = $3
+		stmt.Rows = []*ast.RowExpr{row}
+		$$ = stmt
+
 		}
 	| ValuesClause ',' '(' ExpressionList ')'
 		{
-		n := $1.(*ast.ValuesStmt)
-		n.Rows = append(n.Rows, &ast.RowExpr{Items: $4})
-		$$ = n
+
+		stmt := $1.(*ast.ValuesStmt)
+		rows := stmt.Rows
+		row := &ast.RowExpr{}
+		row.Items = $4
+		stmt.Rows = append(rows, row)
+		$$ = stmt
+
 		}
 	;
 
-OptAllClause:
+AllKeywordOpt:
 	ALL
 		{
 		$$ = true
@@ -8829,7 +11358,7 @@ DistinctClause:
 		}
 	;
 
-SetQuantifier:
+SetQuantifierOpt:
 	ALL
 		{
 		$$ = SET_QUANTIFIER_ALL
@@ -8845,7 +11374,7 @@ SetQuantifier:
 	;
 
 // WITH clause (Common Table Expressions)
-OptWithClause:
+WithClauseOpt:
 	WithClause
 		{
 		$$ = $1
@@ -8859,15 +11388,25 @@ OptWithClause:
 WithClause:
 	WITH WithList
 		{
-		$$ = &ast.WithClause{BaseWithClause: pkast.BaseWithClause{CTEs: $2}}
+
+		withClause := &ast.WithClause{}
+		withClause.BaseWithClause.CTEs = $2
+		$$ = withClause
 		}
 	| WITH_LA WithList
 		{
-		$$ = &ast.WithClause{BaseWithClause: pkast.BaseWithClause{CTEs: $2}}
+
+		withClause := &ast.WithClause{}
+		withClause.BaseWithClause.CTEs = $2
+		$$ = withClause
 		}
 	| WITH RECURSIVE WithList
 		{
-		$$ = &ast.WithClause{BaseWithClause: pkast.BaseWithClause{CTEs: $3, IsRecursive: true}}
+
+		withClause := &ast.WithClause{}
+		withClause.BaseWithClause.CTEs = $3
+		withClause.BaseWithClause.IsRecursive = true
+		$$ = withClause
 		}
 	;
 
@@ -8883,24 +11422,26 @@ WithList:
 	;
 
 WithClauseItem:
-	Name AS OptMaterialized '(' PreparableStmt ')' OptSearchClause OptCycleClause
+	Name AS MaterializedOpt '(' PreparableStmt ')' SearchClauseOpt CycleClauseOpt
 		{
-		cte := &ast.CommonTableExpression{BaseCommonTableExpression: pkast.BaseCommonTableExpression{
-			Name:  syntaxIdent(yylex, $1, yyS[yypt-7].span),
-			Query: $5.(ast.StmtNode),
-		}}
+
+		cte := &ast.CommonTableExpression{}
+		cte.BaseCommonTableExpression.Name = syntaxIdent(yylex, $1, yyS[yypt-7].span)
+		cte.BaseCommonTableExpression.Query = $5.(ast.StmtNode)
+
 		cte.Materialized = ast.CTEMaterialize($3)
 		cte.Search = cteSearchClause($7)
 		cte.Cycle = cteCycleClause($8)
 		$$ = cte
 		}
-	| Name '(' NameList ')' AS OptMaterialized '(' PreparableStmt ')' OptSearchClause OptCycleClause
+	| Name '(' NameList ')' AS MaterializedOpt '(' PreparableStmt ')' SearchClauseOpt CycleClauseOpt
 		{
-		cte := &ast.CommonTableExpression{BaseCommonTableExpression: pkast.BaseCommonTableExpression{
-			Name:    syntaxIdent(yylex, $1, yyS[yypt-10].span),
-			Columns: syntaxIdents(yylex, $3),
-			Query:   $8.(ast.StmtNode),
-		}}
+
+		cte := &ast.CommonTableExpression{}
+		cte.BaseCommonTableExpression.Name = syntaxIdent(yylex, $1, yyS[yypt-10].span)
+		cte.BaseCommonTableExpression.Columns = syntaxIdents(yylex, $3)
+		cte.BaseCommonTableExpression.Query = $8.(ast.StmtNode)
+
 		cte.Materialized = ast.CTEMaterialize($6)
 		cte.Search = cteSearchClause($10)
 		cte.Cycle = cteCycleClause($11)
@@ -8908,7 +11449,7 @@ WithClauseItem:
 		}
 	;
 
-OptMaterialized:
+MaterializedOpt:
 	MATERIALIZED
 		{
 		$$ = int64(ast.CTEMaterializeAlways)
@@ -8923,24 +11464,26 @@ OptMaterialized:
 		}
 	;
 
-OptSearchClause:
+SearchClauseOpt:
 	SEARCH DEPTH FIRST_P BY ColumnList SET ColId
 		{
-		$$ = &ast.CTESearchClause{
-			SearchColList:      $5,
-			SearchBreadthFirst: false,
-			SearchSeqColumn:    $7,
-			Location:           -1,
-		}
+
+		cteSearchClause := &ast.CTESearchClause{}
+		cteSearchClause.SearchColList = $5
+		cteSearchClause.SearchBreadthFirst = false
+		cteSearchClause.SearchSeqColumn = $7
+		cteSearchClause.Location = -1
+		$$ = cteSearchClause
 		}
 	| SEARCH BREADTH FIRST_P BY ColumnList SET ColId
 		{
-		$$ = &ast.CTESearchClause{
-			SearchColList:      $5,
-			SearchBreadthFirst: true,
-			SearchSeqColumn:    $7,
-			Location:           -1,
-		}
+
+		cteSearchClause := &ast.CTESearchClause{}
+		cteSearchClause.SearchColList = $5
+		cteSearchClause.SearchBreadthFirst = true
+		cteSearchClause.SearchSeqColumn = $7
+		cteSearchClause.Location = -1
+		$$ = cteSearchClause
 		}
 	| /* EMPTY */
 		{
@@ -8948,28 +11491,30 @@ OptSearchClause:
 		}
 	;
 
-OptCycleClause:
+CycleClauseOpt:
 	CYCLE ColumnList SET ColId TO AExprConst DEFAULT AExprConst USING ColId
 		{
-		$$ = &ast.CTECycleClause{
-			CycleColList:     $2,
-			CycleMarkColumn:  $4,
-			CycleMarkValue:   $6,
-			CycleMarkDefault: $8,
-			CyclePathColumn:  $10,
-			Location:         -1,
-		}
+
+		cteCycleClause := &ast.CTECycleClause{}
+		cteCycleClause.CycleColList = $2
+		cteCycleClause.CycleMarkColumn = $4
+		cteCycleClause.CycleMarkValue = $6
+		cteCycleClause.CycleMarkDefault = $8
+		cteCycleClause.CyclePathColumn = $10
+		cteCycleClause.Location = -1
+		$$ = cteCycleClause
 		}
 	| CYCLE ColumnList SET ColId USING ColId
 		{
-		$$ = &ast.CTECycleClause{
-			CycleColList:     $2,
-			CycleMarkColumn:  $4,
-			CycleMarkValue:   makeBoolAConst(1),
-			CycleMarkDefault: makeBoolAConst(0),
-			CyclePathColumn:  $6,
-			Location:         -1,
-		}
+
+		cteCycleClause := &ast.CTECycleClause{}
+		cteCycleClause.CycleColList = $2
+		cteCycleClause.CycleMarkColumn = $4
+		cteCycleClause.CycleMarkValue = makeBoolAConst(1)
+		cteCycleClause.CycleMarkDefault = makeBoolAConst(0)
+		cteCycleClause.CyclePathColumn = $6
+		cteCycleClause.Location = -1
+		$$ = cteCycleClause
 		}
 	| /* EMPTY */
 		{
@@ -8988,13 +11533,14 @@ FieldListOpt:
 		}
 	;
 
-IntoClause:
-	INTO OptTempTableName
+IntoClauseOpt:
+	INTO IntoTableName
 		{
-		$$ = &ast.IntoClause{
-			Rel:      relationName($2),
-			OnCommit: ast.ONCOMMIT_NOOP,
-		}
+
+		intoClause := &ast.IntoClause{}
+		intoClause.Rel = relationName($2)
+		intoClause.OnCommit = ast.ONCOMMIT_NOOP
+		$$ = intoClause
 		}
 	| /* EMPTY */
 		{
@@ -9002,44 +11548,44 @@ IntoClause:
 		}
 	;
 
-OptTempTableName:
-	TEMPORARY OptTable QualifiedName
+IntoTableName:
+	TEMPORARY TableOpt QualifiedName
 		{
 		rv := makeRangeVar($3)
 		rv.(*ast.RangeVar).Relpersistence = 't'
 		$$ = rv
 		}
-	| TEMP OptTable QualifiedName
+	| TEMP TableOpt QualifiedName
 		{
 		rv := makeRangeVar($3)
 		rv.(*ast.RangeVar).Relpersistence = 't'
 		$$ = rv
 		}
-	| LOCAL TEMPORARY OptTable QualifiedName
+	| LOCAL TEMPORARY TableOpt QualifiedName
 		{
 		rv := makeRangeVar($4)
 		rv.(*ast.RangeVar).Relpersistence = 't'
 		$$ = rv
 		}
-	| LOCAL TEMP OptTable QualifiedName
+	| LOCAL TEMP TableOpt QualifiedName
 		{
 		rv := makeRangeVar($4)
 		rv.(*ast.RangeVar).Relpersistence = 't'
 		$$ = rv
 		}
-	| GLOBAL TEMPORARY OptTable QualifiedName
+	| GLOBAL TEMPORARY TableOpt QualifiedName
 		{
 		rv := makeRangeVar($4)
 		rv.(*ast.RangeVar).Relpersistence = 't'
 		$$ = rv
 		}
-	| GLOBAL TEMP OptTable QualifiedName
+	| GLOBAL TEMP TableOpt QualifiedName
 		{
 		rv := makeRangeVar($4)
 		rv.(*ast.RangeVar).Relpersistence = 't'
 		$$ = rv
 		}
-	| UNLOGGED OptTable QualifiedName
+	| UNLOGGED TableOpt QualifiedName
 		{
 		rv := makeRangeVar($3)
 		rv.(*ast.RangeVar).Relpersistence = 'u'
@@ -9070,24 +11616,72 @@ FieldList:
 Field:
 	AExpr AS ColLabel
 		{
-		$$ = syntaxSelectItem($1, syntaxIdent(yylex, $3, yyS[yypt].span), yyVAL.span)
+
+		var expr ast.ExprNode = $1
+		var alias lex.Ident = syntaxIdent(yylex, $3, yyS[yypt].span)
+		var resultSpan loc.Span = yyVAL.span
+
+		selectItem := &ast.SelectItem{}
+		selectItem.Expr = expr
+		selectItem.Alias = alias
+
+		selectItem.SetSpan(resultSpan)
+		$$ = (*ast.SelectItem)(selectItem)
 		}
 	| AExpr IDENT
 		{
-		$$ = syntaxSelectItem($1, syntaxIdent(yylex, $2, yyS[yypt].span), yyVAL.span)
+
+		var expr ast.ExprNode = $1
+		var alias lex.Ident = syntaxIdent(yylex, $2, yyS[yypt].span)
+		var resultSpan loc.Span = yyVAL.span
+
+		selectItem := &ast.SelectItem{}
+		selectItem.Expr = expr
+		selectItem.Alias = alias
+
+		selectItem.SetSpan(resultSpan)
+		$$ = (*ast.SelectItem)(selectItem)
 		}
 	| AExpr
 		{
-		$$ = syntaxSelectItem($1, lex.Ident{Span: loc.InvalidSpan()}, yyVAL.span)
+
+		var expr ast.ExprNode = $1
+		var alias lex.Ident = lex.Ident{Span: loc.InvalidSpan()}
+		var resultSpan loc.Span = yyVAL.span
+
+		selectItem := &ast.SelectItem{}
+		selectItem.Expr = expr
+		selectItem.Alias = alias
+
+		selectItem.SetSpan(resultSpan)
+		$$ = (*ast.SelectItem)(selectItem)
 		}
 	| '*'
 		{
-		$$ = syntaxSelectItem(syntaxWildcard(ast.QualifiedName{}, yyVAL.span), lex.Ident{Span: loc.InvalidSpan()}, yyVAL.span)
+
+		var qualifier ast.QualifiedName = ast.QualifiedName{}
+		var wildcardSpan loc.Span = yyVAL.span
+
+		wildcard := &ast.WildcardExpr{}
+		wildcard.Qualifier = qualifier
+
+		wildcard.SetSpan(wildcardSpan)
+		var expr ast.ExprNode = (*ast.WildcardExpr)(wildcard)
+
+		var alias lex.Ident = lex.Ident{Span: loc.InvalidSpan()}
+		var itemSpan loc.Span = yyVAL.span
+
+		selectItem := &ast.SelectItem{}
+		selectItem.Expr = expr
+		selectItem.Alias = alias
+
+		selectItem.SetSpan(itemSpan)
+		$$ = (*ast.SelectItem)(selectItem)
 		}
 	;
 
 // FROM clause
-TableRefsClause:
+FromClauseOpt:
 	FROM TableRefs
 		{
 		$$ = $2
@@ -9112,16 +11706,44 @@ TableRefs:
 TableRef:
 	TableName TableAsNameOpt
 		{
-		ts := $1.(*ast.TableSource)
-		applySourceAlias(ts, $2)
-		ts.SetSpan(yyVAL.span)
-		$$ = ts
+
+		tableSource := $1.(*ast.TableSource)
+		var table *ast.TableSource = tableSource
+		var alias *sourceAlias = $2
+
+		if alias != nil {
+			table.Alias = alias.name
+			table.Columns = alias.columns
+			table.ColDefs = alias.defs
+		}
+
+		tableSource.SetSpan(yyVAL.span)
+		$$ = tableSource
+
 		}
 	| SelectWithParens TableAsNameOpt
 		{
-		ts := syntaxTableSource($1.(ast.ResultSetNode), yyVAL.span)
-		applySourceAlias(ts, $2)
-		$$ = ts
+
+		var source ast.ResultSetNode = $1.(ast.ResultSetNode)
+		var resultSpan loc.Span = yyVAL.span
+
+		table := &ast.TableSource{}
+		table.BaseTableSource.Source = source
+		table.BaseTableSource.Alias = lex.Ident{Span: loc.InvalidSpan()}
+
+		table.SetSpan(resultSpan)
+		tableSource := (*ast.TableSource)(table)
+
+		var aliasTarget *ast.TableSource = tableSource
+		var alias *sourceAlias = $2
+
+		if alias != nil {
+			aliasTarget.Alias = alias.name
+			aliasTarget.Columns = alias.columns
+			aliasTarget.ColDefs = alias.defs
+		}
+
+		$$ = tableSource
 		}
 	| JoinTable
 		{
@@ -9130,88 +11752,316 @@ TableRef:
 		}
 	| TableName TableAsNameOpt TablesampleClause
 		{
-		ts := $1.(*ast.TableSource)
-		applySourceAlias(ts, $2)
-		ts.TableSample = $3.(*ast.TableSample)
-		ts.SetSpan(yyVAL.span)
-		$$ = ts
+
+		tableSource := $1.(*ast.TableSource)
+		var table *ast.TableSource = tableSource
+		var alias *sourceAlias = $2
+
+		if alias != nil {
+			table.Alias = alias.name
+			table.Columns = alias.columns
+			table.ColDefs = alias.defs
 		}
-	| FuncTable FuncAliasClause
-		{
-		ts := $1.(*ast.TableSource)
-		applySourceAlias(ts, $2)
-		ts.SetSpan(yyVAL.span)
-		$$ = ts
+
+		tableSource.TableSample = $3.(*ast.TableSample)
+		tableSource.SetSpan(yyVAL.span)
+		$$ = tableSource
+
 		}
-	| LATERAL_P FuncTable FuncAliasClause
+	| FuncTable FuncAliasClauseOpt
 		{
-		ts := $2.(*ast.TableSource)
-		ts.Lateral = true
-		applySourceAlias(ts, $3)
-		ts.SetSpan(yyVAL.span)
-		$$ = ts
+
+		tableSource := $1.(*ast.TableSource)
+		var table *ast.TableSource = tableSource
+		var alias *sourceAlias = $2
+
+		if alias != nil {
+			table.Alias = alias.name
+			table.Columns = alias.columns
+			table.ColDefs = alias.defs
+		}
+
+		tableSource.SetSpan(yyVAL.span)
+		$$ = tableSource
+
+		}
+	| LATERAL_P FuncTable FuncAliasClauseOpt
+		{
+
+		tableSource := $2.(*ast.TableSource)
+		tableSource.Lateral = true
+		var table *ast.TableSource = tableSource
+		var alias *sourceAlias = $3
+
+		if alias != nil {
+			table.Alias = alias.name
+			table.Columns = alias.columns
+			table.ColDefs = alias.defs
+		}
+
+		tableSource.SetSpan(yyVAL.span)
+		$$ = tableSource
+
 		}
 	| LATERAL_P SelectWithParens TableAsNameOpt
 		{
-		ts := syntaxTableSource($2.(ast.ResultSetNode), yyVAL.span)
-		ts.Lateral = true
-		applySourceAlias(ts, $3)
-		$$ = ts
+
+		var source ast.ResultSetNode = $2.(ast.ResultSetNode)
+		var resultSpan loc.Span = yyVAL.span
+
+		table := &ast.TableSource{}
+		table.BaseTableSource.Source = source
+		table.BaseTableSource.Alias = lex.Ident{Span: loc.InvalidSpan()}
+
+		table.SetSpan(resultSpan)
+		tableSource := (*ast.TableSource)(table)
+
+		tableSource.Lateral = true
+		var aliasTarget *ast.TableSource = tableSource
+		var alias *sourceAlias = $3
+
+		if alias != nil {
+			aliasTarget.Alias = alias.name
+			aliasTarget.Columns = alias.columns
+			aliasTarget.ColDefs = alias.defs
+		}
+
+		$$ = tableSource
 		}
 	| '(' JoinTable ')' TableAsNameOpt
 		{
-		ts := syntaxTableSource($2.(ast.ResultSetNode), yyVAL.span)
-		applySourceAlias(ts, $4)
-		$$ = ts
+
+		var source ast.ResultSetNode = $2.(ast.ResultSetNode)
+		var resultSpan loc.Span = yyVAL.span
+
+		table := &ast.TableSource{}
+		table.BaseTableSource.Source = source
+		table.BaseTableSource.Alias = lex.Ident{Span: loc.InvalidSpan()}
+
+		table.SetSpan(resultSpan)
+		tableSource := (*ast.TableSource)(table)
+
+		var aliasTarget *ast.TableSource = tableSource
+		var alias *sourceAlias = $4
+
+		if alias != nil {
+			aliasTarget.Alias = alias.name
+			aliasTarget.Columns = alias.columns
+			aliasTarget.ColDefs = alias.defs
+		}
+
+		$$ = tableSource
 		}
 	| XMLTable TableAsNameOpt
 		{
-		ts := syntaxTableSource($1.(ast.ResultSetNode), yyVAL.span)
-		applySourceAlias(ts, $2)
-		$$ = ts
+
+		var source ast.ResultSetNode = $1.(ast.ResultSetNode)
+		var resultSpan loc.Span = yyVAL.span
+
+		table := &ast.TableSource{}
+		table.BaseTableSource.Source = source
+		table.BaseTableSource.Alias = lex.Ident{Span: loc.InvalidSpan()}
+
+		table.SetSpan(resultSpan)
+		tableSource := (*ast.TableSource)(table)
+
+		var aliasTarget *ast.TableSource = tableSource
+		var alias *sourceAlias = $2
+
+		if alias != nil {
+			aliasTarget.Alias = alias.name
+			aliasTarget.Columns = alias.columns
+			aliasTarget.ColDefs = alias.defs
+		}
+
+		$$ = tableSource
 		}
 	| LATERAL_P XMLTable TableAsNameOpt
 		{
-		ts := syntaxTableSource($2.(ast.ResultSetNode), yyVAL.span)
-		ts.Lateral = true
-		applySourceAlias(ts, $3)
-		$$ = ts
+
+		var source ast.ResultSetNode = $2.(ast.ResultSetNode)
+		var resultSpan loc.Span = yyVAL.span
+
+		table := &ast.TableSource{}
+		table.BaseTableSource.Source = source
+		table.BaseTableSource.Alias = lex.Ident{Span: loc.InvalidSpan()}
+
+		table.SetSpan(resultSpan)
+		tableSource := (*ast.TableSource)(table)
+
+		tableSource.Lateral = true
+		var aliasTarget *ast.TableSource = tableSource
+		var alias *sourceAlias = $3
+
+		if alias != nil {
+			aliasTarget.Alias = alias.name
+			aliasTarget.Columns = alias.columns
+			aliasTarget.ColDefs = alias.defs
+		}
+
+		$$ = tableSource
 		}
 	| JSONTableExpr TableAsNameOpt
 		{
-		ts := syntaxTableSource($1.(ast.ResultSetNode), yyVAL.span)
-		applySourceAlias(ts, $2)
-		$$ = ts
+
+		var source ast.ResultSetNode = $1.(ast.ResultSetNode)
+		var resultSpan loc.Span = yyVAL.span
+
+		table := &ast.TableSource{}
+		table.BaseTableSource.Source = source
+		table.BaseTableSource.Alias = lex.Ident{Span: loc.InvalidSpan()}
+
+		table.SetSpan(resultSpan)
+		tableSource := (*ast.TableSource)(table)
+
+		var aliasTarget *ast.TableSource = tableSource
+		var alias *sourceAlias = $2
+
+		if alias != nil {
+			aliasTarget.Alias = alias.name
+			aliasTarget.Columns = alias.columns
+			aliasTarget.ColDefs = alias.defs
+		}
+
+		$$ = tableSource
 		}
 	| LATERAL_P JSONTableExpr TableAsNameOpt
 		{
-		ts := syntaxTableSource($2.(ast.ResultSetNode), yyVAL.span)
-		ts.Lateral = true
-		applySourceAlias(ts, $3)
-		$$ = ts
+
+		var source ast.ResultSetNode = $2.(ast.ResultSetNode)
+		var resultSpan loc.Span = yyVAL.span
+
+		table := &ast.TableSource{}
+		table.BaseTableSource.Source = source
+		table.BaseTableSource.Alias = lex.Ident{Span: loc.InvalidSpan()}
+
+		table.SetSpan(resultSpan)
+		tableSource := (*ast.TableSource)(table)
+
+		tableSource.Lateral = true
+		var aliasTarget *ast.TableSource = tableSource
+		var alias *sourceAlias = $3
+
+		if alias != nil {
+			aliasTarget.Alias = alias.name
+			aliasTarget.Columns = alias.columns
+			aliasTarget.ColDefs = alias.defs
+		}
+
+		$$ = tableSource
 		}
 	;
 
 JoinTable:
 	TableRef CROSS JOIN TableRef
 		{
-		$$ = makeJoin(pkast.JoinTypeCross, $1, $4, nil, false)
+
+		var tp pkast.JoinType = pkast.JoinTypeCross
+		var left ast.Node = $1
+		var right ast.Node = $4
+		var qual *joinQual = nil
+		var natural bool = false
+
+		join := &ast.Join{}
+		join.BaseJoinExpr.Left = resultSetNodeOf(left)
+		join.BaseJoinExpr.Right = resultSetNodeOf(right)
+		join.BaseJoinExpr.Type = tp
+		join.BaseJoinExpr.Natural = natural
+
+		if qual != nil {
+			join.On = qual.on
+			join.Using = qual.using
+			join.UsingAlias = qual.alias
+		}
+		$$ = (ast.Node)(join)
 		}
 	| TableRef JoinType JOIN TableRef JoinQual
 		{
-		$$ = makeJoin($2, $1, $4, $5, false)
+
+		var tp pkast.JoinType = $2
+		var left ast.Node = $1
+		var right ast.Node = $4
+		var qual *joinQual = $5
+		var natural bool = false
+
+		join := &ast.Join{}
+		join.BaseJoinExpr.Left = resultSetNodeOf(left)
+		join.BaseJoinExpr.Right = resultSetNodeOf(right)
+		join.BaseJoinExpr.Type = tp
+		join.BaseJoinExpr.Natural = natural
+
+		if qual != nil {
+			join.On = qual.on
+			join.Using = qual.using
+			join.UsingAlias = qual.alias
+		}
+		$$ = (ast.Node)(join)
 		}
 	| TableRef JOIN TableRef JoinQual
 		{
-		$$ = makeJoin(pkast.JoinTypeInner, $1, $3, $4, false)
+
+		var tp pkast.JoinType = pkast.JoinTypeInner
+		var left ast.Node = $1
+		var right ast.Node = $3
+		var qual *joinQual = $4
+		var natural bool = false
+
+		join := &ast.Join{}
+		join.BaseJoinExpr.Left = resultSetNodeOf(left)
+		join.BaseJoinExpr.Right = resultSetNodeOf(right)
+		join.BaseJoinExpr.Type = tp
+		join.BaseJoinExpr.Natural = natural
+
+		if qual != nil {
+			join.On = qual.on
+			join.Using = qual.using
+			join.UsingAlias = qual.alias
+		}
+		$$ = (ast.Node)(join)
 		}
 	| TableRef NATURAL JoinType JOIN TableRef
 		{
-		$$ = makeJoin($3, $1, $5, nil, true)
+
+		var tp pkast.JoinType = $3
+		var left ast.Node = $1
+		var right ast.Node = $5
+		var qual *joinQual = nil
+		var natural bool = true
+
+		join := &ast.Join{}
+		join.BaseJoinExpr.Left = resultSetNodeOf(left)
+		join.BaseJoinExpr.Right = resultSetNodeOf(right)
+		join.BaseJoinExpr.Type = tp
+		join.BaseJoinExpr.Natural = natural
+
+		if qual != nil {
+			join.On = qual.on
+			join.Using = qual.using
+			join.UsingAlias = qual.alias
+		}
+		$$ = (ast.Node)(join)
 		}
 	| TableRef NATURAL JOIN TableRef
 		{
-		$$ = makeJoin(pkast.JoinTypeInner, $1, $4, nil, true)
+
+		var tp pkast.JoinType = pkast.JoinTypeInner
+		var left ast.Node = $1
+		var right ast.Node = $4
+		var qual *joinQual = nil
+		var natural bool = true
+
+		join := &ast.Join{}
+		join.BaseJoinExpr.Left = resultSetNodeOf(left)
+		join.BaseJoinExpr.Right = resultSetNodeOf(right)
+		join.BaseJoinExpr.Type = tp
+		join.BaseJoinExpr.Natural = natural
+
+		if qual != nil {
+			join.On = qual.on
+			join.Using = qual.using
+			join.UsingAlias = qual.alias
+		}
+		$$ = (ast.Node)(join)
 		}
 	;
 
@@ -9266,23 +12116,137 @@ JoinQual:
 TableName:
 	QualifiedName
 		{
-		$$ = makeTableSource(yylex, $1, yyVAL.span)
+
+		var l yyLexer = yylex
+		var names *ast.List = $1
+		var resultSpan loc.Span = yyVAL.span
+
+		parts := make([]lex.Ident, 0, len(names.Items))
+		for _, item := range names.Items {
+			if name, ok := item.(*ast.String); ok {
+				parts = append(parts, syntaxIdent(l, name.Str, name.Span()))
+			}
+		}
+		var qualifiedName ast.QualifiedName = syntaxName(parts...)
+
+		tableName := &ast.TableName{}
+		tableName.BaseTableRef.Name = qualifiedName
+
+		tableName.SetSpan(qualifiedName.Span)
+		var source ast.ResultSetNode = (*ast.TableName)(tableName)
+
+		var sourceSpan loc.Span = resultSpan
+
+		table := &ast.TableSource{}
+		table.BaseTableSource.Source = source
+		table.BaseTableSource.Alias = lex.Ident{Span: loc.InvalidSpan()}
+
+		table.SetSpan(sourceSpan)
+		tableSource := (*ast.TableSource)(table)
+
+		$$ = (*ast.TableSource)(tableSource)
 		}
 	| QualifiedName '*'
 		{
-		$$ = makeTableSource(yylex, $1, yyVAL.span)
+
+		var l yyLexer = yylex
+		var names *ast.List = $1
+		var resultSpan loc.Span = yyVAL.span
+
+		parts := make([]lex.Ident, 0, len(names.Items))
+		for _, item := range names.Items {
+			if name, ok := item.(*ast.String); ok {
+				parts = append(parts, syntaxIdent(l, name.Str, name.Span()))
+			}
+		}
+		var qualifiedName ast.QualifiedName = syntaxName(parts...)
+
+		tableName := &ast.TableName{}
+		tableName.BaseTableRef.Name = qualifiedName
+
+		tableName.SetSpan(qualifiedName.Span)
+		var source ast.ResultSetNode = (*ast.TableName)(tableName)
+
+		var sourceSpan loc.Span = resultSpan
+
+		table := &ast.TableSource{}
+		table.BaseTableSource.Source = source
+		table.BaseTableSource.Alias = lex.Ident{Span: loc.InvalidSpan()}
+
+		table.SetSpan(sourceSpan)
+		tableSource := (*ast.TableSource)(table)
+
+		$$ = (*ast.TableSource)(tableSource)
 		}
 	| ONLY QualifiedName
 		{
-		ts := makeTableSource(yylex, $2, yyVAL.span)
-		ts.Only = true
-		$$ = ts
+
+		var l yyLexer = yylex
+		var names *ast.List = $2
+		var resultSpan loc.Span = yyVAL.span
+
+		parts := make([]lex.Ident, 0, len(names.Items))
+		for _, item := range names.Items {
+			if name, ok := item.(*ast.String); ok {
+				parts = append(parts, syntaxIdent(l, name.Str, name.Span()))
+			}
+		}
+		var qualifiedName ast.QualifiedName = syntaxName(parts...)
+
+		tableName := &ast.TableName{}
+		tableName.BaseTableRef.Name = qualifiedName
+
+		tableName.SetSpan(qualifiedName.Span)
+		var source ast.ResultSetNode = (*ast.TableName)(tableName)
+
+		var sourceSpan loc.Span = resultSpan
+
+		table := &ast.TableSource{}
+		table.BaseTableSource.Source = source
+		table.BaseTableSource.Alias = lex.Ident{Span: loc.InvalidSpan()}
+
+		table.SetSpan(sourceSpan)
+		nested := (*ast.TableSource)(table)
+
+		tableSource := (*ast.TableSource)(nested)
+
+		tableSource.Only = true
+		$$ = tableSource
 		}
 	| ONLY '(' QualifiedName ')'
 		{
-		ts := makeTableSource(yylex, $3, yyVAL.span)
-		ts.Only = true
-		$$ = ts
+
+		var l yyLexer = yylex
+		var names *ast.List = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		parts := make([]lex.Ident, 0, len(names.Items))
+		for _, item := range names.Items {
+			if name, ok := item.(*ast.String); ok {
+				parts = append(parts, syntaxIdent(l, name.Str, name.Span()))
+			}
+		}
+		var qualifiedName ast.QualifiedName = syntaxName(parts...)
+
+		tableName := &ast.TableName{}
+		tableName.BaseTableRef.Name = qualifiedName
+
+		tableName.SetSpan(qualifiedName.Span)
+		var source ast.ResultSetNode = (*ast.TableName)(tableName)
+
+		var sourceSpan loc.Span = resultSpan
+
+		table := &ast.TableSource{}
+		table.BaseTableSource.Source = source
+		table.BaseTableSource.Alias = lex.Ident{Span: loc.InvalidSpan()}
+
+		table.SetSpan(sourceSpan)
+		nested := (*ast.TableSource)(table)
+
+		tableSource := (*ast.TableSource)(nested)
+
+		tableSource.Only = true
+		$$ = tableSource
 		}
 	;
 
@@ -9297,7 +12261,7 @@ TableAsNameOpt:
 		}
 	;
 
-FuncAliasClause:
+FuncAliasClauseOpt:
 	AliasClause
 		{
 		$$ = $1
@@ -9340,19 +12304,39 @@ AliasClause:
 	;
 
 FuncTable:
-	FuncExprWindowless OptOrdinality
+	FuncExprWindowless OrdinalityOpt
 		{
-		$$ = syntaxTableSource(&ast.TableFunction{
-			Expr:           $1.(ast.ExprNode),
-			WithOrdinality: $2,
-		}, yyVAL.span)
+
+		tableFunction := &ast.TableFunction{}
+		tableFunction.Expr = $1.(ast.ExprNode)
+		tableFunction.WithOrdinality = $2
+		var source ast.ResultSetNode = tableFunction
+
+		var resultSpan loc.Span = yyVAL.span
+
+		tableSource := &ast.TableSource{}
+		tableSource.BaseTableSource.Source = source
+		tableSource.BaseTableSource.Alias = lex.Ident{Span: loc.InvalidSpan()}
+
+		tableSource.SetSpan(resultSpan)
+		$$ = (*ast.TableSource)(tableSource)
 		}
-	| ROWS FROM '(' RowsFromList ')' OptOrdinality
+	| ROWS FROM '(' RowsFromList ')' OrdinalityOpt
 		{
-		$$ = syntaxTableSource(&ast.RowsFromExpr{
-			Functions:      rowsFromFunctions($4),
-			WithOrdinality: $6,
-		}, yyVAL.span)
+
+		expr := &ast.RowsFromExpr{}
+		expr.Functions = rowsFromFunctions($4)
+		expr.WithOrdinality = $6
+		var source ast.ResultSetNode = expr
+
+		var resultSpan loc.Span = yyVAL.span
+
+		tableSource := &ast.TableSource{}
+		tableSource.BaseTableSource.Source = source
+		tableSource.BaseTableSource.Alias = lex.Ident{Span: loc.InvalidSpan()}
+
+		tableSource.SetSpan(resultSpan)
+		$$ = (*ast.TableSource)(tableSource)
 		}
 	;
 
@@ -9368,17 +12352,20 @@ RowsFromList:
 	;
 
 RowsFromItem:
-	FuncExprWindowless OptColDefList
+	FuncExprWindowless ColumnDefinitionListOpt
 		{
-		fn := &ast.TableFunction{Expr: $1.(ast.ExprNode)}
+
+		tableFunction := &ast.TableFunction{}
+		tableFunction.Expr = $1.(ast.ExprNode)
+
 		if $2 != nil {
-			fn.ColDefs = tableFuncElementDefs($2)
+			tableFunction.ColDefs = tableFuncElementDefs($2)
 		}
-		$$ = fn
+		$$ = tableFunction
 		}
 	;
 
-OptColDefList:
+ColumnDefinitionListOpt:
 	AS '(' TableFuncElementList ')'
 		{
 		$$ = $3
@@ -9389,7 +12376,7 @@ OptColDefList:
 		}
 	;
 
-OptOrdinality:
+OrdinalityOpt:
 	WITH_LA ORDINALITY
 		{
 		$$ = true
@@ -9401,18 +12388,19 @@ OptOrdinality:
 	;
 
 TablesampleClause:
-	TABLESAMPLE FunctionName '(' ExpressionList ')' OptRepeatableClause
+	TABLESAMPLE FunctionName '(' ExpressionList ')' RepeatableClauseOpt
 		{
-		$$ = &ast.TableSample{
-			Method:      funcNameString($2),
-			MethodParts: funcNameParts($2),
-			Args:        exprsFromList($4),
-			Repeatable:  $6,
-		}
+
+		tableSample := &ast.TableSample{}
+		tableSample.Method = funcNameString($2)
+		tableSample.MethodParts = funcNameParts($2)
+		tableSample.Args = exprsFromList($4)
+		tableSample.Repeatable = $6
+		$$ = tableSample
 		}
 	;
 
-OptRepeatableClause:
+RepeatableClauseOpt:
 	REPEATABLE '(' AExpr ')'
 		{
 		$$ = $3
@@ -9435,16 +12423,17 @@ WhereClauseOpt:
 		}
 	;
 
-WhereClause:
+WhereOrCurrentOfClauseOpt:
 	WHERE AExpr
 		{
 		$$ = $2
 		}
 	| WHERE CURRENT_P OF CursorName
 		{
-		$$ = &ast.CurrentOfExpr{
-			CursorName: $4,
-		}
+
+		expr := &ast.CurrentOfExpr{}
+		expr.CursorName = $4
+		$$ = expr
 		}
 	| /* EMPTY */
 		{
@@ -9453,8 +12442,8 @@ WhereClause:
 	;
 
 // GROUP BY clause
-GroupByClause:
-	GROUP_P BY SetQuantifier GroupByList
+GroupByClauseOpt:
+	GROUP_P BY SetQuantifierOpt GroupByList
 		{
 		$$ = &GroupClause{
 			Distinct: $3 == SET_QUANTIFIER_DISTINCT,
@@ -9481,56 +12470,86 @@ GroupByList:
 GroupByItem:
 	AExpr
 		{
-		$$ = &ast.GroupItem{BaseGroupItem: pkast.BaseGroupItem{Expr: $1}}
+
+		groupItem := &ast.GroupItem{}
+		groupItem.BaseGroupItem.Expr = $1
+		$$ = groupItem
 		}
 	| EmptyGroupingSet
 		{
-		$$ = &ast.GroupItem{GroupingSet: $1.(*ast.GroupingSet)}
+
+		groupItem := &ast.GroupItem{}
+		groupItem.GroupingSet = $1.(*ast.GroupingSet)
+		$$ = groupItem
 		}
 	| CubeClause
 		{
-		$$ = &ast.GroupItem{GroupingSet: $1.(*ast.GroupingSet)}
+
+		groupItem := &ast.GroupItem{}
+		groupItem.GroupingSet = $1.(*ast.GroupingSet)
+		$$ = groupItem
 		}
 	| RollupClause
 		{
-		$$ = &ast.GroupItem{GroupingSet: $1.(*ast.GroupingSet)}
+
+		groupItem := &ast.GroupItem{}
+		groupItem.GroupingSet = $1.(*ast.GroupingSet)
+		$$ = groupItem
 		}
 	| GroupingSetsClause
 		{
-		$$ = &ast.GroupItem{GroupingSet: $1.(*ast.GroupingSet)}
+
+		groupItem := &ast.GroupItem{}
+		groupItem.GroupingSet = $1.(*ast.GroupingSet)
+		$$ = groupItem
 		}
 	;
 
 EmptyGroupingSet:
 	'(' ')'
 		{
-		$$ = &ast.GroupingSet{Type: ast.GroupingSetEmpty}
+
+		groupingSet := &ast.GroupingSet{}
+		groupingSet.Type = ast.GroupingSetEmpty
+		$$ = groupingSet
 		}
 	;
 
 CubeClause:
 	CUBE '(' ExpressionList ')'
 		{
-		$$ = &ast.GroupingSet{Type: ast.GroupingSetCube, Sets: [][]ast.ExprNode{$3}}
+
+		groupingSet := &ast.GroupingSet{}
+		groupingSet.Type = ast.GroupingSetCube
+		groupingSet.Sets = [][]ast.ExprNode{$3}
+		$$ = groupingSet
 		}
 	;
 
 RollupClause:
 	ROLLUP '(' ExpressionList ')'
 		{
-		$$ = &ast.GroupingSet{Type: ast.GroupingSetRollup, Sets: [][]ast.ExprNode{$3}}
+
+		groupingSet := &ast.GroupingSet{}
+		groupingSet.Type = ast.GroupingSetRollup
+		groupingSet.Sets = [][]ast.ExprNode{$3}
+		$$ = groupingSet
 		}
 	;
 
 GroupingSetsClause:
 	GROUPING SETS '(' GroupByList ')'
 		{
-		$$ = &ast.GroupingSet{Type: ast.GroupingSetSets, Sets: groupingSetsFromList($4)}
+
+		groupingSet := &ast.GroupingSet{}
+		groupingSet.Type = ast.GroupingSetSets
+		groupingSet.Sets = groupingSetsFromList($4)
+		$$ = groupingSet
 		}
 	;
 
 // HAVING clause
-HavingClause:
+HavingClauseOpt:
 	HAVING AExpr
 		{
 		$$ = $2
@@ -9542,7 +12561,7 @@ HavingClause:
 	;
 
 // Sort clause
-OrderBy:
+OrderByClause:
 	ORDER BY ByList
 		{
 		$$ = orderByFromList($3)
@@ -9550,8 +12569,8 @@ OrderBy:
 	;
 
 // optional ORDER BY clause
-OrderByOpt:
-	OrderBy
+OrderByClauseOpt:
+	OrderByClause
 		{
 		$$ = $1
 		}
@@ -9573,34 +12592,41 @@ ByList:
 	;
 
 ByItem:
-	AExpr USING QualAllOp OptNullsOrder
+	AExpr USING QualAllOp NullsOrderOpt
 		{
-		item := &ast.OrderItem{Expr: $1, UseOp: operatorName($3)}
+
+		orderItem := &ast.OrderItem{}
+		orderItem.Expr = $1
+		orderItem.UseOp = operatorName($3)
+
 		switch $4 {
 		case int64(ast.SORTBY_NULLS_FIRST):
-			item.NullOrder = 1
+			orderItem.NullOrder = 1
 		case int64(ast.SORTBY_NULLS_LAST):
-			item.NullOrder = 2
+			orderItem.NullOrder = 2
 		}
-		$$ = item
+		$$ = orderItem
 		}
-	| AExpr Order OptNullsOrder
+	| AExpr SortDirectionOpt NullsOrderOpt
 		{
-		item := &ast.OrderItem{Expr: $1}
+
+		orderItem := &ast.OrderItem{}
+		orderItem.Expr = $1
+
 		if $2 == int64(ast.SORTBY_DESC) {
-			item.Desc = true
+			orderItem.Desc = true
 		}
 		switch $3 {
 		case int64(ast.SORTBY_NULLS_FIRST):
-			item.NullOrder = 1
+			orderItem.NullOrder = 1
 		case int64(ast.SORTBY_NULLS_LAST):
-			item.NullOrder = 2
+			orderItem.NullOrder = 2
 		}
-		$$ = item
+		$$ = orderItem
 		}
 	;
 
-Order:
+SortDirectionOpt:
 	ASC
 		{
 		$$ = int64(ast.SORTBY_ASC)
@@ -9642,7 +12668,14 @@ SelectLimit:
 LimitClause:
 	LIMIT SelectLimitValue
 		{
-		$$ = limitValueClause($2)
+
+		var count ast.ExprNode = $2
+
+		$$ = (*SelectLimit)(&SelectLimit{
+			LimitCount:  count,
+			LimitOption: ast.LIMIT_OPTION_COUNT,
+		})
+
 		}
 	| LIMIT SelectLimitValue ',' SelectOffsetValue
 		{
@@ -9738,7 +12771,7 @@ SelectFetchFirstValue:
 		}
 	;
 
-OptSelectLimit:
+SelectLimitOpt:
 	SelectLimit
 		{
 		$$ = $1
@@ -9763,7 +12796,7 @@ ForLockingClause:
 		}
 	;
 
-OptForLockingClause:
+ForLockingClauseOpt:
 	ForLockingClause
 		{
 		$$ = $1
@@ -9786,13 +12819,14 @@ ForLockingItems:
 	;
 
 ForLockingItem:
-	ForLockingStrength LockedRelsList OptNowaitOrSkip
+	ForLockingStrength LockedRelsListOpt LockWaitPolicyOpt
 		{
-		$$ = &ast.LockingClause{
-			LockedRels: $2,
-			Strength:   int($1),
-			WaitPolicy: int($3),
-		}
+
+		lockingClause := &ast.LockingClause{}
+		lockingClause.LockedRels = $2
+		lockingClause.Strength = int($1)
+		lockingClause.WaitPolicy = int($3)
+		$$ = lockingClause
 		}
 	;
 
@@ -9815,7 +12849,7 @@ ForLockingStrength:
 		}
 	;
 
-LockedRelsList:
+LockedRelsListOpt:
 	OF QualifiedNameList
 		{
 		$$ = $2
@@ -9826,7 +12860,7 @@ LockedRelsList:
 		}
 	;
 
-OptNowaitOrSkip:
+LockWaitPolicyOpt:
 	NOWAIT
 		{
 		$$ = int64(ast.LockWaitError)
@@ -9849,292 +12883,972 @@ AExpr:
 		}
 	| AExpr '+' AExpr
 		{
-		$$ = binaryExpr(opcode.Plus, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.Plus
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| AExpr '-' AExpr
 		{
-		$$ = binaryExpr(opcode.Minus, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.Minus
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| AExpr '*' AExpr
 		{
-		$$ = binaryExpr(opcode.Mul, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.Mul
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| AExpr '/' AExpr
 		{
-		$$ = binaryExpr(opcode.Div, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.Div
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| AExpr '%' AExpr
 		{
-		$$ = binaryExpr(opcode.Mod, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.Mod
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| AExpr '^' AExpr
 		{
-		$$ = binaryExpr(opcode.Xor, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.Xor
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| AExpr '<' AExpr
 		{
-		$$ = binaryExpr(opcode.LT, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.LT
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| AExpr '>' AExpr
 		{
-		$$ = binaryExpr(opcode.GT, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.GT
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| AExpr '=' AExpr
 		{
-		$$ = binaryExpr(opcode.EQ, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.EQ
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| AExpr LESS_EQUALS AExpr
 		{
-		$$ = binaryExpr(opcode.LE, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.LE
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| AExpr GREATER_EQUALS AExpr
 		{
-		$$ = binaryExpr(opcode.GE, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.GE
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| AExpr NOT_EQUALS AExpr
 		{
-		$$ = binaryExpr(opcode.NE, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.NE
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| AExpr QualOp AExpr %prec Op
 		{
-		$$ = operatorExpr(operatorName($2), $1, $3)
+
+		var opName string = operatorName($2)
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+
+		var expr ast.ExprNode
+		switch opName {
+		case "~~":
+			patternExpr := &ast.PatternLikeExpr{}
+			patternExpr.Expr = left
+			patternExpr.Pattern = right
+			expr = patternExpr
+
+		case "!~~":
+			patternExpr := &ast.PatternLikeExpr{}
+			patternExpr.Expr = left
+			patternExpr.Pattern = right
+			patternExpr.Not = true
+			expr = patternExpr
+
+		case "~~*":
+			patternExpr := &ast.PatternLikeExpr{}
+			patternExpr.Expr = left
+			patternExpr.Pattern = right
+			patternExpr.ILike = true
+			expr = patternExpr
+
+		case "!~~*":
+			patternExpr := &ast.PatternLikeExpr{}
+			patternExpr.Expr = left
+			patternExpr.Pattern = right
+			patternExpr.Not = true
+			patternExpr.ILike = true
+			expr = patternExpr
+
+		default:
+			var binaryOperatorName string = opName
+			var leftOperand ast.ExprNode = left
+			var rightOperand ast.ExprNode = right
+			binaryExpr := &ast.BinaryOperationExpr{}
+			binaryExpr.OpName = binaryOperatorName
+			binaryExpr.BaseBinaryExpr.Left = leftOperand
+			binaryExpr.BaseBinaryExpr.Right = rightOperand
+			expr = (*ast.BinaryOperationExpr)(binaryExpr)
+
+		}
+		$$ = (ast.ExprNode)(expr)
 		}
 	| QualOp AExpr %prec Op
 		{
-		$$ = ast.NewUnaryOperationExprByName(operatorName($1), $2)
+
+		var name string = operatorName($1)
+		var v ast.ExprNode = $2
+		expr := &ast.UnaryOperationExpr{}
+		expr.OpName = name
+		expr.BaseUnaryExpr.Expr = v
+		$$ = (*ast.UnaryOperationExpr)(expr)
 		}
 	| AExpr AND AExpr
 		{
-		$$ = binaryExpr(opcode.LogicAnd, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.LogicAnd
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| AExpr OR AExpr
 		{
-		$$ = binaryExpr(opcode.LogicOr, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.LogicOr
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| NOT AExpr
 		{
-		$$ = ast.NewUnaryOperationExpr(opcode.Not, $2)
+
+		var op opcode.Op = opcode.Not
+		var v ast.ExprNode = $2
+		expr := &ast.UnaryOperationExpr{}
+		expr.Op = op
+		expr.BaseUnaryExpr.Expr = v
+		$$ = (*ast.UnaryOperationExpr)(expr)
 		}
 	| NOT_LA AExpr %prec NOT
 		{
-		$$ = ast.NewUnaryOperationExpr(opcode.Not, $2)
+
+		var op opcode.Op = opcode.Not
+		var v ast.ExprNode = $2
+		expr := &ast.UnaryOperationExpr{}
+		expr.Op = op
+		expr.BaseUnaryExpr.Expr = v
+		$$ = (*ast.UnaryOperationExpr)(expr)
 		}
 	| AExpr IS NULL_P
 		{
-		$$ = isNullExpr($1, false, yyVAL.span)
+
+		var operand ast.ExprNode = $1
+		var not bool = false
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.IsNullExpr{}
+		expr.Expr = operand
+		expr.Not = not
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.IsNullExpr)(expr)
 		}
 	| AExpr IS NOT NULL_P
 		{
-		$$ = isNullExpr($1, true, yyVAL.span)
+
+		var operand ast.ExprNode = $1
+		var not bool = true
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.IsNullExpr{}
+		expr.Expr = operand
+		expr.Not = not
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.IsNullExpr)(expr)
 		}
 	| AExpr IS TRUE_P
 		{
-		$$ = isTruthExpr($1, false, 1, yyVAL.span)
+
+		var operand ast.ExprNode = $1
+		var not bool = false
+		var truth int64 = 1
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.IsTruthExpr{}
+		expr.Expr = operand
+		expr.Not = not
+		expr.True = truth
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.IsTruthExpr)(expr)
 		}
 	| AExpr IS FALSE_P
 		{
-		$$ = isTruthExpr($1, false, 0, yyVAL.span)
+
+		var operand ast.ExprNode = $1
+		var not bool = false
+		var truth int64 = 0
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.IsTruthExpr{}
+		expr.Expr = operand
+		expr.Not = not
+		expr.True = truth
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.IsTruthExpr)(expr)
 		}
 	| AExpr IS NOT TRUE_P %prec IS
 		{
-		$$ = isTruthExpr($1, true, 1, yyVAL.span)
+
+		var operand ast.ExprNode = $1
+		var not bool = true
+		var truth int64 = 1
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.IsTruthExpr{}
+		expr.Expr = operand
+		expr.Not = not
+		expr.True = truth
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.IsTruthExpr)(expr)
 		}
 	| AExpr IS NOT FALSE_P %prec IS
 		{
-		$$ = isTruthExpr($1, true, 0, yyVAL.span)
+
+		var operand ast.ExprNode = $1
+		var not bool = true
+		var truth int64 = 0
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.IsTruthExpr{}
+		expr.Expr = operand
+		expr.Not = not
+		expr.True = truth
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.IsTruthExpr)(expr)
 		}
 	| AExpr IS UNKNOWN %prec IS
 		{
-		$$ = isTruthExpr($1, true, 0, yyVAL.span)
+
+		var operand ast.ExprNode = $1
+		var not bool = true
+		var truth int64 = 0
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.IsTruthExpr{}
+		expr.Expr = operand
+		expr.Not = not
+		expr.True = truth
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.IsTruthExpr)(expr)
 		}
 	| AExpr IS NOT UNKNOWN %prec IS
 		{
-		$$ = isTruthExpr($1, false, 1, yyVAL.span)
+
+		var operand ast.ExprNode = $1
+		var not bool = false
+		var truth int64 = 1
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.IsTruthExpr{}
+		expr.Expr = operand
+		expr.Not = not
+		expr.True = truth
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.IsTruthExpr)(expr)
 		}
 	| AExpr ISNULL
 		{
-		$$ = isNullExpr($1, false, yyVAL.span)
+
+		var operand ast.ExprNode = $1
+		var not bool = false
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.IsNullExpr{}
+		expr.Expr = operand
+		expr.Not = not
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.IsNullExpr)(expr)
 		}
 	| AExpr NOTNULL
 		{
-		$$ = isNullExpr($1, true, yyVAL.span)
+
+		var operand ast.ExprNode = $1
+		var not bool = true
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.IsNullExpr{}
+		expr.Expr = operand
+		expr.Not = not
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.IsNullExpr)(expr)
 		}
 	| AExpr IS DISTINCT FROM AExpr %prec IS
 		{
-		$$ = ast.NewBinaryOperationExprByName("IS DISTINCT FROM", $1, $5)
+
+		var name string = "IS DISTINCT FROM"
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $5
+		expr := &ast.BinaryOperationExpr{}
+		expr.OpName = name
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| AExpr IS NOT DISTINCT FROM AExpr %prec IS
 		{
-		$$ = ast.NewBinaryOperationExprByName("IS NOT DISTINCT FROM", $1, $6)
+
+		var name string = "IS NOT DISTINCT FROM"
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $6
+		expr := &ast.BinaryOperationExpr{}
+		expr.OpName = name
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| Row OVERLAPS Row
 		{
+
 		args := append(rowValues($1), rowValues($3)...)
-		$$ = ast.NewFuncCallExpr("overlaps", args...)
+		var name string = "overlaps"
+		var callArgs []ast.ExprNode = args
+
+		parts := strings.Split(name, ".")
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		expr := &ast.FuncCallExpr{}
+		qualifiedName := ast.QualifiedName{}
+		qualifiedName.Parts = idents
+		expr.BaseCallExpr.Name = qualifiedName
+		expr.BaseCallExpr.Args = callArgs
+		$$ = (*ast.FuncCallExpr)(expr)
 		}
 	| AExpr IS DOCUMENT_P %prec IS
 		{
-		$$ = &ast.XmlExpr{
-			Op:       ast.IS_DOCUMENT,
-			Args:     makeList($1),
-			Location: -1,
-		}
+
+		expr := &ast.XmlExpr{}
+		expr.Op = ast.IS_DOCUMENT
+		expr.Args = makeList($1)
+		expr.Location = -1
+		$$ = expr
 		}
 	| AExpr IS NOT DOCUMENT_P %prec IS
 		{
-		$$ = ast.NewUnaryOperationExpr(opcode.Not, &ast.XmlExpr{
-			Op:       ast.IS_DOCUMENT,
-			Args:     makeList($1),
-			Location: -1,
-		})
+
+		var op opcode.Op = opcode.Not
+		xmlExpr := &ast.XmlExpr{}
+		xmlExpr.Op = ast.IS_DOCUMENT
+		xmlExpr.Args = makeList($1)
+		xmlExpr.Location = -1
+		var v ast.ExprNode = xmlExpr
+
+		expr := &ast.UnaryOperationExpr{}
+		expr.Op = op
+		expr.BaseUnaryExpr.Expr = v
+		$$ = (*ast.UnaryOperationExpr)(expr)
 		}
 	| AExpr IS JSONPredicateTypeConstraint JSONKeyUniquenessConstraintOpt %prec IS
 		{
-		$$ = &ast.JsonIsPredicate{
-			Expr:       $1,
-			ItemType:   jsonValueType($3),
-			UniqueKeys: $4 != 0,
-			Location:   -1,
-		}
+
+		jsonIsPredicate := &ast.JsonIsPredicate{}
+		jsonIsPredicate.Expr = $1
+		jsonIsPredicate.ItemType = jsonValueType($3)
+		jsonIsPredicate.UniqueKeys = $4 != 0
+		jsonIsPredicate.Location = -1
+		$$ = jsonIsPredicate
 		}
 	| AExpr IS NOT JSONPredicateTypeConstraint JSONKeyUniquenessConstraintOpt %prec IS
 		{
-		$$ = ast.NewUnaryOperationExpr(opcode.Not, &ast.JsonIsPredicate{
-			Expr:       $1,
-			ItemType:   jsonValueType($4),
-			UniqueKeys: $5 != 0,
-			Location:   -1,
-		})
+
+		var op opcode.Op = opcode.Not
+		jsonIsPredicate := &ast.JsonIsPredicate{}
+		jsonIsPredicate.Expr = $1
+		jsonIsPredicate.ItemType = jsonValueType($4)
+		jsonIsPredicate.UniqueKeys = $5 != 0
+		jsonIsPredicate.Location = -1
+		var v ast.ExprNode = jsonIsPredicate
+
+		expr := &ast.UnaryOperationExpr{}
+		expr.Op = op
+		expr.BaseUnaryExpr.Expr = v
+		$$ = (*ast.UnaryOperationExpr)(expr)
 		}
 	| AExpr IS UnicodeNormalForm NORMALIZED %prec IS
 		{
-		$$ = ast.NewFuncCallExpr("pg_catalog.is_normalized", $1, ast.NewValueExpr($3))
+
+		var name string = "pg_catalog.is_normalized"
+		var args []ast.ExprNode = []ast.ExprNode{$1, ast.NewValueExpr($3)}
+
+		parts := strings.Split(name, ".")
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		expr := &ast.FuncCallExpr{}
+		qualifiedName := ast.QualifiedName{}
+		qualifiedName.Parts = idents
+		expr.BaseCallExpr.Name = qualifiedName
+		expr.BaseCallExpr.Args = args
+		$$ = (*ast.FuncCallExpr)(expr)
 		}
 	| AExpr IS NOT UnicodeNormalForm NORMALIZED %prec IS
 		{
-		$$ = ast.NewUnaryOperationExpr(opcode.Not,
-			ast.NewFuncCallExpr("pg_catalog.is_normalized", $1, ast.NewValueExpr($3)))
+
+		var op opcode.Op = opcode.Not
+		var name string = "pg_catalog.is_normalized"
+		var args []ast.ExprNode = []ast.ExprNode{$1, ast.NewValueExpr($3)}
+
+		parts := strings.Split(name, ".")
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		funcCallExpr := &ast.FuncCallExpr{}
+		qualifiedName := ast.QualifiedName{}
+		qualifiedName.Parts = idents
+		funcCallExpr.BaseCallExpr.Name = qualifiedName
+		funcCallExpr.BaseCallExpr.Args = args
+		var v ast.ExprNode = (*ast.FuncCallExpr)(funcCallExpr)
+
+		expr := &ast.UnaryOperationExpr{}
+		expr.Op = op
+		expr.BaseUnaryExpr.Expr = v
+		$$ = (*ast.UnaryOperationExpr)(expr)
 		}
 	| AExpr IS NORMALIZED %prec IS
 		{
-		$$ = ast.NewFuncCallExpr("pg_catalog.is_normalized", $1, ast.NewValueExpr("NFC"))
+
+		var name string = "pg_catalog.is_normalized"
+		var args []ast.ExprNode = []ast.ExprNode{$1, ast.NewValueExpr("NFC")}
+
+		parts := strings.Split(name, ".")
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		expr := &ast.FuncCallExpr{}
+		qualifiedName := ast.QualifiedName{}
+		qualifiedName.Parts = idents
+		expr.BaseCallExpr.Name = qualifiedName
+		expr.BaseCallExpr.Args = args
+		$$ = (*ast.FuncCallExpr)(expr)
 		}
 	| AExpr IS NOT NORMALIZED %prec IS
 		{
-		$$ = ast.NewUnaryOperationExpr(opcode.Not,
-			ast.NewFuncCallExpr("pg_catalog.is_normalized", $1, ast.NewValueExpr("NFC")))
+
+		var op opcode.Op = opcode.Not
+		var name string = "pg_catalog.is_normalized"
+		var args []ast.ExprNode = []ast.ExprNode{$1, ast.NewValueExpr("NFC")}
+
+		parts := strings.Split(name, ".")
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		funcCallExpr := &ast.FuncCallExpr{}
+		qualifiedName := ast.QualifiedName{}
+		qualifiedName.Parts = idents
+		funcCallExpr.BaseCallExpr.Name = qualifiedName
+		funcCallExpr.BaseCallExpr.Args = args
+		var v ast.ExprNode = (*ast.FuncCallExpr)(funcCallExpr)
+
+		expr := &ast.UnaryOperationExpr{}
+		expr.Op = op
+		expr.BaseUnaryExpr.Expr = v
+		$$ = (*ast.UnaryOperationExpr)(expr)
 		}
 	| AExpr LIKE AExpr %prec LIKE
 		{
-		$$ = &ast.PatternLikeExpr{Expr: $1, Pattern: $3}
+
+		expr := &ast.PatternLikeExpr{}
+		expr.Expr = $1
+		expr.Pattern = $3
+		$$ = expr
 		}
 	| AExpr LIKE AExpr ESCAPE AExpr %prec LIKE
 		{
-		$$ = &ast.PatternLikeExpr{Expr: $1, Pattern: $3, Escape: $5}
+
+		expr := &ast.PatternLikeExpr{}
+		expr.Expr = $1
+		expr.Pattern = $3
+		expr.Escape = $5
+		$$ = expr
 		}
 	| AExpr NOT_LA LIKE AExpr %prec NOT_LA
 		{
-		$$ = &ast.PatternLikeExpr{Expr: $1, Pattern: $4, Not: true}
+
+		expr := &ast.PatternLikeExpr{}
+		expr.Expr = $1
+		expr.Pattern = $4
+		expr.Not = true
+		$$ = expr
 		}
 	| AExpr NOT_LA LIKE AExpr ESCAPE AExpr %prec NOT_LA
 		{
-		$$ = &ast.PatternLikeExpr{Expr: $1, Pattern: $4, Not: true, Escape: $6}
+
+		expr := &ast.PatternLikeExpr{}
+		expr.Expr = $1
+		expr.Pattern = $4
+		expr.Not = true
+		expr.Escape = $6
+		$$ = expr
 		}
 	| AExpr ILIKE AExpr %prec ILIKE
 		{
-		$$ = &ast.PatternLikeExpr{Expr: $1, Pattern: $3, ILike: true}
+
+		expr := &ast.PatternLikeExpr{}
+		expr.Expr = $1
+		expr.Pattern = $3
+		expr.ILike = true
+		$$ = expr
 		}
 	| AExpr ILIKE AExpr ESCAPE AExpr %prec ILIKE
 		{
-		$$ = &ast.PatternLikeExpr{Expr: $1, Pattern: $3, ILike: true, Escape: $5}
+
+		expr := &ast.PatternLikeExpr{}
+		expr.Expr = $1
+		expr.Pattern = $3
+		expr.ILike = true
+		expr.Escape = $5
+		$$ = expr
 		}
 	| AExpr NOT_LA ILIKE AExpr %prec NOT_LA
 		{
-		$$ = &ast.PatternLikeExpr{Expr: $1, Pattern: $4, Not: true, ILike: true}
+
+		expr := &ast.PatternLikeExpr{}
+		expr.Expr = $1
+		expr.Pattern = $4
+		expr.Not = true
+		expr.ILike = true
+		$$ = expr
 		}
 	| AExpr NOT_LA ILIKE AExpr ESCAPE AExpr %prec NOT_LA
 		{
-		$$ = &ast.PatternLikeExpr{Expr: $1, Pattern: $4, Not: true, ILike: true, Escape: $6}
+
+		expr := &ast.PatternLikeExpr{}
+		expr.Expr = $1
+		expr.Pattern = $4
+		expr.Not = true
+		expr.ILike = true
+		expr.Escape = $6
+		$$ = expr
 		}
 	| AExpr SIMILAR TO AExpr %prec SIMILAR
 		{
-		$$ = &ast.PatternRegexpExpr{Expr: $1, Pattern: $4}
+
+		expr := &ast.PatternRegexpExpr{}
+		expr.Expr = $1
+		expr.Pattern = $4
+		$$ = expr
 		}
 	| AExpr SIMILAR TO AExpr ESCAPE AExpr %prec SIMILAR
 		{
-		$$ = &ast.PatternRegexpExpr{Expr: $1, Pattern: $4, Escape: $6}
+
+		expr := &ast.PatternRegexpExpr{}
+		expr.Expr = $1
+		expr.Pattern = $4
+		expr.Escape = $6
+		$$ = expr
 		}
 	| AExpr NOT_LA SIMILAR TO AExpr %prec NOT_LA
 		{
-		$$ = &ast.PatternRegexpExpr{Expr: $1, Pattern: $5, Not: true}
+
+		expr := &ast.PatternRegexpExpr{}
+		expr.Expr = $1
+		expr.Pattern = $5
+		expr.Not = true
+		$$ = expr
 		}
 	| AExpr NOT_LA SIMILAR TO AExpr ESCAPE AExpr %prec NOT_LA
 		{
-		$$ = &ast.PatternRegexpExpr{Expr: $1, Pattern: $5, Not: true, Escape: $7}
+
+		expr := &ast.PatternRegexpExpr{}
+		expr.Expr = $1
+		expr.Pattern = $5
+		expr.Not = true
+		expr.Escape = $7
+		$$ = expr
 		}
-	| AExpr BETWEEN OptAsymmetric BExpr AND AExpr %prec BETWEEN
+	| AExpr BETWEEN AsymmetricOpt BExpr AND AExpr %prec BETWEEN
 		{
-		$$ = betweenExpr($1, $4, $6, false, yyVAL.span)
+
+		var operand ast.ExprNode = $1
+		var left ast.ExprNode = $4
+		var right ast.ExprNode = $6
+		var not bool = false
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BetweenExpr{}
+		expr.Expr = operand
+		expr.Left = left
+		expr.Right = right
+		expr.Not = not
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BetweenExpr)(expr)
 		}
-	| AExpr NOT_LA BETWEEN OptAsymmetric BExpr AND AExpr %prec NOT_LA
+	| AExpr NOT_LA BETWEEN AsymmetricOpt BExpr AND AExpr %prec NOT_LA
 		{
-		$$ = betweenExpr($1, $5, $7, true, yyVAL.span)
+
+		var operand ast.ExprNode = $1
+		var left ast.ExprNode = $5
+		var right ast.ExprNode = $7
+		var not bool = true
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BetweenExpr{}
+		expr.Expr = operand
+		expr.Left = left
+		expr.Right = right
+		expr.Not = not
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BetweenExpr)(expr)
 		}
 	| AExpr BETWEEN SYMMETRIC BExpr AND AExpr %prec BETWEEN
 		{
-		$$ = &ast.BetweenExpr{Expr: $1, Left: $4, Right: $6, Symmetric: true}
+
+		expr := &ast.BetweenExpr{}
+		expr.Expr = $1
+		expr.Left = $4
+		expr.Right = $6
+		expr.Symmetric = true
+		$$ = expr
 		}
 	| AExpr NOT_LA BETWEEN SYMMETRIC BExpr AND AExpr %prec NOT_LA
 		{
-		$$ = &ast.BetweenExpr{Expr: $1, Left: $5, Right: $7, Not: true, Symmetric: true}
+
+		expr := &ast.BetweenExpr{}
+		expr.Expr = $1
+		expr.Left = $5
+		expr.Right = $7
+		expr.Not = true
+		expr.Symmetric = true
+		$$ = expr
 		}
 	| AExpr IN_P '(' ExpressionList ')'
 		{
-		$$ = patternInExpr($1, $4, nil, false, yyVAL.span)
+
+		var operand ast.ExprNode = $1
+		var list []ast.ExprNode = $4
+		var subquery ast.ExprNode = nil
+		var not bool = false
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.PatternInExpr{}
+		expr.Expr = operand
+		expr.List = list
+		expr.Sel = subquery
+		expr.Not = not
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.PatternInExpr)(expr)
 		}
 	| AExpr NOT_LA IN_P '(' ExpressionList ')' %prec NOT_LA
 		{
-		$$ = patternInExpr($1, $5, nil, true, yyVAL.span)
+
+		var operand ast.ExprNode = $1
+		var list []ast.ExprNode = $5
+		var subquery ast.ExprNode = nil
+		var not bool = true
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.PatternInExpr{}
+		expr.Expr = operand
+		expr.List = list
+		expr.Sel = subquery
+		expr.Not = not
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.PatternInExpr)(expr)
 		}
 	| AExpr IN_P SelectWithParens
 		{
-		$$ = patternInExpr($1, nil, &ast.SubqueryExpr{Query: $3.(ast.ResultSetNode)}, false, yyVAL.span)
+
+		var operand ast.ExprNode = $1
+		var list []ast.ExprNode = nil
+		subqueryExpr := &ast.SubqueryExpr{}
+		subqueryExpr.Query = $3.(ast.ResultSetNode)
+		var subquery ast.ExprNode = subqueryExpr
+
+		var not bool = false
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.PatternInExpr{}
+		expr.Expr = operand
+		expr.List = list
+		expr.Sel = subquery
+		expr.Not = not
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.PatternInExpr)(expr)
 		}
 	| AExpr NOT_LA IN_P SelectWithParens %prec NOT_LA
 		{
-		$$ = patternInExpr($1, nil, &ast.SubqueryExpr{Query: $4.(ast.ResultSetNode)}, true, yyVAL.span)
+
+		var operand ast.ExprNode = $1
+		var list []ast.ExprNode = nil
+		subqueryExpr := &ast.SubqueryExpr{}
+		subqueryExpr.Query = $4.(ast.ResultSetNode)
+		var subquery ast.ExprNode = subqueryExpr
+
+		var not bool = true
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.PatternInExpr{}
+		expr.Expr = operand
+		expr.List = list
+		expr.Sel = subquery
+		expr.Not = not
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.PatternInExpr)(expr)
 		}
 	| AExpr SubqueryOp SubType SelectWithParens %prec Op
 		{
+
 		name := operatorName($2)
-		$$ = &ast.CompareSubqueryExpr{
-			L:      $1,
-			Op:     compareOpcode(name),
-			OpName: name,
-			R:      &ast.SubqueryExpr{Query: $4.(ast.ResultSetNode)},
-			All:    $3 == int64(ast.ALL_SUBLINK),
-		}
+		expr := &ast.CompareSubqueryExpr{}
+		expr.L = $1
+		expr.Op = compareOpcode(name)
+		expr.OpName = name
+		r := &ast.SubqueryExpr{}
+		r.Query = $4.(ast.ResultSetNode)
+		expr.R = r
+		expr.All = $3 == int64(ast.ALL_SUBLINK)
+		$$ = expr
 		}
 	| AExpr SubqueryOp SubType '(' AExpr ')' %prec Op
 		{
-		$$ = ast.NewBinaryOperationExprByName(operatorName($2)+" "+subTypeName($3), $1, $5)
+
+		var name string = operatorName($2) + " " + subTypeName($3)
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $5
+		expr := &ast.BinaryOperationExpr{}
+		expr.OpName = name
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
-	| UNIQUE OptUniqueNullTreatment SelectWithParens
+	| UNIQUE UniqueNullTreatmentOpt SelectWithParens
 		{
 		yylex.Error("UNIQUE predicate is not yet implemented")
 		$$ = nil
 		}
 	| AExpr COLLATE AnyName
 		{
-		$$ = &ast.CollateExpr{Expr: $1, Collation: nameListString($3)}
+
+		expr := &ast.CollateExpr{}
+		expr.Expr = $1
+		expr.Collation = nameListString($3)
+		$$ = expr
 		}
 	| AExpr AT TIME ZONE AExpr %prec AT
 		{
-		$$ = ast.NewFuncCallExpr("timezone", $5, $1)
+
+		var name string = "timezone"
+		var args []ast.ExprNode = []ast.ExprNode{$5, $1}
+
+		parts := strings.Split(name, ".")
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		expr := &ast.FuncCallExpr{}
+		qualifiedName := ast.QualifiedName{}
+		qualifiedName.Parts = idents
+		expr.BaseCallExpr.Name = qualifiedName
+		expr.BaseCallExpr.Args = args
+		$$ = (*ast.FuncCallExpr)(expr)
 		}
 	| AExpr AT LOCAL %prec AT
 		{
-		$$ = ast.NewFuncCallExpr("timezone", $1)
+
+		var name string = "timezone"
+		var args []ast.ExprNode = []ast.ExprNode{$1}
+
+		parts := strings.Split(name, ".")
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		expr := &ast.FuncCallExpr{}
+		qualifiedName := ast.QualifiedName{}
+		qualifiedName.Parts = idents
+		expr.BaseCallExpr.Name = qualifiedName
+		expr.BaseCallExpr.Args = args
+		$$ = (*ast.FuncCallExpr)(expr)
 		}
 	| DEFAULT
 		{
@@ -10142,25 +13856,38 @@ AExpr:
 		}
 	| AExpr '[' AExpr ']'
 		{
-		$$ = &ast.A_Indirection{
-			Arg:         $1,
-			Indirection: makeList(&ast.A_Indices{Uidx: $3}),
+
+		indirection := &ast.A_Indirection{}
+		indirection.Arg = $1
+		indices := &ast.A_Indices{}
+		indices.Uidx = $3
+		indirection.Indirection = makeList(indices)
+		$$ = indirection
+
 		}
-		}
-	| AExpr '[' OptSliceBound ':' OptSliceBound ']'
+	| AExpr '[' SliceBoundOpt ':' SliceBoundOpt ']'
 		{
-		$$ = &ast.A_Indirection{
-			Arg: $1,
-			Indirection: makeList(&ast.A_Indices{
-				IsSlice: true,
-				Lidx:    $3,
-				Uidx:    $5,
-			}),
-		}
+
+		indirection := &ast.A_Indirection{}
+		indirection.Arg = $1
+		indices := &ast.A_Indices{}
+		indices.IsSlice = true
+		indices.Lidx = $3
+		indices.Uidx = $5
+		indirection.Indirection = makeList(indices)
+		$$ = indirection
+
 		}
 	| AExpr TYPECAST Typename
 		{
-		$$ = ast.NewTypeCastExpr($1, $3)
+
+		var operand ast.ExprNode = $1
+		var tp *types.FieldType = $3
+		expr := &ast.FuncCastExpr{}
+		expr.Expr = operand
+		expr.Tp = tp
+		expr.FunctionType = ast.CastFunction
+		$$ = (*ast.FuncCastExpr)(expr)
 		}
 	| '+' AExpr %prec UMINUS
 		{
@@ -10172,7 +13899,7 @@ AExpr:
 		}
 	;
 
-OptAsymmetric:
+AsymmetricOpt:
 	ASYMMETRIC
 		{
 
@@ -10226,13 +13953,14 @@ SubqueryOp:
 	;
 
 CaseExpr:
-	CASE CaseArg WhenClauseList CaseDefault END_P
+	CASE CaseArgOpt WhenClauseList CaseDefaultOpt END_P
 		{
-		$$ = &ast.CaseExpr{
-			Value:       $2,
-			WhenClauses: whenClauses($3),
-			ElseClause:  $4,
-		}
+
+		expr := &ast.CaseExpr{}
+		expr.Value = $2
+		expr.WhenClauses = whenClauses($3)
+		expr.ElseClause = $4
+		$$ = expr
 		}
 	;
 
@@ -10250,14 +13978,15 @@ WhenClauseList:
 WhenClause:
 	WHEN AExpr THEN AExpr
 		{
-		$$ = &ast.WhenClause{
-			Expr:   $2,
-			Result: $4,
-		}
+
+		whenClause := &ast.WhenClause{}
+		whenClause.Expr = $2
+		whenClause.Result = $4
+		$$ = whenClause
 		}
 	;
 
-CaseDefault:
+CaseDefaultOpt:
 	ELSE AExpr
 		{
 		$$ = $2
@@ -10268,7 +13997,7 @@ CaseDefault:
 		}
 	;
 
-CaseArg:
+CaseArgOpt:
 	AExpr
 		{
 		$$ = $1
@@ -10283,15 +14012,27 @@ CaseArg:
 ArrayExpr:
 	'[' ExpressionList ']'
 		{
-		$$ = ast.NewArrayExpr($2)
+
+		var elements []ast.ExprNode = $2
+		expr := &ast.ArrayExpr{}
+		expr.Elements = elements
+		$$ = (*ast.ArrayExpr)(expr)
 		}
 	| '[' ArrayExprList ']'
 		{
-		$$ = ast.NewArrayExpr($2)
+
+		var elements []ast.ExprNode = $2
+		expr := &ast.ArrayExpr{}
+		expr.Elements = elements
+		$$ = (*ast.ArrayExpr)(expr)
 		}
 	| '[' ']'
 		{
-		$$ = ast.NewArrayExpr(nil)
+
+		var elements []ast.ExprNode = nil
+		expr := &ast.ArrayExpr{}
+		expr.Elements = elements
+		$$ = (*ast.ArrayExpr)(expr)
 		}
 	;
 
@@ -10314,14 +14055,20 @@ Row:
 		}
 	| ImplicitRow
 		{
-		$$ = &ast.RowExpr{Items: $1}
+
+		expr := &ast.RowExpr{}
+		expr.Items = $1
+		$$ = expr
 		}
 	;
 
 ExplicitRow:
 	ROW '(' ExpressionList ')'
 		{
-		$$ = &ast.RowExpr{Items: $3}
+
+		expr := &ast.RowExpr{}
+		expr.Items = $3
+		$$ = expr
 		}
 	| ROW '(' ')'
 		{
@@ -10343,87 +14090,276 @@ BExpr:
 		}
 	| BExpr '+' BExpr
 		{
-		$$ = binaryExpr(opcode.Plus, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.Plus
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| BExpr '-' BExpr
 		{
-		$$ = binaryExpr(opcode.Minus, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.Minus
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| BExpr '*' BExpr
 		{
-		$$ = binaryExpr(opcode.Mul, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.Mul
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| BExpr '/' BExpr
 		{
-		$$ = binaryExpr(opcode.Div, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.Div
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| BExpr '%' BExpr
 		{
-		$$ = binaryExpr(opcode.Mod, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.Mod
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| BExpr '^' BExpr
 		{
-		$$ = binaryExpr(opcode.Xor, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.Xor
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| BExpr '<' BExpr
 		{
-		$$ = binaryExpr(opcode.LT, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.LT
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| BExpr '>' BExpr
 		{
-		$$ = binaryExpr(opcode.GT, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.GT
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| BExpr '=' BExpr
 		{
-		$$ = binaryExpr(opcode.EQ, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.EQ
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| BExpr LESS_EQUALS BExpr
 		{
-		$$ = binaryExpr(opcode.LE, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.LE
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| BExpr GREATER_EQUALS BExpr
 		{
-		$$ = binaryExpr(opcode.GE, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.GE
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| BExpr NOT_EQUALS BExpr
 		{
-		$$ = binaryExpr(opcode.NE, $1, $3, yyVAL.span)
+
+		var op opcode.Op = opcode.NE
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.BinaryOperationExpr{}
+		expr.Op = op
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| BExpr QualOp BExpr %prec Op
 		{
-		$$ = ast.NewBinaryOperationExprByName(operatorName($2), $1, $3)
+
+		var name string = operatorName($2)
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $3
+		expr := &ast.BinaryOperationExpr{}
+		expr.OpName = name
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| QualOp BExpr %prec Op
 		{
-		$$ = ast.NewUnaryOperationExprByName(operatorName($1), $2)
+
+		var name string = operatorName($1)
+		var v ast.ExprNode = $2
+		expr := &ast.UnaryOperationExpr{}
+		expr.OpName = name
+		expr.BaseUnaryExpr.Expr = v
+		$$ = (*ast.UnaryOperationExpr)(expr)
 		}
 	| BExpr IS DISTINCT FROM BExpr %prec IS
 		{
-		$$ = ast.NewBinaryOperationExprByName("IS DISTINCT FROM", $1, $5)
+
+		var name string = "IS DISTINCT FROM"
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $5
+		expr := &ast.BinaryOperationExpr{}
+		expr.OpName = name
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| BExpr IS NOT DISTINCT FROM BExpr %prec IS
 		{
-		$$ = ast.NewBinaryOperationExprByName("IS NOT DISTINCT FROM", $1, $6)
+
+		var name string = "IS NOT DISTINCT FROM"
+		var left ast.ExprNode = $1
+		var right ast.ExprNode = $6
+		expr := &ast.BinaryOperationExpr{}
+		expr.OpName = name
+		expr.BaseBinaryExpr.Left = left
+		expr.BaseBinaryExpr.Right = right
+		$$ = (*ast.BinaryOperationExpr)(expr)
 		}
 	| BExpr IS DOCUMENT_P %prec IS
 		{
-		$$ = &ast.XmlExpr{
-			Op:       ast.IS_DOCUMENT,
-			Args:     makeList($1),
-			Location: -1,
-		}
+
+		expr := &ast.XmlExpr{}
+		expr.Op = ast.IS_DOCUMENT
+		expr.Args = makeList($1)
+		expr.Location = -1
+		$$ = expr
 		}
 	| BExpr IS NOT DOCUMENT_P %prec IS
 		{
-		$$ = ast.NewUnaryOperationExpr(opcode.Not, &ast.XmlExpr{
-			Op:       ast.IS_DOCUMENT,
-			Args:     makeList($1),
-			Location: -1,
-		})
+
+		var op opcode.Op = opcode.Not
+		xmlExpr := &ast.XmlExpr{}
+		xmlExpr.Op = ast.IS_DOCUMENT
+		xmlExpr.Args = makeList($1)
+		xmlExpr.Location = -1
+		var v ast.ExprNode = xmlExpr
+
+		expr := &ast.UnaryOperationExpr{}
+		expr.Op = op
+		expr.BaseUnaryExpr.Expr = v
+		$$ = (*ast.UnaryOperationExpr)(expr)
 		}
 	| BExpr TYPECAST Typename
 		{
-		$$ = ast.NewTypeCastExpr($1, $3)
+
+		var operand ast.ExprNode = $1
+		var tp *types.FieldType = $3
+		expr := &ast.FuncCastExpr{}
+		expr.Expr = operand
+		expr.Tp = tp
+		expr.FunctionType = ast.CastFunction
+		$$ = (*ast.FuncCastExpr)(expr)
 		}
 	| '+' BExpr %prec UMINUS
 		{
@@ -10444,15 +14380,41 @@ CExpr:
 		{
 		$$ = $1
 		}
-	| PARAM OptIndirection
+	| PARAM IndirectionOpt
 		{
-		$$ = withIndirection(ast.NewParamMarkerExprAt(yyS[yypt-1].span, int($1)-1), $2)
+
+		var expr ast.ExprNode = ast.NewParamMarkerExprAt(yyS[yypt-1].span, int($1)-1)
+		var l *ast.List = $2
+
+		result := expr
+		if l != nil && len(l.Items) != 0 {
+			indirection := &ast.A_Indirection{}
+			indirection.Arg = expr
+			indirection.Indirection = l
+			result = indirection
+
 		}
-	| '(' AExpr ')' OptIndirection
+		$$ = (ast.ExprNode)(result)
+		}
+	| '(' AExpr ')' IndirectionOpt
 		{
-		paren := &ast.ParenthesesExpr{Expr: $2}
+
+		paren := &ast.ParenthesesExpr{}
+		paren.Expr = $2
+
 		paren.SetSpan(loc.Cover(yyS[yypt-3].span, yyS[yypt-1].span))
-		$$ = withIndirection(paren, $4)
+		var expr ast.ExprNode = paren
+		var l *ast.List = $4
+
+		result := expr
+		if l != nil && len(l.Items) != 0 {
+			indirection := &ast.A_Indirection{}
+			indirection.Arg = expr
+			indirection.Indirection = l
+			result = indirection
+
+		}
+		$$ = (ast.ExprNode)(result)
 		}
 	| FuncExpr
 		{
@@ -10460,11 +14422,19 @@ CExpr:
 		}
 	| SelectWithParens %prec UMINUS
 		{
-		$$ = &ast.SubqueryExpr{Query: $1.(ast.ResultSetNode)}
+
+		expr := &ast.SubqueryExpr{}
+		expr.Query = $1.(ast.ResultSetNode)
+		$$ = expr
 		}
 	| EXISTS SelectWithParens
 		{
-		$$ = &ast.ExistsSubqueryExpr{Sel: &ast.SubqueryExpr{Query: $2.(ast.ResultSetNode)}}
+
+		expr := &ast.ExistsSubqueryExpr{}
+		sel := &ast.SubqueryExpr{}
+		sel.Query = $2.(ast.ResultSetNode)
+		expr.Sel = sel
+		$$ = expr
 		}
 	| CaseExpr
 		{
@@ -10472,7 +14442,11 @@ CExpr:
 		}
 	| ARRAY SelectWithParens
 		{
-		$$ = &ast.SubqueryExpr{Query: $2.(ast.ResultSetNode), Array: true}
+
+		expr := &ast.SubqueryExpr{}
+		expr.Query = $2.(ast.ResultSetNode)
+		expr.Array = true
+		$$ = expr
 		}
 	| ARRAY ArrayExpr
 		{
@@ -10484,43 +14458,65 @@ CExpr:
 		}
 	| ImplicitRow
 		{
-		$$ = &ast.RowExpr{Items: $1}
+
+		expr := &ast.RowExpr{}
+		expr.Items = $1
+		$$ = expr
 		}
 	;
 
 // Function expressions
 FuncExpr:
-	FuncApplication WithinGroupClause FilterClause OverClause
+	FuncApplication WithinGroupClauseOpt FilterClauseOpt OverClauseOpt
 		{
-		fn := $1.(*ast.FuncCallExpr)
+
+		callExpr := $1.(*ast.FuncCallExpr)
 		if $2 != nil {
-			fn.WithinGroup = $2.(*ast.OrderByClause)
+			callExpr.WithinGroup = $2.(*ast.OrderByClause)
 		}
 		if $3 != nil {
-			fn.Filter = $3.(ast.ExprNode)
+			callExpr.Filter = $3.(ast.ExprNode)
 		}
 		if $4 != nil {
-			$$ = windowFuncExpr(fn, $4.(*ast.WindowSpec))
-		} else if fn.WithinGroup != nil || fn.Filter != nil || isAggregateName(nameString(fn.Name)) {
-			$$ = &ast.AggregateFuncExpr{
-				FnNameParts: nameStrings(fn.Name),
-				F:           nameString(fn.Name),
-				Args:        fn.Args,
-				Filter:      fn.Filter,
-				WithinGroup: fn.WithinGroup,
-				OrderBy:     fn.OrderBy,
-				Distinct:    fn.Distinct,
-				Star:        fn.Star,
+			var sourceCall *ast.FuncCallExpr = callExpr
+			var spec *ast.WindowSpec = $4.(*ast.WindowSpec)
+
+			windowExpr := &ast.WindowFuncExpr{}
+			windowExpr.F = nameString(sourceCall.Name)
+			windowExpr.Args = sourceCall.Args
+			windowExpr.Star = sourceCall.Star
+			windowExpr.FnNameParts = nameStrings(sourceCall.Name)
+			windowExpr.Distinct = sourceCall.Distinct
+			windowExpr.OrderBy = sourceCall.OrderBy
+			windowExpr.Filter = sourceCall.Filter
+			windowExpr.WithinGroup = sourceCall.WithinGroup
+
+			if spec != nil {
+				windowExpr.Spec = *spec
 			}
+			$$ = (ast.ExprNode)(windowExpr)
+
+		} else if callExpr.WithinGroup != nil || callExpr.Filter != nil || isAggregateName(nameString(callExpr.Name)) {
+			aggregateExpr := &ast.AggregateFuncExpr{}
+			aggregateExpr.FnNameParts = nameStrings(callExpr.Name)
+			aggregateExpr.F = nameString(callExpr.Name)
+			aggregateExpr.Args = callExpr.Args
+			aggregateExpr.Filter = callExpr.Filter
+			aggregateExpr.WithinGroup = callExpr.WithinGroup
+			aggregateExpr.OrderBy = callExpr.OrderBy
+			aggregateExpr.Distinct = callExpr.Distinct
+			aggregateExpr.Star = callExpr.Star
+			$$ = aggregateExpr
+
 		} else {
-			$$ = fn
+			$$ = callExpr
 		}
 		}
 	| FuncExprCommonSubexpr
 		{
 		$$ = $1
 		}
-	| JSONAggregateFunc FilterClause OverClause
+	| JSONAggregateFunc FilterClauseOpt OverClauseOpt
 		{
 		if c := jsonAggConstructor($1); c != nil {
 			c.Agg_filter = $2
@@ -10547,8 +14543,8 @@ FuncExprWindowless:
 		}
 	;
 
-WithinGroupClause:
-	WITHIN GROUP_P '(' OrderBy ')'
+WithinGroupClauseOpt:
+	WITHIN GROUP_P '(' OrderByClause ')'
 		{
 		$$ = $4
 		}
@@ -10558,7 +14554,7 @@ WithinGroupClause:
 		}
 	;
 
-FilterClause:
+FilterClauseOpt:
 	FILTER '(' WHERE AExpr ')'
 		{
 		$$ = $4
@@ -10569,14 +14565,18 @@ FilterClause:
 		}
 	;
 
-OverClause:
+OverClauseOpt:
 	OVER WindowSpec
 		{
 		$$ = $2
 		}
 	| OVER ColId
 		{
-		$$ = &ast.WindowSpec{Name: syntaxIdent(yylex, $2, yyS[yypt].span), OnlyAlias: true}
+
+		windowSpec := &ast.WindowSpec{}
+		windowSpec.Name = syntaxIdent(yylex, $2, yyS[yypt].span)
+		windowSpec.OnlyAlias = true
+		$$ = windowSpec
 		}
 	| /* EMPTY */
 		{
@@ -10610,33 +14610,36 @@ WindowDefinitionList:
 WindowDefinition:
 	ColId AS WindowSpec
 		{
-		n := $3.(*ast.WindowSpec)
-		n.Name = syntaxIdent(yylex, $1, yyS[yypt-2].span)
-		$$ = n
+		windowSpec := $3.(*ast.WindowSpec)
+		windowSpec.Name = syntaxIdent(yylex, $1, yyS[yypt-2].span)
+		$$ = windowSpec
 		}
 	;
 
 WindowSpec:
-	'(' OptExistingWindowName OptPartitionClause OrderByOpt OptWindowFrameClause ')'
+	'(' ExistingWindowNameOpt WindowPartitionClauseOpt OrderByClauseOpt WindowFrameClauseOpt ')'
 		{
-		spec := &ast.WindowSpec{Ref: syntaxIdent(yylex, $2, yyS[yypt-4].span)}
+
+		windowSpec := &ast.WindowSpec{}
+		windowSpec.Ref = syntaxIdent(yylex, $2, yyS[yypt-4].span)
+
 		if $3 != nil {
-			spec.PartitionBy = windowPartitionClauseFromExprs($3)
-			spec.BaseWindowSpec.PartitionBy = spec.PartitionBy
+			windowSpec.PartitionBy = windowPartitionClauseFromExprs($3)
+			windowSpec.BaseWindowSpec.PartitionBy = windowSpec.PartitionBy
 		}
 		if $4 != nil {
-			spec.OrderBy = $4.(*ast.OrderByClause)
-			spec.BaseWindowSpec.OrderBy = spec.OrderBy
+			windowSpec.OrderBy = $4.(*ast.OrderByClause)
+			windowSpec.BaseWindowSpec.OrderBy = windowSpec.OrderBy
 		}
 		if $5 != nil {
-			spec.Frame = $5.(*ast.FrameClause)
-			spec.BaseWindowSpec.Frame = spec.Frame
+			windowSpec.Frame = $5.(*ast.FrameClause)
+			windowSpec.BaseWindowSpec.Frame = windowSpec.Frame
 		}
-		$$ = spec
+		$$ = windowSpec
 		}
 	;
 
-OptExistingWindowName:
+ExistingWindowNameOpt:
 	ColId
 		{
 		$$ = $1
@@ -10647,7 +14650,7 @@ OptExistingWindowName:
 		}
 	;
 
-OptPartitionClause:
+WindowPartitionClauseOpt:
 	PARTITION BY ExpressionList
 		{
 		$$ = $3
@@ -10658,18 +14661,33 @@ OptPartitionClause:
 		}
 	;
 
-OptWindowFrameClause:
-	RANGE WindowFrameExtent OptWindowFrameExclusion
+WindowFrameClauseOpt:
+	RANGE WindowFrameExtent WindowFrameExclusionOpt
 		{
-		$$ = &ast.FrameClause{BaseWindowFrameClause: pkast.BaseWindowFrameClause{Type: ast.Ranges, Extent: $2, Exclusion: $3}}
+
+		frame := &ast.FrameClause{}
+		frame.BaseWindowFrameClause.Type = ast.Ranges
+		frame.BaseWindowFrameClause.Extent = $2
+		frame.BaseWindowFrameClause.Exclusion = $3
+		$$ = frame
 		}
-	| ROWS WindowFrameExtent OptWindowFrameExclusion
+	| ROWS WindowFrameExtent WindowFrameExclusionOpt
 		{
-		$$ = &ast.FrameClause{BaseWindowFrameClause: pkast.BaseWindowFrameClause{Type: ast.Rows, Extent: $2, Exclusion: $3}}
+
+		frame := &ast.FrameClause{}
+		frame.BaseWindowFrameClause.Type = ast.Rows
+		frame.BaseWindowFrameClause.Extent = $2
+		frame.BaseWindowFrameClause.Exclusion = $3
+		$$ = frame
 		}
-	| GROUPS WindowFrameExtent OptWindowFrameExclusion
+	| GROUPS WindowFrameExtent WindowFrameExclusionOpt
 		{
-		$$ = &ast.FrameClause{BaseWindowFrameClause: pkast.BaseWindowFrameClause{Type: ast.Groups, Extent: $2, Exclusion: $3}}
+
+		frame := &ast.FrameClause{}
+		frame.BaseWindowFrameClause.Type = ast.Groups
+		frame.BaseWindowFrameClause.Extent = $2
+		frame.BaseWindowFrameClause.Exclusion = $3
+		$$ = frame
 		}
 	| /* EMPTY */
 		{
@@ -10680,38 +14698,67 @@ OptWindowFrameClause:
 WindowFrameExtent:
 	WindowFrameBound
 		{
-		$$ = ast.FrameExtent{Start: $1, End: &ast.FrameBound{Type: ast.CurrentRow}}
+
+		extent := ast.FrameExtent{}
+		extent.Start = $1
+		end := &ast.FrameBound{}
+		end.Type = ast.CurrentRow
+		extent.End = end
+		$$ = extent
 		}
 	| BETWEEN WindowFrameBound AND WindowFrameBound
 		{
-		$$ = ast.FrameExtent{Start: $2, End: $4}
+
+		extent := ast.FrameExtent{}
+		extent.Start = $2
+		extent.End = $4
+		$$ = extent
 		}
 	;
 
 WindowFrameBound:
 	UNBOUNDED PRECEDING
 		{
-		$$ = &ast.FrameBound{Type: ast.Preceding, Unbounded: true}
+
+		bound := &ast.FrameBound{}
+		bound.Type = ast.Preceding
+		bound.Unbounded = true
+		$$ = bound
 		}
 	| UNBOUNDED FOLLOWING
 		{
-		$$ = &ast.FrameBound{Type: ast.Following, Unbounded: true}
+
+		bound := &ast.FrameBound{}
+		bound.Type = ast.Following
+		bound.Unbounded = true
+		$$ = bound
 		}
 	| CURRENT_P ROW
 		{
-		$$ = &ast.FrameBound{Type: ast.CurrentRow}
+
+		bound := &ast.FrameBound{}
+		bound.Type = ast.CurrentRow
+		$$ = bound
 		}
 	| AExpr PRECEDING
 		{
-		$$ = &ast.FrameBound{Type: ast.Preceding, Expr: $1}
+
+		bound := &ast.FrameBound{}
+		bound.Type = ast.Preceding
+		bound.Expr = $1
+		$$ = bound
 		}
 	| AExpr FOLLOWING
 		{
-		$$ = &ast.FrameBound{Type: ast.Following, Expr: $1}
+
+		bound := &ast.FrameBound{}
+		bound.Type = ast.Following
+		bound.Expr = $1
+		$$ = bound
 		}
 	;
 
-OptWindowFrameExclusion:
+WindowFrameExclusionOpt:
 	EXCLUDE CURRENT_P ROW
 		{
 		$$ = pkast.WindowFrameExcludeCurrentRow
@@ -10737,41 +14784,150 @@ OptWindowFrameExclusion:
 FuncApplication:
 	FunctionName '(' ')'
 		{
-		$$ = ast.NewFuncCallExprParts(funcNameParts($1))
+
+		var parts []string = funcNameParts($1)
+		var args []ast.ExprNode = nil
+
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
 		}
-	| FunctionName '(' FuncArgList OrderByOpt ')'
+		expr := &ast.FuncCallExpr{}
+		name := ast.QualifiedName{}
+		name.Parts = idents
+		expr.BaseCallExpr.Name = name
+		expr.BaseCallExpr.Args = args
+		$$ = (*ast.FuncCallExpr)(expr)
+		}
+	| FunctionName '(' FuncArgList OrderByClauseOpt ')'
 		{
-		$$ = ast.NewFuncCallExprParts(funcNameParts($1), exprsFromList($3)...)
+
+		var parts []string = funcNameParts($1)
+		var args []ast.ExprNode = exprsFromList($3)
+
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		expr := &ast.FuncCallExpr{}
+		name := ast.QualifiedName{}
+		name.Parts = idents
+		expr.BaseCallExpr.Name = name
+		expr.BaseCallExpr.Args = args
+		$$ = (*ast.FuncCallExpr)(expr)
+
 		if $4 != nil {
 			$$.(*ast.FuncCallExpr).OrderBy = $4.(*ast.OrderByClause)
 		}
 		}
-	| FunctionName '(' VARIADIC FuncArgExpr OrderByOpt ')'
+	| FunctionName '(' VARIADIC FuncArgExpr OrderByClauseOpt ')'
 		{
-		$$ = ast.NewFuncCallExprParts(funcNameParts($1), $4)
+
+		var parts []string = funcNameParts($1)
+		var args []ast.ExprNode = []ast.ExprNode{$4}
+
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
 		}
-	| FunctionName '(' FuncArgList ',' VARIADIC FuncArgExpr OrderByOpt ')'
+		expr := &ast.FuncCallExpr{}
+		name := ast.QualifiedName{}
+		name.Parts = idents
+		expr.BaseCallExpr.Name = name
+		expr.BaseCallExpr.Args = args
+		$$ = (*ast.FuncCallExpr)(expr)
+		}
+	| FunctionName '(' FuncArgList ',' VARIADIC FuncArgExpr OrderByClauseOpt ')'
 		{
+
 		args := append(exprsFromList($3), $6)
-		$$ = ast.NewFuncCallExprParts(funcNameParts($1), args...)
+		var parts []string = funcNameParts($1)
+		var callArgs []ast.ExprNode = args
+
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		expr := &ast.FuncCallExpr{}
+		name := ast.QualifiedName{}
+		name.Parts = idents
+		expr.BaseCallExpr.Name = name
+		expr.BaseCallExpr.Args = callArgs
+		$$ = (*ast.FuncCallExpr)(expr)
 		}
 	| FunctionName '(' '*' ')'
 		{
-		fn := ast.NewFuncCallExprParts(funcNameParts($1))
-		fn.Star = true
-		$$ = fn
+
+		var parts []string = funcNameParts($1)
+		var args []ast.ExprNode = nil
+
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
 		}
-	| FunctionName '(' DISTINCT FuncArgList OrderByOpt ')'
+		funcCallExpr := &ast.FuncCallExpr{}
+		name := ast.QualifiedName{}
+		name.Parts = idents
+		funcCallExpr.BaseCallExpr.Name = name
+		funcCallExpr.BaseCallExpr.Args = args
+		expr := (*ast.FuncCallExpr)(funcCallExpr)
+
+		expr.Star = true
+		$$ = expr
+		}
+	| FunctionName '(' DISTINCT FuncArgList OrderByClauseOpt ')'
 		{
-		$$ = ast.NewFuncCallExprParts(funcNameParts($1), exprsFromList($4)...)
+
+		var parts []string = funcNameParts($1)
+		var args []ast.ExprNode = exprsFromList($4)
+
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		expr := &ast.FuncCallExpr{}
+		name := ast.QualifiedName{}
+		name.Parts = idents
+		expr.BaseCallExpr.Name = name
+		expr.BaseCallExpr.Args = args
+		$$ = (*ast.FuncCallExpr)(expr)
+
 		$$.(*ast.FuncCallExpr).Distinct = true
 		if $5 != nil {
 			$$.(*ast.FuncCallExpr).OrderBy = $5.(*ast.OrderByClause)
 		}
 		}
-	| FunctionName '(' ALL FuncArgList OrderByOpt ')'
+	| FunctionName '(' ALL FuncArgList OrderByClauseOpt ')'
 		{
-		$$ = ast.NewFuncCallExprParts(funcNameParts($1), exprsFromList($4)...)
+
+		var parts []string = funcNameParts($1)
+		var args []ast.ExprNode = exprsFromList($4)
+
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		expr := &ast.FuncCallExpr{}
+		name := ast.QualifiedName{}
+		name.Parts = idents
+		expr.BaseCallExpr.Name = name
+		expr.BaseCallExpr.Args = args
+		$$ = (*ast.FuncCallExpr)(expr)
+
 		if $5 != nil {
 			$$.(*ast.FuncCallExpr).OrderBy = $5.(*ast.OrderByClause)
 		}
@@ -10786,407 +14942,882 @@ FuncApplication:
 FuncExprCommonSubexpr:
 	COLLATION FOR '(' AExpr ')'
 		{
-		$$ = &ast.FuncCall{
-			Funcname:   makeFuncName("pg_catalog", "pg_collation_for"),
-			Args:       exprList1($4),
-			FuncFormat: int(ast.COERCE_SQL_SYNTAX),
-			Location:   -1,
-		}
+
+		funcCall := &ast.FuncCall{}
+		funcCall.Funcname = makeFuncName("pg_catalog", "pg_collation_for")
+		funcCall.Args = exprList1($4)
+		funcCall.FuncFormat = int(ast.COERCE_SQL_SYNTAX)
+		funcCall.Location = -1
+		$$ = funcCall
 		}
 	| CURRENT_DATE
 		{
-		$$ = makeSQLValueFunction(ast.SVFOP_CURRENT_DATE, -1, yylex)
+
+		var op ast.SVFOp = ast.SVFOP_CURRENT_DATE
+		var typmod int64 = -1
+		var lexer yyLexer = yylex
+
+		if typmod > math.MaxInt32 {
+			lexer.Error("time precision is out of range")
+			typmod = math.MaxInt32
+		}
+		sqlValueFunction := &ast.SQLValueFunction{}
+		sqlValueFunction.Op = op
+		sqlValueFunction.Typmod = int32(typmod)
+		sqlValueFunction.Location = -1
+		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
 	| CURRENT_TIME
 		{
-		$$ = makeSQLValueFunction(ast.SVFOP_CURRENT_TIME, -1, yylex)
+
+		var op ast.SVFOp = ast.SVFOP_CURRENT_TIME
+		var typmod int64 = -1
+		var lexer yyLexer = yylex
+
+		if typmod > math.MaxInt32 {
+			lexer.Error("time precision is out of range")
+			typmod = math.MaxInt32
+		}
+		sqlValueFunction := &ast.SQLValueFunction{}
+		sqlValueFunction.Op = op
+		sqlValueFunction.Typmod = int32(typmod)
+		sqlValueFunction.Location = -1
+		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
 	| CURRENT_TIME '(' IConst ')'
 		{
-		$$ = makeSQLValueFunction(ast.SVFOP_CURRENT_TIME_N, $3, yylex)
+
+		var op ast.SVFOp = ast.SVFOP_CURRENT_TIME_N
+		var typmod int64 = $3
+		var lexer yyLexer = yylex
+
+		if typmod > math.MaxInt32 {
+			lexer.Error("time precision is out of range")
+			typmod = math.MaxInt32
+		}
+		sqlValueFunction := &ast.SQLValueFunction{}
+		sqlValueFunction.Op = op
+		sqlValueFunction.Typmod = int32(typmod)
+		sqlValueFunction.Location = -1
+		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
 	| CURRENT_TIMESTAMP
 		{
-		$$ = makeSQLValueFunction(ast.SVFOP_CURRENT_TIMESTAMP, -1, yylex)
+
+		var op ast.SVFOp = ast.SVFOP_CURRENT_TIMESTAMP
+		var typmod int64 = -1
+		var lexer yyLexer = yylex
+
+		if typmod > math.MaxInt32 {
+			lexer.Error("time precision is out of range")
+			typmod = math.MaxInt32
+		}
+		sqlValueFunction := &ast.SQLValueFunction{}
+		sqlValueFunction.Op = op
+		sqlValueFunction.Typmod = int32(typmod)
+		sqlValueFunction.Location = -1
+		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
 	| CURRENT_TIMESTAMP '(' IConst ')'
 		{
-		$$ = makeSQLValueFunction(ast.SVFOP_CURRENT_TIMESTAMP_N, $3, yylex)
+
+		var op ast.SVFOp = ast.SVFOP_CURRENT_TIMESTAMP_N
+		var typmod int64 = $3
+		var lexer yyLexer = yylex
+
+		if typmod > math.MaxInt32 {
+			lexer.Error("time precision is out of range")
+			typmod = math.MaxInt32
+		}
+		sqlValueFunction := &ast.SQLValueFunction{}
+		sqlValueFunction.Op = op
+		sqlValueFunction.Typmod = int32(typmod)
+		sqlValueFunction.Location = -1
+		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
 	| LOCALTIME
 		{
-		$$ = makeSQLValueFunction(ast.SVFOP_LOCALTIME, -1, yylex)
+
+		var op ast.SVFOp = ast.SVFOP_LOCALTIME
+		var typmod int64 = -1
+		var lexer yyLexer = yylex
+
+		if typmod > math.MaxInt32 {
+			lexer.Error("time precision is out of range")
+			typmod = math.MaxInt32
+		}
+		sqlValueFunction := &ast.SQLValueFunction{}
+		sqlValueFunction.Op = op
+		sqlValueFunction.Typmod = int32(typmod)
+		sqlValueFunction.Location = -1
+		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
 	| LOCALTIME '(' IConst ')'
 		{
-		$$ = makeSQLValueFunction(ast.SVFOP_LOCALTIME_N, $3, yylex)
+
+		var op ast.SVFOp = ast.SVFOP_LOCALTIME_N
+		var typmod int64 = $3
+		var lexer yyLexer = yylex
+
+		if typmod > math.MaxInt32 {
+			lexer.Error("time precision is out of range")
+			typmod = math.MaxInt32
+		}
+		sqlValueFunction := &ast.SQLValueFunction{}
+		sqlValueFunction.Op = op
+		sqlValueFunction.Typmod = int32(typmod)
+		sqlValueFunction.Location = -1
+		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
 	| LOCALTIMESTAMP
 		{
-		$$ = makeSQLValueFunction(ast.SVFOP_LOCALTIMESTAMP, -1, yylex)
+
+		var op ast.SVFOp = ast.SVFOP_LOCALTIMESTAMP
+		var typmod int64 = -1
+		var lexer yyLexer = yylex
+
+		if typmod > math.MaxInt32 {
+			lexer.Error("time precision is out of range")
+			typmod = math.MaxInt32
+		}
+		sqlValueFunction := &ast.SQLValueFunction{}
+		sqlValueFunction.Op = op
+		sqlValueFunction.Typmod = int32(typmod)
+		sqlValueFunction.Location = -1
+		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
 	| LOCALTIMESTAMP '(' IConst ')'
 		{
-		$$ = makeSQLValueFunction(ast.SVFOP_LOCALTIMESTAMP_N, $3, yylex)
+
+		var op ast.SVFOp = ast.SVFOP_LOCALTIMESTAMP_N
+		var typmod int64 = $3
+		var lexer yyLexer = yylex
+
+		if typmod > math.MaxInt32 {
+			lexer.Error("time precision is out of range")
+			typmod = math.MaxInt32
+		}
+		sqlValueFunction := &ast.SQLValueFunction{}
+		sqlValueFunction.Op = op
+		sqlValueFunction.Typmod = int32(typmod)
+		sqlValueFunction.Location = -1
+		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
 	| CURRENT_ROLE
 		{
-		$$ = makeSQLValueFunction(ast.SVFOP_CURRENT_ROLE, -1, yylex)
+
+		var op ast.SVFOp = ast.SVFOP_CURRENT_ROLE
+		var typmod int64 = -1
+		var lexer yyLexer = yylex
+
+		if typmod > math.MaxInt32 {
+			lexer.Error("time precision is out of range")
+			typmod = math.MaxInt32
+		}
+		sqlValueFunction := &ast.SQLValueFunction{}
+		sqlValueFunction.Op = op
+		sqlValueFunction.Typmod = int32(typmod)
+		sqlValueFunction.Location = -1
+		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
 	| CURRENT_USER
 		{
-		$$ = makeSQLValueFunction(ast.SVFOP_CURRENT_USER, -1, yylex)
+
+		var op ast.SVFOp = ast.SVFOP_CURRENT_USER
+		var typmod int64 = -1
+		var lexer yyLexer = yylex
+
+		if typmod > math.MaxInt32 {
+			lexer.Error("time precision is out of range")
+			typmod = math.MaxInt32
+		}
+		sqlValueFunction := &ast.SQLValueFunction{}
+		sqlValueFunction.Op = op
+		sqlValueFunction.Typmod = int32(typmod)
+		sqlValueFunction.Location = -1
+		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
 	| SESSION_USER
 		{
-		$$ = makeSQLValueFunction(ast.SVFOP_SESSION_USER, -1, yylex)
+
+		var op ast.SVFOp = ast.SVFOP_SESSION_USER
+		var typmod int64 = -1
+		var lexer yyLexer = yylex
+
+		if typmod > math.MaxInt32 {
+			lexer.Error("time precision is out of range")
+			typmod = math.MaxInt32
+		}
+		sqlValueFunction := &ast.SQLValueFunction{}
+		sqlValueFunction.Op = op
+		sqlValueFunction.Typmod = int32(typmod)
+		sqlValueFunction.Location = -1
+		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
 	| SYSTEM_USER
 		{
-		$$ = &ast.FuncCall{
-			Funcname:   makeFuncName("pg_catalog", "system_user"),
-			FuncFormat: int(ast.COERCE_SQL_SYNTAX),
-			Location:   -1,
-		}
+
+		funcCall := &ast.FuncCall{}
+		funcCall.Funcname = makeFuncName("pg_catalog", "system_user")
+		funcCall.FuncFormat = int(ast.COERCE_SQL_SYNTAX)
+		funcCall.Location = -1
+		$$ = funcCall
 		}
 	| USER
 		{
-		$$ = makeSQLValueFunction(ast.SVFOP_USER, -1, yylex)
+
+		var op ast.SVFOp = ast.SVFOP_USER
+		var typmod int64 = -1
+		var lexer yyLexer = yylex
+
+		if typmod > math.MaxInt32 {
+			lexer.Error("time precision is out of range")
+			typmod = math.MaxInt32
+		}
+		sqlValueFunction := &ast.SQLValueFunction{}
+		sqlValueFunction.Op = op
+		sqlValueFunction.Typmod = int32(typmod)
+		sqlValueFunction.Location = -1
+		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
 	| CURRENT_CATALOG
 		{
-		$$ = makeSQLValueFunction(ast.SVFOP_CURRENT_CATALOG, -1, yylex)
+
+		var op ast.SVFOp = ast.SVFOP_CURRENT_CATALOG
+		var typmod int64 = -1
+		var lexer yyLexer = yylex
+
+		if typmod > math.MaxInt32 {
+			lexer.Error("time precision is out of range")
+			typmod = math.MaxInt32
+		}
+		sqlValueFunction := &ast.SQLValueFunction{}
+		sqlValueFunction.Op = op
+		sqlValueFunction.Typmod = int32(typmod)
+		sqlValueFunction.Location = -1
+		$$ = (ast.ExprNode)(sqlValueFunction)
 		}
 	| CURRENT_SCHEMA
 		{
-		$$ = makeSQLValueFunction(ast.SVFOP_CURRENT_SCHEMA, -1, yylex)
+
+		var op ast.SVFOp = ast.SVFOP_CURRENT_SCHEMA
+		var typmod int64 = -1
+		var lexer yyLexer = yylex
+
+		if typmod > math.MaxInt32 {
+			lexer.Error("time precision is out of range")
+			typmod = math.MaxInt32
 		}
-	| CAST '(' AExpr AS Typename OptCollate ')'
+		sqlValueFunction := &ast.SQLValueFunction{}
+		sqlValueFunction.Op = op
+		sqlValueFunction.Typmod = int32(typmod)
+		sqlValueFunction.Location = -1
+		$$ = (ast.ExprNode)(sqlValueFunction)
+		}
+	| CAST '(' AExpr AS Typename CollationNameClauseOpt ')'
 		{
-		cast := makeTypeCast($3, $5)
-		if c, ok := cast.(*ast.FuncCastExpr); ok && $6 != nil {
+
+		var arg ast.ExprNode = $3
+		var tp *types.FieldType = $5
+
+		funcCastExpr := &ast.FuncCastExpr{}
+		funcCastExpr.Expr = arg
+		funcCastExpr.Tp = tp
+		funcCastExpr.FunctionType = ast.CastFunction
+		expr := (ast.ExprNode)(funcCastExpr)
+
+		if c, ok := expr.(*ast.FuncCastExpr); ok && $6 != nil {
 			c.Collate = collationName($6)
 		}
-		$$ = cast
+		$$ = expr
 		}
 	| NULLIF '(' AExpr ',' AExpr ')'
 		{
-		$$ = ast.NewFuncCallExpr("nullif", $3, $5)
+
+		var name string = "nullif"
+		var args []ast.ExprNode = []ast.ExprNode{$3, $5}
+
+		parts := strings.Split(name, ".")
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		expr := &ast.FuncCallExpr{}
+		qualifiedName := ast.QualifiedName{}
+		qualifiedName.Parts = idents
+		expr.BaseCallExpr.Name = qualifiedName
+		expr.BaseCallExpr.Args = args
+		$$ = (*ast.FuncCallExpr)(expr)
 		}
 	| COALESCE '(' ExpressionList ')'
 		{
-		$$ = ast.NewFuncCallExpr("coalesce", $3...)
+
+		var name string = "coalesce"
+		var args []ast.ExprNode = $3
+
+		parts := strings.Split(name, ".")
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		expr := &ast.FuncCallExpr{}
+		qualifiedName := ast.QualifiedName{}
+		qualifiedName.Parts = idents
+		expr.BaseCallExpr.Name = qualifiedName
+		expr.BaseCallExpr.Args = args
+		$$ = (*ast.FuncCallExpr)(expr)
 		}
 	| GREATEST '(' ExpressionList ')'
 		{
-		$$ = ast.NewFuncCallExpr("greatest", $3...)
+
+		var name string = "greatest"
+		var args []ast.ExprNode = $3
+
+		parts := strings.Split(name, ".")
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		expr := &ast.FuncCallExpr{}
+		qualifiedName := ast.QualifiedName{}
+		qualifiedName.Parts = idents
+		expr.BaseCallExpr.Name = qualifiedName
+		expr.BaseCallExpr.Args = args
+		$$ = (*ast.FuncCallExpr)(expr)
 		}
 	| LEAST '(' ExpressionList ')'
 		{
-		$$ = ast.NewFuncCallExpr("least", $3...)
+
+		var name string = "least"
+		var args []ast.ExprNode = $3
+
+		parts := strings.Split(name, ".")
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		expr := &ast.FuncCallExpr{}
+		qualifiedName := ast.QualifiedName{}
+		qualifiedName.Parts = idents
+		expr.BaseCallExpr.Name = qualifiedName
+		expr.BaseCallExpr.Args = args
+		$$ = (*ast.FuncCallExpr)(expr)
 		}
 	| EXTRACT '(' ExtractList ')'
 		{
-		fn := ast.NewFuncCallExpr("extract", exprsFromList($3)...)
-		fn.KeywordForm = true
-		$$ = fn
+
+		var name string = "extract"
+		var args []ast.ExprNode = exprsFromList($3)
+
+		parts := strings.Split(name, ".")
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		funcCallExpr := &ast.FuncCallExpr{}
+		qualifiedName := ast.QualifiedName{}
+		qualifiedName.Parts = idents
+		funcCallExpr.BaseCallExpr.Name = qualifiedName
+		funcCallExpr.BaseCallExpr.Args = args
+		expr := (*ast.FuncCallExpr)(funcCallExpr)
+
+		expr.KeywordForm = true
+		$$ = expr
 		}
 	| NORMALIZE '(' AExpr ')'
 		{
-		$$ = &ast.FuncCall{
-			Funcname:   makeFuncName("pg_catalog", "normalize"),
-			Args:       makeList($3),
-			FuncFormat: int(ast.COERCE_SQL_SYNTAX),
-			Location:   -1,
-		}
+
+		funcCall := &ast.FuncCall{}
+		funcCall.Funcname = makeFuncName("pg_catalog", "normalize")
+		funcCall.Args = makeList($3)
+		funcCall.FuncFormat = int(ast.COERCE_SQL_SYNTAX)
+		funcCall.Location = -1
+		$$ = funcCall
 		}
 	| NORMALIZE '(' AExpr ',' UnicodeNormalForm ')'
 		{
-		$$ = &ast.FuncCall{
-			Funcname:   makeFuncName("pg_catalog", "normalize"),
-			Args:       makeList2($3, makeStringConst($5)),
-			FuncFormat: int(ast.COERCE_SQL_SYNTAX),
-			Location:   -1,
-		}
+
+		funcCall := &ast.FuncCall{}
+		funcCall.Funcname = makeFuncName("pg_catalog", "normalize")
+		funcCall.Args = makeList2($3, makeStringConst($5))
+		funcCall.FuncFormat = int(ast.COERCE_SQL_SYNTAX)
+		funcCall.Location = -1
+		$$ = funcCall
 		}
 	| OVERLAY '(' OverlayList ')'
 		{
-		$$ = ast.NewFuncCallExpr("pg_catalog.overlay", exprsFromList($3)...)
+
+		var name string = "pg_catalog.overlay"
+		var args []ast.ExprNode = exprsFromList($3)
+
+		parts := strings.Split(name, ".")
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		expr := &ast.FuncCallExpr{}
+		qualifiedName := ast.QualifiedName{}
+		qualifiedName.Parts = idents
+		expr.BaseCallExpr.Name = qualifiedName
+		expr.BaseCallExpr.Args = args
+		$$ = (*ast.FuncCallExpr)(expr)
 		}
 	| OVERLAY '(' FuncArgListOpt ')'
 		{
-		$$ = ast.NewFuncCallExpr("overlay", exprsFromList($3)...)
+
+		var name string = "overlay"
+		var args []ast.ExprNode = exprsFromList($3)
+
+		parts := strings.Split(name, ".")
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		expr := &ast.FuncCallExpr{}
+		qualifiedName := ast.QualifiedName{}
+		qualifiedName.Parts = idents
+		expr.BaseCallExpr.Name = qualifiedName
+		expr.BaseCallExpr.Args = args
+		$$ = (*ast.FuncCallExpr)(expr)
 		}
 	| POSITION '(' PositionList ')'
 		{
-		$$ = ast.NewFuncCallExpr("pg_catalog.position", exprsFromList($3)...)
+
+		var name string = "pg_catalog.position"
+		var args []ast.ExprNode = exprsFromList($3)
+
+		parts := strings.Split(name, ".")
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		expr := &ast.FuncCallExpr{}
+		qualifiedName := ast.QualifiedName{}
+		qualifiedName.Parts = idents
+		expr.BaseCallExpr.Name = qualifiedName
+		expr.BaseCallExpr.Args = args
+		$$ = (*ast.FuncCallExpr)(expr)
 		}
 	| SUBSTRING '(' SubstrList ')'
 		{
-		$$ = ast.NewFuncCallExpr("pg_catalog.substring", exprsFromList($3)...)
+
+		var name string = "pg_catalog.substring"
+		var args []ast.ExprNode = exprsFromList($3)
+
+		parts := strings.Split(name, ".")
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		expr := &ast.FuncCallExpr{}
+		qualifiedName := ast.QualifiedName{}
+		qualifiedName.Parts = idents
+		expr.BaseCallExpr.Name = qualifiedName
+		expr.BaseCallExpr.Args = args
+		$$ = (*ast.FuncCallExpr)(expr)
 		}
 	| SUBSTRING '(' FuncArgListOpt ')'
 		{
-		$$ = ast.NewFuncCallExpr("substring", exprsFromList($3)...)
+
+		var name string = "substring"
+		var args []ast.ExprNode = exprsFromList($3)
+
+		parts := strings.Split(name, ".")
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		expr := &ast.FuncCallExpr{}
+		qualifiedName := ast.QualifiedName{}
+		qualifiedName.Parts = idents
+		expr.BaseCallExpr.Name = qualifiedName
+		expr.BaseCallExpr.Args = args
+		$$ = (*ast.FuncCallExpr)(expr)
 		}
 	| TREAT '(' AExpr AS Typename ')'
 		{
+
 		funcName := "treat"
-		$$ = &ast.FuncCall{
-			Funcname:   makeFuncName("pg_catalog", funcName),
-			Args:       makeList($3),
-			FuncFormat: int(ast.COERCE_EXPLICIT_CALL),
-			Location:   -1,
-		}
+		funcCall := &ast.FuncCall{}
+		funcCall.Funcname = makeFuncName("pg_catalog", funcName)
+		funcCall.Args = makeList($3)
+		funcCall.FuncFormat = int(ast.COERCE_EXPLICIT_CALL)
+		funcCall.Location = -1
+		$$ = funcCall
 		}
 	| TRIM '(' BOTH TrimList ')'
 		{
-		$$ = ast.NewFuncCallExpr("pg_catalog.btrim", exprsFromList($4)...)
+
+		var name string = "pg_catalog.btrim"
+		var args []ast.ExprNode = exprsFromList($4)
+
+		parts := strings.Split(name, ".")
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		expr := &ast.FuncCallExpr{}
+		qualifiedName := ast.QualifiedName{}
+		qualifiedName.Parts = idents
+		expr.BaseCallExpr.Name = qualifiedName
+		expr.BaseCallExpr.Args = args
+		$$ = (*ast.FuncCallExpr)(expr)
 		}
 	| TRIM '(' LEADING TrimList ')'
 		{
-		$$ = ast.NewFuncCallExpr("pg_catalog.ltrim", exprsFromList($4)...)
+
+		var name string = "pg_catalog.ltrim"
+		var args []ast.ExprNode = exprsFromList($4)
+
+		parts := strings.Split(name, ".")
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		expr := &ast.FuncCallExpr{}
+		qualifiedName := ast.QualifiedName{}
+		qualifiedName.Parts = idents
+		expr.BaseCallExpr.Name = qualifiedName
+		expr.BaseCallExpr.Args = args
+		$$ = (*ast.FuncCallExpr)(expr)
 		}
 	| TRIM '(' TRAILING TrimList ')'
 		{
-		$$ = ast.NewFuncCallExpr("pg_catalog.rtrim", exprsFromList($4)...)
+
+		var name string = "pg_catalog.rtrim"
+		var args []ast.ExprNode = exprsFromList($4)
+
+		parts := strings.Split(name, ".")
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		expr := &ast.FuncCallExpr{}
+		qualifiedName := ast.QualifiedName{}
+		qualifiedName.Parts = idents
+		expr.BaseCallExpr.Name = qualifiedName
+		expr.BaseCallExpr.Args = args
+		$$ = (*ast.FuncCallExpr)(expr)
 		}
 	| TRIM '(' TrimList ')'
 		{
-		$$ = ast.NewFuncCallExpr("pg_catalog.btrim", exprsFromList($3)...)
+
+		var name string = "pg_catalog.btrim"
+		var args []ast.ExprNode = exprsFromList($3)
+
+		parts := strings.Split(name, ".")
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		expr := &ast.FuncCallExpr{}
+		qualifiedName := ast.QualifiedName{}
+		qualifiedName.Parts = idents
+		expr.BaseCallExpr.Name = qualifiedName
+		expr.BaseCallExpr.Args = args
+		$$ = (*ast.FuncCallExpr)(expr)
 		}
 	| GROUPING '(' ExpressionList ')'
 		{
-		$$ = &ast.GroupingFunc{
-			Args:     nodeList($3),
-			Location: -1,
-		}
+
+		groupingFunc := &ast.GroupingFunc{}
+		groupingFunc.Args = nodeList($3)
+		groupingFunc.Location = -1
+		$$ = groupingFunc
 		}
 	| XMLCONCAT '(' ExpressionList ')'
 		{
-		$$ = &ast.XmlExpr{
-			Op:       ast.IS_XMLCONCAT,
-			Args:     nodeList($3),
-			Location: -1,
-		}
+
+		expr := &ast.XmlExpr{}
+		expr.Op = ast.IS_XMLCONCAT
+		expr.Args = nodeList($3)
+		expr.Location = -1
+		$$ = expr
 		}
 	| XMLELEMENT '(' NAME_P ColLabel ')'
 		{
-		$$ = &ast.XmlExpr{
-			Op:       ast.IS_XMLELEMENT,
-			Name:     $4,
-			Location: -1,
-		}
+
+		expr := &ast.XmlExpr{}
+		expr.Op = ast.IS_XMLELEMENT
+		expr.Name = $4
+		expr.Location = -1
+		$$ = expr
 		}
 	| XMLELEMENT '(' NAME_P ColLabel ',' XMLAttributes ')'
 		{
-		$$ = &ast.XmlExpr{
-			Op:        ast.IS_XMLELEMENT,
-			Name:      $4,
-			NamedArgs: nodeList($6),
-			Location:  -1,
-		}
+
+		expr := &ast.XmlExpr{}
+		expr.Op = ast.IS_XMLELEMENT
+		expr.Name = $4
+		expr.NamedArgs = nodeList($6)
+		expr.Location = -1
+		$$ = expr
 		}
 	| XMLELEMENT '(' NAME_P ColLabel ',' ExpressionList ')'
 		{
-		$$ = &ast.XmlExpr{
-			Op:       ast.IS_XMLELEMENT,
-			Name:     $4,
-			Args:     nodeList($6),
-			Location: -1,
-		}
+
+		expr := &ast.XmlExpr{}
+		expr.Op = ast.IS_XMLELEMENT
+		expr.Name = $4
+		expr.Args = nodeList($6)
+		expr.Location = -1
+		$$ = expr
 		}
 	| XMLELEMENT '(' NAME_P ColLabel ',' XMLAttributes ',' ExpressionList ')'
 		{
-		$$ = &ast.XmlExpr{
-			Op:        ast.IS_XMLELEMENT,
-			Name:      $4,
-			NamedArgs: nodeList($6),
-			Args:      nodeList($8),
-			Location:  -1,
-		}
+
+		expr := &ast.XmlExpr{}
+		expr.Op = ast.IS_XMLELEMENT
+		expr.Name = $4
+		expr.NamedArgs = nodeList($6)
+		expr.Args = nodeList($8)
+		expr.Location = -1
+		$$ = expr
 		}
 	| XMLEXISTS '(' CExpr XMLExistsArgument ')'
 		{
+
 		/* xmlexists(A PASSING [BY REF] B [BY REF]) is converted to xmlexists(A, B) */
-		$$ = &ast.FuncCall{
-			Funcname:   makeFuncName("pg_catalog", "xmlexists"),
-			Args:       makeList2($3, $4),
-			FuncFormat: int(ast.COERCE_SQL_SYNTAX),
-			Location:   -1,
-		}
+		funcCall := &ast.FuncCall{}
+		funcCall.Funcname = makeFuncName("pg_catalog", "xmlexists")
+		funcCall.Args = makeList2($3, $4)
+		funcCall.FuncFormat = int(ast.COERCE_SQL_SYNTAX)
+		funcCall.Location = -1
+		$$ = funcCall
 		}
 	| XMLFOREST '(' XMLAttributeList ')'
 		{
-		$$ = &ast.XmlExpr{
-			Op:        ast.IS_XMLFOREST,
-			NamedArgs: nodeList($3),
-			Location:  -1,
+
+		expr := &ast.XmlExpr{}
+		expr.Op = ast.IS_XMLFOREST
+		expr.NamedArgs = nodeList($3)
+		expr.Location = -1
+		$$ = expr
 		}
-		}
-	| XMLPARSE '(' DocumentOrContent AExpr XMLWhitespaceOption ')'
+	| XMLPARSE '(' DocumentOrContent AExpr XMLWhitespaceModeOpt ')'
 		{
-		x := &ast.XmlExpr{
-			Op:        ast.IS_XMLPARSE,
-			Args:      makeList2($4, makeBoolAConst($5)),
-			Xmloption: ast.XmlOptionType($3),
-			Location:  -1,
-		}
-		$$ = x
+
+		expr := &ast.XmlExpr{}
+		expr.Op = ast.IS_XMLPARSE
+		expr.Args = makeList2($4, makeBoolAConst($5))
+		expr.Xmloption = ast.XmlOptionType($3)
+		expr.Location = -1
+
+		$$ = expr
 		}
 	| XMLPI '(' NAME_P ColLabel ')'
 		{
-		$$ = &ast.XmlExpr{
-			Op:       ast.IS_XMLPI,
-			Name:     $4,
-			Location: -1,
-		}
+
+		expr := &ast.XmlExpr{}
+		expr.Op = ast.IS_XMLPI
+		expr.Name = $4
+		expr.Location = -1
+		$$ = expr
 		}
 	| XMLPI '(' NAME_P ColLabel ',' AExpr ')'
 		{
-		$$ = &ast.XmlExpr{
-			Op:       ast.IS_XMLPI,
-			Name:     $4,
-			Args:     makeList($6),
-			Location: -1,
+
+		expr := &ast.XmlExpr{}
+		expr.Op = ast.IS_XMLPI
+		expr.Name = $4
+		expr.Args = makeList($6)
+		expr.Location = -1
+		$$ = expr
 		}
-		}
-	| XMLROOT '(' AExpr ',' XMLRootVersion OptXMLRootStandalone ')'
+	| XMLROOT '(' AExpr ',' XMLRootVersion XMLRootStandaloneOpt ')'
 		{
-		$$ = &ast.XmlExpr{
-			Op:       ast.IS_XMLROOT,
-			Args:     &ast.List{Items: []ast.Node{$3, $5, $6}},
-			Location: -1,
+
+		expr := &ast.XmlExpr{}
+		expr.Op = ast.IS_XMLROOT
+		expr.Args = &ast.List{Items: []ast.Node{$3, $5, $6}}
+		expr.Location = -1
+		$$ = expr
 		}
-		}
-	| XMLSERIALIZE '(' DocumentOrContent AExpr AS SimpleTypename XMLIndentOption ')'
+	| XMLSERIALIZE '(' DocumentOrContent AExpr AS SimpleTypename XMLIndentModeOpt ')'
 		{
-		$$ = &ast.XmlSerialize{
-			Xmloption: ast.XmlOptionType($3),
-			Expr:      $4,
-			TypeName:  $6,
-			Indent:    $7 != 0,
-			Location:  -1,
-		}
+
+		xmlSerialize := &ast.XmlSerialize{}
+		xmlSerialize.Xmloption = ast.XmlOptionType($3)
+		xmlSerialize.Expr = $4
+		xmlSerialize.TypeName = $6
+		xmlSerialize.Indent = $7 != 0
+		xmlSerialize.Location = -1
+		$$ = xmlSerialize
 		}
 	/* SQL/JSON function expressions */
 	| JSON_OBJECT '(' FuncArgList ')'
 		{
+
 		/* Legacy json_object() function call */
-		$$ = ast.NewFuncCallExpr("pg_catalog.json_object", exprsFromList($3)...)
+		var name string = "pg_catalog.json_object"
+		var args []ast.ExprNode = exprsFromList($3)
+
+		parts := strings.Split(name, ".")
+		idents := make([]lex.Ident, 0, len(parts))
+		for _, part := range parts {
+			if part != "" {
+				idents = append(idents, lex.Ident{Name: part})
+			}
+		}
+		expr := &ast.FuncCallExpr{}
+		qualifiedName := ast.QualifiedName{}
+		qualifiedName.Parts = idents
+		expr.BaseCallExpr.Name = qualifiedName
+		expr.BaseCallExpr.Args = args
+		$$ = (*ast.FuncCallExpr)(expr)
 		}
 	| JSON_OBJECT '(' JSONNameAndValueList JSONObjectConstructorNullClauseOpt JSONKeyUniquenessConstraintOpt JSONReturningClauseOpt ')'
 		{
-		$$ = &ast.JsonObjectConstructor{
-			Exprs:        $3,
-			Output:       asJsonOutput($6),
-			AbsentOnNull: $4 != 0,
-			UniqueKeys:   $5 != 0,
-			Location:     -1,
-		}
+
+		jsonObjectConstructor := &ast.JsonObjectConstructor{}
+		jsonObjectConstructor.Exprs = $3
+		jsonObjectConstructor.Output = asJsonOutput($6)
+		jsonObjectConstructor.AbsentOnNull = $4 != 0
+		jsonObjectConstructor.UniqueKeys = $5 != 0
+		jsonObjectConstructor.Location = -1
+		$$ = jsonObjectConstructor
 		}
 	| JSON_OBJECT '(' JSONReturningClauseOpt ')'
 		{
-		$$ = &ast.JsonObjectConstructor{
-			Output:   asJsonOutput($3),
-			Location: -1,
-		}
+
+		jsonObjectConstructor := &ast.JsonObjectConstructor{}
+		jsonObjectConstructor.Output = asJsonOutput($3)
+		jsonObjectConstructor.Location = -1
+		$$ = jsonObjectConstructor
 		}
 	| JSON_ARRAY '(' JSONValueExprList JSONArrayConstructorNullClauseOpt JSONReturningClauseOpt ')'
 		{
-		$$ = &ast.JsonArrayConstructor{
-			Exprs:        $3,
-			AbsentOnNull: $4 != 0,
-			Output:       asJsonOutput($5),
-			Location:     -1,
-		}
+
+		jsonArrayConstructor := &ast.JsonArrayConstructor{}
+		jsonArrayConstructor.Exprs = $3
+		jsonArrayConstructor.AbsentOnNull = $4 != 0
+		jsonArrayConstructor.Output = asJsonOutput($5)
+		jsonArrayConstructor.Location = -1
+		$$ = jsonArrayConstructor
 		}
 	| JSON_ARRAY '(' SelectNoParens JSONFormatClauseOpt JSONReturningClauseOpt ')'
 		{
-		$$ = &ast.JsonArrayQueryConstructor{
-			Query:        $3,
-			Output:       asJsonOutput($5),
-			FormatClause: asJsonFormat($4),
-			Location:     -1,
-		}
+
+		jsonArrayQueryConstructor := &ast.JsonArrayQueryConstructor{}
+		jsonArrayQueryConstructor.Query = $3
+		jsonArrayQueryConstructor.Output = asJsonOutput($5)
+		jsonArrayQueryConstructor.FormatClause = asJsonFormat($4)
+		jsonArrayQueryConstructor.Location = -1
+		$$ = jsonArrayQueryConstructor
 		}
 	| JSON_ARRAY '(' JSONReturningClauseOpt ')'
 		{
-		$$ = &ast.JsonArrayConstructor{
-			Output:   asJsonOutput($3),
-			Location: -1,
-		}
+
+		jsonArrayConstructor := &ast.JsonArrayConstructor{}
+		jsonArrayConstructor.Output = asJsonOutput($3)
+		jsonArrayConstructor.Location = -1
+		$$ = jsonArrayConstructor
 		}
 	| JSON '(' JSONValueExpr JSONKeyUniquenessConstraintOpt ')'
 		{
-		$$ = &ast.JsonParseExpr{
-			Expr:       $3.(*ast.JsonValueExpr),
-			UniqueKeys: $4 != 0,
-			Location:   -1,
-		}
+
+		expr := &ast.JsonParseExpr{}
+		expr.Expr = $3.(*ast.JsonValueExpr)
+		expr.UniqueKeys = $4 != 0
+		expr.Location = -1
+		$$ = expr
 		}
 	| JSON_SCALAR '(' AExpr ')'
 		{
-		$$ = &ast.JsonScalarExpr{
-			Expr:     $3,
-			Location: -1,
-		}
+
+		expr := &ast.JsonScalarExpr{}
+		expr.Expr = $3
+		expr.Location = -1
+		$$ = expr
 		}
 	| JSON_SERIALIZE '(' JSONValueExpr JSONReturningClauseOpt ')'
 		{
-		$$ = &ast.JsonSerializeExpr{
-			Expr:     $3.(*ast.JsonValueExpr),
-			Output:   asJsonOutput($4),
-			Location: -1,
+
+		expr := &ast.JsonSerializeExpr{}
+		expr.Expr = $3.(*ast.JsonValueExpr)
+		expr.Output = asJsonOutput($4)
+		expr.Location = -1
+		$$ = expr
 		}
-		}
-	| JSON_QUERY '(' JSONValueExpr ',' AExpr JSONPassingClauseOpt JSONReturningClauseOpt JSONWrapperBehavior JSONQuotesClauseOpt JSONBehaviorClauseOpt ')'
+	| JSON_QUERY '(' JSONValueExpr ',' AExpr JSONPassingClauseOpt JSONReturningClauseOpt JSONWrapperBehaviorOpt JSONQuotesClauseOpt JSONBehaviorClauseOpt ')'
 		{
+
 		onEmpty, onError := splitJsonBehaviorClause($10)
-		$$ = &ast.JsonFuncExpr{
-			Op:          ast.JSON_QUERY_OP,
-			ContextItem: $3.(*ast.JsonValueExpr),
-			Pathspec:    $5,
-			Passing:     $6,
-			Output:      asJsonOutput($7),
-			Wrapper:     ast.JsonWrapper($8),
-			Quotes:      ast.JsonQuotes($9),
-			OnEmpty:     onEmpty,
-			OnError:     onError,
-			Location:    -1,
-		}
+		expr := &ast.JsonFuncExpr{}
+		expr.Op = ast.JSON_QUERY_OP
+		expr.ContextItem = $3.(*ast.JsonValueExpr)
+		expr.Pathspec = $5
+		expr.Passing = $6
+		expr.Output = asJsonOutput($7)
+		expr.Wrapper = ast.JsonWrapper($8)
+		expr.Quotes = ast.JsonQuotes($9)
+		expr.OnEmpty = onEmpty
+		expr.OnError = onError
+		expr.Location = -1
+		$$ = expr
 		}
 	| JSON_EXISTS '(' JSONValueExpr ',' AExpr JSONPassingClauseOpt JSONTableOnErrorOpt ')'
 		{
-		$$ = &ast.JsonFuncExpr{
-			Op:          ast.JSON_EXISTS_OP,
-			ContextItem: $3.(*ast.JsonValueExpr),
-			Pathspec:    $5,
-			Passing:     $6,
-			OnError:     asJsonBehavior($7),
-			Location:    -1,
-		}
+
+		expr := &ast.JsonFuncExpr{}
+		expr.Op = ast.JSON_EXISTS_OP
+		expr.ContextItem = $3.(*ast.JsonValueExpr)
+		expr.Pathspec = $5
+		expr.Passing = $6
+		expr.OnError = asJsonBehavior($7)
+		expr.Location = -1
+		$$ = expr
 		}
 	| JSON_VALUE '(' JSONValueExpr ',' AExpr JSONPassingClauseOpt JSONReturningClauseOpt JSONBehaviorClauseOpt ')'
 		{
+
 		onEmpty, onError := splitJsonBehaviorClause($8)
-		$$ = &ast.JsonFuncExpr{
-			Op:          ast.JSON_VALUE_OP,
-			ContextItem: $3.(*ast.JsonValueExpr),
-			Pathspec:    $5,
-			Passing:     $6,
-			Output:      asJsonOutput($7),
-			OnEmpty:     onEmpty,
-			OnError:     onError,
-			Location:    -1,
-		}
+		expr := &ast.JsonFuncExpr{}
+		expr.Op = ast.JSON_VALUE_OP
+		expr.ContextItem = $3.(*ast.JsonValueExpr)
+		expr.Pathspec = $5
+		expr.Passing = $6
+		expr.Output = asJsonOutput($7)
+		expr.OnEmpty = onEmpty
+		expr.OnError = onError
+		expr.Location = -1
+		$$ = expr
 		}
 	| MERGE_ACTION '(' ')'
 		{
-		$$ = &ast.FuncCall{
-			Funcname: makeFuncName("merge_action"),
-			Location: -1,
-		}
+
+		funcCall := &ast.FuncCall{}
+		funcCall.Funcname = makeFuncName("merge_action")
+		funcCall.Location = -1
+		$$ = funcCall
 		}
 	;
 
@@ -11331,7 +15962,7 @@ XMLRootVersion:
 		}
 	;
 
-OptXMLRootStandalone:
+XMLRootStandaloneOpt:
 	',' STANDALONE_P YES_P
 		{
 		$$ = makeIntConst(int64(ast.XML_STANDALONE_YES))
@@ -11371,18 +16002,20 @@ XMLAttributeList:
 XMLAttributeElem:
 	AExpr AS ColLabel
 		{
-		$$ = &ast.ResTarget{
-			Name:     $3,
-			Val:      $1,
-			Location: -1,
-		}
+
+		resTarget := &ast.ResTarget{}
+		resTarget.Name = $3
+		resTarget.Val = $1
+		resTarget.Location = -1
+		$$ = resTarget
 		}
 	| AExpr
 		{
-		$$ = &ast.ResTarget{
-			Val:      $1,
-			Location: -1,
-		}
+
+		resTarget := &ast.ResTarget{}
+		resTarget.Val = $1
+		resTarget.Location = -1
+		$$ = resTarget
 		}
 	;
 
@@ -11397,7 +16030,7 @@ DocumentOrContent:
 		}
 	;
 
-XMLIndentOption:
+XMLIndentModeOpt:
 	INDENT
 		{
 		$$ = 1
@@ -11412,7 +16045,7 @@ XMLIndentOption:
 		}
 	;
 
-XMLWhitespaceOption:
+XMLWhitespaceModeOpt:
 	PRESERVE WHITESPACE_P
 		{
 		$$ = 1
@@ -11456,38 +16089,41 @@ XMLPassingMech:
 JSONValueExpr:
 	AExpr JSONFormatClauseOpt
 		{
-		$$ = &ast.JsonValueExpr{
-			RawExpr:      $1,
-			FormatClause: asJsonFormat($2),
-		}
+
+		expr := &ast.JsonValueExpr{}
+		expr.RawExpr = $1
+		expr.FormatClause = asJsonFormat($2)
+		$$ = expr
 		}
 	;
 
 JSONFormatClause:
 	FORMAT_LA JSON
 		{
-		$$ = &ast.JsonFormat{
-			FormatType: ast.JS_FORMAT_JSON,
-			Location:   -1,
-		}
+
+		jsonFormat := &ast.JsonFormat{}
+		jsonFormat.FormatType = ast.JS_FORMAT_JSON
+		jsonFormat.Location = -1
+		$$ = jsonFormat
 		}
 	| FORMAT_LA JSON ENCODING Name
 		{
-		f := &ast.JsonFormat{
-			FormatType: ast.JS_FORMAT_JSON,
-			Location:   -1,
-		}
+
+		jsonFormat := &ast.JsonFormat{}
+		jsonFormat.FormatType = ast.JS_FORMAT_JSON
+		jsonFormat.Location = -1
+
 		switch strings.ToUpper($4) {
 		case "UTF8":
-			f.Encoding = ast.JS_ENC_UTF8
+			jsonFormat.Encoding = ast.JS_ENC_UTF8
 		case "UTF16":
-			f.Encoding = ast.JS_ENC_UTF16
+			jsonFormat.Encoding = ast.JS_ENC_UTF16
 		case "UTF32":
-			f.Encoding = ast.JS_ENC_UTF32
+			jsonFormat.Encoding = ast.JS_ENC_UTF32
 		default:
 			yylex.Error("unsupported JSON encoding")
 		}
-		$$ = f
+		$$ = jsonFormat
 		}
 	;
 
@@ -11505,13 +16141,17 @@ JSONFormatClauseOpt:
 JSONReturningClauseOpt:
 	RETURNING Typename JSONFormatClauseOpt
 		{
-		output := &ast.JsonOutput{
-			TypeName: $2,
-		}
+
+		output := &ast.JsonOutput{}
+		output.TypeName = $2
+
 		if $3 != nil {
-			output.Returning = &ast.JsonReturning{FormatClause: asJsonFormat($3)}
+			returning := &ast.JsonReturning{}
+			returning.FormatClause = asJsonFormat($3)
+			output.Returning = returning
 		}
 		$$ = output
+
 		}
 	| /* EMPTY */
 		{
@@ -11522,18 +16162,20 @@ JSONReturningClauseOpt:
 JSONBehavior:
 	DEFAULT AExpr
 		{
-		$$ = &ast.JsonBehavior{
-			Btype:    ast.JSON_BEHAVIOR_DEFAULT,
-			Expr:     $2,
-			Location: -1,
-		}
+
+		behavior := &ast.JsonBehavior{}
+		behavior.Btype = ast.JSON_BEHAVIOR_DEFAULT
+		behavior.Expr = $2
+		behavior.Location = -1
+		$$ = behavior
 		}
 	| JSONBehaviorType
 		{
-		$$ = &ast.JsonBehavior{
-			Btype:    ast.JsonBehaviorType($1),
-			Location: -1,
-		}
+
+		behavior := &ast.JsonBehavior{}
+		behavior.Btype = ast.JsonBehaviorType($1)
+		behavior.Location = -1
+		$$ = behavior
 		}
 	;
 
@@ -11604,7 +16246,7 @@ JSONTableOnErrorOpt:
 		}
 	;
 
-JSONWrapperBehavior:
+JSONWrapperBehaviorOpt:
 	WITHOUT WRAPPER
 		{
 		$$ = int64(ast.JSW_NONE)
@@ -11715,27 +16357,29 @@ JSONKeyUniquenessConstraintOpt:
 JSONAggregateFunc:
 	JSON_OBJECTAGG '(' JSONNameAndValue JSONObjectConstructorNullClauseOpt JSONKeyUniquenessConstraintOpt JSONReturningClauseOpt ')'
 		{
-		$$ = &ast.JsonObjectAgg{
-			Constructor: &ast.JsonAggConstructor{
-				Output:   asJsonOutput($6),
-				Location: -1,
-			},
-			Arg:          $3.(*ast.JsonKeyValue),
-			AbsentOnNull: $4 != 0,
-			UniqueKeys:   $5 != 0,
-		}
+
+		jsonObjectAgg := &ast.JsonObjectAgg{}
+		constructor := &ast.JsonAggConstructor{}
+		constructor.Output = asJsonOutput($6)
+		constructor.Location = -1
+		jsonObjectAgg.Constructor = constructor
+		jsonObjectAgg.Arg = $3.(*ast.JsonKeyValue)
+		jsonObjectAgg.AbsentOnNull = $4 != 0
+		jsonObjectAgg.UniqueKeys = $5 != 0
+		$$ = jsonObjectAgg
 		}
 	| JSON_ARRAYAGG '(' JSONValueExpr JSONArrayAggregateOrderByClauseOpt JSONArrayConstructorNullClauseOpt JSONReturningClauseOpt ')'
 		{
-		$$ = &ast.JsonArrayAgg{
-			Constructor: &ast.JsonAggConstructor{
-				Output:    asJsonOutput($6),
-				Agg_order: $4,
-				Location:  -1,
-			},
-			Arg:          $3.(*ast.JsonValueExpr),
-			AbsentOnNull: $5 != 0,
-		}
+
+		jsonArrayAgg := &ast.JsonArrayAgg{}
+		constructor := &ast.JsonAggConstructor{}
+		constructor.Output = asJsonOutput($6)
+		constructor.Agg_order = $4
+		constructor.Location = -1
+		jsonArrayAgg.Constructor = constructor
+		jsonArrayAgg.Arg = $3.(*ast.JsonValueExpr)
+		jsonArrayAgg.AbsentOnNull = $5 != 0
+		$$ = jsonArrayAgg
 		}
 	;
 
@@ -11764,17 +16408,19 @@ JSONNameAndValueList:
 JSONNameAndValue:
 	CExpr VALUE_P JSONValueExpr
 		{
-		$$ = &ast.JsonKeyValue{
-			Key:   $1,
-			Value: $3.(*ast.JsonValueExpr),
-		}
+
+		jsonKeyValue := &ast.JsonKeyValue{}
+		jsonKeyValue.Key = $1
+		jsonKeyValue.Value = $3.(*ast.JsonValueExpr)
+		$$ = jsonKeyValue
 		}
 	| AExpr ':' JSONValueExpr
 		{
-		$$ = &ast.JsonKeyValue{
-			Key:   $1,
-			Value: $3.(*ast.JsonValueExpr),
-		}
+
+		jsonKeyValue := &ast.JsonKeyValue{}
+		jsonKeyValue.Key = $1
+		jsonKeyValue.Value = $3.(*ast.JsonValueExpr)
+		$$ = jsonKeyValue
 		}
 	;
 
@@ -11844,10 +16490,11 @@ JSONArguments:
 JSONArgument:
 	JSONValueExpr AS ColLabel
 		{
-		$$ = &ast.JsonArgument{
-			Val:  $1.(*ast.JsonValueExpr),
-			Name: $3,
-		}
+
+		jsonArgument := &ast.JsonArgument{}
+		jsonArgument.Val = $1.(*ast.JsonValueExpr)
+		jsonArgument.Name = $3
+		$$ = jsonArgument
 		}
 	;
 
@@ -11881,21 +16528,23 @@ FuncArgExpr:
 		}
 	| ParamName COLON_EQUALS AExpr
 		{
-		$$ = &ast.NamedArgExpr{
-			Name:      $1,
-			Arg:       $3,
-			Argnumber: -1,
-			Location:  -1,
-		}
+
+		expr := &ast.NamedArgExpr{}
+		expr.Name = $1
+		expr.Arg = $3
+		expr.Argnumber = -1
+		expr.Location = -1
+		$$ = expr
 		}
 	| ParamName EQUALS_GREATER AExpr
 		{
-		$$ = &ast.NamedArgExpr{
-			Name:      $1,
-			Arg:       $3,
-			Argnumber: -1,
-			Location:  -1,
-		}
+
+		expr := &ast.NamedArgExpr{}
+		expr.Name = $1
+		expr.Arg = $3
+		expr.Argnumber = -1
+		expr.Location = -1
+		$$ = expr
 		}
 	;
 
@@ -11907,20 +16556,28 @@ FunctionName:
 	| ColId Indirection
 		{
 		/* schema.funcname or catalog.schema.funcname */
-		l := &ast.List{Items: []ast.Node{&ast.String{Str: $1}}}
+		list := &ast.List{Items: []ast.Node{&ast.String{Str: $1}}}
 		if $2 != nil {
 			for _, item := range $2.Items {
-				l.Items = append(l.Items, item)
+				list.Items = append(list.Items, item)
 			}
 		}
-		$$ = l
+		$$ = list
 		}
 	;
 
 ColumnRef:
 	ColId %prec UMINUS
 		{
-		$$ = columnRef(syntaxName(syntaxIdent(yylex, $1, yyS[yypt].span)), yyVAL.span)
+
+		var name ast.QualifiedName = syntaxName(syntaxIdent(yylex, $1, yyS[yypt].span))
+		var resultSpan loc.Span = yyVAL.span
+
+		expr := &ast.ColumnNameExpr{}
+		expr.BaseColumnRef.Name = name
+
+		expr.SetSpan(resultSpan)
+		$$ = (*ast.ColumnNameExpr)(expr)
 		}
 	| ColId Indirection %prec UMINUS
 		{
@@ -11942,7 +16599,11 @@ Indirection:
 IndirectionElem:
 	'.' AttrName
 		{
-		$$ = &ast.String{Str: $2}
+
+		value := &ast.String{}
+		value.Str = $2
+		$$ = value
+
 		$$.SetSpan(yyS[yypt].span)
 		}
 	| '.' '*'
@@ -11952,15 +16613,23 @@ IndirectionElem:
 		}
 	| '[' AExpr ']'
 		{
-		$$ = &ast.A_Indices{Uidx: $2}
+
+		indices := &ast.A_Indices{}
+		indices.Uidx = $2
+		$$ = indices
 		}
-	| '[' OptSliceBound ':' OptSliceBound ']'
+	| '[' SliceBoundOpt ':' SliceBoundOpt ']'
 		{
-		$$ = &ast.A_Indices{IsSlice: true, Lidx: $2, Uidx: $4}
+
+		indices := &ast.A_Indices{}
+		indices.IsSlice = true
+		indices.Lidx = $2
+		indices.Uidx = $4
+		$$ = indices
 		}
 	;
 
-OptSliceBound:
+SliceBoundOpt:
 	AExpr
 		{
 		$$ = $1
@@ -11971,7 +16640,7 @@ OptSliceBound:
 		}
 	;
 
-OptIndirection:
+IndirectionOpt:
 	Indirection %prec UMINUS
 		{
 		$$ = $1
@@ -12028,10 +16697,18 @@ AExprConst:
 		}
 	| FunctionName SConst
 		{
-		$$ = ast.NewTypeCastExpr(ast.NewValueExpr($2), typeNameFromList($1))
+
+		var operand ast.ExprNode = ast.NewValueExpr($2)
+		var tp *types.FieldType = typeNameFromList($1)
+		expr := &ast.FuncCastExpr{}
+		expr.Expr = operand
+		expr.Tp = tp
+		expr.FunctionType = ast.CastFunction
+		$$ = (*ast.FuncCastExpr)(expr)
 		}
-	| FunctionName '(' FuncArgList OrderByOpt ')' SConst
+	| FunctionName '(' FuncArgList OrderByClauseOpt ')' SConst
 		{
+
 		tp := typeNameFromList($1)
 		if $4 != nil {
 			yylex.Error("type modifier cannot have ORDER BY")
@@ -12039,21 +16716,48 @@ AExprConst:
 		if err := setTypeModifiers(tp, exprsFromList($3)); err != nil {
 			yylex.Error(err.Error())
 		}
-		$$ = ast.NewTypeCastExpr(ast.NewValueExpr($6), tp)
+		var operand ast.ExprNode = ast.NewValueExpr($6)
+		var fieldType *types.FieldType = tp
+		expr := &ast.FuncCastExpr{}
+		expr.Expr = operand
+		expr.Tp = fieldType
+		expr.FunctionType = ast.CastFunction
+		$$ = (*ast.FuncCastExpr)(expr)
 		}
 	| ConstTypename SConst
 		{
-		$$ = ast.NewTypeCastExpr(ast.NewValueExpr($2), $1)
+
+		var operand ast.ExprNode = ast.NewValueExpr($2)
+		var tp *types.FieldType = $1
+		expr := &ast.FuncCastExpr{}
+		expr.Expr = operand
+		expr.Tp = tp
+		expr.FunctionType = ast.CastFunction
+		$$ = (*ast.FuncCastExpr)(expr)
 		}
-	| ConstInterval SConst OptInterval
+	| ConstInterval SConst IntervalQualifierOpt
 		{
+
 		setIntervalFields($1, $3)
-		$$ = ast.NewTypeCastExpr(ast.NewValueExpr($2), $1)
+		var operand ast.ExprNode = ast.NewValueExpr($2)
+		var tp *types.FieldType = $1
+		expr := &ast.FuncCastExpr{}
+		expr.Expr = operand
+		expr.Tp = tp
+		expr.FunctionType = ast.CastFunction
+		$$ = (*ast.FuncCastExpr)(expr)
 		}
 	| ConstInterval '(' IConst ')' SConst
 		{
+
 		$1.PGModifiers = []string{fmt.Sprint($3)}
-		$$ = ast.NewTypeCastExpr(ast.NewValueExpr($5), $1)
+		var operand ast.ExprNode = ast.NewValueExpr($5)
+		var tp *types.FieldType = $1
+		expr := &ast.FuncCastExpr{}
+		expr.Expr = operand
+		expr.Tp = tp
+		expr.FunctionType = ast.CastFunction
+		$$ = (*ast.FuncCastExpr)(expr)
 		}
 	;
 
@@ -12121,13 +16825,19 @@ Name:
 QualifiedName:
 	ColId
 		{
-		name := &ast.String{Str: $1}
+
+		name := &ast.String{}
+		name.Str = $1
+
 		name.SetSpan(yyS[yypt].span)
 		$$ = makeList(name)
 		}
 	| ColId Indirection
 		{
-		name := &ast.String{Str: $1}
+
+		name := &ast.String{}
+		name.Str = $1
+
 		name.SetSpan(yyS[yypt-1].span)
 		$$ = prependList(name, $2)
 		if len($$.Items) > 3 {
@@ -12144,13 +16854,19 @@ QualifiedName:
 AnyName:
 	ColId
 		{
-		part := &ast.String{Str: $1}
+
+		part := &ast.String{}
+		part.Str = $1
+
 		part.SetSpan(yyS[yypt].span)
 		$$ = makeList(part)
 		}
 	| ColId '.' AnyName
 		{
-		part := &ast.String{Str: $1}
+
+		part := &ast.String{}
+		part.Str = $1
+
 		part.SetSpan(yyS[yypt-2].span)
 		$$ = prependList(part, $3)
 		}
@@ -12159,13 +16875,19 @@ AnyName:
 NameList:
 	Name
 		{
-		name := &ast.String{Str: $1}
+
+		name := &ast.String{}
+		name.Str = $1
+
 		name.SetSpan(yyS[yypt].span)
 		$$ = makeList(name)
 		}
 	| NameList ',' Name
 		{
-		name := &ast.String{Str: $3}
+
+		name := &ast.String{}
+		name.Str = $3
+
 		name.SetSpan(yyS[yypt].span)
 		$$ = appendList($1, name)
 		}
@@ -12185,12 +16907,12 @@ ExpressionList:
 // Type names
 // Type Name (Typename) rules
 Typename:
-	SimpleTypename OptArrayBounds %prec UMINUS
+	SimpleTypename ArrayBoundsOpt %prec UMINUS
 		{
 		$$ = $1
 		$$.PGArrayBounds = arrayBounds($2)
 		}
-	| SETOF SimpleTypename OptArrayBounds %prec UMINUS
+	| SETOF SimpleTypename ArrayBoundsOpt %prec UMINUS
 		{
 		$$ = $2
 		$$.PGArrayBounds = arrayBounds($3)
@@ -12220,12 +16942,12 @@ Typename:
 		}
 	;
 
-OptArrayBounds:
-	OptArrayBounds '[' ']'
+ArrayBoundsOpt:
+	ArrayBoundsOpt '[' ']'
 		{
 		$$ = appendList($1, &ast.Integer{Ival: -1})
 		}
-	| OptArrayBounds '[' IConst ']'
+	| ArrayBoundsOpt '[' IConst ']'
 		{
 		$$ = appendList($1, &ast.Integer{Ival: $3})
 		}
@@ -12256,7 +16978,7 @@ SimpleTypename:
 		{
 		$$ = $1
 		}
-	| ConstInterval OptInterval
+	| ConstInterval IntervalQualifierOpt
 		{
 		$$ = $1
 		setIntervalFields($$, $2)
@@ -12277,7 +16999,7 @@ SimpleTypename:
 	;
 
 GenericType:
-	TypeFunctionName OptTypeModifiers
+	TypeFunctionName TypeModifiersOpt
 		{
 		flen, dec := typeModifiers($2, yylex)
 		$$ = newDataType($1, flen, dec)
@@ -12285,7 +17007,7 @@ GenericType:
 			yylex.Error(err.Error())
 		}
 		}
-	| TypeFunctionName '.' AttrName OptTypeModifiers
+	| TypeFunctionName '.' AttrName TypeModifiersOpt
 		{
 		flen, dec := typeModifiers($4, yylex)
 		$$ = newDataType($1+"."+$3, flen, dec)
@@ -12296,7 +17018,7 @@ GenericType:
 		}
 	;
 
-OptTypeModifiers:
+TypeModifiersOpt:
 	'(' ExpressionList ')'
 		{
 		$$ = $2
@@ -12328,7 +17050,7 @@ Numeric:
 		{
 		$$ = newDataType("float4", -1, -1)
 		}
-	| FLOAT_P OptFloat
+	| FLOAT_P FloatPrecisionOpt
 		{
 		$$ = $2
 		}
@@ -12336,7 +17058,7 @@ Numeric:
 		{
 		$$ = newDataType("float8", -1, -1)
 		}
-	| DECIMAL_P OptTypeModifiers
+	| DECIMAL_P TypeModifiersOpt
 		{
 		flen, dec := typeModifiers($2, yylex)
 		$$ = newDataType("numeric", flen, dec)
@@ -12344,7 +17066,7 @@ Numeric:
 			yylex.Error(err.Error())
 		}
 		}
-	| DEC OptTypeModifiers
+	| DEC TypeModifiersOpt
 		{
 		flen, dec := typeModifiers($2, yylex)
 		$$ = newDataType("numeric", flen, dec)
@@ -12352,7 +17074,7 @@ Numeric:
 			yylex.Error(err.Error())
 		}
 		}
-	| NUMERIC OptTypeModifiers
+	| NUMERIC TypeModifiersOpt
 		{
 		flen, dec := typeModifiers($2, yylex)
 		$$ = newDataType("numeric", flen, dec)
@@ -12362,7 +17084,7 @@ Numeric:
 		}
 	;
 
-OptFloat:
+FloatPrecisionOpt:
 	'(' IConst ')'
 		{
 		if $2 <= 24 {
@@ -12378,7 +17100,7 @@ OptFloat:
 	;
 
 Character:
-	CHARACTER OptVarying '(' IConst ')'
+	CHARACTER VaryingOpt '(' IConst ')'
 		{
 		if $2 {
 			$$ = newDataType("varchar", int($4), -1)
@@ -12386,7 +17108,7 @@ Character:
 			$$ = newDataType("bpchar", int($4), -1)
 		}
 		}
-	| CHARACTER OptVarying
+	| CHARACTER VaryingOpt
 		{
 		if $2 {
 			$$ = newDataType("varchar", -1, -1)
@@ -12394,7 +17116,7 @@ Character:
 			$$ = newDataType("bpchar", -1, -1)
 		}
 		}
-	| CHAR_P OptVarying '(' IConst ')'
+	| CHAR_P VaryingOpt '(' IConst ')'
 		{
 		if $2 {
 			$$ = newDataType("varchar", int($4), -1)
@@ -12402,7 +17124,7 @@ Character:
 			$$ = newDataType("bpchar", int($4), -1)
 		}
 		}
-	| CHAR_P OptVarying
+	| CHAR_P VaryingOpt
 		{
 		if $2 {
 			$$ = newDataType("varchar", -1, -1)
@@ -12410,7 +17132,7 @@ Character:
 			$$ = newDataType("bpchar", -1, -1)
 		}
 		}
-	| NATIONAL CHARACTER OptVarying '(' IConst ')'
+	| NATIONAL CHARACTER VaryingOpt '(' IConst ')'
 		{
 		if $3 {
 			$$ = newDataType("varchar", int($5), -1)
@@ -12418,7 +17140,7 @@ Character:
 			$$ = newDataType("bpchar", int($5), -1)
 		}
 		}
-	| NATIONAL CHARACTER OptVarying
+	| NATIONAL CHARACTER VaryingOpt
 		{
 		if $3 {
 			$$ = newDataType("varchar", -1, -1)
@@ -12426,7 +17148,7 @@ Character:
 			$$ = newDataType("bpchar", -1, -1)
 		}
 		}
-	| NATIONAL CHAR_P OptVarying '(' IConst ')'
+	| NATIONAL CHAR_P VaryingOpt '(' IConst ')'
 		{
 		if $3 {
 			$$ = newDataType("varchar", int($5), -1)
@@ -12434,7 +17156,7 @@ Character:
 			$$ = newDataType("bpchar", int($5), -1)
 		}
 		}
-	| NATIONAL CHAR_P OptVarying
+	| NATIONAL CHAR_P VaryingOpt
 		{
 		if $3 {
 			$$ = newDataType("varchar", -1, -1)
@@ -12442,7 +17164,7 @@ Character:
 			$$ = newDataType("bpchar", -1, -1)
 		}
 		}
-	| NCHAR OptVarying '(' IConst ')'
+	| NCHAR VaryingOpt '(' IConst ')'
 		{
 		if $2 {
 			$$ = newDataType("varchar", int($4), -1)
@@ -12450,7 +17172,7 @@ Character:
 			$$ = newDataType("bpchar", int($4), -1)
 		}
 		}
-	| NCHAR OptVarying
+	| NCHAR VaryingOpt
 		{
 		if $2 {
 			$$ = newDataType("varchar", -1, -1)
@@ -12479,7 +17201,7 @@ Bit:
 		}
 	;
 
-OptVarying:
+VaryingOpt:
 	VARYING
 		{
 		$$ = true
@@ -12491,7 +17213,7 @@ OptVarying:
 	;
 
 BitWithLength:
-	BIT OptVarying '(' ExpressionList ')'
+	BIT VaryingOpt '(' ExpressionList ')'
 		{
 		flen, _ := typeModifiers($4, yylex)
 		if $2 {
@@ -12506,7 +17228,7 @@ BitWithLength:
 	;
 
 BitWithoutLength:
-	BIT OptVarying
+	BIT VaryingOpt
 		{
 		if $2 {
 			$$ = newDataType("varbit", -1, -1)
@@ -12552,7 +17274,7 @@ ConstBit:
 	;
 
 ConstCharacter:
-	CHARACTER OptVarying '(' IConst ')'
+	CHARACTER VaryingOpt '(' IConst ')'
 		{
 		if $2 {
 			$$ = newDataType("varchar", int($4), -1)
@@ -12560,7 +17282,7 @@ ConstCharacter:
 			$$ = newDataType("bpchar", int($4), -1)
 		}
 		}
-	| CHARACTER OptVarying
+	| CHARACTER VaryingOpt
 		{
 		if $2 {
 			$$ = newDataType("varchar", -1, -1)
@@ -12568,7 +17290,7 @@ ConstCharacter:
 			$$ = newDataType("bpchar", -1, -1)
 		}
 		}
-	| CHAR_P OptVarying '(' IConst ')'
+	| CHAR_P VaryingOpt '(' IConst ')'
 		{
 		if $2 {
 			$$ = newDataType("varchar", int($4), -1)
@@ -12576,7 +17298,7 @@ ConstCharacter:
 			$$ = newDataType("bpchar", int($4), -1)
 		}
 		}
-	| CHAR_P OptVarying
+	| CHAR_P VaryingOpt
 		{
 		if $2 {
 			$$ = newDataType("varchar", -1, -1)
@@ -12584,7 +17306,7 @@ ConstCharacter:
 			$$ = newDataType("bpchar", -1, -1)
 		}
 		}
-	| NATIONAL CHARACTER OptVarying '(' IConst ')'
+	| NATIONAL CHARACTER VaryingOpt '(' IConst ')'
 		{
 		if $3 {
 			$$ = newDataType("varchar", int($5), -1)
@@ -12592,7 +17314,7 @@ ConstCharacter:
 			$$ = newDataType("bpchar", int($5), -1)
 		}
 		}
-	| NATIONAL CHARACTER OptVarying
+	| NATIONAL CHARACTER VaryingOpt
 		{
 		if $3 {
 			$$ = newDataType("varchar", -1, -1)
@@ -12600,7 +17322,7 @@ ConstCharacter:
 			$$ = newDataType("bpchar", -1, -1)
 		}
 		}
-	| NATIONAL CHAR_P OptVarying '(' IConst ')'
+	| NATIONAL CHAR_P VaryingOpt '(' IConst ')'
 		{
 		if $3 {
 			$$ = newDataType("varchar", int($5), -1)
@@ -12608,7 +17330,7 @@ ConstCharacter:
 			$$ = newDataType("bpchar", int($5), -1)
 		}
 		}
-	| NATIONAL CHAR_P OptVarying
+	| NATIONAL CHAR_P VaryingOpt
 		{
 		if $3 {
 			$$ = newDataType("varchar", -1, -1)
@@ -12616,7 +17338,7 @@ ConstCharacter:
 			$$ = newDataType("bpchar", -1, -1)
 		}
 		}
-	| NCHAR OptVarying '(' IConst ')'
+	| NCHAR VaryingOpt '(' IConst ')'
 		{
 		if $2 {
 			$$ = newDataType("varchar", int($4), -1)
@@ -12624,7 +17346,7 @@ ConstCharacter:
 			$$ = newDataType("bpchar", int($4), -1)
 		}
 		}
-	| NCHAR OptVarying
+	| NCHAR VaryingOpt
 		{
 		if $2 {
 			$$ = newDataType("varchar", -1, -1)
@@ -12643,7 +17365,7 @@ ConstCharacter:
 	;
 
 ConstDatetime:
-	TIMESTAMP '(' IConst ')' OptTimezone
+	TIMESTAMP '(' IConst ')' TimezoneOpt
 		{
 		if $5 {
 			$$ = newDataType("timestamptz", int($3), -1)
@@ -12651,7 +17373,7 @@ ConstDatetime:
 			$$ = newDataType("timestamp", int($3), -1)
 		}
 		}
-	| TIMESTAMP OptTimezone
+	| TIMESTAMP TimezoneOpt
 		{
 		if $2 {
 			$$ = newDataType("timestamptz", -1, -1)
@@ -12659,7 +17381,7 @@ ConstDatetime:
 			$$ = newDataType("timestamp", -1, -1)
 		}
 		}
-	| TIME '(' IConst ')' OptTimezone
+	| TIME '(' IConst ')' TimezoneOpt
 		{
 		if $5 {
 			$$ = newDataType("timetz", int($3), -1)
@@ -12667,7 +17389,7 @@ ConstDatetime:
 			$$ = newDataType("time", int($3), -1)
 		}
 		}
-	| TIME OptTimezone
+	| TIME TimezoneOpt
 		{
 		if $2 {
 			$$ = newDataType("timetz", -1, -1)
@@ -12684,7 +17406,7 @@ ConstInterval:
 		}
 	;
 
-OptTimezone:
+TimezoneOpt:
 	WITH_LA TIME ZONE
 		{
 		$$ = true
@@ -12699,7 +17421,7 @@ OptTimezone:
 		}
 	;
 
-OptInterval:
+IntervalQualifierOpt:
 	YEAR_P
 		{
 		$$ = makeList(makeIntConst(int64(ast.INTERVAL_MASK_YEAR)))
@@ -12773,7 +17495,7 @@ IntervalSecond:
 	;
 
 // CHECKPOINT
-CheckPointStmt:
+CheckpointStmt:
 	CHECKPOINT
 		{
 		$$ = &ast.CheckpointStmt{}
@@ -12784,23 +17506,38 @@ CheckPointStmt:
 DiscardStmt:
 	DISCARD ALL
 		{
-		$$ = &ast.DiscardStmt{Mode: "ALL"}
+
+		stmt := &ast.DiscardStmt{}
+		stmt.Mode = "ALL"
+		$$ = stmt
 		}
 	| DISCARD TEMP
 		{
-		$$ = &ast.DiscardStmt{Mode: "TEMP"}
+
+		stmt := &ast.DiscardStmt{}
+		stmt.Mode = "TEMP"
+		$$ = stmt
 		}
 	| DISCARD TEMPORARY
 		{
-		$$ = &ast.DiscardStmt{Mode: "TEMP"}
+
+		stmt := &ast.DiscardStmt{}
+		stmt.Mode = "TEMP"
+		$$ = stmt
 		}
 	| DISCARD PLANS
 		{
-		$$ = &ast.DiscardStmt{Mode: "PLANS"}
+
+		stmt := &ast.DiscardStmt{}
+		stmt.Mode = "PLANS"
+		$$ = stmt
 		}
 	| DISCARD SEQUENCES
 		{
-		$$ = &ast.DiscardStmt{Mode: "SEQUENCES"}
+
+		stmt := &ast.DiscardStmt{}
+		stmt.Mode = "SEQUENCES"
+		$$ = stmt
 		}
 	;
 
@@ -12808,7 +17545,10 @@ DiscardStmt:
 ListenStmt:
 	LISTEN ColId
 		{
-		$$ = &ast.ListenStmt{Channel: $2}
+
+		stmt := &ast.ListenStmt{}
+		stmt.Channel = $2
+		$$ = stmt
 		}
 	;
 
@@ -12816,11 +17556,17 @@ ListenStmt:
 UnlistenStmt:
 	UNLISTEN ColId
 		{
-		$$ = &ast.UnlistenStmt{Channel: $2}
+
+		stmt := &ast.UnlistenStmt{}
+		stmt.Channel = $2
+		$$ = stmt
 		}
 	| UNLISTEN '*'
 		{
-		$$ = &ast.UnlistenStmt{All: true}
+
+		stmt := &ast.UnlistenStmt{}
+		stmt.All = true
+		$$ = stmt
 		}
 	;
 
@@ -12828,11 +17574,18 @@ UnlistenStmt:
 NotifyStmt:
 	NOTIFY ColId
 		{
-		$$ = &ast.NotifyStmt{Channel: $2}
+
+		stmt := &ast.NotifyStmt{}
+		stmt.Channel = $2
+		$$ = stmt
 		}
 	| NOTIFY ColId ',' SConst
 		{
-		$$ = &ast.NotifyStmt{Channel: $2, Payload: $4}
+
+		stmt := &ast.NotifyStmt{}
+		stmt.Channel = $2
+		stmt.Payload = $4
+		$$ = stmt
 		}
 	;
 
@@ -12840,7 +17593,10 @@ NotifyStmt:
 LoadStmt:
 	LOAD FileName
 		{
-		$$ = &ast.LoadStmt{Path: $2}
+
+		stmt := &ast.LoadStmt{}
+		stmt.Path = $2
+		$$ = stmt
 		}
 	;
 
@@ -12855,11 +17611,17 @@ FileName:
 ClosePortalStmt:
 	CLOSE CursorName
 		{
-		$$ = &ast.CloseCursorStmt{Name: $2}
+
+		stmt := &ast.CloseCursorStmt{}
+		stmt.Name = $2
+		$$ = stmt
 		}
 	| CLOSE ALL
 		{
-		$$ = &ast.CloseCursorStmt{All: true}
+
+		stmt := &ast.CloseCursorStmt{}
+		stmt.All = true
+		$$ = stmt
 		}
 	;
 
@@ -12874,10 +17636,11 @@ CursorName:
 ConstraintsSetStmt:
 	SET CONSTRAINTS ConstraintsSetList ConstraintsSetMode
 		{
-		$$ = &ast.ConstraintsSetStmt{
-			Constraints: columnOptions($3),
-			Deferred:    $4,
-		}
+
+		stmt := &ast.ConstraintsSetStmt{}
+		stmt.Constraints = columnOptions($3)
+		stmt.Deferred = $4
+		$$ = stmt
 		}
 	;
 
@@ -12915,14 +17678,21 @@ QualifiedNameList:
 	;
 
 // SET variable
-VariableSetStmt:
+SetStmt:
 	SET SetRest
 		{
 		$$ = $2
 		}
 	| SET LOCAL SetRest
 		{
-		$$ = setLocalStatement($3)
+
+		var stmt ast.Node = $3
+
+		if variableSetStmt, ok := stmt.(*ast.VariableSetStmt); ok {
+			variableSetStmt.IsLocal = true
+		}
+		$$ = (ast.Node)(stmt)
+
 		}
 	| SET SESSION SetRest
 		{
@@ -12933,19 +17703,21 @@ VariableSetStmt:
 SetRest:
 	TRANSACTION TransactionModeList
 		{
-		$$ = &ast.VariableSetStmt{
-			Kind: ast.VAR_SET_MULTI,
-			Name: "TRANSACTION",
-			Args: nodeList($2),
-		}
+
+		stmt := &ast.VariableSetStmt{}
+		stmt.Kind = ast.VAR_SET_MULTI
+		stmt.Name = "TRANSACTION"
+		stmt.Args = nodeList($2)
+		$$ = stmt
 		}
 	| SESSION CHARACTERISTICS AS TRANSACTION TransactionModeList
 		{
-		$$ = &ast.VariableSetStmt{
-			Kind: ast.VAR_SET_MULTI,
-			Name: "SESSION CHARACTERISTICS",
-			Args: nodeList($5),
-		}
+
+		stmt := &ast.VariableSetStmt{}
+		stmt.Kind = ast.VAR_SET_MULTI
+		stmt.Name = "SESSION CHARACTERISTICS"
+		stmt.Args = nodeList($5)
+		$$ = stmt
 		}
 	| SetRestMore
 		{
@@ -12956,33 +17728,37 @@ SetRest:
 GenericSet:
 	VarName TO VarList
 		{
-		$$ = &ast.VariableSetStmt{
-			Kind: ast.VAR_SET_VALUE,
-			Name: $1,
-			Args: $3,
-		}
+
+		stmt := &ast.VariableSetStmt{}
+		stmt.Kind = ast.VAR_SET_VALUE
+		stmt.Name = $1
+		stmt.Args = $3
+		$$ = stmt
 		}
 	| VarName '=' VarList
 		{
-		$$ = &ast.VariableSetStmt{
-			Kind: ast.VAR_SET_VALUE,
-			Name: $1,
-			Args: $3,
-		}
+
+		stmt := &ast.VariableSetStmt{}
+		stmt.Kind = ast.VAR_SET_VALUE
+		stmt.Name = $1
+		stmt.Args = $3
+		$$ = stmt
 		}
 	| VarName TO DEFAULT
 		{
-		$$ = &ast.VariableSetStmt{
-			Kind: ast.VAR_SET_DEFAULT,
-			Name: $1,
-		}
+
+		stmt := &ast.VariableSetStmt{}
+		stmt.Kind = ast.VAR_SET_DEFAULT
+		stmt.Name = $1
+		$$ = stmt
 		}
 	| VarName '=' DEFAULT
 		{
-		$$ = &ast.VariableSetStmt{
-			Kind: ast.VAR_SET_DEFAULT,
-			Name: $1,
-		}
+
+		stmt := &ast.VariableSetStmt{}
+		stmt.Kind = ast.VAR_SET_DEFAULT
+		stmt.Name = $1
+		$$ = stmt
 		}
 	;
 
@@ -12993,23 +17769,25 @@ SetRestMore:
 		}
 	| VarName FROM CURRENT_P
 		{
-		$$ = &ast.VariableSetStmt{
-			Kind: ast.VAR_SET_CURRENT,
-			Name: $1,
-		}
+
+		stmt := &ast.VariableSetStmt{}
+		stmt.Kind = ast.VAR_SET_CURRENT
+		stmt.Name = $1
+		$$ = stmt
 		}
 	| TIME ZONE ZoneValue
 		{
-		n := &ast.VariableSetStmt{
-			Kind: ast.VAR_SET_VALUE,
-			Name: "timezone",
-		}
+
+		stmt := &ast.VariableSetStmt{}
+		stmt.Kind = ast.VAR_SET_VALUE
+		stmt.Name = "timezone"
+
 		if $3 != nil {
-			n.Args = makeList($3)
+			stmt.Args = makeList($3)
 		} else {
-			n.Kind = ast.VAR_SET_DEFAULT
+			stmt.Kind = ast.VAR_SET_DEFAULT
 		}
-		$$ = n
+		$$ = stmt
 		}
 	| CATALOG_P SConst
 		{
@@ -13018,73 +17796,84 @@ SetRestMore:
 		}
 	| SCHEMA SConst
 		{
-		$$ = &ast.VariableSetStmt{
-			Kind: ast.VAR_SET_VALUE,
-			Name: "search_path",
-			Args: makeList(makeStringConst($2)),
+
+		stmt := &ast.VariableSetStmt{}
+		stmt.Kind = ast.VAR_SET_VALUE
+		stmt.Name = "search_path"
+		stmt.Args = makeList(makeStringConst($2))
+		$$ = stmt
 		}
-		}
-	| NAMES OptEncoding
+	| NAMES EncodingOpt
 		{
-		n := &ast.VariableSetStmt{
-			Kind: ast.VAR_SET_VALUE,
-			Name: "client_encoding",
-		}
+
+		stmt := &ast.VariableSetStmt{}
+		stmt.Kind = ast.VAR_SET_VALUE
+		stmt.Name = "client_encoding"
+
 		if $2 != "" {
-			n.Args = makeList(makeStringConst($2))
+			stmt.Args = makeList(makeStringConst($2))
 		} else {
-			n.Kind = ast.VAR_SET_DEFAULT
+			stmt.Kind = ast.VAR_SET_DEFAULT
 		}
-		$$ = n
+		$$ = stmt
 		}
 	| ROLE NonReservedWordOrSConst
 		{
-		$$ = &ast.VariableSetStmt{
-			Kind: ast.VAR_SET_VALUE,
-			Name: "role",
-			Args: makeList(makeStringConst($2)),
-		}
+
+		stmt := &ast.VariableSetStmt{}
+		stmt.Kind = ast.VAR_SET_VALUE
+		stmt.Name = "role"
+		stmt.Args = makeList(makeStringConst($2))
+		$$ = stmt
 		}
 	| ROLE DEFAULT
 		{
-		$$ = &ast.VariableSetStmt{Kind: ast.VAR_SET_DEFAULT, Name: "role"}
+
+		stmt := &ast.VariableSetStmt{}
+		stmt.Kind = ast.VAR_SET_DEFAULT
+		stmt.Name = "role"
+		$$ = stmt
 		}
 	| SESSION AUTHORIZATION NonReservedWordOrSConst
 		{
-		$$ = &ast.VariableSetStmt{
-			Kind: ast.VAR_SET_VALUE,
-			Name: "session_authorization",
-			Args: makeList(makeStringConst($3)),
-		}
+
+		stmt := &ast.VariableSetStmt{}
+		stmt.Kind = ast.VAR_SET_VALUE
+		stmt.Name = "session_authorization"
+		stmt.Args = makeList(makeStringConst($3))
+		$$ = stmt
 		}
 	| SESSION AUTHORIZATION DEFAULT
 		{
-		$$ = &ast.VariableSetStmt{
-			Kind: ast.VAR_SET_DEFAULT,
-			Name: "session_authorization",
-		}
+
+		stmt := &ast.VariableSetStmt{}
+		stmt.Kind = ast.VAR_SET_DEFAULT
+		stmt.Name = "session_authorization"
+		$$ = stmt
 		}
 	| XML_P OPTION DocumentOrContent
 		{
+
 		var val string
 		if $3 == int64(ast.XMLOPTION_DOCUMENT) {
 			val = "DOCUMENT"
 		} else {
 			val = "CONTENT"
 		}
-		$$ = &ast.VariableSetStmt{
-			Kind: ast.VAR_SET_VALUE,
-			Name: "xmloption",
-			Args: makeList(makeStringConst(val)),
-		}
+		stmt := &ast.VariableSetStmt{}
+		stmt.Kind = ast.VAR_SET_VALUE
+		stmt.Name = "xmloption"
+		stmt.Args = makeList(makeStringConst(val))
+		$$ = stmt
 		}
 	| TRANSACTION SNAPSHOT SConst
 		{
-		$$ = &ast.VariableSetStmt{
-			Kind: ast.VAR_SET_MULTI,
-			Name: "TRANSACTION SNAPSHOT",
-			Args: makeList(makeStringConst($3)),
-		}
+
+		stmt := &ast.VariableSetStmt{}
+		stmt.Kind = ast.VAR_SET_MULTI
+		stmt.Name = "TRANSACTION SNAPSHOT"
+		stmt.Args = makeList(makeStringConst($3))
+		$$ = stmt
 		}
 	;
 
@@ -13111,13 +17900,16 @@ VarList:
 	;
 
 VarValue:
-	OptBooleanOrString
+	BooleanOrString
 		{
 		$$ = makeStringConst($1)
 		}
 	| NumericOnly
 		{
-		$$ = &ast.A_Const{Val: $1}
+
+		constant := &ast.A_Const{}
+		constant.Val = $1
+		$$ = constant
 		}
 	;
 
@@ -13132,7 +17924,10 @@ ZoneValue:
 		}
 	| NumericOnly
 		{
-		$$ = &ast.A_Const{Val: $1}
+
+		constant := &ast.A_Const{}
+		constant.Val = $1
+		$$ = constant
 		}
 	| DEFAULT
 		{
@@ -13144,7 +17939,7 @@ ZoneValue:
 		}
 	;
 
-OptEncoding:
+EncodingOpt:
 	SConst
 		{
 		$$ = $1
@@ -13181,23 +17976,63 @@ IsoLevel:
 TransactionModeItem:
 	ISOLATION LEVEL IsoLevel
 		{
-		$$ = makeDefElem("transaction_isolation", makeStringConst($3))
+
+		var name string = "transaction_isolation"
+		var arg ast.Node = makeStringConst($3)
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| READ ONLY
 		{
-		$$ = makeDefElem("transaction_read_only", makeIntConst(1))
+
+		var name string = "transaction_read_only"
+		var arg ast.Node = makeIntConst(1)
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| READ WRITE
 		{
-		$$ = makeDefElem("transaction_read_only", makeIntConst(0))
+
+		var name string = "transaction_read_only"
+		var arg ast.Node = makeIntConst(0)
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| DEFERRABLE
 		{
-		$$ = makeDefElem("transaction_deferrable", makeIntConst(1))
+
+		var name string = "transaction_deferrable"
+		var arg ast.Node = makeIntConst(1)
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| NOT DEFERRABLE
 		{
-		$$ = makeDefElem("transaction_deferrable", makeIntConst(0))
+
+		var name string = "transaction_deferrable"
+		var arg ast.Node = makeIntConst(0)
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	;
 
@@ -13216,7 +18051,7 @@ TransactionModeList:
 		}
 	;
 
-TransactionModeListOrEmpty:
+TransactionModeListOpt:
 	TransactionModeList
 		{
 		$$ = $1
@@ -13228,46 +18063,51 @@ TransactionModeListOrEmpty:
 	;
 
 // SHOW variable
-VariableShowStmt:
+ShowStmt:
 	SHOW VarName
 		{
-		$$ = &ast.ShowStmt{
-			Tp:     showStmtType($2),
-			DBName: $2,
-		}
+
+		stmt := &ast.ShowStmt{}
+		stmt.Tp = showStmtType($2)
+		stmt.DBName = $2
+		$$ = stmt
 		}
 	| SHOW TIME ZONE
 		{
-		$$ = &ast.ShowStmt{
-			Tp:     ast.ShowVariables,
-			DBName: "timezone",
-		}
+
+		stmt := &ast.ShowStmt{}
+		stmt.Tp = ast.ShowVariables
+		stmt.DBName = "timezone"
+		$$ = stmt
 		}
 	| SHOW TRANSACTION ISOLATION LEVEL
 		{
-		$$ = &ast.ShowStmt{
-			Tp:     ast.ShowVariables,
-			DBName: "transaction_isolation",
-		}
+
+		stmt := &ast.ShowStmt{}
+		stmt.Tp = ast.ShowVariables
+		stmt.DBName = "transaction_isolation"
+		$$ = stmt
 		}
 	| SHOW SESSION AUTHORIZATION
 		{
-		$$ = &ast.ShowStmt{
-			Tp:     ast.ShowVariables,
-			DBName: "session_authorization",
-		}
+
+		stmt := &ast.ShowStmt{}
+		stmt.Tp = ast.ShowVariables
+		stmt.DBName = "session_authorization"
+		$$ = stmt
 		}
 	| SHOW ALL
 		{
-		$$ = &ast.ShowStmt{
-			Tp:     ast.ShowVariables,
-			DBName: "all",
-		}
+
+		stmt := &ast.ShowStmt{}
+		stmt.Tp = ast.ShowVariables
+		stmt.DBName = "all"
+		$$ = stmt
 		}
 	;
 
 // RESET variable
-VariableResetStmt:
+ResetStmt:
 	RESET ResetRest
 		{
 		$$ = $2
@@ -13281,57 +18121,63 @@ ResetRest:
 		}
 	| TIME ZONE
 		{
-		$$ = &ast.VariableSetStmt{
-			Kind: ast.VAR_RESET,
-			Name: "timezone",
-		}
+
+		stmt := &ast.VariableSetStmt{}
+		stmt.Kind = ast.VAR_RESET
+		stmt.Name = "timezone"
+		$$ = stmt
 		}
 	| TRANSACTION ISOLATION LEVEL
 		{
-		$$ = &ast.VariableSetStmt{
-			Kind: ast.VAR_RESET,
-			Name: "transaction_isolation",
-		}
+
+		stmt := &ast.VariableSetStmt{}
+		stmt.Kind = ast.VAR_RESET
+		stmt.Name = "transaction_isolation"
+		$$ = stmt
 		}
 	| SESSION AUTHORIZATION
 		{
-		$$ = &ast.VariableSetStmt{
-			Kind: ast.VAR_RESET,
-			Name: "session_authorization",
-		}
+
+		stmt := &ast.VariableSetStmt{}
+		stmt.Kind = ast.VAR_RESET
+		stmt.Name = "session_authorization"
+		$$ = stmt
 		}
 	;
 
 GenericReset:
 	VarName
 		{
-		$$ = &ast.VariableSetStmt{
-			Kind: ast.VAR_RESET,
-			Name: $1,
-		}
+
+		stmt := &ast.VariableSetStmt{}
+		stmt.Kind = ast.VAR_RESET
+		stmt.Name = $1
+		$$ = stmt
 		}
 	| ALL
 		{
-		$$ = &ast.VariableSetStmt{
-			Kind: ast.VAR_RESET_ALL,
-		}
+
+		stmt := &ast.VariableSetStmt{}
+		stmt.Kind = ast.VAR_RESET_ALL
+		$$ = stmt
 		}
 	;
 
 // Prepared statements
 // PREPARE / EXECUTE / DEALLOCATE
-PreparedStmt:
-	PREPARE Name PrepTypeClause AS PreparableStmt
+PrepareStmt:
+	PREPARE Name PrepTypeClauseOpt AS PreparableStmt
 		{
-		$$ = &ast.PrepareStmt{
-			Name:   syntaxIdent(yylex, $2, yyS[yypt-3].span),
-			Params: $3,
-			Stmt:   $5.(ast.StmtNode),
-		}
+
+		stmt := &ast.PrepareStmt{}
+		stmt.Name = syntaxIdent(yylex, $2, yyS[yypt-3].span)
+		stmt.Params = $3
+		stmt.Stmt = $5.(ast.StmtNode)
+		$$ = stmt
 		}
 	;
 
-PrepTypeClause:
+PrepTypeClauseOpt:
 	'(' TypeList ')'
 		{
 		$$ = $2
@@ -13377,16 +18223,17 @@ PreparableStmt:
 	;
 
 ExecuteStmt:
-	EXECUTE Name ExecuteParamClause
+	EXECUTE Name ExecuteParamClauseOpt
 		{
-		$$ = &ast.ExecuteStmt{
-			Name: syntaxIdent(yylex, $2, yyS[yypt-1].span),
-			Args: exprsFromList($3),
-		}
+
+		stmt := &ast.ExecuteStmt{}
+		stmt.Name = syntaxIdent(yylex, $2, yyS[yypt-1].span)
+		stmt.Args = exprsFromList($3)
+		$$ = stmt
 		}
 	;
 
-ExecuteParamClause:
+ExecuteParamClauseOpt:
 	'(' ExpressionList ')'
 		{
 		$$ = $2
@@ -13400,40 +18247,45 @@ ExecuteParamClause:
 DeallocateStmt:
 	DEALLOCATE Name
 		{
-		$$ = &ast.DeallocateStmt{
-			Name: syntaxIdent(yylex, $2, yyS[yypt].span),
-		}
+
+		stmt := &ast.DeallocateStmt{}
+		stmt.Name = syntaxIdent(yylex, $2, yyS[yypt].span)
+		$$ = stmt
 		}
 	| DEALLOCATE PREPARE Name
 		{
-		$$ = &ast.DeallocateStmt{
-			Name: syntaxIdent(yylex, $3, yyS[yypt].span),
-		}
+
+		stmt := &ast.DeallocateStmt{}
+		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt].span)
+		$$ = stmt
 		}
 	| DEALLOCATE ALL
 		{
-		$$ = &ast.DeallocateStmt{
-			All: true,
-		}
+
+		stmt := &ast.DeallocateStmt{}
+		stmt.All = true
+		$$ = stmt
 		}
 	| DEALLOCATE PREPARE ALL
 		{
-		$$ = &ast.DeallocateStmt{
-			All: true,
-		}
+
+		stmt := &ast.DeallocateStmt{}
+		stmt.All = true
+		$$ = stmt
 		}
 	;
 
 // Table maintenance
 // TRUNCATE TABLE
 TruncateTableStmt:
-	TRUNCATE OptTable RelationExprList OptRestartSequences OptDropBehavior
+	TRUNCATE TableOpt RelationExprList IdentityRestartClauseOpt DropBehaviorOpt
 		{
+
 		tables := tableNamesFromList($3)
-		stmt := &ast.TruncateTableStmt{
-			Tables:   tables,
-			Behavior: dropBehaviorName(int($5)),
-		}
+		stmt := &ast.TruncateTableStmt{}
+		stmt.Tables = tables
+		stmt.Behavior = dropBehaviorName(int($5))
+
 		stmt.Only = truncateOnly($3)
 		if len(tables) > 0 {
 			stmt.Table = tables[0]
@@ -13442,7 +18294,7 @@ TruncateTableStmt:
 		}
 	;
 
-OptRestartSequences:
+IdentityRestartClauseOpt:
 	CONTINUE_P IDENTITY_P
 		{
 		$$ = false
@@ -13457,7 +18309,7 @@ OptRestartSequences:
 		}
 	;
 
-OptTable:
+TableOpt:
 	TABLE
 		{
 		$$ = true
@@ -13481,17 +18333,18 @@ RelationExprList:
 
 // LOCK TABLE
 LockStmt:
-	LOCK_P OptTable RelationExprList OptLock OptNowait
+	LOCK_P TableOpt RelationExprList LockModeClauseOpt NowaitOpt
 		{
-		$$ = &ast.LockStmt{
-			Relations: $3,
-			Mode:      int($4),
-			Nowait:    $5,
-		}
+
+		stmt := &ast.LockStmt{}
+		stmt.Relations = $3
+		stmt.Mode = int($4)
+		stmt.Nowait = $5
+		$$ = stmt
 		}
 	;
 
-OptLock:
+LockModeClauseOpt:
 	IN_P LockType MODE
 		{
 		$$ = $2
@@ -13537,7 +18390,7 @@ LockType:
 		}
 	;
 
-OptNowait:
+NowaitOpt:
 	NOWAIT
 		{
 		$$ = true
@@ -13550,51 +18403,102 @@ OptNowait:
 
 // VACUUM / ANALYZE
 VacuumStmt:
-	VACUUM OptFull OptFreeze OptVerbose OptAnalyze OptVacuumRelationList
+	VACUUM FullOpt FreezeOpt VerboseOpt AnalyzeOpt VacuumRelationListOpt
 		{
-		n := &ast.VacuumStmt{
-			Relations: $6,
-		}
+
+		stmt := &ast.VacuumStmt{}
+		stmt.Relations = $6
+
 		var opts *ast.List
 		if $2 {
-			opts = appendList(opts, makeDefElem("full", nil))
+			var name string = "full"
+			var arg ast.Node = nil
+
+			defElem := &ast.DefElem{}
+			defElem.Defname = name
+			defElem.Arg = arg
+			defElem.Location = -1
+			defElemNode := (ast.Node)(defElem)
+
+			opts = appendList(opts, defElemNode)
 		}
 		if $3 {
-			opts = appendList(opts, makeDefElem("freeze", nil))
+			var name string = "freeze"
+			var arg ast.Node = nil
+
+			defElem := &ast.DefElem{}
+			defElem.Defname = name
+			defElem.Arg = arg
+			defElem.Location = -1
+			defElemNode := (ast.Node)(defElem)
+
+			opts = appendList(opts, defElemNode)
 		}
 		if $4 {
-			opts = appendList(opts, makeDefElem("verbose", nil))
+			var name string = "verbose"
+			var arg ast.Node = nil
+
+			defElem := &ast.DefElem{}
+			defElem.Defname = name
+			defElem.Arg = arg
+			defElem.Location = -1
+			defElemNode := (ast.Node)(defElem)
+
+			opts = appendList(opts, defElemNode)
 		}
 		if $5 {
-			opts = appendList(opts, makeDefElem("analyze", nil))
+			var name string = "analyze"
+			var arg ast.Node = nil
+
+			defElem := &ast.DefElem{}
+			defElem.Defname = name
+			defElem.Arg = arg
+			defElem.Location = -1
+			defElemNode := (ast.Node)(defElem)
+
+			opts = appendList(opts, defElemNode)
 		}
-		n.Options = opts
-		$$ = n
+		stmt.Options = opts
+		$$ = stmt
 		}
-	| VACUUM '(' UtilityOptionList ')' OptVacuumRelationList
+	| VACUUM '(' UtilityOptionList ')' VacuumRelationListOpt
 		{
-		$$ = &ast.VacuumStmt{
-			Options:   $3,
-			Relations: $5,
-		}
+
+		stmt := &ast.VacuumStmt{}
+		stmt.Options = $3
+		stmt.Relations = $5
+		$$ = stmt
 		}
 	;
 
 AnalyzeStmt:
-	AnalyzeKeyword OptVerbose OptVacuumRelationList
+	AnalyzeKeyword VerboseOpt VacuumRelationListOpt
 		{
-		n := &ast.AnalyzeTableStmt{Relations: $3}
+
+		stmt := &ast.AnalyzeTableStmt{}
+		stmt.Relations = $3
+
 		if $2 {
-			n.Options = makeList(makeDefElem("verbose", nil))
+			var name string = "verbose"
+			var arg ast.Node = nil
+
+			defElem := &ast.DefElem{}
+			defElem.Defname = name
+			defElem.Arg = arg
+			defElem.Location = -1
+			defElemNode := (ast.Node)(defElem)
+
+			stmt.Options = makeList(defElemNode)
 		}
-		$$ = n
+		$$ = stmt
 		}
-	| AnalyzeKeyword '(' UtilityOptionList ')' OptVacuumRelationList
+	| AnalyzeKeyword '(' UtilityOptionList ')' VacuumRelationListOpt
 		{
-		$$ = &ast.AnalyzeTableStmt{
-			Options:   $3,
-			Relations: $5,
-		}
+
+		stmt := &ast.AnalyzeTableStmt{}
+		stmt.Options = $3
+		stmt.Relations = $5
+		$$ = stmt
 		}
 	;
 
@@ -13603,7 +18507,7 @@ AnalyzeKeyword:
 	| ANALYSE
 	;
 
-OptFull:
+FullOpt:
 	FULL
 		{
 		$$ = true
@@ -13614,7 +18518,7 @@ OptFull:
 		}
 	;
 
-OptFreeze:
+FreezeOpt:
 	FREEZE
 		{
 		$$ = true
@@ -13625,7 +18529,7 @@ OptFreeze:
 		}
 	;
 
-OptVerbose:
+VerboseOpt:
 	VERBOSE
 		{
 		$$ = true
@@ -13636,7 +18540,7 @@ OptVerbose:
 		}
 	;
 
-OptAnalyze:
+AnalyzeOpt:
 	AnalyzeKeyword
 		{
 		$$ = true
@@ -13648,9 +18552,13 @@ OptAnalyze:
 	;
 
 VacuumRelation:
-	QualifiedName OptColumnList
+	QualifiedName ParenthesizedColumnListOpt
 		{
-		$$ = &ast.VacuumRelation{Relation: tableNameFromList($1), VaCols: $2}
+
+		vacuumRelation := &ast.VacuumRelation{}
+		vacuumRelation.Relation = tableNameFromList($1)
+		vacuumRelation.VaCols = $2
+		$$ = vacuumRelation
 		}
 	;
 
@@ -13665,7 +18573,7 @@ VacuumRelationList:
 		}
 	;
 
-OptVacuumRelationList:
+VacuumRelationListOpt:
 	VacuumRelationList
 		{
 		$$ = $1
@@ -13678,46 +18586,51 @@ OptVacuumRelationList:
 
 // CLUSTER
 ClusterStmt:
-	CLUSTER '(' UtilityOptionList ')' QualifiedName ClusterIndexSpecification
+	CLUSTER '(' UtilityOptionList ')' QualifiedName ClusterIndexSpecificationOpt
 		{
-		$$ = &ast.ClusterStmt{
-			Table:   tableNameFromList($5),
-			Index:   indexName($6),
-			Verbose: hasDefElem($3, "verbose"),
-		}
+
+		stmt := &ast.ClusterStmt{}
+		stmt.Table = tableNameFromList($5)
+		stmt.Index = indexName($6)
+		stmt.Verbose = hasDefElem($3, "verbose")
+		$$ = stmt
 		}
 	| CLUSTER '(' UtilityOptionList ')'
 		{
-		$$ = &ast.ClusterStmt{
-			Verbose: hasDefElem($3, "verbose"),
+
+		stmt := &ast.ClusterStmt{}
+		stmt.Verbose = hasDefElem($3, "verbose")
+		$$ = stmt
 		}
-		}
-	| CLUSTER OptVerbose QualifiedName ClusterIndexSpecification
+	| CLUSTER VerboseOpt QualifiedName ClusterIndexSpecificationOpt
 		{
-		$$ = &ast.ClusterStmt{
-			Table:   tableNameFromList($3),
-			Index:   indexName($4),
-			Verbose: $2,
+
+		stmt := &ast.ClusterStmt{}
+		stmt.Table = tableNameFromList($3)
+		stmt.Index = indexName($4)
+		stmt.Verbose = $2
+		$$ = stmt
 		}
-		}
-	| CLUSTER OptVerbose
+	| CLUSTER VerboseOpt
 		{
-		$$ = &ast.ClusterStmt{
-			Verbose: $2,
-		}
+
+		stmt := &ast.ClusterStmt{}
+		stmt.Verbose = $2
+		$$ = stmt
 		}
 	/* backwards compatible syntax from before 8.3 */
-	| CLUSTER OptVerbose Name ON QualifiedName
+	| CLUSTER VerboseOpt Name ON QualifiedName
 		{
-		$$ = &ast.ClusterStmt{
-			Table:   tableNameFromList($5),
-			Index:   indexName($3),
-			Verbose: $2,
-		}
+
+		stmt := &ast.ClusterStmt{}
+		stmt.Table = tableNameFromList($5)
+		stmt.Index = indexName($3)
+		stmt.Verbose = $2
+		$$ = stmt
 		}
 	;
 
-ClusterIndexSpecification:
+ClusterIndexSpecificationOpt:
 	USING Name
 		{
 		$$ = $2
@@ -13730,36 +18643,39 @@ ClusterIndexSpecification:
 
 // REINDEX
 ReindexStmt:
-	REINDEX OptReindexOptionList ReindexTargetType OptConcurrently QualifiedName
+	REINDEX ReindexOptionsClauseOpt ReindexTargetType ConcurrentlyOpt QualifiedName
 		{
-		$$ = &ast.ReindexStmt{
-			ObjectType:   reindexObjectName($3),
-			Name:         nameFromList($5),
-			Concurrently: $4,
-			Verbose:      hasDefElem($2, "verbose"),
+
+		stmt := &ast.ReindexStmt{}
+		stmt.ObjectType = reindexObjectName($3)
+		stmt.Name = nameFromList($5)
+		stmt.Concurrently = $4
+		stmt.Verbose = hasDefElem($2, "verbose")
+		$$ = stmt
 		}
-		}
-	| REINDEX OptReindexOptionList SCHEMA OptConcurrently Name
+	| REINDEX ReindexOptionsClauseOpt SCHEMA ConcurrentlyOpt Name
 		{
-		$$ = &ast.ReindexStmt{
-			ObjectType:   "SCHEMA",
-			Name:         $5,
-			Concurrently: $4,
-			Verbose:      hasDefElem($2, "verbose"),
+
+		stmt := &ast.ReindexStmt{}
+		stmt.ObjectType = "SCHEMA"
+		stmt.Name = $5
+		stmt.Concurrently = $4
+		stmt.Verbose = hasDefElem($2, "verbose")
+		$$ = stmt
 		}
-		}
-	| REINDEX OptReindexOptionList ReindexTargetMultitable OptConcurrently OptName
+	| REINDEX ReindexOptionsClauseOpt ReindexTargetMultitable ConcurrentlyOpt ReindexObjectNameOpt
 		{
-		$$ = &ast.ReindexStmt{
-			ObjectType:   reindexObjectName($3),
-			Name:         $5,
-			Concurrently: $4,
-			Verbose:      hasDefElem($2, "verbose"),
-		}
+
+		stmt := &ast.ReindexStmt{}
+		stmt.ObjectType = reindexObjectName($3)
+		stmt.Name = $5
+		stmt.Concurrently = $4
+		stmt.Verbose = hasDefElem($2, "verbose")
+		$$ = stmt
 		}
 	;
 
-OptName:
+ReindexObjectNameOpt:
 	Name
 		{
 		$$ = $1
@@ -13792,7 +18708,7 @@ ReindexTargetMultitable:
 		}
 	;
 
-OptReindexOptionList:
+ReindexOptionsClauseOpt:
 	'(' UtilityOptionList ')'
 		{
 		$$ = $2
@@ -13807,174 +18723,206 @@ OptReindexOptionList:
 CommentStmt:
 	COMMENT ON ObjectTypeAnyName AnyName IS CommentText
 		{
-		$$ = &ast.CommentStmt{
-			ObjectType: strings.ToLower(objectTypeName($3)),
-			ObjectName: commentNameParts($4),
-			Comment:    commentPtr($6),
-		}
+
+		stmt := &ast.CommentStmt{}
+		stmt.ObjectType = strings.ToLower(objectTypeName($3))
+		stmt.ObjectName = commentNameParts($4)
+		stmt.Comment = commentPtr($6)
+		$$ = stmt
 		}
 	| COMMENT ON COLUMN ColumnRef IS CommentText
 		{
-		$$ = &ast.CommentStmt{
-			ObjectType: strings.ToLower(objectTypeName(int64(ast.OBJECT_COLUMN))),
-			ObjectName: commentNameParts($4),
-			Comment:    commentPtr($6),
-		}
+
+		stmt := &ast.CommentStmt{}
+		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_COLUMN)))
+		stmt.ObjectName = commentNameParts($4)
+		stmt.Comment = commentPtr($6)
+		$$ = stmt
 		}
 	| COMMENT ON ObjectTypeName Name IS CommentText
 		{
-		$$ = &ast.CommentStmt{
-			ObjectType: strings.ToLower(objectTypeName($3)),
-			ObjectName: commentNameParts(&ast.String{Str: $4}),
-			Comment:    commentPtr($6),
-		}
+
+		stmt := &ast.CommentStmt{}
+		stmt.ObjectType = strings.ToLower(objectTypeName($3))
+		stmt.ObjectName = commentNameParts(&ast.String{Str: $4})
+		stmt.Comment = commentPtr($6)
+		$$ = stmt
 		}
 	| COMMENT ON TYPE_P AnyName IS CommentText
 		{
-		$$ = &ast.CommentStmt{
-			ObjectType: strings.ToLower(objectTypeName(int64(ast.OBJECT_TYPE))),
-			ObjectName: commentNameParts($4),
-			Comment:    commentPtr($6),
-		}
+
+		stmt := &ast.CommentStmt{}
+		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_TYPE)))
+		stmt.ObjectName = commentNameParts($4)
+		stmt.Comment = commentPtr($6)
+		$$ = stmt
 		}
 	| COMMENT ON DOMAIN_P AnyName IS CommentText
 		{
-		$$ = &ast.CommentStmt{
-			ObjectType: strings.ToLower(objectTypeName(int64(ast.OBJECT_DOMAIN))),
-			ObjectName: commentNameParts($4),
-			Comment:    commentPtr($6),
-		}
+
+		stmt := &ast.CommentStmt{}
+		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_DOMAIN)))
+		stmt.ObjectName = commentNameParts($4)
+		stmt.Comment = commentPtr($6)
+		$$ = stmt
 		}
 	| COMMENT ON AGGREGATE AggregateWithArgTypes IS CommentText
 		{
-		$$ = &ast.CommentStmt{
-			ObjectType: strings.ToLower(objectTypeName(int64(ast.OBJECT_AGGREGATE))),
-			ObjectName: commentNameParts($4),
-			Suffix:     commentArgsSuffix($4),
-			Comment:    commentPtr($6),
-		}
+
+		stmt := &ast.CommentStmt{}
+		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_AGGREGATE)))
+		stmt.ObjectName = commentNameParts($4)
+		stmt.Suffix = commentArgsSuffix($4)
+		stmt.Comment = commentPtr($6)
+		$$ = stmt
 		}
 	| COMMENT ON FUNCTION FunctionWithArgTypes IS CommentText
 		{
-		$$ = &ast.CommentStmt{
-			ObjectType: strings.ToLower(objectTypeName(int64(ast.OBJECT_FUNCTION))),
-			ObjectName: commentNameParts($4),
-			Suffix:     commentArgsSuffix($4),
-			Comment:    commentPtr($6),
-		}
+
+		stmt := &ast.CommentStmt{}
+		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_FUNCTION)))
+		stmt.ObjectName = commentNameParts($4)
+		stmt.Suffix = commentArgsSuffix($4)
+		stmt.Comment = commentPtr($6)
+		$$ = stmt
 		}
 	| COMMENT ON PROCEDURE FunctionWithArgTypes IS CommentText
 		{
-		$$ = &ast.CommentStmt{
-			ObjectType: strings.ToLower(objectTypeName(int64(ast.OBJECT_PROCEDURE))),
-			ObjectName: commentNameParts($4),
-			Suffix:     commentArgsSuffix($4),
-			Comment:    commentPtr($6),
-		}
+
+		stmt := &ast.CommentStmt{}
+		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_PROCEDURE)))
+		stmt.ObjectName = commentNameParts($4)
+		stmt.Suffix = commentArgsSuffix($4)
+		stmt.Comment = commentPtr($6)
+		$$ = stmt
 		}
 	| COMMENT ON ROUTINE FunctionWithArgTypes IS CommentText
 		{
-		$$ = &ast.CommentStmt{
-			ObjectType: strings.ToLower(objectTypeName(int64(ast.OBJECT_ROUTINE))),
-			ObjectName: commentNameParts($4),
-			Suffix:     commentArgsSuffix($4),
-			Comment:    commentPtr($6),
-		}
+
+		stmt := &ast.CommentStmt{}
+		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_ROUTINE)))
+		stmt.ObjectName = commentNameParts($4)
+		stmt.Suffix = commentArgsSuffix($4)
+		stmt.Comment = commentPtr($6)
+		$$ = stmt
 		}
 	| COMMENT ON OPERATOR OperatorWithArgTypes IS CommentText
 		{
-		$$ = &ast.CommentStmt{
-			ObjectType: strings.ToLower(objectTypeName(int64(ast.OBJECT_OPERATOR))),
-			ObjectName: commentNameParts($4),
-			Suffix:     commentArgsSuffix($4),
-			Comment:    commentPtr($6),
-		}
+
+		stmt := &ast.CommentStmt{}
+		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_OPERATOR)))
+		stmt.ObjectName = commentNameParts($4)
+		stmt.Suffix = commentArgsSuffix($4)
+		stmt.Comment = commentPtr($6)
+		$$ = stmt
 		}
 	| COMMENT ON CONSTRAINT Name ON AnyName IS CommentText
 		{
-		$$ = &ast.CommentStmt{
-			ObjectType: "tabconstraint",
-			ObjectName: []string{$4},
-			ParentName: commentNameParts($6),
-			Comment:    commentPtr($8),
-		}
+
+		stmt := &ast.CommentStmt{}
+		stmt.ObjectType = "tabconstraint"
+		stmt.ObjectName = []string{$4}
+		stmt.ParentName = commentNameParts($6)
+		stmt.Comment = commentPtr($8)
+		$$ = stmt
 		}
 	| COMMENT ON CONSTRAINT Name ON DOMAIN_P AnyName IS CommentText
 		{
-		$$ = &ast.CommentStmt{
-			ObjectType: "domconstraint",
-			ObjectName: []string{$4},
-			ParentName: commentNameParts($7),
-			Comment:    commentPtr($9),
-		}
+
+		stmt := &ast.CommentStmt{}
+		stmt.ObjectType = "domconstraint"
+		stmt.ObjectName = []string{$4}
+		stmt.ParentName = commentNameParts($7)
+		stmt.Comment = commentPtr($9)
+		$$ = stmt
 		}
 	| COMMENT ON ObjectTypeNameOnAnyName Name ON AnyName IS CommentText
 		{
-		$$ = &ast.CommentStmt{
-			ObjectType: strings.ToLower(objectTypeName($3)),
-			ObjectName: []string{$4},
-			ParentName: commentNameParts($6),
-			Comment:    commentPtr($8),
-		}
+
+		stmt := &ast.CommentStmt{}
+		stmt.ObjectType = strings.ToLower(objectTypeName($3))
+		stmt.ObjectName = []string{$4}
+		stmt.ParentName = commentNameParts($6)
+		stmt.Comment = commentPtr($8)
+		$$ = stmt
 		}
 	| COMMENT ON TRANSFORM FOR Typename LANGUAGE Name IS CommentText
 		{
-		$$ = &ast.CommentStmt{
-			ObjectType: strings.ToLower(objectTypeName(int64(ast.OBJECT_TRANSFORM))),
-			Suffix:     commentNodeString(typeNameNode($5)),
-			ExtraName:  []string{$7},
-			Comment:    commentPtr($9),
-		}
+
+		stmt := &ast.CommentStmt{}
+		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_TRANSFORM)))
+		var tp *types.FieldType = $5
+
+		dataType := &ast.DataType{}
+		dataType.Type = tp
+		dataTypeNode := (ast.Node)(dataType)
+
+		stmt.Suffix = commentNodeString(dataTypeNode)
+		stmt.ExtraName = []string{$7}
+		stmt.Comment = commentPtr($9)
+		$$ = stmt
 		}
 	| COMMENT ON OPERATOR CLASS AnyName USING Name IS CommentText
 		{
-		$$ = &ast.CommentStmt{
-			ObjectType: strings.ToLower(objectTypeName(int64(ast.OBJECT_OPCLASS))),
-			ObjectName: commentNameParts($5),
-			ExtraName:  []string{$7},
-			Comment:    commentPtr($9),
-		}
+
+		stmt := &ast.CommentStmt{}
+		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_OPCLASS)))
+		stmt.ObjectName = commentNameParts($5)
+		stmt.ExtraName = []string{$7}
+		stmt.Comment = commentPtr($9)
+		$$ = stmt
 		}
 	| COMMENT ON OPERATOR FAMILY AnyName USING Name IS CommentText
 		{
-		$$ = &ast.CommentStmt{
-			ObjectType: strings.ToLower(objectTypeName(int64(ast.OBJECT_OPFAMILY))),
-			ObjectName: commentNameParts($5),
-			ExtraName:  []string{$7},
-			Comment:    commentPtr($9),
-		}
+
+		stmt := &ast.CommentStmt{}
+		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_OPFAMILY)))
+		stmt.ObjectName = commentNameParts($5)
+		stmt.ExtraName = []string{$7}
+		stmt.Comment = commentPtr($9)
+		$$ = stmt
 		}
 	| COMMENT ON LARGE_P OBJECT_P NumericOnly IS CommentText
 		{
-		$$ = &ast.CommentStmt{
-			ObjectType: strings.ToLower(objectTypeName(int64(ast.OBJECT_LARGEOBJECT))),
-			ObjectName: commentNameParts($5),
-			Comment:    commentPtr($7),
-		}
+
+		stmt := &ast.CommentStmt{}
+		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_LARGEOBJECT)))
+		stmt.ObjectName = commentNameParts($5)
+		stmt.Comment = commentPtr($7)
+		$$ = stmt
 		}
 	| COMMENT ON FOREIGN DATA_P WRAPPER Name IS CommentText
 		{
-		$$ = &ast.CommentStmt{
-			ObjectType: strings.ToLower(objectTypeName(int64(ast.OBJECT_FDW))),
-			ObjectName: commentNameParts(&ast.String{Str: $6}),
-			Comment:    commentPtr($8),
-		}
+
+		stmt := &ast.CommentStmt{}
+		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_FDW)))
+		stmt.ObjectName = commentNameParts(&ast.String{Str: $6})
+		stmt.Comment = commentPtr($8)
+		$$ = stmt
 		}
 	| COMMENT ON CAST '(' Typename AS Typename ')' IS CommentText
 		{
-		$$ = &ast.CommentStmt{
-			ObjectType: strings.ToLower(objectTypeName(int64(ast.OBJECT_CAST))),
-			Suffix:     commentNodeString(typeNameNode($5)) + " AS " + commentNodeString(typeNameNode($7)),
-			Comment:    commentPtr($10),
-		}
+
+		stmt := &ast.CommentStmt{}
+		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_CAST)))
+		fromType := &ast.DataType{}
+		fromType.Type = $5
+		fromComment := commentNodeString(fromType)
+		toType := &ast.DataType{}
+		toType.Type = $7
+		toComment := commentNodeString(toType)
+		stmt.Suffix = fromComment + " AS " + toComment
+		stmt.Comment = commentPtr($10)
+		$$ = stmt
 		}
 	| COMMENT ON EVENT TRIGGER Name IS CommentText
 		{
-		$$ = &ast.CommentStmt{
-			ObjectType: strings.ToLower(objectTypeName(int64(ast.OBJECT_EVENT_TRIGGER))),
-			ObjectName: commentNameParts(&ast.String{Str: $5}),
-			Comment:    commentPtr($7),
-		}
+
+		stmt := &ast.CommentStmt{}
+		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_EVENT_TRIGGER)))
+		stmt.ObjectName = commentNameParts(&ast.String{Str: $5})
+		stmt.Comment = commentPtr($7)
+		$$ = stmt
 		}
 	;
 
@@ -14037,79 +18985,83 @@ ObjectTypeNameOnAnyName:
 
 // SECURITY LABEL
 SecLabelStmt:
-	SECURITY LABEL OptProvider ON ObjectTypeAnyName AnyName IS SConst
+	SECURITY LABEL ProviderOpt ON ObjectTypeAnyName AnyName IS SConst
 		{
-		$$ = &ast.SecurityLabelStmt{
-			Provider:   $3,
-			ObjectType: objectTypeName($5),
-			ObjectName: nameListString($6),
-			Label:      $8,
+
+		stmt := &ast.SecurityLabelStmt{}
+		stmt.Provider = $3
+		stmt.ObjectType = objectTypeName($5)
+		stmt.ObjectName = nameListString($6)
+		stmt.Label = $8
+		$$ = stmt
 		}
-		}
-	| SECURITY LABEL OptProvider ON COLUMN AnyName IS SConst
+	| SECURITY LABEL ProviderOpt ON COLUMN AnyName IS SConst
 		{
-		$$ = &ast.SecurityLabelStmt{
-			Provider:   $3,
-			ObjectType: "COLUMN",
-			ObjectName: nameListString($6),
-			Label:      $8,
+
+		stmt := &ast.SecurityLabelStmt{}
+		stmt.Provider = $3
+		stmt.ObjectType = "COLUMN"
+		stmt.ObjectName = nameListString($6)
+		stmt.Label = $8
+		$$ = stmt
 		}
-		}
-	| SECURITY LABEL OptProvider ON ObjectTypeName Name IS SConst
+	| SECURITY LABEL ProviderOpt ON ObjectTypeName Name IS SConst
 		{
-		$$ = &ast.SecurityLabelStmt{
-			Provider:   $3,
-			ObjectType: objectTypeName($5),
-			ObjectName: $6,
-			Label:      $8,
-		}
+
+		stmt := &ast.SecurityLabelStmt{}
+		stmt.Provider = $3
+		stmt.ObjectType = objectTypeName($5)
+		stmt.ObjectName = $6
+		stmt.Label = $8
+		$$ = stmt
 		}
 	;
 
 // DECLARE CURSOR
 DeclareCursorStmt:
-	DECLARE CursorName CursorOptions CURSOR OptHold FOR SelectStmt
+	DECLARE CursorName CursorOptionListOpt CURSOR CursorHoldClauseOpt FOR SelectStmt
 		{
+
 		opts := $3
-		$$ = &ast.DeclareCursorStmt{
-			Name:     $2,
-			Binary:   opts&ast.CURSOR_OPT_BINARY != 0,
-			Scroll:   opts&ast.CURSOR_OPT_SCROLL != 0,
-			NoScroll: opts&ast.CURSOR_OPT_NO_SCROLL != 0,
-			Hold:     $5&ast.CURSOR_OPT_HOLD != 0,
-			Select:   $7.(ast.StmtNode),
-		}
+		stmt := &ast.DeclareCursorStmt{}
+		stmt.Name = $2
+		stmt.Binary = opts&ast.CURSOR_OPT_BINARY != 0
+		stmt.Scroll = opts&ast.CURSOR_OPT_SCROLL != 0
+		stmt.NoScroll = opts&ast.CURSOR_OPT_NO_SCROLL != 0
+		stmt.Hold = $5&ast.CURSOR_OPT_HOLD != 0
+		stmt.Select = $7.(ast.StmtNode)
+		$$ = stmt
 		}
 	;
 
-CursorOptions:
+CursorOptionListOpt:
 	/* EMPTY */
 		{
 		$$ = 0
 		}
-	| CursorOptions NO SCROLL
+	| CursorOptionListOpt NO SCROLL
 		{
 		$$ = $1 | ast.CURSOR_OPT_NO_SCROLL
 		}
-	| CursorOptions SCROLL
+	| CursorOptionListOpt SCROLL
 		{
 		$$ = $1 | ast.CURSOR_OPT_SCROLL
 		}
-	| CursorOptions BINARY
+	| CursorOptionListOpt BINARY
 		{
 		$$ = $1 | ast.CURSOR_OPT_BINARY
 		}
-	| CursorOptions ASENSITIVE
+	| CursorOptionListOpt ASENSITIVE
 		{
 		$$ = $1 | ast.CURSOR_OPT_ASENSITIVE
 		}
-	| CursorOptions INSENSITIVE
+	| CursorOptionListOpt INSENSITIVE
 		{
 		$$ = $1 | ast.CURSOR_OPT_INSENSITIVE
 		}
 	;
 
-OptHold:
+CursorHoldClauseOpt:
 	/* EMPTY */
 		{
 		$$ = 0
@@ -14128,175 +19080,206 @@ OptHold:
 FetchStmt:
 	FETCH FetchArgs
 		{
-		n := $2.(*ast.FetchCursorStmt)
-		n.IsMove = false
-		$$ = n
+		stmt := $2.(*ast.FetchCursorStmt)
+		stmt.IsMove = false
+		$$ = stmt
 		}
 	| MOVE FetchArgs
 		{
-		n := $2.(*ast.FetchCursorStmt)
-		n.IsMove = true
-		$$ = n
+		stmt := $2.(*ast.FetchCursorStmt)
+		stmt.IsMove = true
+		$$ = stmt
 		}
 	;
 
 FetchArgs:
 	CursorName
 		{
-		$$ = &ast.FetchCursorStmt{
-			Direction: "FORWARD",
-			Count:     1,
-			Name:      $1,
+
+		stmt := &ast.FetchCursorStmt{}
+		stmt.Direction = "FORWARD"
+		stmt.Count = 1
+		stmt.Name = $1
+		$$ = stmt
 		}
-		}
-	| FromIn CursorName
+	| FromOrIn CursorName
 		{
-		$$ = &ast.FetchCursorStmt{
-			Direction: "FORWARD",
-			Count:     1,
-			Name:      $2,
+
+		stmt := &ast.FetchCursorStmt{}
+		stmt.Direction = "FORWARD"
+		stmt.Count = 1
+		stmt.Name = $2
+		$$ = stmt
 		}
-		}
-	| NEXT OptFromIn CursorName
+	| NEXT FromOrInOpt CursorName
 		{
-		$$ = &ast.FetchCursorStmt{
-			Direction: "NEXT",
-			Count:     1,
-			Name:      $3,
+
+		stmt := &ast.FetchCursorStmt{}
+		stmt.Direction = "NEXT"
+		stmt.Count = 1
+		stmt.Name = $3
+		$$ = stmt
 		}
-		}
-	| PRIOR OptFromIn CursorName
+	| PRIOR FromOrInOpt CursorName
 		{
-		$$ = &ast.FetchCursorStmt{
-			Direction: "PRIOR",
-			Count:     1,
-			Name:      $3,
+
+		stmt := &ast.FetchCursorStmt{}
+		stmt.Direction = "PRIOR"
+		stmt.Count = 1
+		stmt.Name = $3
+		$$ = stmt
 		}
-		}
-	| FIRST_P OptFromIn CursorName
+	| FIRST_P FromOrInOpt CursorName
 		{
-		$$ = &ast.FetchCursorStmt{
-			Direction: "FIRST",
-			Count:     1,
-			Name:      $3,
+
+		stmt := &ast.FetchCursorStmt{}
+		stmt.Direction = "FIRST"
+		stmt.Count = 1
+		stmt.Name = $3
+		$$ = stmt
 		}
-		}
-	| LAST_P OptFromIn CursorName
+	| LAST_P FromOrInOpt CursorName
 		{
-		$$ = &ast.FetchCursorStmt{
-			Direction: "LAST",
-			Count:     1,
-			Name:      $3,
+
+		stmt := &ast.FetchCursorStmt{}
+		stmt.Direction = "LAST"
+		stmt.Count = 1
+		stmt.Name = $3
+		$$ = stmt
 		}
-		}
-	| ABSOLUTE_P SignedIconst OptFromIn CursorName
+	| ABSOLUTE_P SignedIconst FromOrInOpt CursorName
 		{
-		$$ = &ast.FetchCursorStmt{
-			Direction: "ABSOLUTE",
-			Count:     $2,
-			Name:      $4,
+
+		stmt := &ast.FetchCursorStmt{}
+		stmt.Direction = "ABSOLUTE"
+		stmt.Count = $2
+		stmt.Name = $4
+		$$ = stmt
 		}
-		}
-	| RELATIVE_P SignedIconst OptFromIn CursorName
+	| RELATIVE_P SignedIconst FromOrInOpt CursorName
 		{
-		$$ = &ast.FetchCursorStmt{
-			Direction: "RELATIVE",
-			Count:     $2,
-			Name:      $4,
+
+		stmt := &ast.FetchCursorStmt{}
+		stmt.Direction = "RELATIVE"
+		stmt.Count = $2
+		stmt.Name = $4
+		$$ = stmt
 		}
-		}
-	| SignedIconst OptFromIn CursorName
+	| SignedIconst FromOrInOpt CursorName
 		{
-		$$ = &ast.FetchCursorStmt{
-			Direction: "FORWARD",
-			Count:     $1,
-			Name:      $3,
+
+		stmt := &ast.FetchCursorStmt{}
+		stmt.Direction = "FORWARD"
+		stmt.Count = $1
+		stmt.Name = $3
+		$$ = stmt
 		}
-		}
-	| ALL OptFromIn CursorName
+	| ALL FromOrInOpt CursorName
 		{
-		$$ = &ast.FetchCursorStmt{
-			Direction: "ALL",
-			Count:     ast.FETCH_ALL,
-			Name:      $3,
+
+		stmt := &ast.FetchCursorStmt{}
+		stmt.Direction = "ALL"
+		stmt.Count = ast.FETCH_ALL
+		stmt.Name = $3
+		$$ = stmt
 		}
-		}
-	| FORWARD OptFromIn CursorName
+	| FORWARD FromOrInOpt CursorName
 		{
-		$$ = &ast.FetchCursorStmt{
-			Direction: "FORWARD",
-			Count:     1,
-			Name:      $3,
+
+		stmt := &ast.FetchCursorStmt{}
+		stmt.Direction = "FORWARD"
+		stmt.Count = 1
+		stmt.Name = $3
+		$$ = stmt
 		}
-		}
-	| FORWARD ALL OptFromIn CursorName
+	| FORWARD ALL FromOrInOpt CursorName
 		{
-		$$ = &ast.FetchCursorStmt{
-			Direction: "FORWARD",
-			Count:     ast.FETCH_ALL,
-			Name:      $4,
+
+		stmt := &ast.FetchCursorStmt{}
+		stmt.Direction = "FORWARD"
+		stmt.Count = ast.FETCH_ALL
+		stmt.Name = $4
+		$$ = stmt
 		}
-		}
-	| FORWARD SignedIconst OptFromIn CursorName
+	| FORWARD SignedIconst FromOrInOpt CursorName
 		{
-		$$ = &ast.FetchCursorStmt{
-			Direction: "FORWARD",
-			Count:     $2,
-			Name:      $4,
+
+		stmt := &ast.FetchCursorStmt{}
+		stmt.Direction = "FORWARD"
+		stmt.Count = $2
+		stmt.Name = $4
+		$$ = stmt
 		}
-		}
-	| BACKWARD OptFromIn CursorName
+	| BACKWARD FromOrInOpt CursorName
 		{
-		$$ = &ast.FetchCursorStmt{
-			Direction: "BACKWARD",
-			Count:     1,
-			Name:      $3,
+
+		stmt := &ast.FetchCursorStmt{}
+		stmt.Direction = "BACKWARD"
+		stmt.Count = 1
+		stmt.Name = $3
+		$$ = stmt
 		}
-		}
-	| BACKWARD SignedIconst OptFromIn CursorName
+	| BACKWARD SignedIconst FromOrInOpt CursorName
 		{
-		$$ = &ast.FetchCursorStmt{
-			Direction: "BACKWARD",
-			Count:     $2,
-			Name:      $4,
+
+		stmt := &ast.FetchCursorStmt{}
+		stmt.Direction = "BACKWARD"
+		stmt.Count = $2
+		stmt.Name = $4
+		$$ = stmt
 		}
-		}
-	| BACKWARD ALL OptFromIn CursorName
+	| BACKWARD ALL FromOrInOpt CursorName
 		{
-		$$ = &ast.FetchCursorStmt{
-			Direction: "BACKWARD",
-			Count:     ast.FETCH_ALL,
-			Name:      $4,
-		}
+
+		stmt := &ast.FetchCursorStmt{}
+		stmt.Direction = "BACKWARD"
+		stmt.Count = ast.FETCH_ALL
+		stmt.Name = $4
+		$$ = stmt
 		}
 	;
 
-FromIn:
+FromOrIn:
 	FROM
 	| IN_P
 	;
 
-OptFromIn:
-	FromIn
+FromOrInOpt:
+	FromOrIn
 	|
 	;
 
 /* EMPTY */
 // MERGE INTO
 MergeStmt:
-	OptWithClause MERGE INTO RelationExprOptAlias USING TableRef ON AExpr MergeWhenList ReturningOpt
+	WithClauseOpt MERGE INTO RelationExprWithOptionalAlias USING TableRef ON AExpr MergeWhenList ReturningClauseOpt
 		{
-		m := &ast.MergeStmt{
-			Table:  syntaxFromClause(resultSetNodeOf($4)),
-			Source: syntaxFromClause(resultSetNodeOf($6)),
-			On:     $8,
-			Whens:  mergeWhenClauses($9),
-		}
-		m.Returning = returningFieldList($10)
+
+		stmt := &ast.MergeStmt{}
+		var targetRelation ast.ResultSetNode = resultSetNodeOf($4)
+
+		targetClause := &ast.FromClause{}
+		targetClause.BaseFromClause.Table = targetRelation
+
+		targetClause.SetSpan(targetRelation.Span())
+		stmt.Table = (*ast.FromClause)(targetClause)
+
+		var sourceRelation ast.ResultSetNode = resultSetNodeOf($6)
+
+		sourceClause := &ast.FromClause{}
+		sourceClause.BaseFromClause.Table = sourceRelation
+
+		sourceClause.SetSpan(sourceRelation.Span())
+		stmt.Source = (*ast.FromClause)(sourceClause)
+
+		stmt.On = $8
+		stmt.Whens = mergeWhenClauses($9)
+
+		stmt.Returning = returningFieldList($10)
 		if $1 != nil {
-			m.With = $1.(*ast.WithClause)
+			stmt.With = $1.(*ast.WithClause)
 		}
-		$$ = m
+		$$ = stmt
 		}
 	;
 
@@ -14312,61 +19295,63 @@ MergeWhenList:
 	;
 
 MergeWhenClause:
-	MergeWhenTgtMatched OptMergeWhenCondition THEN MergeUpdate
+	MergeWhenTgtMatched MergeWhenConditionOpt THEN MergeUpdate
 		{
-		n := $4.(*ast.MergeWhenClause)
-		n.Matched = true
-		n.Condition = $2
-		$$ = n
+		mergeWhenClause := $4.(*ast.MergeWhenClause)
+		mergeWhenClause.Matched = true
+		mergeWhenClause.Condition = $2
+		$$ = mergeWhenClause
 		}
-	| MergeWhenTgtMatched OptMergeWhenCondition THEN MergeDelete
+	| MergeWhenTgtMatched MergeWhenConditionOpt THEN MergeDelete
 		{
-		n := $4.(*ast.MergeWhenClause)
-		n.Matched = true
-		n.Condition = $2
-		$$ = n
+		mergeWhenClause := $4.(*ast.MergeWhenClause)
+		mergeWhenClause.Matched = true
+		mergeWhenClause.Condition = $2
+		$$ = mergeWhenClause
 		}
-	| MergeWhenTgtNotMatched OptMergeWhenCondition THEN MergeDelete
+	| MergeWhenTgtNotMatched MergeWhenConditionOpt THEN MergeDelete
 		{
-		n := $4.(*ast.MergeWhenClause)
-		n.Matched = false
-		n.Condition = $2
-		$$ = n
+		mergeWhenClause := $4.(*ast.MergeWhenClause)
+		mergeWhenClause.Matched = false
+		mergeWhenClause.Condition = $2
+		$$ = mergeWhenClause
 		}
-	| MergeWhenTgtNotMatched OptMergeWhenCondition THEN MergeUpdate
+	| MergeWhenTgtNotMatched MergeWhenConditionOpt THEN MergeUpdate
 		{
-		n := $4.(*ast.MergeWhenClause)
-		n.Matched = false
-		n.Condition = $2
-		$$ = n
+		mergeWhenClause := $4.(*ast.MergeWhenClause)
+		mergeWhenClause.Matched = false
+		mergeWhenClause.Condition = $2
+		$$ = mergeWhenClause
 		}
-	| MergeWhenTgtMatched OptMergeWhenCondition THEN MergeInsert
+	| MergeWhenTgtMatched MergeWhenConditionOpt THEN MergeInsert
 		{
-		n := $4.(*ast.MergeWhenClause)
-		n.Matched = true
-		n.Condition = $2
-		$$ = n
+		mergeWhenClause := $4.(*ast.MergeWhenClause)
+		mergeWhenClause.Matched = true
+		mergeWhenClause.Condition = $2
+		$$ = mergeWhenClause
 		}
-	| MergeWhenTgtNotMatched OptMergeWhenCondition THEN MergeInsert
+	| MergeWhenTgtNotMatched MergeWhenConditionOpt THEN MergeInsert
 		{
-		n := $4.(*ast.MergeWhenClause)
-		n.Matched = false
-		n.Condition = $2
-		$$ = n
+		mergeWhenClause := $4.(*ast.MergeWhenClause)
+		mergeWhenClause.Matched = false
+		mergeWhenClause.Condition = $2
+		$$ = mergeWhenClause
 		}
-	| MergeWhenTgtMatched OptMergeWhenCondition THEN DO NOTHING
+	| MergeWhenTgtMatched MergeWhenConditionOpt THEN DO NOTHING
 		{
-		$$ = &ast.MergeWhenClause{
-			Matched:   true,
-			Condition: $2,
+
+		mergeWhenClause := &ast.MergeWhenClause{}
+		mergeWhenClause.Matched = true
+		mergeWhenClause.Condition = $2
+		$$ = mergeWhenClause
 		}
-		}
-	| MergeWhenTgtNotMatched OptMergeWhenCondition THEN DO NOTHING
+	| MergeWhenTgtNotMatched MergeWhenConditionOpt THEN DO NOTHING
 		{
-		$$ = &ast.MergeWhenClause{
-			Matched:   false,
-			Condition: $2,
-		}
+
+		mergeWhenClause := &ast.MergeWhenClause{}
+		mergeWhenClause.Matched = false
+		mergeWhenClause.Condition = $2
+		$$ = mergeWhenClause
 		}
 	;
 
@@ -14392,7 +19377,7 @@ MergeWhenTgtNotMatched:
 		}
 	;
 
-OptMergeWhenCondition:
+MergeWhenConditionOpt:
 	AND AExpr
 		{
 		$$ = $2
@@ -14406,58 +19391,65 @@ OptMergeWhenCondition:
 MergeUpdate:
 	UPDATE SET AssignmentList
 		{
-		$$ = &ast.MergeWhenClause{
-			Tp:         ast.MergeWhenMatchedUpdate,
-			UpdateList: $3,
-		}
+
+		mergeWhenClause := &ast.MergeWhenClause{}
+		mergeWhenClause.Tp = ast.MergeWhenMatchedUpdate
+		mergeWhenClause.UpdateList = $3
+		$$ = mergeWhenClause
 		}
 	;
 
 MergeDelete:
 	DELETE_P
 		{
-		$$ = &ast.MergeWhenClause{
-			Tp: ast.MergeWhenMatchedDelete,
-		}
+
+		mergeWhenClause := &ast.MergeWhenClause{}
+		mergeWhenClause.Tp = ast.MergeWhenMatchedDelete
+		$$ = mergeWhenClause
 		}
 	;
 
 MergeInsert:
 	INSERT MergeValuesClause
 		{
-		$$ = &ast.MergeWhenClause{
-			Tp:     ast.MergeWhenNotMatchedInsert,
-			Values: $2,
-		}
+
+		mergeWhenClause := &ast.MergeWhenClause{}
+		mergeWhenClause.Tp = ast.MergeWhenNotMatchedInsert
+		mergeWhenClause.Values = $2
+		$$ = mergeWhenClause
 		}
 	| INSERT OVERRIDING OverrideKind VALUE_P MergeValuesClause
 		{
-		$$ = &ast.MergeWhenClause{
-			Tp:     ast.MergeWhenNotMatchedInsert,
-			Values: $5,
-		}
+
+		mergeWhenClause := &ast.MergeWhenClause{}
+		mergeWhenClause.Tp = ast.MergeWhenNotMatchedInsert
+		mergeWhenClause.Values = $5
+		$$ = mergeWhenClause
 		}
 	| INSERT '(' InsertColumnList ')' MergeValuesClause
 		{
-		$$ = &ast.MergeWhenClause{
-			Tp:      ast.MergeWhenNotMatchedInsert,
-			Columns: $3,
-			Values:  $5,
-		}
+
+		mergeWhenClause := &ast.MergeWhenClause{}
+		mergeWhenClause.Tp = ast.MergeWhenNotMatchedInsert
+		mergeWhenClause.Columns = $3
+		mergeWhenClause.Values = $5
+		$$ = mergeWhenClause
 		}
 	| INSERT '(' InsertColumnList ')' OVERRIDING OverrideKind VALUE_P MergeValuesClause
 		{
-		$$ = &ast.MergeWhenClause{
-			Tp:      ast.MergeWhenNotMatchedInsert,
-			Columns: $3,
-			Values:  $8,
-		}
+
+		mergeWhenClause := &ast.MergeWhenClause{}
+		mergeWhenClause.Tp = ast.MergeWhenNotMatchedInsert
+		mergeWhenClause.Columns = $3
+		mergeWhenClause.Values = $8
+		$$ = mergeWhenClause
 		}
 	| INSERT DEFAULT VALUES
 		{
-		$$ = &ast.MergeWhenClause{
-			Tp: ast.MergeWhenNotMatchedInsert,
-		}
+
+		mergeWhenClause := &ast.MergeWhenClause{}
+		mergeWhenClause.Tp = ast.MergeWhenNotMatchedInsert
+		$$ = mergeWhenClause
 		}
 	;
 
@@ -14484,55 +19476,63 @@ OverrideKind:
 CallStmt:
 	CALL FuncApplication
 		{
-		$$ = &ast.CallStmt{
-			Proc: $2.(*ast.FuncCallExpr),
-		}
+
+		stmt := &ast.CallStmt{}
+		stmt.Proc = $2.(*ast.FuncCallExpr)
+		$$ = stmt
 		}
 	;
 
 // DO (anonymous code block)
 DoStmt:
-	DO DoStmtOptList
+	DO DoStmtOptionList
 		{
+
 		if len(doExprs($2)) == 0 {
 			yylex.Error("DO statement has no code")
 		}
-		$$ = &ast.DoStmt{
-			Exprs:    doExprs($2),
-			Language: doLanguage($2),
-		}
+		stmt := &ast.DoStmt{}
+		stmt.Exprs = doExprs($2)
+		stmt.Language = doLanguage($2)
+		$$ = stmt
 		}
 	;
 
-DoStmtOptList:
-	DoStmtOptItem
+DoStmtOptionList:
+	DoStmtOptionItem
 		{
 		$$ = makeList($1)
 		}
-	| DoStmtOptList DoStmtOptItem
+	| DoStmtOptionList DoStmtOptionItem
 		{
 		$$ = appendList($1, $2)
 		}
 	;
 
-DoStmtOptItem:
+DoStmtOptionItem:
 	SConst
 		{
-		$$ = &ast.DefElem{
-			Defname: "as",
-			Arg:     &ast.String{Str: $1},
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "as"
+		arg := &ast.String{}
+		arg.Str = $1
+		defElem.Arg = arg
+		$$ = defElem
 		}
 	| LANGUAGE NonReservedWordOrSConst
 		{
-		$$ = &ast.DefElem{
-			Defname: "language",
-			Arg:     &ast.String{Str: $2},
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "language"
+		arg := &ast.String{}
+		arg.Str = $2
+		defElem.Arg = arg
+		$$ = defElem
 		}
 	;
 
-OptProvider:
+ProviderOpt:
 	FOR NonReservedWordOrSConst
 		{
 		$$ = $2
@@ -14545,45 +19545,48 @@ OptProvider:
 
 // ALTER FUNCTION / ALTER PROCEDURE / ALTER ROUTINE
 AlterFunctionStmt:
-	ALTER FUNCTION FunctionWithArgTypes AlterFuncOptList OptRestrict
+	ALTER FUNCTION FunctionWithArgTypes AlterFuncOptionList RestrictOpt
 		{
-		$$ = &ast.AlterFunctionStmt{
-			Objtype: "FUNCTION",
-			Func:    $3,
-			Actions: defElems($4),
+
+		stmt := &ast.AlterFunctionStmt{}
+		stmt.Objtype = "FUNCTION"
+		stmt.Func = $3
+		stmt.Actions = defElems($4)
+		$$ = stmt
 		}
-		}
-	| ALTER PROCEDURE FunctionWithArgTypes AlterFuncOptList OptRestrict
+	| ALTER PROCEDURE FunctionWithArgTypes AlterFuncOptionList RestrictOpt
 		{
-		$$ = &ast.AlterFunctionStmt{
-			Objtype: "PROCEDURE",
-			Func:    $3,
-			Actions: defElems($4),
+
+		stmt := &ast.AlterFunctionStmt{}
+		stmt.Objtype = "PROCEDURE"
+		stmt.Func = $3
+		stmt.Actions = defElems($4)
+		$$ = stmt
 		}
-		}
-	| ALTER ROUTINE FunctionWithArgTypes AlterFuncOptList OptRestrict
+	| ALTER ROUTINE FunctionWithArgTypes AlterFuncOptionList RestrictOpt
 		{
-		$$ = &ast.AlterFunctionStmt{
-			Objtype: "ROUTINE",
-			Func:    $3,
-			Actions: defElems($4),
-		}
+
+		stmt := &ast.AlterFunctionStmt{}
+		stmt.Objtype = "ROUTINE"
+		stmt.Func = $3
+		stmt.Actions = defElems($4)
+		$$ = stmt
 		}
 	;
 
-AlterFuncOptList:
-	CommonFuncOptItem
+AlterFuncOptionList:
+	CommonFuncOptionItem
 		{
 		$$ = makeList($1)
 		}
-	| AlterFuncOptList CommonFuncOptItem
+	| AlterFuncOptionList CommonFuncOptionItem
 		{
 		$$ = appendList($1, $2)
 		}
 	;
 
 /* Ignored, merely for SQL compliance */
-OptRestrict:
+RestrictOpt:
 	RESTRICT
 	|
 	;
@@ -14591,73 +19594,159 @@ OptRestrict:
 /* EMPTY */
 // DROP FUNCTION / DROP PROCEDURE / DROP ROUTINE
 RemoveFuncStmt:
-	DROP FUNCTION FunctionWithArgTypesList OptDropBehavior
+	DROP FUNCTION FunctionWithArgTypesList DropBehaviorOpt
 		{
-		$$ = dropFunctionStmt(false, $3, int($4))
+
+		var ifExists bool = false
+		var l *ast.List = $3
+		var behavior int = int($4)
+
+		names, args := routineDropTargets(l)
+		stmt := &ast.DropFunctionStmt{}
+		stmt.IfExists = ifExists
+
+		if len(names) != 0 {
+			stmt.Name = names[0]
+			stmt.Names = names
+			stmt.Arguments = args
+			stmt.Behavior = ast.DropBehavior(behavior)
 		}
-	| DROP FUNCTION IF_P EXISTS FunctionWithArgTypesList OptDropBehavior
-		{
-		$$ = dropFunctionStmt(true, $5, int($6))
+		$$ = (ast.Node)(stmt)
 		}
-	| DROP PROCEDURE FunctionWithArgTypesList OptDropBehavior
+	| DROP FUNCTION IF_P EXISTS FunctionWithArgTypesList DropBehaviorOpt
 		{
-		$$ = dropProcedureStmt(false, $3, int($4))
+
+		var ifExists bool = true
+		var l *ast.List = $5
+		var behavior int = int($6)
+
+		names, args := routineDropTargets(l)
+		stmt := &ast.DropFunctionStmt{}
+		stmt.IfExists = ifExists
+
+		if len(names) != 0 {
+			stmt.Name = names[0]
+			stmt.Names = names
+			stmt.Arguments = args
+			stmt.Behavior = ast.DropBehavior(behavior)
 		}
-	| DROP PROCEDURE IF_P EXISTS FunctionWithArgTypesList OptDropBehavior
-		{
-		$$ = dropProcedureStmt(true, $5, int($6))
+		$$ = (ast.Node)(stmt)
 		}
-	| DROP ROUTINE FunctionWithArgTypesList OptDropBehavior
+	| DROP PROCEDURE FunctionWithArgTypesList DropBehaviorOpt
 		{
-		$$ = dropRoutineStmt(false, $3, int($4))
+
+		var ifExists bool = false
+		var l *ast.List = $3
+		var behavior int = int($4)
+
+		names, args := routineDropTargets(l)
+		stmt := &ast.DropProcedureStmt{}
+		stmt.IfExists = ifExists
+
+		if len(names) != 0 {
+			stmt.Name = names[0]
+			stmt.Names = names
+			stmt.Arguments = args
+			stmt.Behavior = ast.DropBehavior(behavior)
 		}
-	| DROP ROUTINE IF_P EXISTS FunctionWithArgTypesList OptDropBehavior
+		$$ = (ast.Node)(stmt)
+		}
+	| DROP PROCEDURE IF_P EXISTS FunctionWithArgTypesList DropBehaviorOpt
 		{
-		$$ = dropRoutineStmt(true, $5, int($6))
+
+		var ifExists bool = true
+		var l *ast.List = $5
+		var behavior int = int($6)
+
+		names, args := routineDropTargets(l)
+		stmt := &ast.DropProcedureStmt{}
+		stmt.IfExists = ifExists
+
+		if len(names) != 0 {
+			stmt.Name = names[0]
+			stmt.Names = names
+			stmt.Arguments = args
+			stmt.Behavior = ast.DropBehavior(behavior)
+		}
+		$$ = (ast.Node)(stmt)
+		}
+	| DROP ROUTINE FunctionWithArgTypesList DropBehaviorOpt
+		{
+
+		var ifExists bool = false
+		var l *ast.List = $3
+		var behavior int = int($4)
+
+		names, _ := routineDropTargets(l)
+		stmt := &ast.DropStmt{}
+		stmt.RemoveType = int(ast.OBJECT_ROUTINE)
+		stmt.Objects = names
+		stmt.Missing_ok = ifExists
+		stmt.Behavior = behavior
+		$$ = (ast.Node)(stmt)
+		}
+	| DROP ROUTINE IF_P EXISTS FunctionWithArgTypesList DropBehaviorOpt
+		{
+
+		var ifExists bool = true
+		var l *ast.List = $5
+		var behavior int = int($6)
+
+		names, _ := routineDropTargets(l)
+		stmt := &ast.DropStmt{}
+		stmt.RemoveType = int(ast.OBJECT_ROUTINE)
+		stmt.Objects = names
+		stmt.Missing_ok = ifExists
+		stmt.Behavior = behavior
+		$$ = (ast.Node)(stmt)
 		}
 	;
 
 // DROP AGGREGATE
 RemoveAggrStmt:
-	DROP AGGREGATE AggregateDropList OptDropBehavior
+	DROP AGGREGATE AggregateDropList DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			RemoveType: int(ast.OBJECT_AGGREGATE),
-			Objects:    tableNamesFromNameList($3),
-			Behavior:   int($4),
-			Missing_ok: false,
+
+		stmt := &ast.DropStmt{}
+		stmt.RemoveType = int(ast.OBJECT_AGGREGATE)
+		stmt.Objects = tableNamesFromNameList($3)
+		stmt.Behavior = int($4)
+		stmt.Missing_ok = false
+		$$ = stmt
 		}
-		}
-	| DROP AGGREGATE IF_P EXISTS AggregateDropList OptDropBehavior
+	| DROP AGGREGATE IF_P EXISTS AggregateDropList DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			RemoveType: int(ast.OBJECT_AGGREGATE),
-			Objects:    tableNamesFromNameList($5),
-			Behavior:   int($6),
-			Missing_ok: true,
-		}
+
+		stmt := &ast.DropStmt{}
+		stmt.RemoveType = int(ast.OBJECT_AGGREGATE)
+		stmt.Objects = tableNamesFromNameList($5)
+		stmt.Behavior = int($6)
+		stmt.Missing_ok = true
+		$$ = stmt
 		}
 	;
 
 // DROP OPERATOR
 RemoveOperStmt:
-	DROP OPERATOR OperatorWithArgTypesList OptDropBehavior
+	DROP OPERATOR OperatorWithArgTypesList DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			RemoveType: int(ast.OBJECT_OPERATOR),
-			Objects:    tableNamesFromNameList($3),
-			Behavior:   int($4),
-			Missing_ok: false,
+
+		stmt := &ast.DropStmt{}
+		stmt.RemoveType = int(ast.OBJECT_OPERATOR)
+		stmt.Objects = tableNamesFromNameList($3)
+		stmt.Behavior = int($4)
+		stmt.Missing_ok = false
+		$$ = stmt
 		}
-		}
-	| DROP OPERATOR IF_P EXISTS OperatorWithArgTypesList OptDropBehavior
+	| DROP OPERATOR IF_P EXISTS OperatorWithArgTypesList DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			RemoveType: int(ast.OBJECT_OPERATOR),
-			Objects:    tableNamesFromNameList($5),
-			Behavior:   int($6),
-			Missing_ok: true,
-		}
+
+		stmt := &ast.DropStmt{}
+		stmt.RemoveType = int(ast.OBJECT_OPERATOR)
+		stmt.Objects = tableNamesFromNameList($5)
+		stmt.Behavior = int($6)
+		stmt.Missing_ok = true
+		$$ = stmt
 		}
 	;
 
@@ -14676,31 +19765,35 @@ FunctionWithArgTypesList:
 FunctionWithArgTypes:
 	FunctionName FuncArgs
 		{
-		$$ = &ast.ObjectWithArgs{
-			Objname: $1,
-			Objargs: extractArgTypes($2),
-		}
+
+		objectWithArgs := &ast.ObjectWithArgs{}
+		objectWithArgs.Objname = $1
+		objectWithArgs.Objargs = extractArgTypes($2)
+		$$ = objectWithArgs
 		}
 	| TypeFuncNameKeyword
 		{
-		$$ = &ast.ObjectWithArgs{
-			Objname:         &ast.List{Items: []ast.Node{&ast.String{Str: $1}}},
-			ArgsUnspecified: true,
-		}
+
+		objectWithArgs := &ast.ObjectWithArgs{}
+		objectWithArgs.Objname = &ast.List{Items: []ast.Node{&ast.String{Str: $1}}}
+		objectWithArgs.ArgsUnspecified = true
+		$$ = objectWithArgs
 		}
 	| ColId
 		{
-		$$ = &ast.ObjectWithArgs{
-			Objname:         &ast.List{Items: []ast.Node{&ast.String{Str: $1}}},
-			ArgsUnspecified: true,
-		}
+
+		objectWithArgs := &ast.ObjectWithArgs{}
+		objectWithArgs.Objname = &ast.List{Items: []ast.Node{&ast.String{Str: $1}}}
+		objectWithArgs.ArgsUnspecified = true
+		$$ = objectWithArgs
 		}
 	| ColId Indirection
 		{
-		$$ = &ast.ObjectWithArgs{
-			Objname:         checkFuncName(prependList(&ast.String{Str: $1}, $2)),
-			ArgsUnspecified: true,
-		}
+
+		objectWithArgs := &ast.ObjectWithArgs{}
+		objectWithArgs.Objname = checkFuncName(prependList(&ast.String{Str: $1}, $2))
+		objectWithArgs.ArgsUnspecified = true
+		$$ = objectWithArgs
 		}
 	;
 
@@ -14730,10 +19823,11 @@ FuncArgsList:
 AggregateWithArgTypes:
 	FunctionName AggrArgs
 		{
-		$$ = &ast.ObjectWithArgs{
-			Objname: $1,
-			Objargs: extractAggrArgTypes($2),
-		}
+
+		objectWithArgs := &ast.ObjectWithArgs{}
+		objectWithArgs.Objname = $1
+		objectWithArgs.Objargs = extractAggrArgTypes($2)
+		$$ = objectWithArgs
 		}
 	;
 
@@ -14775,10 +19869,11 @@ OperatorWithArgTypesList:
 OperatorWithArgTypes:
 	AnyOperator OperArgTypes
 		{
-		$$ = &ast.ObjectWithArgs{
-			Objname: $1,
-			Objargs: $2,
-		}
+
+		objectWithArgs := &ast.ObjectWithArgs{}
+		objectWithArgs.Objname = $1
+		objectWithArgs.Objargs = $2
+		$$ = objectWithArgs
 		}
 	;
 
@@ -14790,48 +19885,77 @@ OperArgTypes:
 		}
 	| '(' Typename ',' Typename ')'
 		{
-		$$ = &ast.List{Items: []ast.Node{typeNameNode($2), typeNameNode($4)}}
+
+		var leftType *types.FieldType = $2
+
+		leftDataType := &ast.DataType{}
+		leftDataType.Type = leftType
+		leftTypeNode := (ast.Node)(leftDataType)
+
+		var rightType *types.FieldType = $4
+
+		rightDataType := &ast.DataType{}
+		rightDataType.Type = rightType
+		rightTypeNode := (ast.Node)(rightDataType)
+
+		$$ = &ast.List{Items: []ast.Node{leftTypeNode, rightTypeNode}}
 		}
 	| '(' NONE ',' Typename ')'
 		{
+
 		/* left unary */
-		$$ = &ast.List{Items: []ast.Node{nil, typeNameNode($4)}}
+		var tp *types.FieldType = $4
+
+		dataType := &ast.DataType{}
+		dataType.Type = tp
+		dataTypeNode := (ast.Node)(dataType)
+
+		$$ = &ast.List{Items: []ast.Node{nil, dataTypeNode}}
 		}
 	| '(' Typename ',' NONE ')'
 		{
+
 		/* right unary */
-		$$ = &ast.List{Items: []ast.Node{typeNameNode($2), nil}}
+		var tp *types.FieldType = $2
+
+		dataType := &ast.DataType{}
+		dataType.Type = tp
+		dataTypeNode := (ast.Node)(dataType)
+
+		$$ = &ast.List{Items: []ast.Node{dataTypeNode, nil}}
 		}
 	;
 
 // CREATE TRIGGER
 CreateTriggerStmt:
-	CREATE OptOrReplace TRIGGER Name TriggerActionTime TriggerEvents ON QualifiedName TriggerReferencing TriggerForSpec TriggerWhen EXECUTE FunctionOrPROCEDURE FunctionName '(' TriggerFuncArgs ')'
+	CREATE OrReplaceOpt TRIGGER Name TriggerActionTime TriggerEvents ON QualifiedName TriggerReferencingOpt TriggerForSpecOpt TriggerWhenOpt EXECUTE FunctionOrPROCEDURE FunctionName '(' TriggerFuncArgListOpt ')'
 		{
+
 		eventsInt := $6.Items[0].(*ast.Integer).Ival
 		var columns *ast.List
 		if len($6.Items) > 1 && $6.Items[1] != nil {
 			columns = $6.Items[1].(*ast.List)
 		}
-		$$ = &ast.CreateTrigStmt{
-			Replace:        $2,
-			IsConstraint:   false,
-			Trigname:       $4,
-			Relation:       relationName(makeRangeVarFromAnyName($8)),
-			Funcname:       $14,
-			Args:           nodeList($16),
-			Row:            $10,
-			Timing:         int16($5),
-			Events:         int16(eventsInt),
-			Columns:        columns,
-			WhenClause:     $11,
-			TransitionRels: $9,
-			Deferrable:     false,
-			Initdeferred:   false,
+		stmt := &ast.CreateTrigStmt{}
+		stmt.Replace = $2
+		stmt.IsConstraint = false
+		stmt.Trigname = $4
+		stmt.Relation = relationName(makeRangeVarFromAnyName($8))
+		stmt.Funcname = $14
+		stmt.Args = nodeList($16)
+		stmt.Row = $10
+		stmt.Timing = int16($5)
+		stmt.Events = int16(eventsInt)
+		stmt.Columns = columns
+		stmt.WhenClause = $11
+		stmt.TransitionRels = $9
+		stmt.Deferrable = false
+		stmt.Initdeferred = false
+		$$ = stmt
 		}
-		}
-	| CREATE OptOrReplace CONSTRAINT TRIGGER Name AFTER TriggerEvents ON QualifiedName OptConstrFromTable ConstraintAttributeSpec FOR EACH ROW TriggerWhen EXECUTE FunctionOrPROCEDURE FunctionName '(' TriggerFuncArgs ')'
+	| CREATE OrReplaceOpt CONSTRAINT TRIGGER Name AFTER TriggerEvents ON QualifiedName ConstraintFromTableOpt ConstraintAttributeSpecOpt FOR EACH ROW TriggerWhenOpt EXECUTE FunctionOrPROCEDURE FunctionName '(' TriggerFuncArgListOpt ')'
 		{
+
 		eventsInt := $7.Items[0].(*ast.Integer).Ival
 		var columns *ast.List
 		if len($7.Items) > 1 && $7.Items[1] != nil {
@@ -14844,22 +19968,22 @@ CreateTriggerStmt:
 		if $10 != nil {
 			constrrel = $10.(*ast.RangeVar)
 		}
-		$$ = &ast.CreateTrigStmt{
-			Replace:      $2,
-			IsConstraint: true,
-			Trigname:     $5,
-			Relation:     relationName(makeRangeVarFromAnyName($9)),
-			Funcname:     $18,
-			Args:         nodeList($20),
-			Row:          true,
-			Timing:       int16(ast.TRIGGER_TYPE_AFTER),
-			Events:       int16(eventsInt),
-			Columns:      columns,
-			WhenClause:   $15,
-			Deferrable:   deferrable,
-			Initdeferred: initdeferred,
-			Constrrel:    constrrel,
-		}
+		stmt := &ast.CreateTrigStmt{}
+		stmt.Replace = $2
+		stmt.IsConstraint = true
+		stmt.Trigname = $5
+		stmt.Relation = relationName(makeRangeVarFromAnyName($9))
+		stmt.Funcname = $18
+		stmt.Args = nodeList($20)
+		stmt.Row = true
+		stmt.Timing = int16(ast.TRIGGER_TYPE_AFTER)
+		stmt.Events = int16(eventsInt)
+		stmt.Columns = columns
+		stmt.WhenClause = $15
+		stmt.Deferrable = deferrable
+		stmt.Initdeferred = initdeferred
+		stmt.Constrrel = constrrel
+		$$ = stmt
 		}
 	;
 
@@ -14885,22 +20009,22 @@ TriggerEvents:
 		}
 	| TriggerEvents OR TriggerOneEvent
 		{
-		events1 := $1.Items[0].(*ast.Integer).Ival
-		events2 := $3.Items[0].(*ast.Integer).Ival
-		var columns1, columns2 *ast.List
+		leftEvents := $1.Items[0].(*ast.Integer).Ival
+		rightEvents := $3.Items[0].(*ast.Integer).Ival
+		var leftColumns, rightColumns *ast.List
 		if len($1.Items) > 1 && $1.Items[1] != nil {
-			columns1 = $1.Items[1].(*ast.List)
+			leftColumns = $1.Items[1].(*ast.List)
 		}
 		if len($3.Items) > 1 && $3.Items[1] != nil {
-			columns2 = $3.Items[1].(*ast.List)
+			rightColumns = $3.Items[1].(*ast.List)
 		}
-		mergedCols := concatLists(columns1, columns2)
+		mergedCols := concatLists(leftColumns, rightColumns)
 		var mergedColsNode ast.Node
 		if mergedCols != nil {
 			mergedColsNode = mergedCols
 		}
 		$$ = &ast.List{Items: []ast.Node{
-			&ast.Integer{Ival: events1 | events2},
+			&ast.Integer{Ival: leftEvents | rightEvents},
 			mergedColsNode,
 		}}
 		}
@@ -14944,7 +20068,7 @@ TriggerOneEvent:
 		}
 	;
 
-TriggerReferencing:
+TriggerReferencingOpt:
 	REFERENCING TriggerTransitions
 		{
 		$$ = $2
@@ -14967,13 +20091,14 @@ TriggerTransitions:
 	;
 
 TriggerTransition:
-	TransitionOldOrNew TransitionRowOrTable OptAs TransitionRelName
+	TransitionOldOrNew TransitionRowOrTable AsOpt TransitionRelName
 		{
-		$$ = &ast.TriggerTransition{
-			Name:    $4,
-			IsNew:   $1,
-			IsTable: $2,
-		}
+
+		triggerTransition := &ast.TriggerTransition{}
+		triggerTransition.Name = $4
+		triggerTransition.IsNew = $1
+		triggerTransition.IsTable = $2
+		$$ = triggerTransition
 		}
 	;
 
@@ -15006,8 +20131,8 @@ TransitionRelName:
 		}
 	;
 
-TriggerForSpec:
-	FOR TriggerForOptEach TriggerForType
+TriggerForSpecOpt:
+	FOR TriggerEachKeywordOpt TriggerForType
 		{
 		$$ = $3
 		}
@@ -15017,7 +20142,7 @@ TriggerForSpec:
 		}
 	;
 
-TriggerForOptEach:
+TriggerEachKeywordOpt:
 	EACH
 	|
 	;
@@ -15034,7 +20159,7 @@ TriggerForType:
 		}
 	;
 
-TriggerWhen:
+TriggerWhenOpt:
 	WHEN '(' AExpr ')'
 		{
 		$$ = $3
@@ -15050,12 +20175,12 @@ FunctionOrPROCEDURE:
 	| PROCEDURE
 	;
 
-TriggerFuncArgs:
+TriggerFuncArgListOpt:
 	TriggerFuncArg
 		{
 		$$ = makeList($1)
 		}
-	| TriggerFuncArgs ',' TriggerFuncArg
+	| TriggerFuncArgListOpt ',' TriggerFuncArg
 		{
 		$$ = appendList($1, $3)
 		}
@@ -15068,23 +20193,35 @@ TriggerFuncArgs:
 TriggerFuncArg:
 	IConst
 		{
-		$$ = &ast.String{Str: intToString($1)}
+
+		value := &ast.String{}
+		value.Str = intToString($1)
+		$$ = value
 		}
 	| FCONST
 		{
-		$$ = &ast.String{Str: $1}
+
+		value := &ast.String{}
+		value.Str = $1
+		$$ = value
 		}
 	| SConst
 		{
-		$$ = &ast.String{Str: $1}
+
+		value := &ast.String{}
+		value.Str = $1
+		$$ = value
 		}
 	| ColLabel
 		{
-		$$ = &ast.String{Str: $1}
+
+		value := &ast.String{}
+		value.Str = $1
+		$$ = value
 		}
 	;
 
-OptConstrFromTable:
+ConstraintFromTableOpt:
 	FROM QualifiedName
 		{
 		$$ = makeRangeVar($2)
@@ -15095,12 +20232,12 @@ OptConstrFromTable:
 		}
 	;
 
-ConstraintAttributeSpec:
+ConstraintAttributeSpecOpt:
 	/* EMPTY */
 		{
 		$$ = 0
 		}
-	| ConstraintAttributeSpec ConstraintAttributeElem
+	| ConstraintAttributeSpecOpt ConstraintAttributeElem
 		{
 		$$ = $1 | $2
 		}
@@ -15133,7 +20270,7 @@ ConstraintAttributeElem:
 		}
 	;
 
-NoInherit:
+NoInheritOpt:
 	NO INHERIT
 		{
 		$$ = true
@@ -15144,7 +20281,7 @@ NoInherit:
 		}
 	;
 
-OptUniqueNullTreatment:
+UniqueNullTreatmentOpt:
 	NULLS_LA DISTINCT
 		{
 		$$ = false
@@ -15160,23 +20297,25 @@ OptUniqueNullTreatment:
 	;
 
 // CREATE EVENT TRIGGER / ALTER EVENT TRIGGER
-CreateEventTrigStmt:
+CreateEventTriggerStmt:
 	CREATE EVENT TRIGGER Name ON ColLabel EXECUTE FunctionOrPROCEDURE FunctionName '(' ')'
 		{
-		$$ = &ast.CreateEventTrigStmt{
-			Trigname:  $4,
-			Eventname: $6,
-			Funcname:  $9,
-		}
+
+		stmt := &ast.CreateEventTrigStmt{}
+		stmt.Trigname = $4
+		stmt.Eventname = $6
+		stmt.Funcname = $9
+		$$ = stmt
 		}
 	| CREATE EVENT TRIGGER Name ON ColLabel WHEN EventTriggerWhenList EXECUTE FunctionOrPROCEDURE FunctionName '(' ')'
 		{
-		$$ = &ast.CreateEventTrigStmt{
-			Trigname:   $4,
-			Eventname:  $6,
-			Whenclause: $8,
-			Funcname:   $11,
-		}
+
+		stmt := &ast.CreateEventTrigStmt{}
+		stmt.Trigname = $4
+		stmt.Eventname = $6
+		stmt.Whenclause = $8
+		stmt.Funcname = $11
+		$$ = stmt
 		}
 	;
 
@@ -15194,10 +20333,11 @@ EventTriggerWhenList:
 EventTriggerWhenItem:
 	ColId IN_P '(' EventTriggerValueList ')'
 		{
-		$$ = &ast.DefElem{
-			Defname: $1,
-			Arg:     $4,
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = $1
+		defElem.Arg = $4
+		$$ = defElem
 		}
 	;
 
@@ -15212,13 +20352,14 @@ EventTriggerValueList:
 		}
 	;
 
-AlterEventTrigStmt:
+AlterEventTriggerStmt:
 	ALTER EVENT TRIGGER Name EnableTrigger
 		{
-		$$ = &ast.AlterEventTrigStmt{
-			Trigname:  $4,
-			Tgenabled: byte($5),
-		}
+
+		stmt := &ast.AlterEventTrigStmt{}
+		stmt.Trigname = $4
+		stmt.Tgenabled = byte($5)
+		$$ = stmt
 		}
 	;
 
@@ -15243,17 +20384,18 @@ EnableTrigger:
 
 // CREATE RULE
 RuleStmt:
-	CREATE OptOrReplace RULE Name AS ON Event TO QualifiedName WhereClauseOpt DO OptInstead RuleActionList
+	CREATE OrReplaceOpt RULE Name AS ON Event TO QualifiedName WhereClauseOpt DO RuleActionModeOpt RuleActionList
 		{
-		$$ = &ast.RuleStmt{
-			Replace:     $2,
-			Relation:    relationName(makeRangeVarFromAnyName($9)),
-			Rulename:    $4,
-			WhereClause: $10,
-			Event:       ast.CmdType($7),
-			Instead:     $12,
-			Actions:     $13,
-		}
+
+		stmt := &ast.RuleStmt{}
+		stmt.Replace = $2
+		stmt.Relation = relationName(makeRangeVarFromAnyName($9))
+		stmt.Rulename = $4
+		stmt.WhereClause = $10
+		stmt.Event = ast.CmdType($7)
+		stmt.Instead = $12
+		stmt.Actions = $13
+		$$ = stmt
 		}
 	;
 
@@ -15266,14 +20408,14 @@ RuleActionList:
 		{
 		$$ = makeList($1)
 		}
-	| '(' RuleActionMulti ')'
+	| '(' RuleActionStmtList ')'
 		{
 		$$ = $2
 		}
 	;
 
-RuleActionMulti:
-	RuleActionMulti ';' RuleActionStmtOrEmpty
+RuleActionStmtList:
+	RuleActionStmtList ';' RuleActionStmtOpt
 		{
 		if $3 != nil {
 			$$ = appendList($1, $3)
@@ -15281,7 +20423,7 @@ RuleActionMulti:
 			$$ = $1
 		}
 		}
-	| RuleActionStmtOrEmpty
+	| RuleActionStmtOpt
 		{
 		if $1 != nil {
 			$$ = makeList($1)
@@ -15314,7 +20456,7 @@ RuleActionStmt:
 		}
 	;
 
-RuleActionStmtOrEmpty:
+RuleActionStmtOpt:
 	RuleActionStmt
 		{
 		$$ = $1
@@ -15344,7 +20486,7 @@ Event:
 		}
 	;
 
-OptInstead:
+RuleActionModeOpt:
 	INSTEAD
 		{
 		$$ = true
@@ -15361,29 +20503,31 @@ OptInstead:
 
 // CREATE LANGUAGE
 CreatePLangStmt:
-	CREATE OptOrReplace OptTrusted OptProcedural LANGUAGE Name
+	CREATE OrReplaceOpt TrustedOpt ProceduralOpt LANGUAGE Name
 		{
+
 		/* Parameterless form - creates extension */
-		$$ = &ast.CreatePLangStmt{
-			Replace:   $2,
-			Plname:    $6,
-			Pltrusted: $3,
+		stmt := &ast.CreatePLangStmt{}
+		stmt.Replace = $2
+		stmt.Plname = $6
+		stmt.Pltrusted = $3
+		$$ = stmt
 		}
-		}
-	| CREATE OptOrReplace OptTrusted OptProcedural LANGUAGE Name HANDLER HandlerName OptInlineHandler OptValidator
+	| CREATE OrReplaceOpt TrustedOpt ProceduralOpt LANGUAGE Name HANDLER HandlerName InlineHandlerOpt ValidatorOpt
 		{
-		$$ = &ast.CreatePLangStmt{
-			Replace:     $2,
-			Plname:      $6,
-			Plhandler:   $8,
-			Plinline:    $9,
-			Plvalidator: $10,
-			Pltrusted:   $3,
-		}
+
+		stmt := &ast.CreatePLangStmt{}
+		stmt.Replace = $2
+		stmt.Plname = $6
+		stmt.Plhandler = $8
+		stmt.Plinline = $9
+		stmt.Plvalidator = $10
+		stmt.Pltrusted = $3
+		$$ = stmt
 		}
 	;
 
-OptTrusted:
+TrustedOpt:
 	TRUSTED
 		{
 		$$ = true
@@ -15405,7 +20549,7 @@ HandlerName:
 		}
 	;
 
-OptInlineHandler:
+InlineHandlerOpt:
 	INLINE_P HandlerName
 		{
 		$$ = $2
@@ -15416,7 +20560,7 @@ OptInlineHandler:
 		}
 	;
 
-OptValidator:
+ValidatorOpt:
 	VALIDATOR HandlerName
 		{
 		$$ = $2
@@ -15431,7 +20575,7 @@ OptValidator:
 		}
 	;
 
-OptProcedural:
+ProceduralOpt:
 	PROCEDURAL
 	|
 	;
@@ -15439,48 +20583,81 @@ OptProcedural:
 /* EMPTY */
 // FOREIGN DATA WRAPPER statements
 CreateFdwStmt:
-	CREATE FOREIGN DATA_P WRAPPER Name OptFDWOptions CreateGenericOptions
+	CREATE FOREIGN DATA_P WRAPPER Name FDWOptionListOpt GenericOptionsClauseOpt
 		{
-		$$ = &ast.CreateFdwStmt{
-			Fdwname:     $5,
-			FuncOptions: $6,
-			Options:     $7,
-		}
+
+		stmt := &ast.CreateFdwStmt{}
+		stmt.Fdwname = $5
+		stmt.FuncOptions = $6
+		stmt.Options = $7
+		$$ = stmt
 		}
 	;
 
 FDWOption:
 	HANDLER HandlerName
 		{
-		$$ = makeDefElem("handler", $2)
+
+		var name string = "handler"
+		var arg ast.Node = $2
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| NO HANDLER
 		{
-		$$ = makeDefElem("handler", nil)
+
+		var name string = "handler"
+		var arg ast.Node = nil
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| VALIDATOR HandlerName
 		{
-		$$ = makeDefElem("validator", $2)
+
+		var name string = "validator"
+		var arg ast.Node = $2
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| NO VALIDATOR
 		{
-		$$ = makeDefElem("validator", nil)
+
+		var name string = "validator"
+		var arg ast.Node = nil
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	;
 
-FDWOptions:
+FDWOptionList:
 	FDWOption
 		{
 		$$ = makeList($1)
 		}
-	| FDWOptions FDWOption
+	| FDWOptionList FDWOption
 		{
 		$$ = appendList($1, $2)
 		}
 	;
 
-OptFDWOptions:
-	FDWOptions
+FDWOptionListOpt:
+	FDWOptionList
 		{
 		$$ = $1
 		}
@@ -15492,25 +20669,27 @@ OptFDWOptions:
 
 // ALTER FOREIGN DATA WRAPPER
 AlterFdwStmt:
-	ALTER FOREIGN DATA_P WRAPPER Name OptFDWOptions AlterGenericOptions
+	ALTER FOREIGN DATA_P WRAPPER Name FDWOptionListOpt AlterGenericOptionsClause
 		{
-		$$ = &ast.AlterFdwStmt{
-			Fdwname:     $5,
-			FuncOptions: $6,
-			Options:     $7,
+
+		stmt := &ast.AlterFdwStmt{}
+		stmt.Fdwname = $5
+		stmt.FuncOptions = $6
+		stmt.Options = $7
+		$$ = stmt
 		}
-		}
-	| ALTER FOREIGN DATA_P WRAPPER Name FDWOptions
+	| ALTER FOREIGN DATA_P WRAPPER Name FDWOptionList
 		{
-		$$ = &ast.AlterFdwStmt{
-			Fdwname:     $5,
-			FuncOptions: $6,
-		}
+
+		stmt := &ast.AlterFdwStmt{}
+		stmt.Fdwname = $5
+		stmt.FuncOptions = $6
+		$$ = stmt
 		}
 	;
 
 // Generic OPTIONS infrastructure for FDW/SERVER/USER MAPPING
-CreateGenericOptions:
+GenericOptionsClauseOpt:
 	OPTIONS '(' GenericOptionList ')'
 		{
 		$$ = $3
@@ -15532,7 +20711,7 @@ GenericOptionList:
 		}
 	;
 
-AlterGenericOptions:
+AlterGenericOptionsClause:
 	OPTIONS '(' AlterGenericOptionList ')'
 		{
 		$$ = $3
@@ -15557,38 +20736,44 @@ AlterGenericOptionElem:
 		}
 	| SET GenericOptionElem
 		{
-		n := $2.(*ast.DefElem)
-		n.Defaction = int(ast.DEFELEM_SET)
-		$$ = n
+		defElem := $2.(*ast.DefElem)
+		defElem.Defaction = int(ast.DEFELEM_SET)
+		$$ = defElem
 		}
 	| ADD_P GenericOptionElem
 		{
-		n := $2.(*ast.DefElem)
-		n.Defaction = int(ast.DEFELEM_ADD)
-		$$ = n
+		defElem := $2.(*ast.DefElem)
+		defElem.Defaction = int(ast.DEFELEM_ADD)
+		$$ = defElem
 		}
 	| DROP GenericOptionName
 		{
-		$$ = &ast.DefElem{
-			Defname:   $2,
-			Defaction: int(ast.DEFELEM_DROP),
-			Location:  -1,
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = $2
+		defElem.Defaction = int(ast.DEFELEM_DROP)
+		defElem.Location = -1
+		$$ = defElem
 		}
 	;
 
 GenericOptionElem:
 	GenericOptionName
 		{
-		$$ = &ast.DefElem{Defname: $1, Location: -1}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = $1
+		defElem.Location = -1
+		$$ = defElem
 		}
 	| GenericOptionName GenericOptionArg
 		{
-		$$ = &ast.DefElem{
-			Defname:  $1,
-			Arg:      $2,
-			Location: -1,
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = $1
+		defElem.Arg = $2
+		defElem.Location = -1
+		$$ = defElem
 		}
 	;
 
@@ -15602,35 +20787,40 @@ GenericOptionName:
 GenericOptionArg:
 	SConst
 		{
-		$$ = &ast.String{Str: $1}
+
+		value := &ast.String{}
+		value.Str = $1
+		$$ = value
 		}
 	;
 
 // CREATE SERVER / ALTER SERVER
 CreateForeignServerStmt:
-	CREATE SERVER Name OptType OptForeignServerVersion FOREIGN DATA_P WRAPPER Name CreateGenericOptions
+	CREATE SERVER Name ForeignServerTypeOpt ForeignServerVersionOpt FOREIGN DATA_P WRAPPER Name GenericOptionsClauseOpt
 		{
-		$$ = &ast.CreateServerStmt{
-			Name:       $3,
-			ServerType: $4,
-			Version:    $5,
-			Wrapper:    $9,
-			Options:    serverOptions($10),
+
+		stmt := &ast.CreateServerStmt{}
+		stmt.Name = $3
+		stmt.ServerType = $4
+		stmt.Version = $5
+		stmt.Wrapper = $9
+		stmt.Options = serverOptions($10)
+		$$ = stmt
 		}
-		}
-	| CREATE SERVER IF_P NOT EXISTS Name OptType OptForeignServerVersion FOREIGN DATA_P WRAPPER Name CreateGenericOptions
+	| CREATE SERVER IF_P NOT EXISTS Name ForeignServerTypeOpt ForeignServerVersionOpt FOREIGN DATA_P WRAPPER Name GenericOptionsClauseOpt
 		{
-		$$ = &ast.CreateServerStmt{
-			Name:       $6,
-			ServerType: $7,
-			Version:    $8,
-			Wrapper:    $12,
-			Options:    serverOptions($13),
-		}
+
+		stmt := &ast.CreateServerStmt{}
+		stmt.Name = $6
+		stmt.ServerType = $7
+		stmt.Version = $8
+		stmt.Wrapper = $12
+		stmt.Options = serverOptions($13)
+		$$ = stmt
 		}
 	;
 
-OptType:
+ForeignServerTypeOpt:
 	TYPE_P SConst
 		{
 		$$ = $2
@@ -15652,7 +20842,7 @@ ForeignServerVersion:
 		}
 	;
 
-OptForeignServerVersion:
+ForeignServerVersionOpt:
 	ForeignServerVersion
 		{
 		$$ = $1
@@ -15665,113 +20855,114 @@ OptForeignServerVersion:
 
 // ALTER SERVER
 AlterForeignServerStmt:
-	ALTER SERVER Name ForeignServerVersion AlterGenericOptions
+	ALTER SERVER Name ForeignServerVersion AlterGenericOptionsClause
 		{
-		$$ = &ast.AlterServerStmt{
-			Name:    $3,
-			Version: $4,
-			Options: serverOptions($5),
-		}
+
+		stmt := &ast.AlterServerStmt{}
+		stmt.Name = $3
+		stmt.Version = $4
+		stmt.Options = serverOptions($5)
+		$$ = stmt
 		}
 	| ALTER SERVER Name ForeignServerVersion
 		{
-		$$ = &ast.AlterServerStmt{
-			Name:    $3,
-			Version: $4,
+
+		stmt := &ast.AlterServerStmt{}
+		stmt.Name = $3
+		stmt.Version = $4
+		$$ = stmt
 		}
-		}
-	| ALTER SERVER Name AlterGenericOptions
+	| ALTER SERVER Name AlterGenericOptionsClause
 		{
-		$$ = &ast.AlterServerStmt{
-			Name:    $3,
-			Options: serverOptions($4),
-		}
+
+		stmt := &ast.AlterServerStmt{}
+		stmt.Name = $3
+		stmt.Options = serverOptions($4)
+		$$ = stmt
 		}
 	;
 
 // CREATE FOREIGN TABLE
 CreateForeignTableStmt:
-	CREATE FOREIGN TABLE QualifiedName '(' OptTableElementList ')' OptInherit SERVER Name CreateGenericOptions
+	CREATE FOREIGN TABLE QualifiedName '(' TableElementListOpt ')' InheritClauseOpt SERVER Name GenericOptionsClauseOpt
 		{
+
 		rv := makeRangeVar($4)
 		relationName(rv).Relpersistence = 'p'
-		$$ = &ast.CreateForeignTableStmt{
-			Base: ast.CreateStmt{
-				Relation:     relationName(rv),
-				TableElts:    $6,
-				InhRelations: $8,
-				IfNotExists:  false,
-			},
-			Servername: $10,
-			Options:    $11,
+		stmt := &ast.CreateForeignTableStmt{}
+		stmt.Base.Relation = relationName(rv)
+		stmt.Base.TableElts = $6
+		stmt.Base.InhRelations = $8
+		stmt.Base.IfNotExists = false
+		stmt.Servername = $10
+		stmt.Options = $11
+		$$ = stmt
 		}
-		}
-	| CREATE FOREIGN TABLE IF_P NOT EXISTS QualifiedName '(' OptTableElementList ')' OptInherit SERVER Name CreateGenericOptions
+	| CREATE FOREIGN TABLE IF_P NOT EXISTS QualifiedName '(' TableElementListOpt ')' InheritClauseOpt SERVER Name GenericOptionsClauseOpt
 		{
+
 		rv := makeRangeVar($7)
 		relationName(rv).Relpersistence = 'p'
-		$$ = &ast.CreateForeignTableStmt{
-			Base: ast.CreateStmt{
-				Relation:     relationName(rv),
-				TableElts:    $9,
-				InhRelations: $11,
-				IfNotExists:  true,
-			},
-			Servername: $13,
-			Options:    $14,
+		stmt := &ast.CreateForeignTableStmt{}
+		stmt.Base.Relation = relationName(rv)
+		stmt.Base.TableElts = $9
+		stmt.Base.InhRelations = $11
+		stmt.Base.IfNotExists = true
+		stmt.Servername = $13
+		stmt.Options = $14
+		$$ = stmt
 		}
-		}
-	| CREATE FOREIGN TABLE QualifiedName PARTITION OF QualifiedName OptTypedTableElementList ForValues SERVER Name CreateGenericOptions
+	| CREATE FOREIGN TABLE QualifiedName PARTITION OF QualifiedName ParenthesizedTypedTableElementListOpt ForValues SERVER Name GenericOptionsClauseOpt
 		{
+
 		rv := makeRangeVar($4)
 		inh := makeRangeVar($7)
 		relationName(rv).Relpersistence = 'p'
-		$$ = &ast.CreateForeignTableStmt{
-			Base: ast.CreateStmt{
-				Relation:     relationName(rv),
-				InhRelations: makeList(inh),
-				TableElts:    $8,
-				Partbound:    $9,
-				IfNotExists:  false,
-			},
-			Servername: $11,
-			Options:    $12,
+		stmt := &ast.CreateForeignTableStmt{}
+		stmt.Base.Relation = relationName(rv)
+		stmt.Base.InhRelations = makeList(inh)
+		stmt.Base.TableElts = $8
+		stmt.Base.Partbound = $9
+		stmt.Base.IfNotExists = false
+		stmt.Servername = $11
+		stmt.Options = $12
+		$$ = stmt
 		}
-		}
-	| CREATE FOREIGN TABLE IF_P NOT EXISTS QualifiedName PARTITION OF QualifiedName OptTypedTableElementList ForValues SERVER Name CreateGenericOptions
+	| CREATE FOREIGN TABLE IF_P NOT EXISTS QualifiedName PARTITION OF QualifiedName ParenthesizedTypedTableElementListOpt ForValues SERVER Name GenericOptionsClauseOpt
 		{
+
 		rv := makeRangeVar($7)
 		inh := makeRangeVar($10)
 		relationName(rv).Relpersistence = 'p'
-		$$ = &ast.CreateForeignTableStmt{
-			Base: ast.CreateStmt{
-				Relation:     relationName(rv),
-				InhRelations: makeList(inh),
-				TableElts:    $11,
-				Partbound:    $12,
-				IfNotExists:  true,
-			},
-			Servername: $14,
-			Options:    $15,
-		}
+		stmt := &ast.CreateForeignTableStmt{}
+		stmt.Base.Relation = relationName(rv)
+		stmt.Base.InhRelations = makeList(inh)
+		stmt.Base.TableElts = $11
+		stmt.Base.Partbound = $12
+		stmt.Base.IfNotExists = true
+		stmt.Servername = $14
+		stmt.Options = $15
+		$$ = stmt
 		}
 	;
 
 // IMPORT FOREIGN SCHEMA
 ImportForeignSchemaStmt:
-	IMPORT_P FOREIGN SCHEMA Name ImportQualification FROM SERVER Name INTO Name CreateGenericOptions
+	IMPORT_P FOREIGN SCHEMA Name ImportQualificationOpt FROM SERVER Name INTO Name GenericOptionsClauseOpt
 		{
-		$$ = &ast.ImportForeignSchemaStmt{
-			RemoteSchema: $4,
-			Server:       $8,
-			Into:         $10,
-			Options:      defElemNames($11),
-			OptionDefs:   $11,
-		}
+
+		stmt := &ast.ImportForeignSchemaStmt{}
+		stmt.RemoteSchema = $4
+		stmt.Server = $8
+		stmt.Into = $10
+		stmt.Options = defElemNames($11)
+		stmt.OptionDefs = $11
+		$$ = stmt
+
 		if $5 != nil {
-			n := $$.(*ast.ImportForeignSchemaStmt)
-			n.ListType = $5.listType
-			n.TableList = $5.tableList
+			importForeignSchemaStmt := $$.(*ast.ImportForeignSchemaStmt)
+			importForeignSchemaStmt.ListType = $5.listType
+			importForeignSchemaStmt.TableList = $5.tableList
 		}
 		}
 	;
@@ -15787,7 +20978,7 @@ ImportQualificationType:
 		}
 	;
 
-ImportQualification:
+ImportQualificationOpt:
 	ImportQualificationType '(' RelationExprList ')'
 		{
 		$$ = &importQualification{
@@ -15803,23 +20994,25 @@ ImportQualification:
 
 // CREATE / ALTER / DROP USER MAPPING
 CreateUserMappingStmt:
-	CREATE USER MAPPING FOR AuthIdent SERVER Name CreateGenericOptions
+	CREATE USER MAPPING FOR AuthIdent SERVER Name GenericOptionsClauseOpt
 		{
-		$$ = &ast.CreateUserMappingStmt{
-			User:        $5.(*ast.RoleSpec),
-			Servername:  $7,
-			Options:     $8,
-			IfNotExists: false,
+
+		stmt := &ast.CreateUserMappingStmt{}
+		stmt.User = $5.(*ast.RoleSpec)
+		stmt.Servername = $7
+		stmt.Options = $8
+		stmt.IfNotExists = false
+		$$ = stmt
 		}
-		}
-	| CREATE USER MAPPING IF_P NOT EXISTS FOR AuthIdent SERVER Name CreateGenericOptions
+	| CREATE USER MAPPING IF_P NOT EXISTS FOR AuthIdent SERVER Name GenericOptionsClauseOpt
 		{
-		$$ = &ast.CreateUserMappingStmt{
-			User:        $8.(*ast.RoleSpec),
-			Servername:  $10,
-			Options:     $11,
-			IfNotExists: true,
-		}
+
+		stmt := &ast.CreateUserMappingStmt{}
+		stmt.User = $8.(*ast.RoleSpec)
+		stmt.Servername = $10
+		stmt.Options = $11
+		stmt.IfNotExists = true
+		$$ = stmt
 		}
 	;
 
@@ -15830,56 +21023,61 @@ AuthIdent:
 		}
 	| USER
 		{
-		$$ = &ast.RoleSpec{
-			Roletype: int(ast.ROLESPEC_CURRENT_USER),
-		}
+
+		role := &ast.RoleSpec{}
+		role.Roletype = int(ast.ROLESPEC_CURRENT_USER)
+		$$ = role
 		}
 	;
 
 DropUserMappingStmt:
 	DROP USER MAPPING FOR AuthIdent SERVER Name
 		{
-		$$ = &ast.DropUserMappingStmt{
-			User:       $5.(*ast.RoleSpec),
-			Servername: $7,
-			MissingOk:  false,
-		}
+
+		stmt := &ast.DropUserMappingStmt{}
+		stmt.User = $5.(*ast.RoleSpec)
+		stmt.Servername = $7
+		stmt.MissingOk = false
+		$$ = stmt
 		}
 	| DROP USER MAPPING IF_P EXISTS FOR AuthIdent SERVER Name
 		{
-		$$ = &ast.DropUserMappingStmt{
-			User:       $7.(*ast.RoleSpec),
-			Servername: $9,
-			MissingOk:  true,
-		}
+
+		stmt := &ast.DropUserMappingStmt{}
+		stmt.User = $7.(*ast.RoleSpec)
+		stmt.Servername = $9
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	;
 
 AlterUserMappingStmt:
-	ALTER USER MAPPING FOR AuthIdent SERVER Name AlterGenericOptions
+	ALTER USER MAPPING FOR AuthIdent SERVER Name AlterGenericOptionsClause
 		{
-		$$ = &ast.AlterUserMappingStmt{
-			User:       $5.(*ast.RoleSpec),
-			Servername: $7,
-			Options:    $8,
-		}
+
+		stmt := &ast.AlterUserMappingStmt{}
+		stmt.User = $5.(*ast.RoleSpec)
+		stmt.Servername = $7
+		stmt.Options = $8
+		$$ = stmt
 		}
 	;
 
 // CREATE TABLESPACE / DROP TABLESPACE / ALTER TABLESPACE
 CreateTablespaceStmt:
-	CREATE TABLESPACE Name OptTablespaceOwner LOCATION SConst OptRelOptions
+	CREATE TABLESPACE Name TablespaceOwnerOpt LOCATION SConst RelOptionsClauseOpt
 		{
-		$$ = &ast.CreateTablespaceStmt{
-			Name:     syntaxIdent(yylex, $3, yyS[yypt-4].span),
-			Owner:    roleSpecOrNil($4),
-			Location: $6,
-			Options:  $7,
-		}
+
+		stmt := &ast.CreateTablespaceStmt{}
+		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt-4].span)
+		stmt.Owner = roleSpecOrNil($4)
+		stmt.Location = $6
+		stmt.Options = $7
+		$$ = stmt
 		}
 	;
 
-OptTablespaceOwner:
+TablespaceOwnerOpt:
 	OWNER RoleSpec
 		{
 		$$ = $2
@@ -15891,53 +21089,59 @@ OptTablespaceOwner:
 	;
 
 DropServerStmt:
-	DROP SERVER NameList OptDropBehavior
+	DROP SERVER NameList DropBehaviorOpt
 		{
-		$$ = &ast.DropServerStmt{
-			Name: firstName($3),
+
+		stmt := &ast.DropServerStmt{}
+		stmt.Name = firstName($3)
+		$$ = stmt
 		}
-		}
-	| DROP SERVER IF_P EXISTS NameList OptDropBehavior
+	| DROP SERVER IF_P EXISTS NameList DropBehaviorOpt
 		{
-		$$ = &ast.DropServerStmt{
-			Name:     firstName($5),
-			IfExists: true,
-		}
+
+		stmt := &ast.DropServerStmt{}
+		stmt.Name = firstName($5)
+		stmt.IfExists = true
+		$$ = stmt
 		}
 	;
 
 DropTablespaceStmt:
 	DROP TABLESPACE Name
 		{
-		$$ = &ast.DropTablespaceStmt{
-			Name: syntaxIdent(yylex, $3, yyS[yypt].span),
-		}
+
+		stmt := &ast.DropTablespaceStmt{}
+		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt].span)
+		$$ = stmt
 		}
 	| DROP TABLESPACE IF_P EXISTS Name
 		{
-		$$ = &ast.DropTablespaceStmt{
-			Name:     syntaxIdent(yylex, $5, yyS[yypt].span),
-			IfExists: true,
-		}
+
+		stmt := &ast.DropTablespaceStmt{}
+		stmt.Name = syntaxIdent(yylex, $5, yyS[yypt].span)
+		stmt.IfExists = true
+		$$ = stmt
 		}
 	;
 
 AlterTablespaceStmt:
 	ALTER TABLESPACE Name SET RelOptions
 		{
-		$$ = &ast.AlterTablespaceStmt{
-			Name:    syntaxIdent(yylex, $3, yyS[yypt-2].span),
-			Action:  "SET",
-			Options: $5,
-		}
+
+		stmt := &ast.AlterTablespaceStmt{}
+		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt-2].span)
+		stmt.Action = "SET"
+		stmt.Options = $5
+		$$ = stmt
 		}
 	| ALTER TABLESPACE Name RESET RelOptions
 		{
-		$$ = &ast.AlterTablespaceStmt{
-			Name:    syntaxIdent(yylex, $3, yyS[yypt-2].span),
-			Action:  "RESET",
-			Options: $5,
-		}
+
+		stmt := &ast.AlterTablespaceStmt{}
+		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt-2].span)
+		stmt.Action = "RESET"
+		stmt.Options = $5
+		$$ = stmt
 		}
 	;
 
@@ -15948,7 +21152,7 @@ RelOptions:
 		}
 	;
 
-OptRelOptions:
+RelOptionsClauseOpt:
 	WITH RelOptions
 		{
 		$$ = $2
@@ -15973,52 +21177,72 @@ RelOptionList:
 RelOptionElem:
 	ColLabel '=' DefArg
 		{
-		$$ = makeDefElem($1, $3)
+
+		var name string = $1
+		var arg ast.Node = $3
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| ColLabel
 		{
-		$$ = makeDefElem($1, nil)
+
+		var name string = $1
+		var arg ast.Node = nil
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| ColLabel '.' ColLabel '=' DefArg
 		{
-		$$ = &ast.DefElem{
-			Defnamespace: $1,
-			Defname:      $3,
-			Arg:          $5,
-			Location:     -1,
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defnamespace = $1
+		defElem.Defname = $3
+		defElem.Arg = $5
+		defElem.Location = -1
+		$$ = defElem
 		}
 	| ColLabel '.' ColLabel
 		{
-		$$ = &ast.DefElem{
-			Defnamespace: $1,
-			Defname:      $3,
-			Location:     -1,
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defnamespace = $1
+		defElem.Defname = $3
+		defElem.Location = -1
+		$$ = defElem
 		}
 	;
 
 // CREATE EXTENSION / ALTER EXTENSION
 CreateExtensionStmt:
-	CREATE EXTENSION Name OptWithOptions CreateExtensionOptList
+	CREATE EXTENSION Name WithKeywordOpt CreateExtensionOptionListOpt
 		{
-		$$ = &ast.CreateExtensionStmt{
-			Extname: $3,
-			Options: $5,
+
+		stmt := &ast.CreateExtensionStmt{}
+		stmt.Extname = $3
+		stmt.Options = $5
+		$$ = stmt
 		}
-		}
-	| CREATE EXTENSION IF_P NOT EXISTS Name OptWithOptions CreateExtensionOptList
+	| CREATE EXTENSION IF_P NOT EXISTS Name WithKeywordOpt CreateExtensionOptionListOpt
 		{
-		$$ = &ast.CreateExtensionStmt{
-			Extname:     $6,
-			IfNotExists: true,
-			Options:     $8,
-		}
+
+		stmt := &ast.CreateExtensionStmt{}
+		stmt.Extname = $6
+		stmt.IfNotExists = true
+		stmt.Options = $8
+		$$ = stmt
 		}
 	;
 
-CreateExtensionOptList:
-	CreateExtensionOptList CreateExtensionOptItem
+CreateExtensionOptionListOpt:
+	CreateExtensionOptionListOpt CreateExtensionOptionItem
 		{
 		$$ = appendList($1, $2)
 		}
@@ -16028,34 +21252,65 @@ CreateExtensionOptList:
 		}
 	;
 
-CreateExtensionOptItem:
+CreateExtensionOptionItem:
 	SCHEMA Name
 		{
-		$$ = makeDefElem("schema", &ast.String{Str: $2})
+
+		var name string = "schema"
+		value := &ast.String{}
+		value.Str = $2
+		var arg ast.Node = value
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| VERSION_P NonReservedWordOrSConst
 		{
-		$$ = makeDefElem("new_version", &ast.String{Str: $2})
+
+		var name string = "new_version"
+		value := &ast.String{}
+		value.Str = $2
+		var arg ast.Node = value
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| CASCADE
 		{
-		$$ = makeDefElem("cascade", &ast.Boolean{Boolval: true})
+
+		var name string = "cascade"
+		value := &ast.Boolean{}
+		value.Boolval = true
+		var arg ast.Node = value
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	;
 
 // ALTER EXTENSION name UPDATE [ TO version ]
 AlterExtensionStmt:
-	ALTER EXTENSION Name UPDATE AlterExtensionOptList
+	ALTER EXTENSION Name UPDATE AlterExtensionOptionListOpt
 		{
-		$$ = &ast.AlterExtensionStmt{
-			Extname: $3,
-			Options: $5,
-		}
+
+		stmt := &ast.AlterExtensionStmt{}
+		stmt.Extname = $3
+		stmt.Options = $5
+		$$ = stmt
 		}
 	;
 
-AlterExtensionOptList:
-	AlterExtensionOptList AlterExtensionOptItem
+AlterExtensionOptionListOpt:
+	AlterExtensionOptionListOpt AlterExtensionOptionItem
 		{
 		$$ = appendList($1, $2)
 		}
@@ -16065,10 +21320,20 @@ AlterExtensionOptList:
 		}
 	;
 
-AlterExtensionOptItem:
+AlterExtensionOptionItem:
 	TO NonReservedWordOrSConst
 		{
-		$$ = makeDefElem("new_version", &ast.String{Str: $2})
+
+		var name string = "new_version"
+		value := &ast.String{}
+		value.Str = $2
+		var arg ast.Node = value
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	;
 
@@ -16076,102 +21341,131 @@ AlterExtensionOptItem:
 AlterExtensionContentsStmt:
 	ALTER EXTENSION Name AddDrop ObjectTypeName Name
 		{
-		$$ = &ast.AlterExtensionContentsStmt{
-			Extname:    $3,
-			Action:     int($4),
-			ObjectType: ast.ObjectTypeNone,
-			Object:     &ast.String{Str: $6},
-		}
+
+		stmt := &ast.AlterExtensionContentsStmt{}
+		stmt.Extname = $3
+		stmt.Action = int($4)
+		stmt.ObjectType = ast.ObjectTypeNone
+		object := &ast.String{}
+		object.Str = $6
+		stmt.Object = object
+		$$ = stmt
 		}
 	| ALTER EXTENSION Name AddDrop ObjectTypeAnyName AnyName
 		{
-		$$ = &ast.AlterExtensionContentsStmt{
-			Extname:    $3,
-			Action:     int($4),
-			ObjectType: ast.ObjectTypeNone,
-			Object:     &ast.String{Str: $2},
-		}
+
+		stmt := &ast.AlterExtensionContentsStmt{}
+		stmt.Extname = $3
+		stmt.Action = int($4)
+		stmt.ObjectType = ast.ObjectTypeNone
+		object := &ast.String{}
+		object.Str = $2
+		stmt.Object = object
+		$$ = stmt
 		}
 	| ALTER EXTENSION Name AddDrop AGGREGATE AggregateWithArgTypes
 		{
-		$$ = &ast.AlterExtensionContentsStmt{
-			Extname: $3,
-			Action:  int($4),
-			Objtype: "OBJECT",
-			Object:  &ast.String{Str: $2},
-		}
+
+		stmt := &ast.AlterExtensionContentsStmt{}
+		stmt.Extname = $3
+		stmt.Action = int($4)
+		stmt.Objtype = "OBJECT"
+		object := &ast.String{}
+		object.Str = $2
+		stmt.Object = object
+		$$ = stmt
 		}
 	| ALTER EXTENSION Name AddDrop FUNCTION FunctionWithArgTypes
 		{
-		$$ = &ast.AlterExtensionContentsStmt{
-			Extname: $3,
-			Action:  int($4),
-			Objtype: "OBJECT",
-			Object:  &ast.String{Str: $2},
-		}
+
+		stmt := &ast.AlterExtensionContentsStmt{}
+		stmt.Extname = $3
+		stmt.Action = int($4)
+		stmt.Objtype = "OBJECT"
+		object := &ast.String{}
+		object.Str = $2
+		stmt.Object = object
+		$$ = stmt
 		}
 	| ALTER EXTENSION Name AddDrop PROCEDURE FunctionWithArgTypes
 		{
-		$$ = &ast.AlterExtensionContentsStmt{
-			Extname: $3,
-			Action:  int($4),
-			Objtype: "OBJECT",
-			Object:  &ast.String{Str: $2},
-		}
+
+		stmt := &ast.AlterExtensionContentsStmt{}
+		stmt.Extname = $3
+		stmt.Action = int($4)
+		stmt.Objtype = "OBJECT"
+		object := &ast.String{}
+		object.Str = $2
+		stmt.Object = object
+		$$ = stmt
 		}
 	| ALTER EXTENSION Name AddDrop ROUTINE FunctionWithArgTypes
 		{
-		$$ = &ast.AlterExtensionContentsStmt{
-			Extname: $3,
-			Action:  int($4),
-			Objtype: "OBJECT",
-			Object:  &ast.String{Str: $2},
-		}
+
+		stmt := &ast.AlterExtensionContentsStmt{}
+		stmt.Extname = $3
+		stmt.Action = int($4)
+		stmt.Objtype = "OBJECT"
+		object := &ast.String{}
+		object.Str = $2
+		stmt.Object = object
+		$$ = stmt
 		}
 	| ALTER EXTENSION Name AddDrop OPERATOR OperatorWithArgTypes
 		{
-		$$ = &ast.AlterExtensionContentsStmt{
-			Extname: $3,
-			Action:  int($4),
-			Objtype: "OBJECT",
-			Object:  &ast.String{Str: $2},
-		}
+
+		stmt := &ast.AlterExtensionContentsStmt{}
+		stmt.Extname = $3
+		stmt.Action = int($4)
+		stmt.Objtype = "OBJECT"
+		object := &ast.String{}
+		object.Str = $2
+		stmt.Object = object
+		$$ = stmt
 		}
 	| ALTER EXTENSION Name AddDrop OPERATOR CLASS AnyName USING Name
 		{
-		$$ = &ast.AlterExtensionContentsStmt{
-			Extname: $3,
-			Action:  int($4),
-			Objtype: "OBJECT",
-			Object:  prependList(&ast.String{Str: $9}, $7),
-		}
+
+		stmt := &ast.AlterExtensionContentsStmt{}
+		stmt.Extname = $3
+		stmt.Action = int($4)
+		stmt.Objtype = "OBJECT"
+		stmt.Object = prependList(&ast.String{Str: $9}, $7)
+		$$ = stmt
 		}
 	| ALTER EXTENSION Name AddDrop OPERATOR FAMILY AnyName USING Name
 		{
-		$$ = &ast.AlterExtensionContentsStmt{
-			Extname: $3,
-			Action:  int($4),
-			Objtype: "OBJECT",
-			Object:  prependList(&ast.String{Str: $9}, $7),
-		}
+
+		stmt := &ast.AlterExtensionContentsStmt{}
+		stmt.Extname = $3
+		stmt.Action = int($4)
+		stmt.Objtype = "OBJECT"
+		stmt.Object = prependList(&ast.String{Str: $9}, $7)
+		$$ = stmt
 		}
 	| ALTER EXTENSION Name AddDrop DOMAIN_P Typename
 		{
-		$$ = &ast.AlterExtensionContentsStmt{
-			Extname: $3,
-			Action:  int($4),
-			Objtype: "OBJECT",
-			Object:  &ast.String{Str: $2},
-		}
+
+		stmt := &ast.AlterExtensionContentsStmt{}
+		stmt.Extname = $3
+		stmt.Action = int($4)
+		stmt.Objtype = "OBJECT"
+		object := &ast.String{}
+		object.Str = $2
+		stmt.Object = object
+		$$ = stmt
 		}
 	| ALTER EXTENSION Name AddDrop TYPE_P Typename
 		{
-		$$ = &ast.AlterExtensionContentsStmt{
-			Extname: $3,
-			Action:  int($4),
-			Objtype: "OBJECT",
-			Object:  &ast.String{Str: $2},
-		}
+
+		stmt := &ast.AlterExtensionContentsStmt{}
+		stmt.Extname = $3
+		stmt.Action = int($4)
+		stmt.Objtype = "OBJECT"
+		object := &ast.String{}
+		object.Str = $2
+		stmt.Object = object
+		$$ = stmt
 		}
 	;
 
@@ -16179,11 +21473,12 @@ AlterExtensionContentsStmt:
 CreateAmStmt:
 	CREATE ACCESS METHOD Name TYPE_P AMType HANDLER HandlerName
 		{
-		$$ = &ast.CreateAmStmt{
-			Amname:      $4,
-			Amtype:      byte($6),
-			HandlerName: $8,
-		}
+
+		stmt := &ast.CreateAmStmt{}
+		stmt.Amname = $4
+		stmt.Amtype = byte($6)
+		stmt.HandlerName = $8
+		$$ = stmt
 		}
 	;
 
@@ -16200,34 +21495,36 @@ AMType:
 
 // CREATE POLICY / ALTER POLICY
 CreatePolicyStmt:
-	CREATE POLICY Name ON QualifiedName RowSecurityDefaultPermissive RowSecurityDefaultForCmd RowSecurityDefaultToRole RowSecurityOptExpr RowSecurityOptWithCheck
+	CREATE POLICY Name ON QualifiedName RowSecurityModeOpt RowSecurityCommandOpt RowSecurityRolesDefaultPublicOpt RowSecurityUsingClauseOpt RowSecurityWithCheckClauseOpt
 		{
-		$$ = &ast.CreatePolicyStmt{
-			PolicyName: $3,
-			Table:      makeRangeVarFromAnyName($5),
-			Permissive: $6,
-			CmdName:    $7,
-			Roles:      $8,
-			Qual:       $9,
-			WithCheck:  $10,
-		}
+
+		stmt := &ast.CreatePolicyStmt{}
+		stmt.PolicyName = $3
+		stmt.Table = makeRangeVarFromAnyName($5)
+		stmt.Permissive = $6
+		stmt.CmdName = $7
+		stmt.Roles = $8
+		stmt.Qual = $9
+		stmt.WithCheck = $10
+		$$ = stmt
 		}
 	;
 
 AlterPolicyStmt:
-	ALTER POLICY Name ON QualifiedName RowSecurityOptToRole RowSecurityOptExpr RowSecurityOptWithCheck
+	ALTER POLICY Name ON QualifiedName RowSecurityRolesOpt RowSecurityUsingClauseOpt RowSecurityWithCheckClauseOpt
 		{
-		$$ = &ast.AlterPolicyStmt{
-			PolicyName: $3,
-			Table:      makeRangeVarFromAnyName($5),
-			Roles:      $6,
-			Qual:       $7,
-			WithCheck:  $8,
-		}
+
+		stmt := &ast.AlterPolicyStmt{}
+		stmt.PolicyName = $3
+		stmt.Table = makeRangeVarFromAnyName($5)
+		stmt.Roles = $6
+		stmt.Qual = $7
+		stmt.WithCheck = $8
+		$$ = stmt
 		}
 	;
 
-RowSecurityOptExpr:
+RowSecurityUsingClauseOpt:
 	USING '(' AExpr ')'
 		{
 		$$ = $3
@@ -16238,7 +21535,7 @@ RowSecurityOptExpr:
 		}
 	;
 
-RowSecurityOptWithCheck:
+RowSecurityWithCheckClauseOpt:
 	WITH CHECK '(' AExpr ')'
 		{
 		$$ = $4
@@ -16249,22 +21546,24 @@ RowSecurityOptWithCheck:
 		}
 	;
 
-RowSecurityDefaultToRole:
+RowSecurityRolesDefaultPublicOpt:
 	TO RoleList
 		{
 		$$ = $2
 		}
 	| /* EMPTY */
 		{
+
 		/* Default is PUBLIC */
-		$$ = makeList(&ast.RoleSpec{
-			Roletype: int(ast.ROLESPEC_PUBLIC),
-			Location: -1,
-		})
+		role := &ast.RoleSpec{}
+		role.Roletype = int(ast.ROLESPEC_PUBLIC)
+		role.Location = -1
+		$$ = makeList(role)
+
 		}
 	;
 
-RowSecurityOptToRole:
+RowSecurityRolesOpt:
 	TO RoleList
 		{
 		$$ = $2
@@ -16275,7 +21574,7 @@ RowSecurityOptToRole:
 		}
 	;
 
-RowSecurityDefaultPermissive:
+RowSecurityModeOpt:
 	AS IDENT
 		{
 		if $2 == "permissive" {
@@ -16293,8 +21592,8 @@ RowSecurityDefaultPermissive:
 		}
 	;
 
-RowSecurityDefaultForCmd:
-	FOR RowSecurityCmd
+RowSecurityCommandOpt:
+	FOR RowSecurityCommand
 		{
 		$$ = $2
 		}
@@ -16304,7 +21603,7 @@ RowSecurityDefaultForCmd:
 		}
 	;
 
-RowSecurityCmd:
+RowSecurityCommand:
 	ALL
 		{
 		$$ = "all"
@@ -16329,66 +21628,73 @@ RowSecurityCmd:
 
 // CREATE PUBLICATION / ALTER PUBLICATION
 CreatePublicationStmt:
-	CREATE PUBLICATION Name OptDefinition
+	CREATE PUBLICATION Name DefinitionOpt
 		{
-		$$ = &ast.CreatePublicationStmt{
-			Pubname: $3,
-			Options: $4,
+
+		stmt := &ast.CreatePublicationStmt{}
+		stmt.Pubname = $3
+		stmt.Options = $4
+		$$ = stmt
 		}
-		}
-	| CREATE PUBLICATION Name FOR ALL TABLES OptDefinition
+	| CREATE PUBLICATION Name FOR ALL TABLES DefinitionOpt
 		{
-		$$ = &ast.CreatePublicationStmt{
-			Pubname:      $3,
-			Options:      $7,
-			ForAllTables: true,
+
+		stmt := &ast.CreatePublicationStmt{}
+		stmt.Pubname = $3
+		stmt.Options = $7
+		stmt.ForAllTables = true
+		$$ = stmt
 		}
-		}
-	| CREATE PUBLICATION Name FOR PubObjList OptDefinition
+	| CREATE PUBLICATION Name FOR PubObjList DefinitionOpt
 		{
-		$$ = &ast.CreatePublicationStmt{
-			Pubname:    $3,
-			Options:    $6,
-			Pubobjects: $5,
-		}
+
+		stmt := &ast.CreatePublicationStmt{}
+		stmt.Pubname = $3
+		stmt.Options = $6
+		stmt.Pubobjects = $5
+		$$ = stmt
 		}
 	;
 
 AlterPublicationStmt:
 	ALTER PUBLICATION Name SET Definition
 		{
-		$$ = &ast.AlterPublicationStmt{
-			Pubname: $3,
-			Options: $5,
-		}
+
+		stmt := &ast.AlterPublicationStmt{}
+		stmt.Pubname = $3
+		stmt.Options = $5
+		$$ = stmt
 		}
 	| ALTER PUBLICATION Name ADD_P PubObjList
 		{
-		$$ = &ast.AlterPublicationStmt{
-			Pubname:    $3,
-			Pubobjects: $5,
-			Action:     ast.DEFELEM_ADD,
-		}
+
+		stmt := &ast.AlterPublicationStmt{}
+		stmt.Pubname = $3
+		stmt.Pubobjects = $5
+		stmt.Action = ast.DEFELEM_ADD
+		$$ = stmt
 		}
 	| ALTER PUBLICATION Name SET PubObjList
 		{
-		$$ = &ast.AlterPublicationStmt{
-			Pubname:    $3,
-			Pubobjects: $5,
-			Action:     ast.DEFELEM_SET,
-		}
+
+		stmt := &ast.AlterPublicationStmt{}
+		stmt.Pubname = $3
+		stmt.Pubobjects = $5
+		stmt.Action = ast.DEFELEM_SET
+		$$ = stmt
 		}
 	| ALTER PUBLICATION Name DROP PubObjList
 		{
-		$$ = &ast.AlterPublicationStmt{
-			Pubname:    $3,
-			Pubobjects: $5,
-			Action:     ast.DEFELEM_DROP,
-		}
+
+		stmt := &ast.AlterPublicationStmt{}
+		stmt.Pubname = $3
+		stmt.Pubobjects = $5
+		stmt.Action = ast.DEFELEM_DROP
+		$$ = stmt
 		}
 	;
 
-OptDefinition:
+DefinitionOpt:
 	WITH Definition
 		{
 		$$ = $2
@@ -16400,60 +21706,65 @@ OptDefinition:
 	;
 
 PublicationObjSpec:
-	TABLE TableName OptColumnList OptWhereClause
+	TABLE TableName ParenthesizedColumnListOpt ParenthesizedWhereClauseOpt
 		{
+
 		var cols *ast.List
 		if $3 != nil {
 			cols = $3
 		}
-		pt := &ast.PublicationTable{
-			Relation: relationName($2),
-			Columns:  cols,
-		}
+		pt := &ast.PublicationTable{}
+		pt.Relation = relationName($2)
+		pt.Columns = cols
+
 		if $4 != nil {
 			pt.WhereClause = $4.Items[0]
 		}
-		$$ = &ast.PublicationObjSpec{
-			Pubobjtype: ast.PUBLICATIONOBJ_TABLE,
-			Pubtable:   pt,
-		}
+		publicationObjSpec := &ast.PublicationObjSpec{}
+		publicationObjSpec.Pubobjtype = ast.PUBLICATIONOBJ_TABLE
+		publicationObjSpec.Pubtable = pt
+		$$ = publicationObjSpec
 		}
 	| TABLES IN_P SCHEMA ColId
 		{
-		$$ = &ast.PublicationObjSpec{
-			Pubobjtype: ast.PUBLICATIONOBJ_TABLES_IN_SCHEMA,
-			Name:       $4,
-		}
+
+		publicationObjSpec := &ast.PublicationObjSpec{}
+		publicationObjSpec.Pubobjtype = ast.PUBLICATIONOBJ_TABLES_IN_SCHEMA
+		publicationObjSpec.Name = $4
+		$$ = publicationObjSpec
 		}
 	| TABLES IN_P SCHEMA CURRENT_SCHEMA
 		{
-		$$ = &ast.PublicationObjSpec{
-			Pubobjtype: ast.PUBLICATIONOBJ_TABLES_IN_CUR_SCHEMA,
+
+		publicationObjSpec := &ast.PublicationObjSpec{}
+		publicationObjSpec.Pubobjtype = ast.PUBLICATIONOBJ_TABLES_IN_CUR_SCHEMA
+		$$ = publicationObjSpec
 		}
-		}
-	| TableName OptColumnList OptWhereClause
+	| TableName ParenthesizedColumnListOpt ParenthesizedWhereClauseOpt
 		{
-		pt := &ast.PublicationTable{
-			Relation: relationName($1),
-			Columns:  $2,
-		}
+
+		pt := &ast.PublicationTable{}
+		pt.Relation = relationName($1)
+		pt.Columns = $2
+
 		if $3 != nil {
 			pt.WhereClause = $3.Items[0]
 		}
-		$$ = &ast.PublicationObjSpec{
-			Pubobjtype: ast.PUBLICATIONOBJ_CONTINUATION,
-			Pubtable:   pt,
-		}
+		publicationObjSpec := &ast.PublicationObjSpec{}
+		publicationObjSpec.Pubobjtype = ast.PUBLICATIONOBJ_CONTINUATION
+		publicationObjSpec.Pubtable = pt
+		$$ = publicationObjSpec
 		}
 	| CURRENT_SCHEMA
 		{
-		$$ = &ast.PublicationObjSpec{
-			Pubobjtype: ast.PUBLICATIONOBJ_CONTINUATION,
-		}
+
+		publicationObjSpec := &ast.PublicationObjSpec{}
+		publicationObjSpec.Pubobjtype = ast.PUBLICATIONOBJ_CONTINUATION
+		$$ = publicationObjSpec
 		}
 	;
 
-OptWhereClause:
+ParenthesizedWhereClauseOpt:
 	WHERE '(' AExpr ')'
 		{
 		$$ = makeList($3)
@@ -16477,174 +21788,226 @@ PubObjList:
 
 // CREATE SUBSCRIPTION / ALTER SUBSCRIPTION / DROP SUBSCRIPTION
 CreateSubscriptionStmt:
-	CREATE SUBSCRIPTION Name CONNECTION SConst PUBLICATION NameList OptDefinition
+	CREATE SUBSCRIPTION Name CONNECTION SConst PUBLICATION NameList DefinitionOpt
 		{
-		$$ = &ast.CreateSubscriptionStmt{
-			Subname:     $3,
-			Conninfo:    $5,
-			Publication: $7,
-			Options:     $8,
-		}
+
+		stmt := &ast.CreateSubscriptionStmt{}
+		stmt.Subname = $3
+		stmt.Conninfo = $5
+		stmt.Publication = $7
+		stmt.Options = $8
+		$$ = stmt
 		}
 	;
 
 AlterSubscriptionStmt:
 	ALTER SUBSCRIPTION Name SET Definition
 		{
-		$$ = &ast.AlterSubscriptionStmt{
-			Kind:    ast.ALTER_SUBSCRIPTION_OPTIONS,
-			Subname: $3,
-			Options: $5,
-		}
+
+		stmt := &ast.AlterSubscriptionStmt{}
+		stmt.Kind = ast.ALTER_SUBSCRIPTION_OPTIONS
+		stmt.Subname = $3
+		stmt.Options = $5
+		$$ = stmt
 		}
 	| ALTER SUBSCRIPTION Name CONNECTION SConst
 		{
-		$$ = &ast.AlterSubscriptionStmt{
-			Kind:     ast.ALTER_SUBSCRIPTION_CONNECTION,
-			Subname:  $3,
-			Conninfo: $5,
+
+		stmt := &ast.AlterSubscriptionStmt{}
+		stmt.Kind = ast.ALTER_SUBSCRIPTION_CONNECTION
+		stmt.Subname = $3
+		stmt.Conninfo = $5
+		$$ = stmt
 		}
-		}
-	| ALTER SUBSCRIPTION Name REFRESH PUBLICATION OptDefinition
+	| ALTER SUBSCRIPTION Name REFRESH PUBLICATION DefinitionOpt
 		{
-		$$ = &ast.AlterSubscriptionStmt{
-			Kind:    ast.ALTER_SUBSCRIPTION_REFRESH,
-			Subname: $3,
-			Options: $6,
+
+		stmt := &ast.AlterSubscriptionStmt{}
+		stmt.Kind = ast.ALTER_SUBSCRIPTION_REFRESH
+		stmt.Subname = $3
+		stmt.Options = $6
+		$$ = stmt
 		}
-		}
-	| ALTER SUBSCRIPTION Name ADD_P PUBLICATION NameList OptDefinition
+	| ALTER SUBSCRIPTION Name ADD_P PUBLICATION NameList DefinitionOpt
 		{
-		$$ = &ast.AlterSubscriptionStmt{
-			Kind:        ast.ALTER_SUBSCRIPTION_ADD_PUBLICATION,
-			Subname:     $3,
-			Publication: $6,
-			Options:     $7,
+
+		stmt := &ast.AlterSubscriptionStmt{}
+		stmt.Kind = ast.ALTER_SUBSCRIPTION_ADD_PUBLICATION
+		stmt.Subname = $3
+		stmt.Publication = $6
+		stmt.Options = $7
+		$$ = stmt
 		}
-		}
-	| ALTER SUBSCRIPTION Name DROP PUBLICATION NameList OptDefinition
+	| ALTER SUBSCRIPTION Name DROP PUBLICATION NameList DefinitionOpt
 		{
-		$$ = &ast.AlterSubscriptionStmt{
-			Kind:        ast.ALTER_SUBSCRIPTION_DROP_PUBLICATION,
-			Subname:     $3,
-			Publication: $6,
-			Options:     $7,
+
+		stmt := &ast.AlterSubscriptionStmt{}
+		stmt.Kind = ast.ALTER_SUBSCRIPTION_DROP_PUBLICATION
+		stmt.Subname = $3
+		stmt.Publication = $6
+		stmt.Options = $7
+		$$ = stmt
 		}
-		}
-	| ALTER SUBSCRIPTION Name SET PUBLICATION NameList OptDefinition
+	| ALTER SUBSCRIPTION Name SET PUBLICATION NameList DefinitionOpt
 		{
-		$$ = &ast.AlterSubscriptionStmt{
-			Kind:        ast.ALTER_SUBSCRIPTION_SET_PUBLICATION,
-			Subname:     $3,
-			Publication: $6,
-			Options:     $7,
-		}
+
+		stmt := &ast.AlterSubscriptionStmt{}
+		stmt.Kind = ast.ALTER_SUBSCRIPTION_SET_PUBLICATION
+		stmt.Subname = $3
+		stmt.Publication = $6
+		stmt.Options = $7
+		$$ = stmt
 		}
 	| ALTER SUBSCRIPTION Name ENABLE_P
 		{
-		$$ = &ast.AlterSubscriptionStmt{
-			Kind:    ast.ALTER_SUBSCRIPTION_ENABLED,
-			Subname: $3,
-			Options: makeList(makeDefElem("enabled", &ast.Boolean{Boolval: true})),
-		}
+
+		stmt := &ast.AlterSubscriptionStmt{}
+		stmt.Kind = ast.ALTER_SUBSCRIPTION_ENABLED
+		stmt.Subname = $3
+		var name string = "enabled"
+		value := &ast.Boolean{}
+		value.Boolval = true
+		var arg ast.Node = value
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		defElemNode := (ast.Node)(defElem)
+
+		stmt.Options = makeList(defElemNode)
+		$$ = stmt
 		}
 	| ALTER SUBSCRIPTION Name DISABLE_P
 		{
-		$$ = &ast.AlterSubscriptionStmt{
-			Kind:    ast.ALTER_SUBSCRIPTION_ENABLED,
-			Subname: $3,
-			Options: makeList(makeDefElem("enabled", &ast.Boolean{Boolval: false})),
-		}
+
+		stmt := &ast.AlterSubscriptionStmt{}
+		stmt.Kind = ast.ALTER_SUBSCRIPTION_ENABLED
+		stmt.Subname = $3
+		var name string = "enabled"
+		value := &ast.Boolean{}
+		value.Boolval = false
+		var arg ast.Node = value
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		defElemNode := (ast.Node)(defElem)
+
+		stmt.Options = makeList(defElemNode)
+		$$ = stmt
 		}
 	| ALTER SUBSCRIPTION Name SKIP Definition
 		{
-		$$ = &ast.AlterSubscriptionStmt{
-			Kind:    ast.ALTER_SUBSCRIPTION_SKIP,
-			Subname: $3,
-			Options: $5,
-		}
+
+		stmt := &ast.AlterSubscriptionStmt{}
+		stmt.Kind = ast.ALTER_SUBSCRIPTION_SKIP
+		stmt.Subname = $3
+		stmt.Options = $5
+		$$ = stmt
 		}
 	;
 
 DropSubscriptionStmt:
-	DROP SUBSCRIPTION Name OptDropBehavior
+	DROP SUBSCRIPTION Name DropBehaviorOpt
 		{
-		$$ = &ast.DropSubscriptionStmt{
-			Subname:   $3,
-			MissingOk: false,
-			Behavior:  ast.DropBehavior($4),
+
+		stmt := &ast.DropSubscriptionStmt{}
+		stmt.Subname = $3
+		stmt.MissingOk = false
+		stmt.Behavior = ast.DropBehavior($4)
+		$$ = stmt
 		}
-		}
-	| DROP SUBSCRIPTION IF_P EXISTS Name OptDropBehavior
+	| DROP SUBSCRIPTION IF_P EXISTS Name DropBehaviorOpt
 		{
-		$$ = &ast.DropSubscriptionStmt{
-			Subname:   $5,
-			MissingOk: true,
-			Behavior:  ast.DropBehavior($6),
-		}
+
+		stmt := &ast.DropSubscriptionStmt{}
+		stmt.Subname = $5
+		stmt.MissingOk = true
+		stmt.Behavior = ast.DropBehavior($6)
+		$$ = stmt
 		}
 	;
 
 // ALTER ... DEPENDS ON EXTENSION
 AlterObjectDependsStmt:
-	ALTER FUNCTION FunctionWithArgTypes OptNo DEPENDS ON EXTENSION Name
+	ALTER FUNCTION FunctionWithArgTypes NoOpt DEPENDS ON EXTENSION Name
 		{
-		$$ = &ast.AlterObjectDependsStmt{
-			ObjectType: ast.OBJECT_FUNCTION,
-			Object:     $3,
-			Extname:    &ast.String{Str: $8},
-			Remove:     $4,
+
+		stmt := &ast.AlterObjectDependsStmt{}
+		stmt.ObjectType = ast.OBJECT_FUNCTION
+		stmt.Object = $3
+		extname := &ast.String{}
+		extname.Str = $8
+		stmt.Extname = extname
+		stmt.Remove = $4
+		$$ = stmt
 		}
-		}
-	| ALTER PROCEDURE FunctionWithArgTypes OptNo DEPENDS ON EXTENSION Name
+	| ALTER PROCEDURE FunctionWithArgTypes NoOpt DEPENDS ON EXTENSION Name
 		{
-		$$ = &ast.AlterObjectDependsStmt{
-			ObjectType: ast.OBJECT_PROCEDURE,
-			Object:     $3,
-			Extname:    &ast.String{Str: $8},
-			Remove:     $4,
+
+		stmt := &ast.AlterObjectDependsStmt{}
+		stmt.ObjectType = ast.OBJECT_PROCEDURE
+		stmt.Object = $3
+		extname := &ast.String{}
+		extname.Str = $8
+		stmt.Extname = extname
+		stmt.Remove = $4
+		$$ = stmt
 		}
-		}
-	| ALTER ROUTINE FunctionWithArgTypes OptNo DEPENDS ON EXTENSION Name
+	| ALTER ROUTINE FunctionWithArgTypes NoOpt DEPENDS ON EXTENSION Name
 		{
-		$$ = &ast.AlterObjectDependsStmt{
-			ObjectType: ast.OBJECT_ROUTINE,
-			Object:     $3,
-			Extname:    &ast.String{Str: $8},
-			Remove:     $4,
+
+		stmt := &ast.AlterObjectDependsStmt{}
+		stmt.ObjectType = ast.OBJECT_ROUTINE
+		stmt.Object = $3
+		extname := &ast.String{}
+		extname.Str = $8
+		stmt.Extname = extname
+		stmt.Remove = $4
+		$$ = stmt
 		}
-		}
-	| ALTER TRIGGER Name ON QualifiedName OptNo DEPENDS ON EXTENSION Name
+	| ALTER TRIGGER Name ON QualifiedName NoOpt DEPENDS ON EXTENSION Name
 		{
-		$$ = &ast.AlterObjectDependsStmt{
-			ObjectType: ast.OBJECT_TRIGGER,
-			Relation:   relationName(makeRangeVarFromAnyName($5)),
-			Object:     makeList(&ast.String{Str: $3}),
-			Extname:    &ast.String{Str: $10},
-			Remove:     $6,
+
+		stmt := &ast.AlterObjectDependsStmt{}
+		stmt.ObjectType = ast.OBJECT_TRIGGER
+		stmt.Relation = relationName(makeRangeVarFromAnyName($5))
+		stmt.Object = makeList(&ast.String{Str: $3})
+		extname := &ast.String{}
+		extname.Str = $10
+		stmt.Extname = extname
+		stmt.Remove = $6
+		$$ = stmt
 		}
-		}
-	| ALTER MATERIALIZED VIEW QualifiedName OptNo DEPENDS ON EXTENSION Name
+	| ALTER MATERIALIZED VIEW QualifiedName NoOpt DEPENDS ON EXTENSION Name
 		{
-		$$ = &ast.AlterObjectDependsStmt{
-			ObjectType: ast.OBJECT_MATVIEW,
-			Relation:   relationName(makeRangeVarFromAnyName($4)),
-			Extname:    &ast.String{Str: $9},
-			Remove:     $5,
+
+		stmt := &ast.AlterObjectDependsStmt{}
+		stmt.ObjectType = ast.OBJECT_MATVIEW
+		stmt.Relation = relationName(makeRangeVarFromAnyName($4))
+		extname := &ast.String{}
+		extname.Str = $9
+		stmt.Extname = extname
+		stmt.Remove = $5
+		$$ = stmt
 		}
-		}
-	| ALTER INDEX QualifiedName OptNo DEPENDS ON EXTENSION Name
+	| ALTER INDEX QualifiedName NoOpt DEPENDS ON EXTENSION Name
 		{
-		$$ = &ast.AlterObjectDependsStmt{
-			ObjectType: ast.OBJECT_INDEX,
-			Relation:   relationName(makeRangeVarFromAnyName($3)),
-			Extname:    &ast.String{Str: $8},
-			Remove:     $4,
-		}
+
+		stmt := &ast.AlterObjectDependsStmt{}
+		stmt.ObjectType = ast.OBJECT_INDEX
+		stmt.Relation = relationName(makeRangeVarFromAnyName($3))
+		extname := &ast.String{}
+		extname.Str = $8
+		stmt.Extname = extname
+		stmt.Remove = $4
+		$$ = stmt
 		}
 	;
 
-OptNo:
+NoOpt:
 	NO
 		{
 		$$ = true
@@ -16659,230 +22022,259 @@ OptNo:
 AlterObjectSchemaStmt:
 	ALTER AGGREGATE AggregateWithArgTypes SET SCHEMA Name
 		{
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_AGGREGATE,
-			Object:     $3,
-			Newschema:  $6,
-		}
+
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_AGGREGATE
+		stmt.Object = $3
+		stmt.Newschema = $6
+		$$ = stmt
 		}
 	| ALTER COLLATION AnyName SET SCHEMA Name
 		{
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_COLLATION,
-			Object:     $3,
-			Newschema:  $6,
-		}
+
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_COLLATION
+		stmt.Object = $3
+		stmt.Newschema = $6
+		$$ = stmt
 		}
 	| ALTER CONVERSION_P AnyName SET SCHEMA Name
 		{
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_CONVERSION,
-			Object:     $3,
-			Newschema:  $6,
-		}
+
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_CONVERSION
+		stmt.Object = $3
+		stmt.Newschema = $6
+		$$ = stmt
 		}
 	| ALTER DOMAIN_P AnyName SET SCHEMA Name
 		{
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_DOMAIN,
-			Object:     $3,
-			Newschema:  $6,
-		}
+
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_DOMAIN
+		stmt.Object = $3
+		stmt.Newschema = $6
+		$$ = stmt
 		}
 	| ALTER EXTENSION Name SET SCHEMA Name
 		{
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_EXTENSION,
-			Object:     &ast.String{Str: $3},
-			Newschema:  $6,
-		}
+
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_EXTENSION
+		object := &ast.String{}
+		object.Str = $3
+		stmt.Object = object
+		stmt.Newschema = $6
+		$$ = stmt
 		}
 	| ALTER FUNCTION FunctionWithArgTypes SET SCHEMA Name
 		{
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_FUNCTION,
-			Object:     $3,
-			Newschema:  $6,
-		}
+
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_FUNCTION
+		stmt.Object = $3
+		stmt.Newschema = $6
+		$$ = stmt
 		}
 	| ALTER OPERATOR OperatorWithArgTypes SET SCHEMA Name
 		{
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_OPERATOR,
-			Object:     $3,
-			Newschema:  $6,
-		}
+
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_OPERATOR
+		stmt.Object = $3
+		stmt.Newschema = $6
+		$$ = stmt
 		}
 	| ALTER OPERATOR CLASS AnyName USING Name SET SCHEMA Name
 		{
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_OPCLASS,
-			Object:     prependList(&ast.String{Str: $6}, $4),
-			Newschema:  $9,
-		}
+
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_OPCLASS
+		stmt.Object = prependList(&ast.String{Str: $6}, $4)
+		stmt.Newschema = $9
+		$$ = stmt
 		}
 	| ALTER OPERATOR FAMILY AnyName USING Name SET SCHEMA Name
 		{
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_OPFAMILY,
-			Object:     prependList(&ast.String{Str: $6}, $4),
-			Newschema:  $9,
-		}
+
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_OPFAMILY
+		stmt.Object = prependList(&ast.String{Str: $6}, $4)
+		stmt.Newschema = $9
+		$$ = stmt
 		}
 	| ALTER PROCEDURE FunctionWithArgTypes SET SCHEMA Name
 		{
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_PROCEDURE,
-			Object:     $3,
-			Newschema:  $6,
-		}
+
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_PROCEDURE
+		stmt.Object = $3
+		stmt.Newschema = $6
+		$$ = stmt
 		}
 	| ALTER ROUTINE FunctionWithArgTypes SET SCHEMA Name
 		{
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_ROUTINE,
-			Object:     $3,
-			Newschema:  $6,
-		}
+
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_ROUTINE
+		stmt.Object = $3
+		stmt.Newschema = $6
+		$$ = stmt
 		}
 	| ALTER TABLE TableName SET SCHEMA Name
 		{
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_TABLE,
-			Relation:   relationName($3),
-			Newschema:  $6,
-		}
+
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_TABLE
+		stmt.Relation = relationName($3)
+		stmt.Newschema = $6
+		$$ = stmt
 		}
 	| ALTER TABLE IF_P EXISTS TableName SET SCHEMA Name
 		{
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_TABLE,
-			Relation:   relationName($5),
-			Newschema:  $8,
-			MissingOk:  true,
-		}
+
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_TABLE
+		stmt.Relation = relationName($5)
+		stmt.Newschema = $8
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	| ALTER STATISTICS AnyName SET SCHEMA Name
 		{
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_STATISTIC_EXT,
-			Object:     $3,
-			Newschema:  $6,
-		}
+
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_STATISTIC_EXT
+		stmt.Object = $3
+		stmt.Newschema = $6
+		$$ = stmt
 		}
 	| ALTER TEXT_P SEARCH PARSER AnyName SET SCHEMA Name
 		{
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_TSPARSER,
-			Object:     $5,
-			Newschema:  $8,
-		}
+
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_TSPARSER
+		stmt.Object = $5
+		stmt.Newschema = $8
+		$$ = stmt
 		}
 	| ALTER TEXT_P SEARCH DICTIONARY AnyName SET SCHEMA Name
 		{
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_TSDICTIONARY,
-			Object:     $5,
-			Newschema:  $8,
-		}
+
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_TSDICTIONARY
+		stmt.Object = $5
+		stmt.Newschema = $8
+		$$ = stmt
 		}
 	| ALTER TEXT_P SEARCH TEMPLATE AnyName SET SCHEMA Name
 		{
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_TSTEMPLATE,
-			Object:     $5,
-			Newschema:  $8,
-		}
+
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_TSTEMPLATE
+		stmt.Object = $5
+		stmt.Newschema = $8
+		$$ = stmt
 		}
 	| ALTER TEXT_P SEARCH CONFIGURATION AnyName SET SCHEMA Name
 		{
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_TSCONFIGURATION,
-			Object:     $5,
-			Newschema:  $8,
-		}
+
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_TSCONFIGURATION
+		stmt.Object = $5
+		stmt.Newschema = $8
+		$$ = stmt
 		}
 	| ALTER SEQUENCE QualifiedName SET SCHEMA Name
 		{
+
 		rv := makeRangeVarFromAnyName($3)
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_SEQUENCE,
-			Relation:   relationName(rv),
-			Newschema:  $6,
-		}
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_SEQUENCE
+		stmt.Relation = relationName(rv)
+		stmt.Newschema = $6
+		$$ = stmt
 		}
 	| ALTER SEQUENCE IF_P EXISTS QualifiedName SET SCHEMA Name
 		{
+
 		rv := makeRangeVarFromAnyName($5)
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_SEQUENCE,
-			Relation:   relationName(rv),
-			Newschema:  $8,
-			MissingOk:  true,
-		}
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_SEQUENCE
+		stmt.Relation = relationName(rv)
+		stmt.Newschema = $8
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	| ALTER VIEW QualifiedName SET SCHEMA Name
 		{
+
 		rv := makeRangeVarFromAnyName($3)
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_VIEW,
-			Relation:   relationName(rv),
-			Newschema:  $6,
-		}
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_VIEW
+		stmt.Relation = relationName(rv)
+		stmt.Newschema = $6
+		$$ = stmt
 		}
 	| ALTER VIEW IF_P EXISTS QualifiedName SET SCHEMA Name
 		{
+
 		rv := makeRangeVarFromAnyName($5)
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_VIEW,
-			Relation:   relationName(rv),
-			Newschema:  $8,
-			MissingOk:  true,
-		}
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_VIEW
+		stmt.Relation = relationName(rv)
+		stmt.Newschema = $8
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	| ALTER MATERIALIZED VIEW QualifiedName SET SCHEMA Name
 		{
+
 		rv := makeRangeVarFromAnyName($4)
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_MATVIEW,
-			Relation:   relationName(rv),
-			Newschema:  $7,
-		}
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_MATVIEW
+		stmt.Relation = relationName(rv)
+		stmt.Newschema = $7
+		$$ = stmt
 		}
 	| ALTER MATERIALIZED VIEW IF_P EXISTS QualifiedName SET SCHEMA Name
 		{
+
 		rv := makeRangeVarFromAnyName($6)
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_MATVIEW,
-			Relation:   relationName(rv),
-			Newschema:  $9,
-			MissingOk:  true,
-		}
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_MATVIEW
+		stmt.Relation = relationName(rv)
+		stmt.Newschema = $9
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	| ALTER FOREIGN TABLE TableName SET SCHEMA Name
 		{
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_FOREIGN_TABLE,
-			Relation:   relationName($4),
-			Newschema:  $7,
-		}
+
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_FOREIGN_TABLE
+		stmt.Relation = relationName($4)
+		stmt.Newschema = $7
+		$$ = stmt
 		}
 	| ALTER FOREIGN TABLE IF_P EXISTS TableName SET SCHEMA Name
 		{
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_FOREIGN_TABLE,
-			Relation:   relationName($6),
-			Newschema:  $9,
-			MissingOk:  true,
-		}
+
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_FOREIGN_TABLE
+		stmt.Relation = relationName($6)
+		stmt.Newschema = $9
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	| ALTER TYPE_P AnyName SET SCHEMA Name
 		{
-		$$ = &ast.AlterObjectSchemaStmt{
-			ObjectType: ast.OBJECT_TYPE,
-			Object:     $3,
-			Newschema:  $6,
-		}
+
+		stmt := &ast.AlterObjectSchemaStmt{}
+		stmt.ObjectType = ast.OBJECT_TYPE
+		stmt.Object = $3
+		stmt.Newschema = $6
+		$$ = stmt
 		}
 	;
 
@@ -16890,10 +22282,11 @@ AlterObjectSchemaStmt:
 AlterOperatorStmt:
 	ALTER OPERATOR OperatorWithArgTypes SET '(' OperatorDefList ')'
 		{
-		$$ = &ast.AlterOperatorStmt{
-			Opername: $3.(*ast.ObjectWithArgs),
-			Options:  $6,
-		}
+
+		stmt := &ast.AlterOperatorStmt{}
+		stmt.Opername = $3.(*ast.ObjectWithArgs)
+		stmt.Options = $6
+		$$ = stmt
 		}
 	;
 
@@ -16911,36 +22304,47 @@ OperatorDefList:
 OperatorDefElem:
 	ColLabel '=' NONE
 		{
-		$$ = &ast.DefElem{
-			Defname:  $1,
-			Location: -1,
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = $1
+		defElem.Location = -1
+		$$ = defElem
 		}
 	| ColLabel '=' OperatorDefArg
 		{
-		$$ = &ast.DefElem{
-			Defname:  $1,
-			Arg:      $3,
-			Location: -1,
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = $1
+		defElem.Arg = $3
+		defElem.Location = -1
+		$$ = defElem
 		}
 	| ColLabel
 		{
-		$$ = &ast.DefElem{
-			Defname:  $1,
-			Location: -1,
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = $1
+		defElem.Location = -1
+		$$ = defElem
 		}
 	;
 
 OperatorDefArg:
 	FuncType
 		{
-		$$ = typeNameNode($1)
+
+		var tp *types.FieldType = $1
+
+		dataType := &ast.DataType{}
+		dataType.Type = tp
+		$$ = (ast.Node)(dataType)
 		}
 	| ReservedKeyword
 		{
-		$$ = &ast.String{Str: $1}
+
+		value := &ast.String{}
+		value.Str = $1
+		$$ = value
 		}
 	| QualAllOp
 		{
@@ -16952,7 +22356,10 @@ OperatorDefArg:
 		}
 	| SConst
 		{
-		$$ = &ast.String{Str: $1}
+
+		value := &ast.String{}
+		value.Str = $1
+		$$ = value
 		}
 	;
 
@@ -16960,10 +22367,11 @@ OperatorDefArg:
 AlterTypeStmt:
 	ALTER TYPE_P AnyName SET '(' OperatorDefList ')'
 		{
-		$$ = &ast.AlterTypeStmt{
-			TypeName: tableNameFromList($3),
-			Options:  $6,
-		}
+
+		stmt := &ast.AlterTypeStmt{}
+		stmt.TypeName = tableNameFromList($3)
+		stmt.Options = $6
+		$$ = stmt
 		}
 	;
 
@@ -16971,211 +22379,254 @@ AlterTypeStmt:
 AlterOwnerStmt:
 	ALTER AGGREGATE AggregateWithArgTypes OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_AGGREGATE,
-			Object:     $3,
-			Newowner:   $6.(*ast.RoleSpec),
-		}
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_AGGREGATE
+		stmt.Object = $3
+		stmt.Newowner = $6.(*ast.RoleSpec)
+		$$ = stmt
 		}
 	| ALTER COLLATION AnyName OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_COLLATION,
-			Object:     $3,
-			Newowner:   $6.(*ast.RoleSpec),
-		}
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_COLLATION
+		stmt.Object = $3
+		stmt.Newowner = $6.(*ast.RoleSpec)
+		$$ = stmt
 		}
 	| ALTER CONVERSION_P AnyName OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_CONVERSION,
-			Object:     $3,
-			Newowner:   $6.(*ast.RoleSpec),
-		}
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_CONVERSION
+		stmt.Object = $3
+		stmt.Newowner = $6.(*ast.RoleSpec)
+		$$ = stmt
 		}
 	| ALTER DATABASE Name OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_DATABASE,
-			Object:     &ast.String{Str: $3},
-			Newowner:   $6.(*ast.RoleSpec),
-		}
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_DATABASE
+		object := &ast.String{}
+		object.Str = $3
+		stmt.Object = object
+		stmt.Newowner = $6.(*ast.RoleSpec)
+		$$ = stmt
 		}
 	| ALTER DOMAIN_P AnyName OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_DOMAIN,
-			Object:     $3,
-			Newowner:   $6.(*ast.RoleSpec),
-		}
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_DOMAIN
+		stmt.Object = $3
+		stmt.Newowner = $6.(*ast.RoleSpec)
+		$$ = stmt
 		}
 	| ALTER FUNCTION FunctionWithArgTypes OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_FUNCTION,
-			Object:     $3,
-			Newowner:   $6.(*ast.RoleSpec),
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_FUNCTION
+		stmt.Object = $3
+		stmt.Newowner = $6.(*ast.RoleSpec)
+		$$ = stmt
 		}
-		}
-	| ALTER OptProcedural LANGUAGE Name OWNER TO RoleSpec
+	| ALTER ProceduralOpt LANGUAGE Name OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_LANGUAGE,
-			Object:     &ast.String{Str: $4},
-			Newowner:   $7.(*ast.RoleSpec),
-		}
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_LANGUAGE
+		object := &ast.String{}
+		object.Str = $4
+		stmt.Object = object
+		stmt.Newowner = $7.(*ast.RoleSpec)
+		$$ = stmt
 		}
 	| ALTER LARGE_P OBJECT_P NumericOnly OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_LARGEOBJECT,
-			Object:     $4,
-			Newowner:   $7.(*ast.RoleSpec),
-		}
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_LARGEOBJECT
+		stmt.Object = $4
+		stmt.Newowner = $7.(*ast.RoleSpec)
+		$$ = stmt
 		}
 	| ALTER OPERATOR OperatorWithArgTypes OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_OPERATOR,
-			Object:     $3,
-			Newowner:   $6.(*ast.RoleSpec),
-		}
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_OPERATOR
+		stmt.Object = $3
+		stmt.Newowner = $6.(*ast.RoleSpec)
+		$$ = stmt
 		}
 	| ALTER OPERATOR CLASS AnyName USING Name OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_OPCLASS,
-			Object:     prependList(&ast.String{Str: $6}, $4),
-			Newowner:   $9.(*ast.RoleSpec),
-		}
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_OPCLASS
+		stmt.Object = prependList(&ast.String{Str: $6}, $4)
+		stmt.Newowner = $9.(*ast.RoleSpec)
+		$$ = stmt
 		}
 	| ALTER OPERATOR FAMILY AnyName USING Name OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_OPFAMILY,
-			Object:     prependList(&ast.String{Str: $6}, $4),
-			Newowner:   $9.(*ast.RoleSpec),
-		}
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_OPFAMILY
+		stmt.Object = prependList(&ast.String{Str: $6}, $4)
+		stmt.Newowner = $9.(*ast.RoleSpec)
+		$$ = stmt
 		}
 	| ALTER PROCEDURE FunctionWithArgTypes OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_PROCEDURE,
-			Object:     $3,
-			Newowner:   $6.(*ast.RoleSpec),
-		}
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_PROCEDURE
+		stmt.Object = $3
+		stmt.Newowner = $6.(*ast.RoleSpec)
+		$$ = stmt
 		}
 	| ALTER ROUTINE FunctionWithArgTypes OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_ROUTINE,
-			Object:     $3,
-			Newowner:   $6.(*ast.RoleSpec),
-		}
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_ROUTINE
+		stmt.Object = $3
+		stmt.Newowner = $6.(*ast.RoleSpec)
+		$$ = stmt
 		}
 	| ALTER SCHEMA Name OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_SCHEMA,
-			Object:     &ast.String{Str: $3},
-			Newowner:   $6.(*ast.RoleSpec),
-		}
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_SCHEMA
+		object := &ast.String{}
+		object.Str = $3
+		stmt.Object = object
+		stmt.Newowner = $6.(*ast.RoleSpec)
+		$$ = stmt
 		}
 	| ALTER TYPE_P AnyName OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_TYPE,
-			Object:     $3,
-			Newowner:   $6.(*ast.RoleSpec),
-		}
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_TYPE
+		stmt.Object = $3
+		stmt.Newowner = $6.(*ast.RoleSpec)
+		$$ = stmt
 		}
 	| ALTER TABLESPACE Name OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_TABLESPACE,
-			Object:     &ast.String{Str: $3},
-			Newowner:   $6.(*ast.RoleSpec),
-		}
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_TABLESPACE
+		object := &ast.String{}
+		object.Str = $3
+		stmt.Object = object
+		stmt.Newowner = $6.(*ast.RoleSpec)
+		$$ = stmt
 		}
 	| ALTER STATISTICS AnyName OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_STATISTIC_EXT,
-			Object:     $3,
-			Newowner:   $6.(*ast.RoleSpec),
-		}
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_STATISTIC_EXT
+		stmt.Object = $3
+		stmt.Newowner = $6.(*ast.RoleSpec)
+		$$ = stmt
 		}
 	| ALTER TEXT_P SEARCH DICTIONARY AnyName OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_TSDICTIONARY,
-			Object:     $5,
-			Newowner:   $8.(*ast.RoleSpec),
-		}
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_TSDICTIONARY
+		stmt.Object = $5
+		stmt.Newowner = $8.(*ast.RoleSpec)
+		$$ = stmt
 		}
 	| ALTER TEXT_P SEARCH CONFIGURATION AnyName OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_TSCONFIGURATION,
-			Object:     $5,
-			Newowner:   $8.(*ast.RoleSpec),
-		}
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_TSCONFIGURATION
+		stmt.Object = $5
+		stmt.Newowner = $8.(*ast.RoleSpec)
+		$$ = stmt
 		}
 	| ALTER FOREIGN DATA_P WRAPPER Name OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_FDW,
-			Object:     &ast.String{Str: $5},
-			Newowner:   $8.(*ast.RoleSpec),
-		}
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_FDW
+		object := &ast.String{}
+		object.Str = $5
+		stmt.Object = object
+		stmt.Newowner = $8.(*ast.RoleSpec)
+		$$ = stmt
 		}
 	| ALTER SERVER Name OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_FOREIGN_SERVER,
-			Object:     &ast.String{Str: $3},
-			Newowner:   $6.(*ast.RoleSpec),
-		}
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_FOREIGN_SERVER
+		object := &ast.String{}
+		object.Str = $3
+		stmt.Object = object
+		stmt.Newowner = $6.(*ast.RoleSpec)
+		$$ = stmt
 		}
 	| ALTER EVENT TRIGGER Name OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_EVENT_TRIGGER,
-			Object:     &ast.String{Str: $4},
-			Newowner:   $7.(*ast.RoleSpec),
-		}
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_EVENT_TRIGGER
+		object := &ast.String{}
+		object.Str = $4
+		stmt.Object = object
+		stmt.Newowner = $7.(*ast.RoleSpec)
+		$$ = stmt
 		}
 	| ALTER PUBLICATION Name OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_PUBLICATION,
-			Object:     &ast.String{Str: $3},
-			Newowner:   $6.(*ast.RoleSpec),
-		}
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_PUBLICATION
+		object := &ast.String{}
+		object.Str = $3
+		stmt.Object = object
+		stmt.Newowner = $6.(*ast.RoleSpec)
+		$$ = stmt
 		}
 	| ALTER SUBSCRIPTION Name OWNER TO RoleSpec
 		{
-		$$ = &ast.AlterOwnerStmt{
-			ObjectType: ast.OBJECT_SUBSCRIPTION,
-			Object:     &ast.String{Str: $3},
-			Newowner:   $6.(*ast.RoleSpec),
-		}
+
+		stmt := &ast.AlterOwnerStmt{}
+		stmt.ObjectType = ast.OBJECT_SUBSCRIPTION
+		object := &ast.String{}
+		object.Str = $3
+		stmt.Object = object
+		stmt.Newowner = $6.(*ast.RoleSpec)
+		$$ = stmt
 		}
 	;
 
 // ALTER DEFAULT PRIVILEGES
 AlterDefaultPrivilegesStmt:
-	ALTER DEFAULT PRIVILEGES DefACLOptionList DefACLAction
+	ALTER DEFAULT PRIVILEGES DefACLOptionListOpt DefACLAction
 		{
-		$$ = &ast.AlterDefaultPrivilegesStmt{
-			Options: $4,
-			Action:  $5.(*ast.GrantStmt),
-		}
+
+		stmt := &ast.AlterDefaultPrivilegesStmt{}
+		stmt.Options = $4
+		stmt.Action = $5.(*ast.GrantStmt)
+		$$ = stmt
 		}
 	;
 
-DefACLOptionList:
-	DefACLOptionList DefACLOption
+DefACLOptionListOpt:
+	DefACLOptionListOpt DefACLOption
 		{
 		$$ = appendList($1, $2)
 		}
@@ -17188,64 +22639,69 @@ DefACLOptionList:
 DefACLOption:
 	IN_P SCHEMA NameList
 		{
-		$$ = &ast.DefElem{
-			Defname:  "schemas",
-			Arg:      $3,
-			Location: -1,
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "schemas"
+		defElem.Arg = $3
+		defElem.Location = -1
+		$$ = defElem
 		}
 	| FOR ROLE RoleList
 		{
-		$$ = &ast.DefElem{
-			Defname:  "roles",
-			Arg:      $3,
-			Location: -1,
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "roles"
+		defElem.Arg = $3
+		defElem.Location = -1
+		$$ = defElem
 		}
 	| FOR USER RoleList
 		{
-		$$ = &ast.DefElem{
-			Defname:  "roles",
-			Arg:      $3,
-			Location: -1,
-		}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = "roles"
+		defElem.Arg = $3
+		defElem.Location = -1
+		$$ = defElem
 		}
 	;
 
 DefACLAction:
-	GRANT Privileges ON DefaclPrivilegeTarget TO GranteeList OptGrantGrantOption OptGrantedBy
+	GRANT Privileges ON DefaclPrivilegeTarget TO GranteeList WithGrantOptionOpt GrantedByOpt
 		{
-		$$ = &ast.GrantStmt{
 
-			Privs:       privElems($2),
-			ObjectType:  ast.ObjectTypeNone,
-			Users:       userSpecs($6),
-			GrantOption: $7,
-			Grantor:     roleSpecOrNil($8),
+		stmt := &ast.GrantStmt{}
+		stmt.Privs = privElems($2)
+		stmt.ObjectType = ast.ObjectTypeNone
+		stmt.Users = userSpecs($6)
+		stmt.GrantOption = $7
+		stmt.Grantor = roleSpecOrNil($8)
+		$$ = stmt
 		}
-		}
-	| REVOKE Privileges ON DefaclPrivilegeTarget FROM GranteeList OptGrantedBy OptDropBehavior
+	| REVOKE Privileges ON DefaclPrivilegeTarget FROM GranteeList GrantedByOpt DropBehaviorOpt
 		{
-		$$ = &ast.GrantStmt{
-			IsGrant:    false,
-			Privs:      privElems($2),
-			ObjectType: ast.ObjectTypeNone,
-			Users:      userSpecs($6),
-			Grantor:    roleSpecOrNil($7),
-			Behavior:   ast.DropBehavior($8),
+
+		stmt := &ast.GrantStmt{}
+		stmt.IsGrant = false
+		stmt.Privs = privElems($2)
+		stmt.ObjectType = ast.ObjectTypeNone
+		stmt.Users = userSpecs($6)
+		stmt.Grantor = roleSpecOrNil($7)
+		stmt.Behavior = ast.DropBehavior($8)
+		$$ = stmt
 		}
-		}
-	| REVOKE GRANT OPTION FOR Privileges ON DefaclPrivilegeTarget FROM GranteeList OptGrantedBy OptDropBehavior
+	| REVOKE GRANT OPTION FOR Privileges ON DefaclPrivilegeTarget FROM GranteeList GrantedByOpt DropBehaviorOpt
 		{
-		$$ = &ast.GrantStmt{
-			IsGrant:     false,
-			GrantOption: true,
-			Privs:       privElems($5),
-			ObjectType:  ast.ObjectTypeNone,
-			Users:       userSpecs($9),
-			Grantor:     roleSpecOrNil($10),
-			Behavior:    ast.DropBehavior($11),
-		}
+
+		stmt := &ast.GrantStmt{}
+		stmt.IsGrant = false
+		stmt.GrantOption = true
+		stmt.Privs = privElems($5)
+		stmt.ObjectType = ast.ObjectTypeNone
+		stmt.Users = userSpecs($9)
+		stmt.Grantor = roleSpecOrNil($10)
+		stmt.Behavior = ast.DropBehavior($11)
+		$$ = stmt
 		}
 	;
 
@@ -17280,10 +22736,11 @@ DefaclPrivilegeTarget:
 AlterTSDictionaryStmt:
 	ALTER TEXT_P SEARCH DICTIONARY AnyName Definition
 		{
-		$$ = &ast.AlterTSDictionaryStmt{
-			Dictname: $5,
-			Options:  $6,
-		}
+
+		stmt := &ast.AlterTSDictionaryStmt{}
+		stmt.Dictname = $5
+		stmt.Options = $6
+		$$ = stmt
 		}
 	;
 
@@ -17291,86 +22748,94 @@ AlterTSDictionaryStmt:
 AlterTSConfigurationStmt:
 	ALTER TEXT_P SEARCH CONFIGURATION AnyName ADD_P MAPPING FOR NameList WITH AnyNameList
 		{
-		$$ = &ast.AlterTSConfigurationStmt{
-			Kind:      ast.ALTER_TSCONFIG_ADD_MAPPING,
-			Cfgname:   $5,
-			Tokentype: $9,
-			Dicts:     $11,
-		}
+
+		stmt := &ast.AlterTSConfigurationStmt{}
+		stmt.Kind = ast.ALTER_TSCONFIG_ADD_MAPPING
+		stmt.Cfgname = $5
+		stmt.Tokentype = $9
+		stmt.Dicts = $11
+		$$ = stmt
 		}
 	| ALTER TEXT_P SEARCH CONFIGURATION AnyName ALTER MAPPING FOR NameList WITH AnyNameList
 		{
-		$$ = &ast.AlterTSConfigurationStmt{
-			Kind:      ast.ALTER_TSCONFIG_ALTER_MAPPING_FOR_TOKEN,
-			Cfgname:   $5,
-			Tokentype: $9,
-			Dicts:     $11,
-			Override:  true,
-		}
+
+		stmt := &ast.AlterTSConfigurationStmt{}
+		stmt.Kind = ast.ALTER_TSCONFIG_ALTER_MAPPING_FOR_TOKEN
+		stmt.Cfgname = $5
+		stmt.Tokentype = $9
+		stmt.Dicts = $11
+		stmt.Override = true
+		$$ = stmt
 		}
 	| ALTER TEXT_P SEARCH CONFIGURATION AnyName ALTER MAPPING REPLACE AnyName WITH AnyName
 		{
-		$$ = &ast.AlterTSConfigurationStmt{
-			Kind:    ast.ALTER_TSCONFIG_REPLACE_DICT,
-			Cfgname: $5,
-			Dicts:   makeList2($9, $11),
-			Replace: true,
-		}
+
+		stmt := &ast.AlterTSConfigurationStmt{}
+		stmt.Kind = ast.ALTER_TSCONFIG_REPLACE_DICT
+		stmt.Cfgname = $5
+		stmt.Dicts = makeList2($9, $11)
+		stmt.Replace = true
+		$$ = stmt
 		}
 	| ALTER TEXT_P SEARCH CONFIGURATION AnyName ALTER MAPPING FOR NameList REPLACE AnyName WITH AnyName
 		{
-		$$ = &ast.AlterTSConfigurationStmt{
-			Kind:      ast.ALTER_TSCONFIG_REPLACE_DICT_FOR_TOKEN,
-			Cfgname:   $5,
-			Tokentype: $9,
-			Dicts:     makeList2($11, $13),
-			Replace:   true,
-		}
+
+		stmt := &ast.AlterTSConfigurationStmt{}
+		stmt.Kind = ast.ALTER_TSCONFIG_REPLACE_DICT_FOR_TOKEN
+		stmt.Cfgname = $5
+		stmt.Tokentype = $9
+		stmt.Dicts = makeList2($11, $13)
+		stmt.Replace = true
+		$$ = stmt
 		}
 	| ALTER TEXT_P SEARCH CONFIGURATION AnyName DROP MAPPING FOR NameList
 		{
-		$$ = &ast.AlterTSConfigurationStmt{
-			Kind:      ast.ALTER_TSCONFIG_DROP_MAPPING,
-			Cfgname:   $5,
-			Tokentype: $9,
-		}
+
+		stmt := &ast.AlterTSConfigurationStmt{}
+		stmt.Kind = ast.ALTER_TSCONFIG_DROP_MAPPING
+		stmt.Cfgname = $5
+		stmt.Tokentype = $9
+		$$ = stmt
 		}
 	| ALTER TEXT_P SEARCH CONFIGURATION AnyName DROP MAPPING IF_P EXISTS FOR NameList
 		{
-		$$ = &ast.AlterTSConfigurationStmt{
-			Kind:      ast.ALTER_TSCONFIG_DROP_MAPPING,
-			Cfgname:   $5,
-			Tokentype: $11,
-			MissingOk: true,
-		}
+
+		stmt := &ast.AlterTSConfigurationStmt{}
+		stmt.Kind = ast.ALTER_TSCONFIG_DROP_MAPPING
+		stmt.Cfgname = $5
+		stmt.Tokentype = $11
+		stmt.MissingOk = true
+		$$ = stmt
 		}
 	;
 
 // CREATE STATISTICS
 CreateStatsStmt:
-	CREATE STATISTICS OptQualifiedName OptStatNameList ON StatsParams FROM TableRefs
+	CREATE STATISTICS AnyNameOpt StatisticsKindListOpt ON StatsParams FROM TableRefs
 		{
-		$$ = &ast.CreateStatsStmt{
-			Defnames:    $3,
-			StatTypes:   $4,
-			Exprs:       $6,
-			Relations:   nodeList($8),
-			IfNotExists: false,
+
+		stmt := &ast.CreateStatsStmt{}
+		stmt.Defnames = $3
+		stmt.StatTypes = $4
+		stmt.Exprs = $6
+		stmt.Relations = nodeList($8)
+		stmt.IfNotExists = false
+		$$ = stmt
 		}
-		}
-	| CREATE STATISTICS IF_P NOT EXISTS AnyName OptStatNameList ON StatsParams FROM TableRefs
+	| CREATE STATISTICS IF_P NOT EXISTS AnyName StatisticsKindListOpt ON StatsParams FROM TableRefs
 		{
-		$$ = &ast.CreateStatsStmt{
-			Defnames:    $6,
-			StatTypes:   $7,
-			Exprs:       $9,
-			Relations:   nodeList($11),
-			IfNotExists: true,
-		}
+
+		stmt := &ast.CreateStatsStmt{}
+		stmt.Defnames = $6
+		stmt.StatTypes = $7
+		stmt.Exprs = $9
+		stmt.Relations = nodeList($11)
+		stmt.IfNotExists = true
+		$$ = stmt
 		}
 	;
 
-OptQualifiedName:
+AnyNameOpt:
 	AnyName
 		{
 		$$ = $1
@@ -17381,7 +22846,7 @@ OptQualifiedName:
 		}
 	;
 
-OptStatNameList:
+StatisticsKindListOpt:
 	'(' NameList ')'
 		{
 		$$ = $2
@@ -17406,21 +22871,24 @@ StatsParams:
 StatsParam:
 	ColId
 		{
-		$$ = &ast.StatsElem{
-			Name: $1,
-		}
+
+		statsElem := &ast.StatsElem{}
+		statsElem.Name = $1
+		$$ = statsElem
 		}
 	| FuncExprWindowless
 		{
-		$$ = &ast.StatsElem{
-			Expr: $1,
-		}
+
+		statsElem := &ast.StatsElem{}
+		statsElem.Expr = $1
+		$$ = statsElem
 		}
 	| '(' AExpr ')'
 		{
-		$$ = &ast.StatsElem{
-			Expr: $2,
-		}
+
+		statsElem := &ast.StatsElem{}
+		statsElem.Expr = $2
+		$$ = statsElem
 		}
 	;
 
@@ -17428,32 +22896,37 @@ StatsParam:
 AlterStatsStmt:
 	ALTER STATISTICS AnyName SET STATISTICS SetStatisticsValue
 		{
-		n := &ast.AlterStatsStmt{
-			Defnames:  $3,
-			MissingOk: false,
-		}
+
+		stmt := &ast.AlterStatsStmt{}
+		stmt.Defnames = $3
+		stmt.MissingOk = false
+
 		if iv, ok := $6.(*ast.Integer); ok {
-			n.Stxstattarget = int(iv.Ival)
+			stmt.Stxstattarget = int(iv.Ival)
 		}
-		$$ = n
+		$$ = stmt
 		}
 	| ALTER STATISTICS IF_P EXISTS AnyName SET STATISTICS SetStatisticsValue
 		{
-		n := &ast.AlterStatsStmt{
-			Defnames:  $5,
-			MissingOk: true,
-		}
+
+		stmt := &ast.AlterStatsStmt{}
+		stmt.Defnames = $5
+		stmt.MissingOk = true
+
 		if iv, ok := $8.(*ast.Integer); ok {
-			n.Stxstattarget = int(iv.Ival)
+			stmt.Stxstattarget = int(iv.Ival)
 		}
-		$$ = n
+		$$ = stmt
 		}
 	;
 
 SetStatisticsValue:
 	SignedIconst
 		{
-		$$ = &ast.Integer{Ival: $1}
+
+		value := &ast.Integer{}
+		value.Ival = $1
+		$$ = value
 		}
 	| DEFAULT
 		{
@@ -17463,16 +22936,17 @@ SetStatisticsValue:
 
 // CREATE OPERATOR CLASS
 CreateOpClassStmt:
-	CREATE OPERATOR CLASS AnyName OptDefault FOR TYPE_P Typename USING Name OptOpFamily AS OpClassItemList
+	CREATE OPERATOR CLASS AnyName DefaultOpt FOR TYPE_P Typename USING Name OpFamilyOpt AS OpClassItemList
 		{
-		$$ = &ast.CreateOpClassStmt{
-			Opclassname:  $4,
-			IsDefault:    $5,
-			Datatype:     $8,
-			Amname:       $10,
-			Opfamilyname: $11,
-			Items:        $13,
-		}
+
+		stmt := &ast.CreateOpClassStmt{}
+		stmt.Opclassname = $4
+		stmt.IsDefault = $5
+		stmt.Datatype = $8
+		stmt.Amname = $10
+		stmt.Opfamilyname = $11
+		stmt.Items = $13
+		$$ = stmt
 		}
 	;
 
@@ -17488,54 +22962,59 @@ OpClassItemList:
 	;
 
 OpClassItem:
-	OPERATOR IConst AnyOperator OpClassPurpose OptRecheck
+	OPERATOR IConst AnyOperator OpClassPurposeOpt RecheckOpt
 		{
-		owa := &ast.ObjectWithArgs{
-			Objname: $3,
+
+		objectWithArgs := &ast.ObjectWithArgs{}
+		objectWithArgs.Objname = $3
+
+		opClassItem := &ast.CreateOpClassItem{}
+		opClassItem.Itemtype = ast.OPCLASS_ITEM_OPERATOR
+		opClassItem.Name = objectWithArgs
+		opClassItem.Number = int($2)
+		opClassItem.OrderFamily = $4
+		$$ = opClassItem
 		}
-		$$ = &ast.CreateOpClassItem{
-			Itemtype:    ast.OPCLASS_ITEM_OPERATOR,
-			Name:        owa,
-			Number:      int($2),
-			OrderFamily: $4,
-		}
-		}
-	| OPERATOR IConst OperatorWithArgTypes OpClassPurpose OptRecheck
+	| OPERATOR IConst OperatorWithArgTypes OpClassPurposeOpt RecheckOpt
 		{
-		$$ = &ast.CreateOpClassItem{
-			Itemtype:    ast.OPCLASS_ITEM_OPERATOR,
-			Name:        $3.(*ast.ObjectWithArgs),
-			Number:      int($2),
-			OrderFamily: $4,
-		}
+
+		opClassItem := &ast.CreateOpClassItem{}
+		opClassItem.Itemtype = ast.OPCLASS_ITEM_OPERATOR
+		opClassItem.Name = $3.(*ast.ObjectWithArgs)
+		opClassItem.Number = int($2)
+		opClassItem.OrderFamily = $4
+		$$ = opClassItem
 		}
 	| FUNCTION IConst FunctionWithArgTypes
 		{
-		$$ = &ast.CreateOpClassItem{
-			Itemtype: ast.OPCLASS_ITEM_FUNCTION,
-			Name:     $3.(*ast.ObjectWithArgs),
-			Number:   int($2),
-		}
+
+		opClassItem := &ast.CreateOpClassItem{}
+		opClassItem.Itemtype = ast.OPCLASS_ITEM_FUNCTION
+		opClassItem.Name = $3.(*ast.ObjectWithArgs)
+		opClassItem.Number = int($2)
+		$$ = opClassItem
 		}
 	| FUNCTION IConst '(' TypeList ')' FunctionWithArgTypes
 		{
-		$$ = &ast.CreateOpClassItem{
-			Itemtype:  ast.OPCLASS_ITEM_FUNCTION,
-			Name:      $6.(*ast.ObjectWithArgs),
-			Number:    int($2),
-			ClassArgs: nodeList($4),
-		}
+
+		opClassItem := &ast.CreateOpClassItem{}
+		opClassItem.Itemtype = ast.OPCLASS_ITEM_FUNCTION
+		opClassItem.Name = $6.(*ast.ObjectWithArgs)
+		opClassItem.Number = int($2)
+		opClassItem.ClassArgs = nodeList($4)
+		$$ = opClassItem
 		}
 	| STORAGE Typename
 		{
-		$$ = &ast.CreateOpClassItem{
-			Itemtype:   ast.OPCLASS_ITEM_STORAGETYPE,
-			Storedtype: $2,
-		}
+
+		opClassItem := &ast.CreateOpClassItem{}
+		opClassItem.Itemtype = ast.OPCLASS_ITEM_STORAGETYPE
+		opClassItem.Storedtype = $2
+		$$ = opClassItem
 		}
 	;
 
-OptDefault:
+DefaultOpt:
 	DEFAULT
 		{
 		$$ = true
@@ -17546,7 +23025,7 @@ OptDefault:
 		}
 	;
 
-OptOpFamily:
+OpFamilyOpt:
 	FAMILY AnyName
 		{
 		$$ = $2
@@ -17557,7 +23036,7 @@ OptOpFamily:
 		}
 	;
 
-OpClassPurpose:
+OpClassPurposeOpt:
 	FOR SEARCH
 		{
 		$$ = nil
@@ -17572,7 +23051,7 @@ OpClassPurpose:
 		}
 	;
 
-OptRecheck:
+RecheckOpt:
 	RECHECK
 		{
 		$$ = true
@@ -17587,10 +23066,11 @@ OptRecheck:
 CreateOpFamilyStmt:
 	CREATE OPERATOR FAMILY AnyName USING Name
 		{
-		$$ = &ast.CreateOpFamilyStmt{
-			Opfamilyname: $4,
-			Amname:       $6,
-		}
+
+		stmt := &ast.CreateOpFamilyStmt{}
+		stmt.Opfamilyname = $4
+		stmt.Amname = $6
+		$$ = stmt
 		}
 	;
 
@@ -17598,21 +23078,23 @@ CreateOpFamilyStmt:
 AlterOpFamilyStmt:
 	ALTER OPERATOR FAMILY AnyName USING Name ADD_P OpClassItemList
 		{
-		$$ = &ast.AlterOpFamilyStmt{
-			Opfamilyname: $4,
-			Amname:       $6,
-			IsDrop:       false,
-			Items:        $8,
-		}
+
+		stmt := &ast.AlterOpFamilyStmt{}
+		stmt.Opfamilyname = $4
+		stmt.Amname = $6
+		stmt.IsDrop = false
+		stmt.Items = $8
+		$$ = stmt
 		}
 	| ALTER OPERATOR FAMILY AnyName USING Name DROP OpClassDropList
 		{
-		$$ = &ast.AlterOpFamilyStmt{
-			Opfamilyname: $4,
-			Amname:       $6,
-			IsDrop:       true,
-			Items:        $8,
-		}
+
+		stmt := &ast.AlterOpFamilyStmt{}
+		stmt.Opfamilyname = $4
+		stmt.Amname = $6
+		stmt.IsDrop = true
+		stmt.Items = $8
+		$$ = stmt
 		}
 	;
 
@@ -17630,94 +23112,103 @@ OpClassDropList:
 OpClassDrop:
 	OPERATOR IConst '(' TypeList ')'
 		{
-		$$ = &ast.CreateOpClassItem{
-			Itemtype:  ast.OPCLASS_ITEM_OPERATOR,
-			Number:    int($2),
-			ClassArgs: nodeList($4),
-		}
+
+		opClassItem := &ast.CreateOpClassItem{}
+		opClassItem.Itemtype = ast.OPCLASS_ITEM_OPERATOR
+		opClassItem.Number = int($2)
+		opClassItem.ClassArgs = nodeList($4)
+		$$ = opClassItem
 		}
 	| FUNCTION IConst '(' TypeList ')'
 		{
-		$$ = &ast.CreateOpClassItem{
-			Itemtype:  ast.OPCLASS_ITEM_FUNCTION,
-			Number:    int($2),
-			ClassArgs: nodeList($4),
-		}
+
+		opClassItem := &ast.CreateOpClassItem{}
+		opClassItem.Itemtype = ast.OPCLASS_ITEM_FUNCTION
+		opClassItem.Number = int($2)
+		opClassItem.ClassArgs = nodeList($4)
+		$$ = opClassItem
 		}
 	;
 
 // DROP OPERATOR CLASS / FAMILY
 DropOpClassStmt:
-	DROP OPERATOR CLASS AnyName USING Name OptDropBehavior
+	DROP OPERATOR CLASS AnyName USING Name DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList(prependList(&ast.String{Str: $6}, $4)),
-			RemoveType: int(ast.OBJECT_OPCLASS),
-			Behavior:   int($7),
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList(prependList(&ast.String{Str: $6}, $4))
+		stmt.RemoveType = int(ast.OBJECT_OPCLASS)
+		stmt.Behavior = int($7)
+		$$ = stmt
 		}
-		}
-	| DROP OPERATOR CLASS IF_P EXISTS AnyName USING Name OptDropBehavior
+	| DROP OPERATOR CLASS IF_P EXISTS AnyName USING Name DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList(prependList(&ast.String{Str: $8}, $6)),
-			RemoveType: int(ast.OBJECT_OPCLASS),
-			Behavior:   int($9),
-			Missing_ok: true,
-		}
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList(prependList(&ast.String{Str: $8}, $6))
+		stmt.RemoveType = int(ast.OBJECT_OPCLASS)
+		stmt.Behavior = int($9)
+		stmt.Missing_ok = true
+		$$ = stmt
 		}
 	;
 
 DropOpFamilyStmt:
-	DROP OPERATOR FAMILY AnyName USING Name OptDropBehavior
+	DROP OPERATOR FAMILY AnyName USING Name DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList(prependList(&ast.String{Str: $6}, $4)),
-			RemoveType: int(ast.OBJECT_OPFAMILY),
-			Behavior:   int($7),
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList(prependList(&ast.String{Str: $6}, $4))
+		stmt.RemoveType = int(ast.OBJECT_OPFAMILY)
+		stmt.Behavior = int($7)
+		$$ = stmt
 		}
-		}
-	| DROP OPERATOR FAMILY IF_P EXISTS AnyName USING Name OptDropBehavior
+	| DROP OPERATOR FAMILY IF_P EXISTS AnyName USING Name DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			Objects:    tableNamesFromNameList(prependList(&ast.String{Str: $8}, $6)),
-			RemoveType: int(ast.OBJECT_OPFAMILY),
-			Behavior:   int($9),
-			Missing_ok: true,
-		}
+
+		stmt := &ast.DropStmt{}
+		stmt.Objects = tableNamesFromNameList(prependList(&ast.String{Str: $8}, $6))
+		stmt.RemoveType = int(ast.OBJECT_OPFAMILY)
+		stmt.Behavior = int($9)
+		stmt.Missing_ok = true
+		$$ = stmt
 		}
 	;
 
 // CREATE CAST / DROP CAST
 CreateCastStmt:
-	CREATE CAST '(' Typename AS Typename ')' WITH FUNCTION FunctionWithArgTypes CastContext
+	CREATE CAST '(' Typename AS Typename ')' WITH FUNCTION FunctionWithArgTypes CastContextOpt
 		{
-		$$ = &ast.CreateCastStmt{
-			Sourcetype: $4,
-			Targettype: $6,
-			Func:       $10.(*ast.ObjectWithArgs),
-			Context:    ast.CoercionContext($11),
+
+		stmt := &ast.CreateCastStmt{}
+		stmt.Sourcetype = $4
+		stmt.Targettype = $6
+		stmt.Func = $10.(*ast.ObjectWithArgs)
+		stmt.Context = ast.CoercionContext($11)
+		$$ = stmt
 		}
-		}
-	| CREATE CAST '(' Typename AS Typename ')' WITHOUT FUNCTION CastContext
+	| CREATE CAST '(' Typename AS Typename ')' WITHOUT FUNCTION CastContextOpt
 		{
-		$$ = &ast.CreateCastStmt{
-			Sourcetype: $4,
-			Targettype: $6,
-			Context:    ast.CoercionContext($10),
+
+		stmt := &ast.CreateCastStmt{}
+		stmt.Sourcetype = $4
+		stmt.Targettype = $6
+		stmt.Context = ast.CoercionContext($10)
+		$$ = stmt
 		}
-		}
-	| CREATE CAST '(' Typename AS Typename ')' WITH INOUT CastContext
+	| CREATE CAST '(' Typename AS Typename ')' WITH INOUT CastContextOpt
 		{
-		$$ = &ast.CreateCastStmt{
-			Sourcetype: $4,
-			Targettype: $6,
-			Context:    ast.CoercionContext($10),
-			Inout:      true,
-		}
+
+		stmt := &ast.CreateCastStmt{}
+		stmt.Sourcetype = $4
+		stmt.Targettype = $6
+		stmt.Context = ast.CoercionContext($10)
+		stmt.Inout = true
+		$$ = stmt
 		}
 	;
 
-CastContext:
+CastContextOpt:
 	AS IMPLICIT_P
 		{
 		$$ = int64(ast.COERCION_IMPLICIT)
@@ -17733,18 +23224,31 @@ CastContext:
 	;
 
 DropCastStmt:
-	DROP CAST OptIfExists '(' Typename AS Typename ')' OptDropBehavior
+	DROP CAST IfExistsOpt '(' Typename AS Typename ')' DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			RemoveType: int(ast.OBJECT_CAST),
-			Objects:    tableNamesFromNameList(makeList2(typeNameNode($5), typeNameNode($7))),
-			Behavior:   int($9),
-			Missing_ok: $3,
-		}
+
+		stmt := &ast.DropStmt{}
+		stmt.RemoveType = int(ast.OBJECT_CAST)
+		var sourceType *types.FieldType = $5
+
+		sourceDataType := &ast.DataType{}
+		sourceDataType.Type = sourceType
+		sourceTypeNode := (ast.Node)(sourceDataType)
+
+		var targetType *types.FieldType = $7
+
+		targetDataType := &ast.DataType{}
+		targetDataType.Type = targetType
+		targetTypeNode := (ast.Node)(targetDataType)
+
+		stmt.Objects = tableNamesFromNameList(makeList2(sourceTypeNode, targetTypeNode))
+		stmt.Behavior = int($9)
+		stmt.Missing_ok = $3
+		$$ = stmt
 		}
 	;
 
-OptIfExists:
+IfExistsOpt:
 	IF_P EXISTS
 		{
 		$$ = true
@@ -17757,8 +23261,9 @@ OptIfExists:
 
 // CREATE TRANSFORM / DROP TRANSFORM
 CreateTransformStmt:
-	CREATE OptOrReplace TRANSFORM FOR Typename LANGUAGE Name '(' TransformElementList ')'
+	CREATE OrReplaceOpt TRANSFORM FOR Typename LANGUAGE Name '(' TransformElementList ')'
 		{
+
 		items := $9.Items
 		var fromsql *ast.ObjectWithArgs
 		var tosql *ast.ObjectWithArgs
@@ -17768,13 +23273,13 @@ CreateTransformStmt:
 		if items[1] != nil {
 			tosql = items[1].(*ast.ObjectWithArgs)
 		}
-		$$ = &ast.CreateTransformStmt{
-			Replace:  $2,
-			TypeName: newDataType($3, -1, -1),
-			Lang:     $7,
-			Fromsql:  fromsql,
-			Tosql:    tosql,
-		}
+		stmt := &ast.CreateTransformStmt{}
+		stmt.Replace = $2
+		stmt.TypeName = newDataType($3, -1, -1)
+		stmt.Lang = $7
+		stmt.Fromsql = fromsql
+		stmt.Tosql = tosql
+		$$ = stmt
 		}
 	;
 
@@ -17798,54 +23303,64 @@ TransformElementList:
 	;
 
 DropTransformStmt:
-	DROP TRANSFORM OptIfExists FOR Typename LANGUAGE Name OptDropBehavior
+	DROP TRANSFORM IfExistsOpt FOR Typename LANGUAGE Name DropBehaviorOpt
 		{
-		$$ = &ast.DropStmt{
-			RemoveType: int(ast.OBJECT_TRANSFORM),
-			Objects:    tableNamesFromNameList(makeList2(typeNameNode($5), &ast.String{Str: $7})),
-			Behavior:   int($8),
-			Missing_ok: $3,
-		}
+
+		stmt := &ast.DropStmt{}
+		stmt.RemoveType = int(ast.OBJECT_TRANSFORM)
+		var tp *types.FieldType = $5
+
+		dataType := &ast.DataType{}
+		dataType.Type = tp
+		dataTypeNode := (ast.Node)(dataType)
+
+		stmt.Objects = tableNamesFromNameList(makeList2(dataTypeNode, &ast.String{Str: $7}))
+		stmt.Behavior = int($8)
+		stmt.Missing_ok = $3
+		$$ = stmt
 		}
 	;
 
 // CREATE CONVERSION
 CreateConversionStmt:
-	CREATE OptDefault CONVERSION_P AnyName FOR SConst TO SConst FROM AnyName
+	CREATE DefaultOpt CONVERSION_P AnyName FOR SConst TO SConst FROM AnyName
 		{
-		$$ = &ast.CreateConversionStmt{
-			ConversionName:  $4,
-			ForEncodingName: $6,
-			ToEncodingName:  $8,
-			FuncName:        $10,
-			Def:             $2,
-		}
+
+		stmt := &ast.CreateConversionStmt{}
+		stmt.ConversionName = $4
+		stmt.ForEncodingName = $6
+		stmt.ToEncodingName = $8
+		stmt.FuncName = $10
+		stmt.Def = $2
+		$$ = stmt
 		}
 	;
 
 // DROP OWNED BY / REASSIGN OWNED BY
 DropOwnedStmt:
-	DROP OWNED BY RoleList OptDropBehavior
+	DROP OWNED BY RoleList DropBehaviorOpt
 		{
-		$$ = &ast.DropOwnedStmt{
-			Roles:   roleIdentities($4),
-			Cascade: ast.DropBehavior($5) == ast.DROP_CASCADE,
-		}
+
+		stmt := &ast.DropOwnedStmt{}
+		stmt.Roles = roleIdentities($4)
+		stmt.Cascade = ast.DropBehavior($5) == ast.DROP_CASCADE
+		$$ = stmt
 		}
 	;
 
 ReassignOwnedStmt:
 	REASSIGN OWNED BY RoleList TO RoleSpec
 		{
-		$$ = &ast.ReassignOwnedStmt{
-			Roles:   roleIdentities($4),
-			NewRole: roleIdentity($6),
-		}
+
+		stmt := &ast.ReassignOwnedStmt{}
+		stmt.Roles = roleIdentities($4)
+		stmt.NewRole = roleIdentity($6)
+		$$ = stmt
 		}
 	;
 
 // CREATE TABLE AS / CREATE MATERIALIZED VIEW
-OptWithData:
+WithDataOpt:
 	WITH DATA_P
 		{
 		$$ = true
@@ -17860,7 +23375,7 @@ OptWithData:
 		}
 	;
 
-OptNoLog:
+UnloggedOpt:
 	UNLOGGED
 		{
 		$$ = int64(ast.RELPERSISTENCE_UNLOGGED)
@@ -17872,56 +23387,60 @@ OptNoLog:
 	;
 
 CreateMatViewStmt:
-	CREATE OptNoLog MATERIALIZED VIEW CreateMVTarget AS SelectStmt OptWithData
+	CREATE UnloggedOpt MATERIALIZED VIEW CreateMVTarget AS SelectStmt WithDataOpt
 		{
+
 		into := $5.(*ast.IntoClause)
 		into.Rel.Relpersistence = byte($2)
 		into.SkipData = !$8
-		$$ = &ast.CreateTableAsStmt{
-			Query:       $7,
-			Into:        into,
-			Objtype:     "OBJECT",
-			IfNotExists: false,
+		stmt := &ast.CreateTableAsStmt{}
+		stmt.Query = $7
+		stmt.Into = into
+		stmt.Objtype = "OBJECT"
+		stmt.IfNotExists = false
+		$$ = stmt
 		}
-		}
-	| CREATE OptNoLog MATERIALIZED VIEW IF_P NOT EXISTS CreateMVTarget AS SelectStmt OptWithData
+	| CREATE UnloggedOpt MATERIALIZED VIEW IF_P NOT EXISTS CreateMVTarget AS SelectStmt WithDataOpt
 		{
+
 		into := $8.(*ast.IntoClause)
 		into.Rel.Relpersistence = byte($2)
 		into.SkipData = !$11
-		$$ = &ast.CreateTableAsStmt{
-			Query:       $10,
-			Into:        into,
-			Objtype:     "OBJECT",
-			IfNotExists: true,
-		}
+		stmt := &ast.CreateTableAsStmt{}
+		stmt.Query = $10
+		stmt.Into = into
+		stmt.Objtype = "OBJECT"
+		stmt.IfNotExists = true
+		$$ = stmt
 		}
 	;
 
 CreateMVTarget:
-	QualifiedName OptColumnList OptAccessMethod OptRelOptions OptTablespace
+	QualifiedName ParenthesizedColumnListOpt TableAccessMethodClauseOpt RelOptionsClauseOpt TablespaceOpt
 		{
+
 		rv := makeRangeVarFromAnyName($1)
-		$$ = &ast.IntoClause{
-			Rel:            relationName(rv),
-			ColNames:       $2,
-			AccessMethod:   $3,
-			Options:        $4,
-			TableSpaceName: $5,
-		}
+		intoClause := &ast.IntoClause{}
+		intoClause.Rel = relationName(rv)
+		intoClause.ColNames = $2
+		intoClause.AccessMethod = $3
+		intoClause.Options = $4
+		intoClause.TableSpaceName = $5
+		$$ = intoClause
 		}
 	;
 
 // REFRESH MATERIALIZED VIEW
 RefreshMatViewStmt:
-	REFRESH MATERIALIZED VIEW OptConcurrently QualifiedName OptWithData
+	REFRESH MATERIALIZED VIEW ConcurrentlyOpt QualifiedName WithDataOpt
 		{
-		$$ = &ast.RefreshMatViewStmt{
-			Concurrently:  $4,
-			Table:         tableNameFromList($5),
-			NoData:        !$6,
-			DataSpecified: !$6,
-		}
+
+		stmt := &ast.RefreshMatViewStmt{}
+		stmt.Concurrently = $4
+		stmt.Table = tableNameFromList($5)
+		stmt.NoData = !$6
+		stmt.DataSpecified = !$6
+		$$ = stmt
 		}
 	;
 
@@ -17944,31 +23463,34 @@ TypeFunctionName:
 // These lists must match the keyword definitions in keywords.go
 // CREATE / ALTER / DROP RESOURCE GROUP
 ResourceGroupStmt:
-	CREATE RESOURCE GROUP_P Name ResourceGroupType ResourceGroupOptions
+	CREATE RESOURCE GROUP_P Name ResourceGroupType ResourceGroupOptionListOpt
 		{
-		$$ = &ast.CreateResourceGroupStmt{
-			Name:           $4,
-			IsSystem:       $5,
-			VCPU:           resourceGroupVCPU($6),
-			ThreadPriority: resourceGroupThreadPriority($6, yylex),
-			State:          resourceGroupState($6),
+
+		stmt := &ast.CreateResourceGroupStmt{}
+		stmt.Name = $4
+		stmt.IsSystem = $5
+		stmt.VCPU = resourceGroupVCPU($6)
+		stmt.ThreadPriority = resourceGroupThreadPriority($6, yylex)
+		stmt.State = resourceGroupState($6)
+		$$ = stmt
 		}
-		}
-	| ALTER RESOURCE GROUP_P Name ResourceGroupOptions
+	| ALTER RESOURCE GROUP_P Name ResourceGroupOptionListOpt
 		{
-		$$ = &ast.AlterResourceGroupStmt{
-			Name:           $4,
-			VCPU:           resourceGroupVCPU($5),
-			ThreadPriority: resourceGroupThreadPriority($5, yylex),
-			State:          resourceGroupState($5),
+
+		stmt := &ast.AlterResourceGroupStmt{}
+		stmt.Name = $4
+		stmt.VCPU = resourceGroupVCPU($5)
+		stmt.ThreadPriority = resourceGroupThreadPriority($5, yylex)
+		stmt.State = resourceGroupState($5)
+		$$ = stmt
 		}
-		}
-	| DROP RESOURCE GROUP_P Name OptForce
+	| DROP RESOURCE GROUP_P Name ForceOpt
 		{
-		$$ = &ast.DropResourceGroupStmt{
-			Name:  $4,
-			Force: $5,
-		}
+
+		stmt := &ast.DropResourceGroupStmt{}
+		stmt.Name = $4
+		stmt.Force = $5
+		$$ = stmt
 		}
 	;
 
@@ -17983,7 +23505,7 @@ ResourceGroupType:
 		}
 	;
 
-ResourceGroupOptions:
+ResourceGroupOptionListOpt:
 	/* EMPTY */
 		{
 		$$ = nil
@@ -18008,30 +23530,70 @@ ResourceGroupOptionList:
 ResourceGroupOption:
 	VCPU_P '=' IConst
 		{
-		$$ = makeDefElem("vcpu", ast.NewValueExpr($3))
+
+		var name string = "vcpu"
+		var arg ast.Node = ast.NewValueExpr($3)
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| VCPU_P '=' IConst '-' IConst
 		{
-		$$ = makeDefElem("vcpu", &ast.List{Items: []ast.Node{
+
+		var name string = "vcpu"
+		var arg ast.Node = &ast.List{Items: []ast.Node{
 			ast.NewValueExpr($3),
 			ast.NewValueExpr($5),
-		}})
+		}}
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| THREAD_PRIORITY_P '=' IConst
 		{
-		$$ = makeDefElem("thread_priority", ast.NewValueExpr($3))
+
+		var name string = "thread_priority"
+		var arg ast.Node = ast.NewValueExpr($3)
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| ENABLE_P
 		{
-		$$ = makeDefElem("state", ast.NewValueExpr("enable"))
+
+		var name string = "state"
+		var arg ast.Node = ast.NewValueExpr("enable")
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	| DISABLE_P
 		{
-		$$ = makeDefElem("state", ast.NewValueExpr("disable"))
+
+		var name string = "state"
+		var arg ast.Node = ast.NewValueExpr("disable")
+
+		defElem := &ast.DefElem{}
+		defElem.Defname = name
+		defElem.Arg = arg
+		defElem.Location = -1
+		$$ = (ast.Node)(defElem)
 		}
 	;
 
-OptForce:
+ForceOpt:
 	FORCE
 		{
 		$$ = true
@@ -18667,28 +24229,7 @@ func parsePartitionStrategy(strategy string) string {
 	}
 }
 
-func makeAExprFromList(kind ast.A_Expr_Kind, name *ast.List, lexpr, rexpr ast.Node) ast.Node {
-	return &ast.A_Expr{
-		Kind:  kind,
-		Name:  name,
-		Lexpr: lexpr,
-		Rexpr: rexpr,
-	}
-}
 
-func makeBoolExpr(boolop ast.BoolExprType, arg1, arg2 ast.Node) ast.Node {
-	be := &ast.BoolExpr{
-		Boolop: boolop,
-		Args:   &ast.List{},
-	}
-	if arg1 != nil {
-		be.Args.Items = append(be.Args.Items, arg1)
-	}
-	if arg2 != nil {
-		be.Args.Items = append(be.Args.Items, arg2)
-	}
-	return be
-}
 
 func makeBetweenArgs(lower, upper ast.Node) ast.Node {
 	return &ast.List{Items: []ast.Node{lower, upper}}
@@ -18750,13 +24291,6 @@ func makeNullAConst() ast.ExprNode {
 	return ast.NewValueExpr(nil)
 }
 
-func makeNotExpr(expr ast.Node) ast.Node {
-	return &ast.BoolExpr{
-		Boolop: ast.NOT_EXPR,
-		Args:   &ast.List{Items: []ast.Node{expr}},
-		Location: -1,
-	}
-}
 
 func setFuncAlias(n *ast.RangeFunction, clause ast.Node) {
 	if clause == nil {
@@ -18854,13 +24388,6 @@ func doNegateFloat(f *ast.Float) {
 	}
 }
 
-func makeDefElem(name string, arg ast.Node) ast.Node {
-	return &ast.DefElem{
-		Defname:  name,
-		Arg:      arg,
-		Location: -1,
-	}
-}
 
 // makeFuncName converts a function name string to a *ast.List of String ast.
 // With one argument, creates an unqualified name.
@@ -18873,20 +24400,7 @@ func makeFuncName(parts ...string) *ast.List {
 	return &ast.List{Items: items}
 }
 
-// makeSQLValueFunction creates a SQLValueFunction node, rejecting precision
-// values that would overflow the int32 Typmod field.
-func makeSQLValueFunction(op ast.SVFOp, typmod int64, lexer yyLexer) ast.ExprNode {
-	if typmod > math.MaxInt32 {
-		lexer.Error("time precision is out of range")
-		typmod = math.MaxInt32
-	}
-	return &ast.SQLValueFunction{Op: op, Typmod: int32(typmod), Location: -1}
-}
 
-// makeTypeCast creates a TypeCast node.
-func makeTypeCast(arg ast.ExprNode, tp *types.FieldType) ast.ExprNode {
-	return ast.NewTypeCastExpr(arg, tp)
-}
 
 // roleSpecOrNil safely casts a node to *ast.RoleSpec, returning nil if the node is nil.
 func roleSpecOrNil(n ast.Node) *ast.RoleSpec {
@@ -18941,25 +24455,6 @@ type importQualification struct {
 }
 
 
-// splitColQualList separates a list of column qualifiers (constraints and COLLATE)
-// into the ColumnDef's constraints and collClause fields.
-// This matches PostgreSQL's SplitColQualList function.
-func applyConstraintAttrs(n *ast.Constraint, attrs int64) {
-	if attrs&int64(ast.CAS_DEFERRABLE) != 0 {
-		n.Deferrable = true
-	}
-	if attrs&int64(ast.CAS_INITIALLY_DEFERRED) != 0 {
-		n.InitDeferred = true
-		n.Deferrable = true
-	}
-	if attrs&int64(ast.CAS_NOT_VALID) != 0 {
-		n.SkipValidation = true
-		n.InitiallyValid = false
-	}
-	if attrs&int64(ast.CAS_NO_INHERIT) != 0 {
-		n.NoInherit = true
-	}
-}
 
 
 
