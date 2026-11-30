@@ -3680,7 +3680,13 @@ AlterTableStmt:
 		stmt := &ast.AlterTableStmt{}
 		stmt.Table = relationName($3)
 		stmt.Only = $3.(*ast.TableSource).Only
-		stmt.Specs = alterTableSpecs($4)
+		if specs := $4; specs != nil {
+			for _, item := range specs.Items {
+				if spec, ok := item.(*ast.AlterTableSpec); ok {
+					stmt.Specs = append(stmt.Specs, spec)
+				}
+			}
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -3690,7 +3696,13 @@ AlterTableStmt:
 		stmt := &ast.AlterTableStmt{}
 		stmt.Table = relationName($5)
 		stmt.Only = $5.(*ast.TableSource).Only
-		stmt.Specs = alterTableSpecs($6)
+		if specs := $6; specs != nil {
+			for _, item := range specs.Items {
+				if spec, ok := item.(*ast.AlterTableSpec); ok {
+					stmt.Specs = append(stmt.Specs, spec)
+				}
+			}
+		}
 		stmt.MissingOk = true
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
@@ -3702,7 +3714,13 @@ AlterTableStmt:
 		stmt := &ast.AlterTableStmt{}
 		stmt.Objtype = "INDEX"
 		stmt.Table = relationName(rv)
-		stmt.Specs = alterTableSpecs($4)
+		if specs := $4; specs != nil {
+			for _, item := range specs.Items {
+				if spec, ok := item.(*ast.AlterTableSpec); ok {
+					stmt.Specs = append(stmt.Specs, spec)
+				}
+			}
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -3713,7 +3731,13 @@ AlterTableStmt:
 		stmt := &ast.AlterTableStmt{}
 		stmt.Objtype = "INDEX"
 		stmt.Table = relationName(rv)
-		stmt.Specs = alterTableSpecs($6)
+		if specs := $6; specs != nil {
+			for _, item := range specs.Items {
+				if spec, ok := item.(*ast.AlterTableSpec); ok {
+					stmt.Specs = append(stmt.Specs, spec)
+				}
+			}
+		}
 		stmt.MissingOk = true
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
@@ -3740,7 +3764,13 @@ AlterTableStmt:
 		stmt := &ast.AlterTableStmt{}
 		stmt.Objtype = "SEQUENCE"
 		stmt.Table = relationName(rv)
-		stmt.Specs = alterTableSpecs($4)
+		if specs := $4; specs != nil {
+			for _, item := range specs.Items {
+				if spec, ok := item.(*ast.AlterTableSpec); ok {
+					stmt.Specs = append(stmt.Specs, spec)
+				}
+			}
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -3751,7 +3781,13 @@ AlterTableStmt:
 		stmt := &ast.AlterTableStmt{}
 		stmt.Objtype = "SEQUENCE"
 		stmt.Table = relationName(rv)
-		stmt.Specs = alterTableSpecs($6)
+		if specs := $6; specs != nil {
+			for _, item := range specs.Items {
+				if spec, ok := item.(*ast.AlterTableSpec); ok {
+					stmt.Specs = append(stmt.Specs, spec)
+				}
+			}
+		}
 		stmt.MissingOk = true
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
@@ -3763,7 +3799,13 @@ AlterTableStmt:
 		stmt := &ast.AlterTableStmt{}
 		stmt.Objtype = "VIEW"
 		stmt.Table = relationName(rv)
-		stmt.Specs = alterTableSpecs($4)
+		if specs := $4; specs != nil {
+			for _, item := range specs.Items {
+				if spec, ok := item.(*ast.AlterTableSpec); ok {
+					stmt.Specs = append(stmt.Specs, spec)
+				}
+			}
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -3774,7 +3816,13 @@ AlterTableStmt:
 		stmt := &ast.AlterTableStmt{}
 		stmt.Objtype = "VIEW"
 		stmt.Table = relationName(rv)
-		stmt.Specs = alterTableSpecs($6)
+		if specs := $6; specs != nil {
+			for _, item := range specs.Items {
+				if spec, ok := item.(*ast.AlterTableSpec); ok {
+					stmt.Specs = append(stmt.Specs, spec)
+				}
+			}
+		}
 		stmt.MissingOk = true
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
@@ -3786,7 +3834,13 @@ AlterTableStmt:
 		stmt := &ast.AlterTableStmt{}
 		stmt.Objtype = "MATERIALIZED VIEW"
 		stmt.Table = relationName(rv)
-		stmt.Specs = alterTableSpecs($5)
+		if specs := $5; specs != nil {
+			for _, item := range specs.Items {
+				if spec, ok := item.(*ast.AlterTableSpec); ok {
+					stmt.Specs = append(stmt.Specs, spec)
+				}
+			}
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -3797,7 +3851,13 @@ AlterTableStmt:
 		stmt := &ast.AlterTableStmt{}
 		stmt.Objtype = "MATERIALIZED VIEW"
 		stmt.Table = relationName(rv)
-		stmt.Specs = alterTableSpecs($7)
+		if specs := $7; specs != nil {
+			for _, item := range specs.Items {
+				if spec, ok := item.(*ast.AlterTableSpec); ok {
+					stmt.Specs = append(stmt.Specs, spec)
+				}
+			}
+		}
 		stmt.MissingOk = true
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
@@ -3809,7 +3869,13 @@ AlterTableStmt:
 		stmt.Objtype = "FOREIGN TABLE"
 		stmt.Table = relationName($4)
 		stmt.Only = $4.(*ast.TableSource).Only
-		stmt.Specs = alterTableSpecs($5)
+		if specs := $5; specs != nil {
+			for _, item := range specs.Items {
+				if spec, ok := item.(*ast.AlterTableSpec); ok {
+					stmt.Specs = append(stmt.Specs, spec)
+				}
+			}
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -3820,7 +3886,13 @@ AlterTableStmt:
 		stmt.Objtype = "FOREIGN TABLE"
 		stmt.Table = relationName($6)
 		stmt.Only = $6.(*ast.TableSource).Only
-		stmt.Specs = alterTableSpecs($7)
+		if specs := $7; specs != nil {
+			for _, item := range specs.Items {
+				if spec, ok := item.(*ast.AlterTableSpec); ok {
+					stmt.Specs = append(stmt.Specs, spec)
+				}
+			}
+		}
 		stmt.MissingOk = true
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
@@ -6273,7 +6345,16 @@ CreateIndexStmt:
 		stmt.IfNotExists = true
 		stmt.Concurrently = $4
 		stmt.IndexColNames = indexElemColNames($13)
-		stmt.Include = indexIncludeNames($15)
+		if includeList := $15; includeList != nil {
+			for _, item := range includeList.Items {
+				switch v := item.(type) {
+				case *ast.IndexElem:
+					stmt.Include = append(stmt.Include, &ast.ColumnName{Name: v.Name})
+				case *ast.String:
+					stmt.Include = append(stmt.Include, &ast.ColumnName{Name: v.Str})
+				}
+			}
+		}
 		stmt.Using = $11
 		stmt.WithOptions = $17
 		stmt.Tablespace = $18
@@ -6291,7 +6372,16 @@ CreateIndexStmt:
 		stmt.NullsNotDistinct = $13
 		stmt.Concurrently = $4
 		stmt.IndexColNames = indexElemColNames($10)
-		stmt.Include = indexIncludeNames($12)
+		if includeList := $12; includeList != nil {
+			for _, item := range includeList.Items {
+				switch v := item.(type) {
+				case *ast.IndexElem:
+					stmt.Include = append(stmt.Include, &ast.ColumnName{Name: v.Name})
+				case *ast.String:
+					stmt.Include = append(stmt.Include, &ast.ColumnName{Name: v.Str})
+				}
+			}
+		}
 		stmt.Using = $8
 		stmt.WithOptions = $14
 		stmt.Tablespace = $15
@@ -6739,7 +6829,13 @@ CreateFunctionStmt:
 		stmt.Name = tableNameFromList($4)
 		stmt.Params = $5
 		stmt.Returns = $7
-		stmt.Options = defElems($8)
+		if optionList := $8; optionList != nil {
+			for _, item := range optionList.Items {
+				if def, ok := item.(*ast.DefElem); ok {
+					stmt.Options = append(stmt.Options, def)
+				}
+			}
+		}
 		stmt.Body = $9
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
@@ -6752,7 +6848,13 @@ CreateFunctionStmt:
 		stmt.Name = tableNameFromList($4)
 		stmt.Params = $5
 		stmt.ReturnTable = $9
-		stmt.Options = defElems($11)
+		if optionList := $11; optionList != nil {
+			for _, item := range optionList.Items {
+				if def, ok := item.(*ast.DefElem); ok {
+					stmt.Options = append(stmt.Options, def)
+				}
+			}
+		}
 		stmt.Body = $12
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
@@ -6764,7 +6866,13 @@ CreateFunctionStmt:
 		stmt.OrReplace = $2
 		stmt.Name = tableNameFromList($4)
 		stmt.Params = $5
-		stmt.Options = defElems($6)
+		if optionList := $6; optionList != nil {
+			for _, item := range optionList.Items {
+				if def, ok := item.(*ast.DefElem); ok {
+					stmt.Options = append(stmt.Options, def)
+				}
+			}
+		}
 		stmt.Body = $7
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
@@ -6777,7 +6885,13 @@ CreateFunctionStmt:
 		stmt.IsProcedure = true
 		stmt.Name = tableNameFromList($4)
 		stmt.Params = $5
-		stmt.Options = defElems($6)
+		if optionList := $6; optionList != nil {
+			for _, item := range optionList.Items {
+				if def, ok := item.(*ast.DefElem); ok {
+					stmt.Options = append(stmt.Options, def)
+				}
+			}
+		}
 		stmt.Body = $7
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
@@ -7609,7 +7723,13 @@ CopyStmt:
 			opts = appendList(opts, $8)
 		}
 		opts = concatLists(opts, $10)
-		stmt.Options = defElems(opts)
+		if optionList := opts; optionList != nil {
+			for _, item := range optionList.Items {
+				if def, ok := item.(*ast.DefElem); ok {
+					stmt.Options = append(stmt.Options, def)
+				}
+			}
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -7621,7 +7741,13 @@ CopyStmt:
 		stmt.IsFrom = false
 		stmt.Program = $6
 		stmt.Std = $7 == nil
-		stmt.Options = defElems($9)
+		if optionList := $9; optionList != nil {
+			for _, item := range optionList.Items {
+				if def, ok := item.(*ast.DefElem); ok {
+					stmt.Options = append(stmt.Options, def)
+				}
+			}
+		}
 
 		if $7 != nil {
 			stmt.FileName = *$7
@@ -9580,7 +9706,7 @@ CreateDatabaseStmt:
 
 		stmt := &ast.CreateDatabaseStmt{}
 		stmt.Name = syntaxIdent(yylex, $3, yyS[yypt-2].span)
-		stmt.Options = databaseOptions($5)
+		stmt.Options = defElemsToDatabaseOptions($5)
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -9589,7 +9715,7 @@ CreateDatabaseStmt:
 
 		stmt := &ast.CreateDatabaseStmt{}
 		stmt.Name = syntaxIdent(yylex, $6, yyS[yypt-2].span)
-		stmt.Options = databaseOptions($8)
+		stmt.Options = defElemsToDatabaseOptions($8)
 		stmt.IfNotExists = true
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
@@ -10546,7 +10672,13 @@ AlterCompositeTypeStmt:
 		stmt := &ast.AlterTableStmt{}
 		stmt.Objtype = "TYPE"
 		stmt.Table = relationName(rv)
-		stmt.Specs = alterTableSpecs($4)
+		if specs := $4; specs != nil {
+			for _, item := range specs.Items {
+				if spec, ok := item.(*ast.AlterTableSpec); ok {
+					stmt.Specs = append(stmt.Specs, spec)
+				}
+			}
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -10709,7 +10841,7 @@ DefineStmt:
 		stmt.Oldstyle = false
 		stmt.Replace = $2
 		stmt.Defnames = $4
-		stmt.Args = nodeList($5)
+		stmt.Args = $5
 		stmt.Definition = $6
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
@@ -13806,7 +13938,7 @@ AExpr:
 
 		jsonIsPredicate := &ast.JsonIsPredicate{}
 		jsonIsPredicate.Expr = $1
-		jsonIsPredicate.ItemType = jsonValueType($3)
+		jsonIsPredicate.ItemType = ast.JsonValueType($3)
 		jsonIsPredicate.UniqueKeys = $4 != 0
 		jsonIsPredicate.Location = -1
 		$$ = jsonIsPredicate
@@ -13818,7 +13950,7 @@ AExpr:
 		var op opcode.Op = opcode.Not
 		jsonIsPredicate := &ast.JsonIsPredicate{}
 		jsonIsPredicate.Expr = $1
-		jsonIsPredicate.ItemType = jsonValueType($4)
+		jsonIsPredicate.ItemType = ast.JsonValueType($4)
 		jsonIsPredicate.UniqueKeys = $5 != 0
 		jsonIsPredicate.Location = -1
 		var v ast.ExprNode = jsonIsPredicate
@@ -15466,7 +15598,9 @@ FuncExprCommonSubexpr:
 
 		funcCall := &ast.FuncCall{}
 		funcCall.Funcname = makeFuncName("pg_catalog", "pg_collation_for")
-		funcCall.Args = exprList1($4)
+		if expr := $4; expr != nil {
+			funcCall.Args = &ast.List{Items: []ast.Node{expr}}
+		}
 		funcCall.FuncFormat = int(ast.COERCE_SQL_SYNTAX)
 		funcCall.Location = -1
 		$$ = funcCall
@@ -16105,7 +16239,13 @@ FuncExprCommonSubexpr:
 		{
 
 		groupingFunc := &ast.GroupingFunc{}
-		groupingFunc.Args = nodeList($3)
+		if expressions := $3; expressions != nil {
+			items := make([]ast.Node, 0, len(expressions))
+			for _, expression := range expressions {
+				items = append(items, expression)
+			}
+			groupingFunc.Args = &ast.List{Items: items}
+		}
 		groupingFunc.Location = -1
 		$$ = groupingFunc
 		setSyntaxSpan(yyVAL.expression, yyVAL.span)
@@ -16115,7 +16255,13 @@ FuncExprCommonSubexpr:
 
 		expr := &ast.XmlExpr{}
 		expr.Op = ast.IS_XMLCONCAT
-		expr.Args = nodeList($3)
+		if expressions := $3; expressions != nil {
+			items := make([]ast.Node, 0, len(expressions))
+			for _, expression := range expressions {
+				items = append(items, expression)
+			}
+			expr.Args = &ast.List{Items: items}
+		}
 		expr.Location = -1
 		$$ = expr
 		setSyntaxSpan(yyVAL.expression, yyVAL.span)
@@ -16136,7 +16282,7 @@ FuncExprCommonSubexpr:
 		expr := &ast.XmlExpr{}
 		expr.Op = ast.IS_XMLELEMENT
 		expr.Name = $4
-		expr.NamedArgs = nodeList($6)
+		expr.NamedArgs = $6
 		expr.Location = -1
 		$$ = expr
 		setSyntaxSpan(yyVAL.expression, yyVAL.span)
@@ -16147,7 +16293,13 @@ FuncExprCommonSubexpr:
 		expr := &ast.XmlExpr{}
 		expr.Op = ast.IS_XMLELEMENT
 		expr.Name = $4
-		expr.Args = nodeList($6)
+		if expressions := $6; expressions != nil {
+			items := make([]ast.Node, 0, len(expressions))
+			for _, expression := range expressions {
+				items = append(items, expression)
+			}
+			expr.Args = &ast.List{Items: items}
+		}
 		expr.Location = -1
 		$$ = expr
 		setSyntaxSpan(yyVAL.expression, yyVAL.span)
@@ -16158,8 +16310,14 @@ FuncExprCommonSubexpr:
 		expr := &ast.XmlExpr{}
 		expr.Op = ast.IS_XMLELEMENT
 		expr.Name = $4
-		expr.NamedArgs = nodeList($6)
-		expr.Args = nodeList($8)
+		expr.NamedArgs = $6
+		if expressions := $8; expressions != nil {
+			items := make([]ast.Node, 0, len(expressions))
+			for _, expression := range expressions {
+				items = append(items, expression)
+			}
+			expr.Args = &ast.List{Items: items}
+		}
 		expr.Location = -1
 		$$ = expr
 		setSyntaxSpan(yyVAL.expression, yyVAL.span)
@@ -16181,7 +16339,7 @@ FuncExprCommonSubexpr:
 
 		expr := &ast.XmlExpr{}
 		expr.Op = ast.IS_XMLFOREST
-		expr.NamedArgs = nodeList($3)
+		expr.NamedArgs = $3
 		expr.Location = -1
 		$$ = expr
 		setSyntaxSpan(yyVAL.expression, yyVAL.span)
@@ -18415,7 +18573,7 @@ SetRest:
 		stmt := &ast.VariableSetStmt{}
 		stmt.Kind = ast.VAR_SET_MULTI
 		stmt.Name = "TRANSACTION"
-		stmt.Args = nodeList($2)
+		stmt.Args = $2
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -18425,7 +18583,7 @@ SetRest:
 		stmt := &ast.VariableSetStmt{}
 		stmt.Kind = ast.VAR_SET_MULTI
 		stmt.Name = "SESSION CHARACTERISTICS"
-		stmt.Args = nodeList($5)
+		stmt.Args = $5
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -19519,7 +19677,9 @@ CommentStmt:
 		stmt := &ast.CommentStmt{}
 		stmt.ObjectType = strings.ToLower(objectTypeName($3))
 		stmt.ObjectName = commentNameParts($4)
-		stmt.Comment = commentPtr($6)
+		if commentText := $6; commentText != "" {
+			stmt.Comment = &commentText
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -19529,7 +19689,9 @@ CommentStmt:
 		stmt := &ast.CommentStmt{}
 		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_COLUMN)))
 		stmt.ObjectName = commentNameParts($4)
-		stmt.Comment = commentPtr($6)
+		if commentText := $6; commentText != "" {
+			stmt.Comment = &commentText
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -19539,7 +19701,9 @@ CommentStmt:
 		stmt := &ast.CommentStmt{}
 		stmt.ObjectType = strings.ToLower(objectTypeName($3))
 		stmt.ObjectName = commentNameParts(&ast.String{Str: $4})
-		stmt.Comment = commentPtr($6)
+		if commentText := $6; commentText != "" {
+			stmt.Comment = &commentText
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -19549,7 +19713,9 @@ CommentStmt:
 		stmt := &ast.CommentStmt{}
 		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_TYPE)))
 		stmt.ObjectName = commentNameParts($4)
-		stmt.Comment = commentPtr($6)
+		if commentText := $6; commentText != "" {
+			stmt.Comment = &commentText
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -19559,7 +19725,9 @@ CommentStmt:
 		stmt := &ast.CommentStmt{}
 		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_DOMAIN)))
 		stmt.ObjectName = commentNameParts($4)
-		stmt.Comment = commentPtr($6)
+		if commentText := $6; commentText != "" {
+			stmt.Comment = &commentText
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -19570,7 +19738,9 @@ CommentStmt:
 		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_AGGREGATE)))
 		stmt.ObjectName = commentNameParts($4)
 		stmt.Suffix = commentArgsSuffix($4)
-		stmt.Comment = commentPtr($6)
+		if commentText := $6; commentText != "" {
+			stmt.Comment = &commentText
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -19581,7 +19751,9 @@ CommentStmt:
 		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_FUNCTION)))
 		stmt.ObjectName = commentNameParts($4)
 		stmt.Suffix = commentArgsSuffix($4)
-		stmt.Comment = commentPtr($6)
+		if commentText := $6; commentText != "" {
+			stmt.Comment = &commentText
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -19592,7 +19764,9 @@ CommentStmt:
 		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_PROCEDURE)))
 		stmt.ObjectName = commentNameParts($4)
 		stmt.Suffix = commentArgsSuffix($4)
-		stmt.Comment = commentPtr($6)
+		if commentText := $6; commentText != "" {
+			stmt.Comment = &commentText
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -19603,7 +19777,9 @@ CommentStmt:
 		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_ROUTINE)))
 		stmt.ObjectName = commentNameParts($4)
 		stmt.Suffix = commentArgsSuffix($4)
-		stmt.Comment = commentPtr($6)
+		if commentText := $6; commentText != "" {
+			stmt.Comment = &commentText
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -19614,7 +19790,9 @@ CommentStmt:
 		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_OPERATOR)))
 		stmt.ObjectName = commentNameParts($4)
 		stmt.Suffix = commentArgsSuffix($4)
-		stmt.Comment = commentPtr($6)
+		if commentText := $6; commentText != "" {
+			stmt.Comment = &commentText
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -19625,7 +19803,9 @@ CommentStmt:
 		stmt.ObjectType = "tabconstraint"
 		stmt.ObjectName = []string{$4}
 		stmt.ParentName = commentNameParts($6)
-		stmt.Comment = commentPtr($8)
+		if commentText := $8; commentText != "" {
+			stmt.Comment = &commentText
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -19636,7 +19816,9 @@ CommentStmt:
 		stmt.ObjectType = "domconstraint"
 		stmt.ObjectName = []string{$4}
 		stmt.ParentName = commentNameParts($7)
-		stmt.Comment = commentPtr($9)
+		if commentText := $9; commentText != "" {
+			stmt.Comment = &commentText
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -19647,7 +19829,9 @@ CommentStmt:
 		stmt.ObjectType = strings.ToLower(objectTypeName($3))
 		stmt.ObjectName = []string{$4}
 		stmt.ParentName = commentNameParts($6)
-		stmt.Comment = commentPtr($8)
+		if commentText := $8; commentText != "" {
+			stmt.Comment = &commentText
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -19664,7 +19848,9 @@ CommentStmt:
 
 		stmt.Suffix = commentNodeString(dataTypeNode)
 		stmt.ExtraName = []string{$7}
-		stmt.Comment = commentPtr($9)
+		if commentText := $9; commentText != "" {
+			stmt.Comment = &commentText
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -19675,7 +19861,9 @@ CommentStmt:
 		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_OPCLASS)))
 		stmt.ObjectName = commentNameParts($5)
 		stmt.ExtraName = []string{$7}
-		stmt.Comment = commentPtr($9)
+		if commentText := $9; commentText != "" {
+			stmt.Comment = &commentText
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -19686,7 +19874,9 @@ CommentStmt:
 		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_OPFAMILY)))
 		stmt.ObjectName = commentNameParts($5)
 		stmt.ExtraName = []string{$7}
-		stmt.Comment = commentPtr($9)
+		if commentText := $9; commentText != "" {
+			stmt.Comment = &commentText
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -19696,7 +19886,9 @@ CommentStmt:
 		stmt := &ast.CommentStmt{}
 		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_LARGEOBJECT)))
 		stmt.ObjectName = commentNameParts($5)
-		stmt.Comment = commentPtr($7)
+		if commentText := $7; commentText != "" {
+			stmt.Comment = &commentText
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -19706,7 +19898,9 @@ CommentStmt:
 		stmt := &ast.CommentStmt{}
 		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_FDW)))
 		stmt.ObjectName = commentNameParts(&ast.String{Str: $6})
-		stmt.Comment = commentPtr($8)
+		if commentText := $8; commentText != "" {
+			stmt.Comment = &commentText
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -19722,7 +19916,9 @@ CommentStmt:
 		toType.Type = $7
 		toComment := commentNodeString(toType)
 		stmt.Suffix = fromComment + " AS " + toComment
-		stmt.Comment = commentPtr($10)
+		if commentText := $10; commentText != "" {
+			stmt.Comment = &commentText
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -19732,7 +19928,9 @@ CommentStmt:
 		stmt := &ast.CommentStmt{}
 		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_EVENT_TRIGGER)))
 		stmt.ObjectName = commentNameParts(&ast.String{Str: $5})
-		stmt.Comment = commentPtr($7)
+		if commentText := $7; commentText != "" {
+			stmt.Comment = &commentText
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -20107,7 +20305,13 @@ MergeStmt:
 		stmt.Source = (*ast.FromClause)(sourceClause)
 
 		stmt.On = $8
-		stmt.Whens = mergeWhenClauses($9)
+		if whens := $9; whens != nil {
+			for _, item := range whens.Items {
+				if when, ok := item.(*ast.MergeWhenClause); ok {
+					stmt.Whens = append(stmt.Whens, when)
+				}
+			}
+		}
 
 		stmt.Returning = returningFieldList($10)
 		if $1 != nil {
@@ -20411,7 +20615,13 @@ AlterFunctionStmt:
 		stmt := &ast.AlterFunctionStmt{}
 		stmt.Objtype = "FUNCTION"
 		stmt.Func = $3
-		stmt.Actions = defElems($4)
+		if optionList := $4; optionList != nil {
+			for _, item := range optionList.Items {
+				if def, ok := item.(*ast.DefElem); ok {
+					stmt.Actions = append(stmt.Actions, def)
+				}
+			}
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -20421,7 +20631,13 @@ AlterFunctionStmt:
 		stmt := &ast.AlterFunctionStmt{}
 		stmt.Objtype = "PROCEDURE"
 		stmt.Func = $3
-		stmt.Actions = defElems($4)
+		if optionList := $4; optionList != nil {
+			for _, item := range optionList.Items {
+				if def, ok := item.(*ast.DefElem); ok {
+					stmt.Actions = append(stmt.Actions, def)
+				}
+			}
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -20431,7 +20647,13 @@ AlterFunctionStmt:
 		stmt := &ast.AlterFunctionStmt{}
 		stmt.Objtype = "ROUTINE"
 		stmt.Func = $3
-		stmt.Actions = defElems($4)
+		if optionList := $4; optionList != nil {
+			for _, item := range optionList.Items {
+				if def, ok := item.(*ast.DefElem); ok {
+					stmt.Actions = append(stmt.Actions, def)
+				}
+			}
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -20839,7 +21061,7 @@ CreateTriggerStmt:
 		stmt.Trigname = $4
 		stmt.Relation = relationName(makeRangeVarFromAnyName($8))
 		stmt.Funcname = $14
-		stmt.Args = nodeList($16)
+		stmt.Args = $16
 		stmt.Row = $10
 		stmt.Timing = int16($5)
 		stmt.Events = int16(eventsInt)
@@ -20872,7 +21094,7 @@ CreateTriggerStmt:
 		stmt.Trigname = $5
 		stmt.Relation = relationName(makeRangeVarFromAnyName($9))
 		stmt.Funcname = $18
-		stmt.Args = nodeList($20)
+		stmt.Args = $20
 		stmt.Row = true
 		stmt.Timing = int16(ast.TRIGGER_TYPE_AFTER)
 		stmt.Events = int16(eventsInt)
@@ -21781,7 +22003,19 @@ CreateForeignServerStmt:
 		stmt.ServerType = $4
 		stmt.Version = $5
 		stmt.Wrapper = $9
-		stmt.Options = serverOptions($10)
+		if optionList := $10; optionList != nil {
+			for _, item := range optionList.Items {
+				def, ok := item.(*ast.DefElem)
+				if !ok {
+					continue
+				}
+				option := &ast.ServerOption{Name: def.Defname}
+				if value, ok := def.Arg.(*ast.String); ok {
+					option.Value = value.Str
+				}
+				stmt.Options = append(stmt.Options, option)
+			}
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -21793,7 +22027,19 @@ CreateForeignServerStmt:
 		stmt.ServerType = $7
 		stmt.Version = $8
 		stmt.Wrapper = $12
-		stmt.Options = serverOptions($13)
+		if optionList := $13; optionList != nil {
+			for _, item := range optionList.Items {
+				def, ok := item.(*ast.DefElem)
+				if !ok {
+					continue
+				}
+				option := &ast.ServerOption{Name: def.Defname}
+				if value, ok := def.Arg.(*ast.String); ok {
+					option.Value = value.Str
+				}
+				stmt.Options = append(stmt.Options, option)
+			}
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -21840,7 +22086,19 @@ AlterForeignServerStmt:
 		stmt := &ast.AlterServerStmt{}
 		stmt.Name = $3
 		stmt.Version = $4
-		stmt.Options = serverOptions($5)
+		if optionList := $5; optionList != nil {
+			for _, item := range optionList.Items {
+				def, ok := item.(*ast.DefElem)
+				if !ok {
+					continue
+				}
+				option := &ast.ServerOption{Name: def.Defname}
+				if value, ok := def.Arg.(*ast.String); ok {
+					option.Value = value.Str
+				}
+				stmt.Options = append(stmt.Options, option)
+			}
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -21858,7 +22116,19 @@ AlterForeignServerStmt:
 
 		stmt := &ast.AlterServerStmt{}
 		stmt.Name = $3
-		stmt.Options = serverOptions($4)
+		if optionList := $4; optionList != nil {
+			for _, item := range optionList.Items {
+				def, ok := item.(*ast.DefElem)
+				if !ok {
+					continue
+				}
+				option := &ast.ServerOption{Name: def.Defname}
+				if value, ok := def.Arg.(*ast.String); ok {
+					option.Value = value.Str
+				}
+				stmt.Options = append(stmt.Options, option)
+			}
+		}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -23977,7 +24247,7 @@ CreateStatsStmt:
 		stmt.Defnames = $3
 		stmt.StatTypes = $4
 		stmt.Exprs = $6
-		stmt.Relations = nodeList($8)
+		stmt.Relations = nil
 		stmt.IfNotExists = false
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
@@ -23989,7 +24259,7 @@ CreateStatsStmt:
 		stmt.Defnames = $6
 		stmt.StatTypes = $7
 		stmt.Exprs = $9
-		stmt.Relations = nodeList($11)
+		stmt.Relations = nil
 		stmt.IfNotExists = true
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
@@ -24181,7 +24451,7 @@ OpClassItem:
 		opClassItem.Itemtype = ast.OPCLASS_ITEM_FUNCTION
 		opClassItem.Name = $6.(*ast.ObjectWithArgs)
 		opClassItem.Number = int($2)
-		opClassItem.ClassArgs = nodeList($4)
+		opClassItem.ClassArgs = nil
 		$$ = opClassItem
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -24308,7 +24578,7 @@ OpClassDrop:
 		opClassItem := &ast.CreateOpClassItem{}
 		opClassItem.Itemtype = ast.OPCLASS_ITEM_OPERATOR
 		opClassItem.Number = int($2)
-		opClassItem.ClassArgs = nodeList($4)
+		opClassItem.ClassArgs = nil
 		$$ = opClassItem
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -24318,7 +24588,7 @@ OpClassDrop:
 		opClassItem := &ast.CreateOpClassItem{}
 		opClassItem.Itemtype = ast.OPCLASS_ITEM_FUNCTION
 		opClassItem.Number = int($2)
-		opClassItem.ClassArgs = nodeList($4)
+		opClassItem.ClassArgs = nil
 		$$ = opClassItem
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
