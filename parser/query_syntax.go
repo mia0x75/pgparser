@@ -319,3 +319,34 @@ func returningFieldList(fields []*ast.SelectItem) *ast.FieldList {
 	list.SetSpan(span)
 	return list
 }
+
+// inBraces marks a query as written in braces.
+func inBraces(n ast.Node) ast.Node {
+	switch v := n.(type) {
+	case *ast.SelectStmt:
+		v.IsInBraces = true
+		return v
+	case *ast.QueryTailStmt:
+		if v.Parenthesized {
+			return v
+		}
+		return &ast.QueryTailStmt{BaseQueryTailStmt: pkast.BaseQueryTailStmt{Query: v, Parenthesized: true}}
+	case *ast.SetOprStmt:
+		return &ast.QueryTailStmt{BaseQueryTailStmt: pkast.BaseQueryTailStmt{Query: v, Parenthesized: true}}
+	case *ast.ValuesStmt, *ast.TableStmt:
+		return &ast.QueryTailStmt{BaseQueryTailStmt: pkast.BaseQueryTailStmt{Query: queryNodeOf(v), Parenthesized: true}}
+	default:
+		return n
+	}
+}
+
+// resultSetNodeOf returns the result set node of a table reference.
+func resultSetNodeOf(n ast.Node) ast.ResultSetNode {
+	switch v := n.(type) {
+	case *ast.TableSource:
+		return v
+	case *ast.Join:
+		return v
+	}
+	return nil
+}

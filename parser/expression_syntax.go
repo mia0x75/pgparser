@@ -418,3 +418,46 @@ func isAggregateName(name string) bool {
 	}
 	return false
 }
+
+// exprOrNil returns the expression of a node, or nil when there is none.
+func exprOrNil(n ast.Node) ast.ExprNode {
+	if n == nil {
+		return nil
+	}
+	if e, ok := n.(ast.ExprNode); ok {
+		return e
+	}
+	return nil
+}
+
+// defElemInt returns the integer value of a definition element.
+func defElemInt(def *ast.DefElem) int64 {
+	switch v := def.Arg.(type) {
+	case *ast.Integer:
+		return v.Ival
+	case ast.ValueExpr:
+		if i, ok := v.GetValue().(int64); ok {
+			return i
+		}
+	}
+	return 0
+}
+
+// exprIntValue returns the integer value of an expression.
+func exprIntValue(e ast.ExprNode) int64 {
+	value, ok := e.(ast.ValueExpr)
+	if !ok {
+		return 0
+	}
+	switch v := value.GetValue().(type) {
+	case int64:
+		return v
+	case int:
+		return int64(v)
+	case uint64:
+		return int64(v)
+	case uint:
+		return int64(v)
+	}
+	return 0
+}

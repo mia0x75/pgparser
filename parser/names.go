@@ -376,3 +376,126 @@ func columnNameListFromStrings(l *ast.List) []*ast.ColumnName {
 	}
 	return cols
 }
+
+// reindexObjectName returns the object name of a reindex target type.
+func reindexObjectName(code int64) string {
+	switch ast.ReindexObjectType(code) {
+	case ast.REINDEX_OBJECT_INDEX:
+		return "INDEX"
+	case ast.REINDEX_OBJECT_TABLE:
+		return "TABLE"
+	case ast.REINDEX_OBJECT_SCHEMA:
+		return "SCHEMA"
+	case ast.REINDEX_OBJECT_SYSTEM:
+		return "SYSTEM"
+	case ast.REINDEX_OBJECT_DATABASE:
+		return "DATABASE"
+	}
+	return ""
+}
+
+// objectTypeName returns the name of an object type.
+func objectTypeName(code int64) string {
+	switch ast.ObjectType(code) {
+	case ast.OBJECT_TABLE:
+		return "TABLE"
+	case ast.OBJECT_COLUMN:
+		return "COLUMN"
+	case ast.OBJECT_SEQUENCE:
+		return "SEQUENCE"
+	case ast.OBJECT_VIEW:
+		return "VIEW"
+	case ast.OBJECT_MATVIEW:
+		return "MATERIALIZED VIEW"
+	case ast.OBJECT_INDEX:
+		return "INDEX"
+	case ast.OBJECT_TYPE:
+		return "TYPE"
+	case ast.OBJECT_DOMAIN:
+		return "DOMAIN"
+	case ast.OBJECT_AGGREGATE:
+		return "AGGREGATE"
+	case ast.OBJECT_FUNCTION:
+		return "FUNCTION"
+	case ast.OBJECT_PROCEDURE:
+		return "PROCEDURE"
+	case ast.OBJECT_ROUTINE:
+		return "ROUTINE"
+	case ast.OBJECT_OPERATOR:
+		return "OPERATOR"
+	case ast.OBJECT_SCHEMA:
+		return "SCHEMA"
+	case ast.OBJECT_DATABASE:
+		return "DATABASE"
+	case ast.OBJECT_ROLE:
+		return "ROLE"
+	case ast.OBJECT_TABLESPACE:
+		return "TABLESPACE"
+	case ast.OBJECT_SUBSCRIPTION:
+		return "SUBSCRIPTION"
+	case ast.OBJECT_PUBLICATION:
+		return "PUBLICATION"
+	case ast.OBJECT_FOREIGN_SERVER:
+		return "SERVER"
+	case ast.OBJECT_TABCONSTRAINT:
+		return "CONSTRAINT"
+	case ast.OBJECT_DOMCONSTRAINT:
+		return "CONSTRAINT"
+	case ast.OBJECT_TRANSFORM:
+		return "TRANSFORM"
+	case ast.OBJECT_OPCLASS:
+		return "OPERATOR CLASS"
+	case ast.OBJECT_OPFAMILY:
+		return "OPERATOR FAMILY"
+	case ast.OBJECT_LARGEOBJECT:
+		return "LARGE OBJECT"
+	case ast.OBJECT_FDW:
+		return "FOREIGN DATA WRAPPER"
+	case ast.OBJECT_CAST:
+		return "CAST"
+	case ast.OBJECT_EVENT_TRIGGER:
+		return "EVENT TRIGGER"
+	case ast.OBJECT_FOREIGN_TABLE:
+		return "FOREIGN TABLE"
+	case ast.OBJECT_COLLATION:
+		return "COLLATION"
+	case ast.OBJECT_CONVERSION:
+		return "CONVERSION"
+	case ast.OBJECT_STATISTIC_EXT:
+		return "STATISTICS"
+	case ast.OBJECT_TSPARSER:
+		return "TEXT SEARCH PARSER"
+	case ast.OBJECT_TSDICTIONARY:
+		return "TEXT SEARCH DICTIONARY"
+	case ast.OBJECT_TSTEMPLATE:
+		return "TEXT SEARCH TEMPLATE"
+	case ast.OBJECT_TSCONFIGURATION:
+		return "TEXT SEARCH CONFIGURATION"
+	case ast.OBJECT_ACCESS_METHOD:
+		return "ACCESS METHOD"
+	case ast.OBJECT_POLICY:
+		return "POLICY"
+	case ast.OBJECT_RULE:
+		return "RULE"
+	case ast.OBJECT_TRIGGER:
+		return "TRIGGER"
+	}
+	return "OBJECT"
+}
+
+// inheritTableNames returns the table names of an inherit list.
+func inheritTableNames(l *ast.List) []*ast.TableName {
+	if l == nil {
+		return nil
+	}
+	var result []*ast.TableName
+	for _, item := range l.Items {
+		switch v := item.(type) {
+		case *ast.RangeVar:
+			result = append(result, syntaxTableName(nameFromParts(v.Schemaname, v.Relname)))
+		case *ast.String:
+			result = append(result, syntaxTableName(nameFromString(v.Str)))
+		}
+	}
+	return result
+}
