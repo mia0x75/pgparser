@@ -3,8 +3,8 @@ package parser_test
 import (
 	"testing"
 
-	"github.com/mia0x75/pgparser/parser"
 	"github.com/mia0x75/parserkit/loc"
+	"github.com/mia0x75/pgparser/parser"
 )
 
 func TestLexerRawTokenCarriesRawAndSpan(t *testing.T) {
