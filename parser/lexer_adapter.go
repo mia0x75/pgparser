@@ -10,33 +10,33 @@ import (
 	"github.com/mia0x75/pgparser/postgres"
 )
 
-// Scanner adapts the PostgreSQL lexer to the goyacc-generated yyLexer
+// scanner adapts the PostgreSQL lexer to the goyacc-generated yyLexer
 // interface. It also implements the one-token lookahead logic used by
 // PostgreSQL's parser to disambiguate NOT, WITH, NULLS, WITHOUT and FORMAT.
-type Scanner struct {
+type scanner struct {
 	lexer        *Lexer
 	parser       *parseState
 	errs         []error
 	stmtStartPos int
 
 	haveLookahead    bool
-	lookaheadToken   Token
+	lookaheadToken   parserToken
 	lookaheadTokType int
 	lookaheadSpan    loc.Span
 }
 
-func (s *Scanner) reset(input string) {
+func (s *scanner) reset(input string) {
 	s.lexer = NewLexer(input)
 	s.parser = nil
 	s.errs = nil
 	s.stmtStartPos = 0
 	s.haveLookahead = false
-	s.lookaheadToken = Token{}
+	s.lookaheadToken = parserToken{}
 	s.lookaheadTokType = 0
 	s.lookaheadSpan = loc.InvalidSpan()
 }
 
-func (s *Scanner) stmtText() string {
+func (s *scanner) stmtText() string {
 	endPos := s.lexer.pos
 	if s.haveLookahead && s.lookaheadTokType != ';' && s.lookaheadTokType != 0 {
 		// A prefetched token can already belong to the next statement.
@@ -57,8 +57,8 @@ func (s *Scanner) stmtText() string {
 	return text
 }
 
-func (s *Scanner) Lex(lval *yySymType) int {
-	var tok Token
+func (s *scanner) Lex(lval *yySymType) int {
+	var tok parserToken
 	var tokType int
 	if s.haveLookahead {
 		tok = s.lookaheadToken
@@ -66,7 +66,7 @@ func (s *Scanner) Lex(lval *yySymType) int {
 		s.haveLookahead = false
 		lval.span = s.lookaheadSpan
 	} else {
-		tok = s.lexer.NextToken()
+		tok = s.lexer.nextToken()
 		tokType = s.mapTokenType(tok)
 		lval.span = loc.Span{Start: loc.ByteOffset(s.lexer.start), End: loc.ByteOffset(s.lexer.pos)}
 	}
@@ -76,7 +76,7 @@ func (s *Scanner) Lex(lval *yySymType) int {
 		return 0
 	}
 	if s.needsLookahead(tokType) {
-		nextTok := s.lexer.NextToken()
+		nextTok := s.lexer.nextToken()
 		nextTokType := s.mapTokenType(nextTok)
 		s.haveLookahead = true
 		s.lookaheadToken = nextTok
@@ -101,7 +101,7 @@ func (s *Scanner) Lex(lval *yySymType) int {
 	return tokType
 }
 
-func (s *Scanner) needsLookahead(tokType int) bool {
+func (s *scanner) needsLookahead(tokType int) bool {
 	switch tokType {
 	case notKeyword, withKeyword, nullsKeyword, withoutKeyword, formatKeyword:
 		return true
@@ -109,7 +109,7 @@ func (s *Scanner) needsLookahead(tokType int) bool {
 	return false
 }
 
-func (s *Scanner) applyLookahead(curToken, nextToken int) int {
+func (s *scanner) applyLookahead(curToken, nextToken int) int {
 	switch curToken {
 	case notKeyword:
 		switch nextToken {
@@ -138,7 +138,7 @@ func (s *Scanner) applyLookahead(curToken, nextToken int) int {
 	return curToken
 }
 
-func (s *Scanner) Error(msg string) {
+func (s *scanner) Error(msg string) {
 	line := s.lexer.lineAt(s.lexer.pos)
 	near := s.lexer.contextAt(s.lexer.pos)
 	// Lexer and grammar-action errors arrive here already worded; keep that
@@ -159,11 +159,11 @@ func (s *Scanner) Error(msg string) {
 	})
 }
 
-func (s *Scanner) Errors() []error {
+func (s *scanner) Errors() []error {
 	return s.errs
 }
 
-func (s *Scanner) mapTokenType(tok Token) int {
+func (s *scanner) mapTokenType(tok parserToken) int {
 	if tok.Type == 0 {
 		return 0
 	}

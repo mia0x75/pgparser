@@ -8,6 +8,9 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/mia0x75/parserkit/lex"
+	"github.com/mia0x75/parserkit/loc"
 )
 
 // Token types returned by the lexer (internal, prefixed with lex_).
@@ -65,7 +68,7 @@ const (
 )
 
 // Token represents a lexical token.
-type Token struct {
+type parserToken struct {
 	Type int    // Token type (IDENT, ICONST, keyword token, etc.)
 	Str  string // String value for identifiers, operators, string literals
 	Ival int64  // Integer value for ICONST
@@ -130,10 +133,24 @@ func NewLexer(input string) *Lexer {
 	return l
 }
 
-// NextToken returns the next token from the input.
-func (l *Lexer) NextToken() Token {
+// NextToken returns a raw token with its original spelling and byte span.
+func (l *Lexer) NextToken() lex.Token {
+	tok := l.nextToken()
+	start, end := tok.Loc, l.pos
+	if start < 0 || start > end || end > len(l.input) {
+		return lex.Token{Kind: tok.Type, Span: loc.InvalidSpan()}
+	}
+	return lex.Token{
+		Kind: tok.Type,
+		Raw:  l.input[start:end],
+		Span: loc.Span{Start: loc.ByteOffset(start), End: loc.ByteOffset(end)},
+	}
+}
+
+// nextToken returns the parser-facing token, including decoded numeric values.
+func (l *Lexer) nextToken() parserToken {
 	if l.Err != nil {
-		return Token{Type: endOfInputLexerToken, Loc: l.pos}
+		return parserToken{Type: endOfInputLexerToken, Loc: l.pos}
 	}
 	for {
 		if l.pos >= len(l.input) {
@@ -146,7 +163,7 @@ func (l *Lexer) NextToken() Token {
 				l.Err = fmt.Errorf("unterminated SQL token")
 				l.state = stateInitial
 			}
-			return Token{Type: endOfInputLexerToken, Loc: l.pos}
+			return parserToken{Type: endOfInputLexerToken, Loc: l.pos}
 		}
 
 		switch l.state {
@@ -167,19 +184,19 @@ func (l *Lexer) NextToken() Token {
 			return l.lexDollarQuote()
 		default:
 			l.Err = fmt.Errorf("unknown lexer state: %d", l.state)
-			return Token{Type: endOfInputLexerToken, Loc: l.start}
+			return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 		}
 	}
 }
 
 // lexInitial handles tokens in the initial state.
-func (l *Lexer) lexInitial() Token {
+func (l *Lexer) lexInitial() parserToken {
 	if err := l.skipWhitespaceAndComments(); err != nil {
 		l.Err = err
-		return Token{Type: endOfInputLexerToken, Loc: l.pos}
+		return parserToken{Type: endOfInputLexerToken, Loc: l.pos}
 	}
 	if l.pos >= len(l.input) {
-		return Token{Type: endOfInputLexerToken, Loc: l.pos}
+		return parserToken{Type: endOfInputLexerToken, Loc: l.pos}
 	}
 
 	l.start = l.pos
@@ -191,7 +208,7 @@ func (l *Lexer) lexInitial() Token {
 		l.state = stateXB
 		l.literalbuf.Reset()
 		l.literalbuf.WriteByte('b')
-		return l.NextToken()
+		return l.nextToken()
 	}
 
 	// Hex string: X'...'
@@ -200,7 +217,7 @@ func (l *Lexer) lexInitial() Token {
 		l.state = stateXH
 		l.literalbuf.Reset()
 		l.literalbuf.WriteByte('x')
-		return l.NextToken()
+		return l.nextToken()
 	}
 
 	// National character: N'...' -> treat as NCHAR followed by string
@@ -209,11 +226,11 @@ func (l *Lexer) lexInitial() Token {
 		kw := LookupKeyword("nchar")
 		if kw != nil {
 			l.pos++ // consume only 'n'
-			return Token{Type: kw.Token, Str: kw.Name, Loc: l.start}
+			return parserToken{Type: kw.Token, Str: kw.Name, Loc: l.start}
 		}
 		// If NCHAR isn't a keyword, return 'n' as identifier
 		l.pos++
-		return Token{Type: identifierLexerToken, Str: "n", Loc: l.start}
+		return parserToken{Type: identifierLexerToken, Str: "n", Loc: l.start}
 	}
 
 	// Extended quoted string: E'...'
@@ -221,7 +238,7 @@ func (l *Lexer) lexInitial() Token {
 		l.pos += 2
 		l.state = stateXE
 		l.literalbuf.Reset()
-		return l.NextToken()
+		return l.nextToken()
 	}
 
 	// Unicode string: U&'...'
@@ -229,24 +246,24 @@ func (l *Lexer) lexInitial() Token {
 		if l.pos+2 < len(l.input) && l.input[l.pos+2] == '\'' {
 			if !l.StandardConformingStrings {
 				l.Err = fmt.Errorf("unsafe use of string constant with Unicode escapes")
-				return Token{Type: endOfInputLexerToken, Loc: l.start}
+				return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 			}
 			l.pos += 3
 			l.state = stateXUS
 			l.literalbuf.Reset()
-			return l.NextToken()
+			return l.nextToken()
 		}
 		// Unicode identifier: U&"..."
 		if l.pos+2 < len(l.input) && l.input[l.pos+2] == '"' {
 			l.pos += 3
 			l.state = stateXUI
 			l.literalbuf.Reset()
-			return l.NextToken()
+			return l.nextToken()
 		}
 		// Just 'U&' without quote - return 'u' as identifier
 		l.pos++
 		ident := l.downcase("u")
-		return Token{Type: identifierLexerToken, Str: ident, Loc: l.start}
+		return parserToken{Type: identifierLexerToken, Str: ident, Loc: l.start}
 	}
 
 	// Standard quoted string: '...'
@@ -258,7 +275,7 @@ func (l *Lexer) lexInitial() Token {
 			l.state = stateXE
 		}
 		l.literalbuf.Reset()
-		return l.NextToken()
+		return l.nextToken()
 	}
 
 	// Double-quoted identifier: "..."
@@ -266,7 +283,7 @@ func (l *Lexer) lexInitial() Token {
 		l.pos++
 		l.state = stateXD
 		l.literalbuf.Reset()
-		return l.NextToken()
+		return l.nextToken()
 	}
 
 	// Dollar-quoted string: $tag$...$tag$
@@ -275,7 +292,7 @@ func (l *Lexer) lexInitial() Token {
 			l.dolqstart = tag
 			l.state = stateXDOLQ
 			l.literalbuf.Reset()
-			return l.NextToken()
+			return l.nextToken()
 		}
 		// Check for parameter: $1, $2, etc.
 		if l.pos+1 < len(l.input) && isDigit(l.input[l.pos+1]) {
@@ -283,7 +300,7 @@ func (l *Lexer) lexInitial() Token {
 		}
 		// Single $ is returned as itself
 		l.pos++
-		return Token{Type: int(ch), Str: string(ch), Loc: l.start}
+		return parserToken{Type: int(ch), Str: string(ch), Loc: l.start}
 	}
 
 	// Two-character special tokens (must check before operators)
@@ -292,13 +309,13 @@ func (l *Lexer) lexInitial() Token {
 		switch ch2 {
 		case "::":
 			l.pos += 2
-			return Token{Type: typeCastLexerToken, Str: "::", Loc: l.start}
+			return parserToken{Type: typeCastLexerToken, Str: "::", Loc: l.start}
 		case "..":
 			l.pos += 2
-			return Token{Type: rangeDotsLexerToken, Str: "..", Loc: l.start}
+			return parserToken{Type: rangeDotsLexerToken, Str: "..", Loc: l.start}
 		case ":=":
 			l.pos += 2
-			return Token{Type: assignmentLexerToken, Str: ":=", Loc: l.start}
+			return parserToken{Type: assignmentLexerToken, Str: ":=", Loc: l.start}
 		}
 	}
 
@@ -318,7 +335,7 @@ func (l *Lexer) lexInitial() Token {
 	// Note: +, -, *, /, %, ^, <, >, = are handled by lexOperator above
 	if isSelfOnly(ch) {
 		l.pos++
-		return Token{Type: int(ch), Str: string(ch), Loc: l.start}
+		return parserToken{Type: int(ch), Str: string(ch), Loc: l.start}
 	}
 
 	// Numbers starting with digit
@@ -334,10 +351,10 @@ func (l *Lexer) lexInitial() Token {
 	// Any other character
 	if ch == 0 {
 		l.Err = fmt.Errorf("NUL byte in input")
-		return Token{Type: endOfInputLexerToken, Loc: l.start}
+		return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 	}
 	l.pos++
-	return Token{Type: int(ch), Str: string(ch), Loc: l.start}
+	return parserToken{Type: int(ch), Str: string(ch), Loc: l.start}
 }
 
 // skipLineComment skips a -- comment to end of line.
@@ -375,14 +392,14 @@ func (l *Lexer) skipBlockComment() bool {
 }
 
 // lexBitOrHexString handles B'...' and X'...' strings.
-func (l *Lexer) lexBitOrHexString() Token {
+func (l *Lexer) lexBitOrHexString() parserToken {
 	for l.pos < len(l.input) {
 		ch := l.input[l.pos]
 		if ch == '\'' {
 			l.pos++
 			l.stateBeforeStrStop = l.state
 			l.state = stateXQS
-			return l.NextToken()
+			return l.nextToken()
 		}
 		l.literalbuf.WriteByte(ch)
 		l.pos++
@@ -394,11 +411,11 @@ func (l *Lexer) lexBitOrHexString() Token {
 		l.Err = fmt.Errorf("unterminated hexadecimal string literal")
 	}
 	l.state = stateInitial
-	return Token{Type: endOfInputLexerToken, Loc: l.start}
+	return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 }
 
 // lexQuotedString handles '...' E'...' and U&'...' strings.
-func (l *Lexer) lexQuotedString() Token {
+func (l *Lexer) lexQuotedString() parserToken {
 	for l.pos < len(l.input) {
 		ch := l.input[l.pos]
 
@@ -414,7 +431,7 @@ func (l *Lexer) lexQuotedString() Token {
 			l.pos++
 			l.stateBeforeStrStop = l.state
 			l.state = stateXQS
-			return l.NextToken()
+			return l.nextToken()
 		}
 
 		// For extended strings, handle escape sequences
@@ -422,7 +439,7 @@ func (l *Lexer) lexQuotedString() Token {
 			l.pos++
 			l.handleEscapeSequence()
 			if l.Err != nil {
-				return Token{Type: endOfInputLexerToken, Loc: l.start}
+				return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 			}
 			if l.state == stateXEU {
 				return l.lexUnicodeSurrogate()
@@ -436,7 +453,7 @@ func (l *Lexer) lexQuotedString() Token {
 
 	l.Err = fmt.Errorf("unterminated quoted string")
 	l.state = stateInitial
-	return Token{Type: endOfInputLexerToken, Loc: l.start}
+	return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 }
 
 // handleEscapeSequence processes escape sequences in E'...' strings.
@@ -544,7 +561,7 @@ func (l *Lexer) writeUnicodeChar(r rune) {
 }
 
 // lexQuoteContinue handles quote continuation (string literal spanning lines).
-func (l *Lexer) lexQuoteContinue() Token {
+func (l *Lexer) lexQuoteContinue() parserToken {
 	// Check if there's whitespace with newline followed by quote
 	// SQL requires at least one newline in the whitespace to continue a string
 	hasNewline := false
@@ -574,7 +591,7 @@ done:
 	if hasNewline && l.pos < len(l.input) && l.input[l.pos] == '\'' {
 		l.pos++
 		l.state = l.stateBeforeStrStop
-		return l.NextToken()
+		return l.nextToken()
 	}
 
 	// No continuation - return the completed string
@@ -585,60 +602,60 @@ done:
 
 	switch l.stateBeforeStrStop {
 	case stateXB:
-		return Token{Type: bitLiteralLexerToken, Str: str, Loc: l.start}
+		return parserToken{Type: bitLiteralLexerToken, Str: str, Loc: l.start}
 	case stateXH:
-		return Token{Type: hexLiteralLexerToken, Str: str, Loc: l.start}
+		return parserToken{Type: hexLiteralLexerToken, Str: str, Loc: l.start}
 	case stateXQ, stateXE:
 		if strings.IndexByte(str, 0) >= 0 || !utf8.ValidString(str) {
 			l.Err = fmt.Errorf("invalid UTF-8 string literal")
-			return Token{Type: endOfInputLexerToken, Loc: l.start}
+			return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 		}
-		return Token{Type: stringLiteralLexerToken, Str: str, Loc: l.start}
+		return parserToken{Type: stringLiteralLexerToken, Str: str, Loc: l.start}
 	case stateXUS:
 		// Unicode string: U&'...'
 		// Check for UESCAPE clause
 		escapeChar, err := l.scanUESCAPE()
 		if err != nil {
 			l.Err = err
-			return Token{Type: endOfInputLexerToken, Loc: l.start}
+			return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 		}
 
 		// Decode the string using the determined escape char
 		decoded, err := l.decodeUnicodeString(str, escapeChar)
 		if err != nil {
 			l.Err = err
-			return Token{Type: endOfInputLexerToken, Loc: l.start}
+			return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 		}
 
-		return Token{Type: unicodeStringLiteralLexerToken, Str: decoded, Loc: l.start}
+		return parserToken{Type: unicodeStringLiteralLexerToken, Str: decoded, Loc: l.start}
 	case stateXUI:
 		// Unicode identifier: U&"..."
 		// Check for UESCAPE clause
 		escapeChar, err := l.scanUESCAPE()
 		if err != nil {
 			l.Err = err
-			return Token{Type: endOfInputLexerToken, Loc: l.start}
+			return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 		}
 
 		// Decode the string using the determined escape char
 		decoded, err := l.decodeUnicodeString(str, escapeChar)
 		if err != nil {
 			l.Err = err
-			return Token{Type: endOfInputLexerToken, Loc: l.start}
+			return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 		}
 
 		if decoded == "" {
 			l.Err = fmt.Errorf("zero-length delimited identifier")
-			return Token{Type: endOfInputLexerToken, Loc: l.start}
+			return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 		}
-		return Token{Type: identifierLexerToken, Str: truncateIdentifier(decoded), Loc: l.start}
+		return parserToken{Type: identifierLexerToken, Str: truncateIdentifier(decoded), Loc: l.start}
 	default:
-		return Token{Type: stringLiteralLexerToken, Str: str, Loc: l.start}
+		return parserToken{Type: stringLiteralLexerToken, Str: str, Loc: l.start}
 	}
 }
 
 // lexUnicodeSurrogate handles Unicode surrogate pairs in E'...' strings.
-func (l *Lexer) lexUnicodeSurrogate() Token {
+func (l *Lexer) lexUnicodeSurrogate() parserToken {
 	// Looking for the second part of a surrogate pair
 	if l.pos+1 < len(l.input) && l.input[l.pos] == '\\' {
 		l.pos++
@@ -654,18 +671,18 @@ func (l *Lexer) lexUnicodeSurrogate() Token {
 				combined := surrogateToCodepoint(l.utf16FirstPart, val)
 				l.writeUnicodeChar(combined)
 				l.state = stateXE
-				return l.NextToken()
+				return l.nextToken()
 			}
 		}
 	}
 
 	l.Err = fmt.Errorf("invalid Unicode surrogate pair")
 	l.state = stateInitial
-	return Token{Type: endOfInputLexerToken, Loc: l.start}
+	return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 }
 
 // lexDelimitedIdent handles "..." identifiers.
-func (l *Lexer) lexDelimitedIdent() Token {
+func (l *Lexer) lexDelimitedIdent() parserToken {
 	for l.pos < len(l.input) {
 		ch := l.input[l.pos]
 
@@ -691,9 +708,9 @@ func (l *Lexer) lexDelimitedIdent() Token {
 			str := l.literalbuf.String()
 			if str == "" {
 				l.Err = fmt.Errorf("zero-length delimited identifier")
-				return Token{Type: endOfInputLexerToken, Loc: l.start}
+				return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 			}
-			return Token{Type: identifierLexerToken, Str: truncateIdentifier(str), Loc: l.start}
+			return parserToken{Type: identifierLexerToken, Str: truncateIdentifier(str), Loc: l.start}
 		}
 
 		l.literalbuf.WriteByte(ch)
@@ -702,11 +719,11 @@ func (l *Lexer) lexDelimitedIdent() Token {
 
 	l.Err = fmt.Errorf("unterminated quoted identifier")
 	l.state = stateInitial
-	return Token{Type: endOfInputLexerToken, Loc: l.start}
+	return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 }
 
 // lexDollarQuote handles $tag$...$tag$ strings.
-func (l *Lexer) lexDollarQuote() Token {
+func (l *Lexer) lexDollarQuote() parserToken {
 	for l.pos < len(l.input) {
 		ch := l.input[l.pos]
 
@@ -716,7 +733,7 @@ func (l *Lexer) lexDollarQuote() Token {
 			if endTag == l.dolqstart {
 				l.pos += len(endTag)
 				l.state = stateInitial
-				return Token{Type: stringLiteralLexerToken, Str: l.literalbuf.String(), Loc: l.start}
+				return parserToken{Type: stringLiteralLexerToken, Str: l.literalbuf.String(), Loc: l.start}
 			}
 		}
 
@@ -726,7 +743,7 @@ func (l *Lexer) lexDollarQuote() Token {
 
 	l.Err = fmt.Errorf("unterminated dollar-quoted string")
 	l.state = stateInitial
-	return Token{Type: endOfInputLexerToken, Loc: l.start}
+	return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 }
 
 // scanDollarTag scans and returns a dollar tag ($...$) if present.
@@ -774,7 +791,7 @@ func (l *Lexer) peekDollarTag() string {
 }
 
 // lexParam handles parameter tokens ($1, $2, etc.)
-func (l *Lexer) lexParam() Token {
+func (l *Lexer) lexParam() parserToken {
 	l.pos++ // skip $
 	start := l.pos
 	for l.pos < len(l.input) && isDigit(l.input[l.pos]) {
@@ -784,19 +801,19 @@ func (l *Lexer) lexParam() Token {
 	// Check for trailing junk
 	if l.pos < len(l.input) && isIdentStart(l.input[l.pos]) {
 		l.Err = fmt.Errorf("trailing junk after parameter")
-		return Token{Type: endOfInputLexerToken, Loc: l.start}
+		return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 	}
 
 	val, err := strconv.ParseInt(l.input[start:l.pos], 10, 32)
 	if err != nil || val == 0 {
 		l.Err = fmt.Errorf("parameter number must be between 1 and 2147483647")
-		return Token{Type: endOfInputLexerToken, Loc: l.start}
+		return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 	}
-	return Token{Type: parameterLexerToken, Ival: val, Loc: l.start}
+	return parserToken{Type: parameterLexerToken, Ival: val, Loc: l.start}
 }
 
 // lexOperator handles operator tokens.
-func (l *Lexer) lexOperator() Token {
+func (l *Lexer) lexOperator() parserToken {
 	start := l.pos
 	if start >= l.operatorEnd {
 		end := start
@@ -823,35 +840,35 @@ func (l *Lexer) lexOperator() Token {
 
 	// Single-char ops that should be returned as their char value
 	if len(op) == 1 && isSelf(op[0]) {
-		return Token{Type: int(op[0]), Str: op, Loc: l.start}
+		return parserToken{Type: int(op[0]), Str: op, Loc: l.start}
 	}
 
 	// Two-char special tokens
 	if len(op) == 2 {
 		switch op {
 		case "=>":
-			return Token{Type: namedArgumentArrowLexerToken, Str: op, Loc: l.start}
+			return parserToken{Type: namedArgumentArrowLexerToken, Str: op, Loc: l.start}
 		case ">=":
-			return Token{Type: greaterEqualLexerToken, Str: op, Loc: l.start}
+			return parserToken{Type: greaterEqualLexerToken, Str: op, Loc: l.start}
 		case "<=":
-			return Token{Type: lessEqualLexerToken, Str: op, Loc: l.start}
+			return parserToken{Type: lessEqualLexerToken, Str: op, Loc: l.start}
 		case "<>":
-			return Token{Type: notEqualLexerToken, Str: op, Loc: l.start}
+			return parserToken{Type: notEqualLexerToken, Str: op, Loc: l.start}
 		case "!=":
-			return Token{Type: notEqualLexerToken, Str: op, Loc: l.start}
+			return parserToken{Type: notEqualLexerToken, Str: op, Loc: l.start}
 		}
 	}
 
 	if len(op) >= 63 { // NAMEDATALEN
 		l.Err = fmt.Errorf("operator too long")
-		return Token{Type: endOfInputLexerToken, Loc: l.start}
+		return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 	}
 
-	return Token{Type: operatorLexerToken, Str: op, Loc: l.start}
+	return parserToken{Type: operatorLexerToken, Str: op, Loc: l.start}
 }
 
 // lexNumber handles integer and floating-point literals.
-func (l *Lexer) lexNumber() Token {
+func (l *Lexer) lexNumber() parserToken {
 	start := l.pos
 
 	// Check for hex, octal, or binary prefix
@@ -871,7 +888,7 @@ func (l *Lexer) lexNumber() Token {
 	// Decimal integer or numeric
 	if !l.scanNumberDigits(10) {
 		l.Err = fmt.Errorf("invalid numeric separator")
-		return Token{Type: endOfInputLexerToken, Loc: l.start}
+		return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 	}
 
 	isFloat := false
@@ -886,7 +903,7 @@ func (l *Lexer) lexNumber() Token {
 		l.pos++
 		if !l.scanNumberDigits(10) {
 			l.Err = fmt.Errorf("invalid numeric separator")
-			return Token{Type: endOfInputLexerToken, Loc: l.start}
+			return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 		}
 		isFloat = true
 	}
@@ -899,11 +916,11 @@ func (l *Lexer) lexNumber() Token {
 		}
 		if l.pos >= len(l.input) || !isDigit(l.input[l.pos]) {
 			l.Err = fmt.Errorf("trailing junk after numeric literal")
-			return Token{Type: endOfInputLexerToken, Loc: l.start}
+			return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 		}
 		if !l.scanNumberDigits(10) {
 			l.Err = fmt.Errorf("invalid numeric separator")
-			return Token{Type: endOfInputLexerToken, Loc: l.start}
+			return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 		}
 		isFloat = true
 	}
@@ -912,7 +929,7 @@ done:
 	// Check for trailing identifier
 	if l.pos < len(l.input) && isIdentStart(l.input[l.pos]) {
 		l.Err = fmt.Errorf("trailing junk after numeric literal")
-		return Token{Type: endOfInputLexerToken, Loc: l.start}
+		return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 	}
 
 	numStr := l.input[start:l.pos]
@@ -920,17 +937,17 @@ done:
 	numStr = strings.ReplaceAll(numStr, "_", "")
 
 	if isFloat {
-		return Token{Type: floatLiteralLexerToken, Str: numStr, Loc: l.start}
+		return parserToken{Type: floatLiteralLexerToken, Str: numStr, Loc: l.start}
 	}
 
 	// Try to parse as integer
 	val, err := strconv.ParseInt(numStr, 10, 64)
 	if err != nil {
 		// Too large, treat as float
-		return Token{Type: floatLiteralLexerToken, Str: numStr, Loc: l.start}
+		return parserToken{Type: floatLiteralLexerToken, Str: numStr, Loc: l.start}
 	}
 
-	return Token{Type: integerLiteralLexerToken, Ival: val, Str: numStr, Loc: l.start}
+	return parserToken{Type: integerLiteralLexerToken, Ival: val, Str: numStr, Loc: l.start}
 }
 
 func (l *Lexer) scanNumberDigits(base int) bool {
@@ -953,7 +970,7 @@ func (l *Lexer) scanNumberDigits(base int) bool {
 	return true
 }
 
-func (l *Lexer) lexBaseNumber(base int) Token {
+func (l *Lexer) lexBaseNumber(base int) parserToken {
 	start := l.pos
 	l.pos += 2
 	// PostgreSQL permits one separator immediately after a base prefix.
@@ -963,12 +980,12 @@ func (l *Lexer) lexBaseNumber(base int) Token {
 	if l.pos >= len(l.input) || !isHexDigit(l.input[l.pos]) || hexValue(l.input[l.pos]) >= base ||
 		!l.scanNumberDigits(base) {
 		l.Err = fmt.Errorf("invalid base-%d integer", base)
-		return Token{Type: endOfInputLexerToken, Loc: l.start}
+		return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 	}
 
 	if l.pos < len(l.input) && isIdentCont(l.input[l.pos]) {
 		l.Err = fmt.Errorf("trailing junk after numeric literal")
-		return Token{Type: endOfInputLexerToken, Loc: l.start}
+		return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 	}
 
 	numStr := l.input[start:l.pos]
@@ -976,14 +993,14 @@ func (l *Lexer) lexBaseNumber(base int) Token {
 
 	val, err := strconv.ParseInt(numStr[2:], base, 64)
 	if err != nil {
-		return Token{Type: floatLiteralLexerToken, Str: numStr, Loc: l.start}
+		return parserToken{Type: floatLiteralLexerToken, Str: numStr, Loc: l.start}
 	}
 
-	return Token{Type: integerLiteralLexerToken, Ival: val, Str: numStr, Loc: l.start}
+	return parserToken{Type: integerLiteralLexerToken, Ival: val, Str: numStr, Loc: l.start}
 }
 
 // lexIdent handles identifiers and keywords.
-func (l *Lexer) lexIdent() Token {
+func (l *Lexer) lexIdent() parserToken {
 	start := l.pos
 
 	// Scan identifier
@@ -995,10 +1012,10 @@ func (l *Lexer) lexIdent() Token {
 
 	// Keywords are stored lowercase, so one lowering serves both lookups.
 	if kw := lookupLowercaseKeyword(ident); kw != nil {
-		return Token{Type: kw.Token, Str: kw.Name, Loc: l.start}
+		return parserToken{Type: kw.Token, Str: kw.Name, Loc: l.start}
 	}
 
-	return Token{Type: identifierLexerToken, Str: truncateIdentifier(ident), Loc: l.start}
+	return parserToken{Type: identifierLexerToken, Str: truncateIdentifier(ident), Loc: l.start}
 }
 
 func truncateIdentifier(ident string) string {

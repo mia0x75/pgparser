@@ -55,12 +55,12 @@ func TestOperatorTokenBoundaries(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			l := pgparser.NewLexer(tc.input)
 			count := 0
-			for token := l.NextToken(); token.Type != 0; token = l.NextToken() {
+			for token := l.NextToken(); token.Kind != 0; token = l.NextToken() {
 				if tc.want == nil {
-					if token.Str != "+" || token.Loc != count {
+					if token.Raw != "+" || int(token.Span.Start) != count {
 						t.Fatalf("token %d = %+v", count, token)
 					}
-				} else if count >= len(tc.want) || token.Str != tc.want[count] {
+				} else if count >= len(tc.want) || token.Raw != tc.want[count] {
 					t.Fatalf("token %d = %+v, want %v", count, token, tc.want)
 				}
 				count++

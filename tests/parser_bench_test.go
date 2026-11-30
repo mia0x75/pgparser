@@ -17,7 +17,7 @@ func BenchmarkScanOperatorChain(b *testing.B) {
 			for b.Loop() {
 				l := pgparser.NewLexer(input)
 				count := 0
-				for token := l.NextToken(); token.Type != 0; token = l.NextToken() {
+				for token := l.NextToken(); token.Kind != 0; token = l.NextToken() {
 					count++
 				}
 				if l.Err != nil || count != size {

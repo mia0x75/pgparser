@@ -18,10 +18,10 @@ func TestKeywordLookup(t *testing.T) {
 				}
 			}
 			lexer := parserpkg.NewLexer(expected.Name)
-			if got := lexer.NextToken(); got.Type != expected.Token || got.Str != expected.Name || got.Loc != 0 || lexer.Err != nil {
+			if got := lexer.NextToken(); got.Kind != expected.Token || got.Raw != expected.Name || got.Span.Start != 0 || lexer.Err != nil {
 				t.Fatalf("NextToken(%q) = %+v, error=%v, want token %d", expected.Name, got, lexer.Err, expected.Token)
 			}
-			if got := lexer.NextToken(); got.Type != 0 {
+			if got := lexer.NextToken(); got.Kind != 0 {
 				t.Fatalf("NextToken after keyword = %+v, want EOF", got)
 			}
 		})

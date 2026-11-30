@@ -103,7 +103,7 @@ func whenClauses(l *ast.List) []*ast.WhenClause {
 func syntaxLiteral(l yyLexer, kind pkast.LiteralKind, value string, span loc.Span) *ast.LiteralExpr {
 	literal := ast.NewLiteralExpr(kind, value)
 	literal.SetSpan(span)
-	if scanner, ok := l.(*Scanner); ok && scanner.lexer != nil {
+	if scanner, ok := l.(*scanner); ok && scanner.lexer != nil {
 		if src := scanner.lexer.input; span.Within(len(src)) {
 			literal.Raw = src[span.Start:span.End]
 		}

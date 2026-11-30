@@ -13,7 +13,7 @@ import (
 
 func syntaxIdent(l yyLexer, name string, span loc.Span) lex.Ident {
 	ident := lex.Ident{Name: name, Span: loc.InvalidSpan()}
-	scanner, ok := l.(*Scanner)
+	scanner, ok := l.(*scanner)
 	if !ok || scanner.lexer == nil {
 		return ident
 	}

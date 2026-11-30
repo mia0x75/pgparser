@@ -8,11 +8,11 @@ import (
 
 type parseState struct {
 	result []ast.StmtNode
-	lexer  Scanner
+	lexer  scanner
 }
 
 func yyGetParser(lex yyLexer) *parseState {
-	return lex.(*Scanner).parser
+	return lex.(*scanner).parser
 }
 
 func setParseResult(lex yyLexer, statements []ast.StmtNode) {
@@ -28,7 +28,7 @@ func appendStatement(lex yyLexer, statements []ast.StmtNode, node ast.Node, span
 		node = raw.Stmt
 	}
 	if stmt, ok := node.(ast.StmtNode); ok {
-		stmt.SetText(lex.(*Scanner).stmtText())
+		stmt.SetText(lex.(*scanner).stmtText())
 		return append(statements, stmt)
 	}
 	return statements
