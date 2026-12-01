@@ -5,7 +5,6 @@ import (
 	"io"
 	"strconv"
 
-	"github.com/mia0x75/pgparser/errors"
 	"github.com/mia0x75/pgparser/hack"
 	"github.com/mia0x75/pgparser/postgres"
 	"github.com/mia0x75/pgparser/types"
@@ -39,7 +38,7 @@ type ValueExpr struct {
 // SetType preserves legacy literal metadata outside the shared syntax core.
 func (n *ValueExpr) SetType(tp *types.FieldType) { n.Type = *tp }
 
-// GetType preserves the legacy literal accessor during AST migration.
+// GetType exposes live dialect value metadata.
 func (n *ValueExpr) GetType() *types.FieldType { return &n.Type }
 
 // SetFlag keeps the legacy syntax cache local to the dialect.
@@ -48,44 +47,35 @@ func (n *ValueExpr) SetFlag(flag uint64) { n.flag = flag }
 // GetFlag keeps the legacy syntax cache local to the dialect.
 func (n *ValueExpr) GetFlag() uint64 { return n.flag }
 
-// valueExprString returns the string rendering of a ValueExpr's value.
-// Restore and Format share this helper so the Kind-to-string mapping stays
-// in sync. Callers handle kind-specific output details (charset prefix,
-// quoting, ctx vs Writer).
-func valueExprString(n *ValueExpr) (string, error) {
+func valueExprString(n *ValueExpr) string {
 	switch n.Kind() {
 	case types.KindNull:
-		return "NULL", nil
+		return "NULL"
 	case types.KindInt64:
 		if n.Type.Flag&postgres.IsBooleanFlag != 0 {
 			if n.GetInt64() > 0 {
-				return "TRUE", nil
+				return "TRUE"
 			}
-			return "FALSE", nil
+			return "FALSE"
 		}
-		return strconv.FormatInt(n.GetInt64(), 10), nil
+		return strconv.FormatInt(n.GetInt64(), 10)
 	case types.KindUint64:
-		return strconv.FormatUint(n.GetUint64(), 10), nil
+		return strconv.FormatUint(n.GetUint64(), 10)
 	case types.KindFloat32:
-		return strconv.FormatFloat(n.GetFloat64(), 'e', -1, 32), nil
+		return strconv.FormatFloat(n.GetFloat64(), 'e', -1, 32)
 	case types.KindFloat64:
-		return strconv.FormatFloat(n.GetFloat64(), 'e', -1, 64), nil
+		return strconv.FormatFloat(n.GetFloat64(), 'e', -1, 64)
 	case types.KindString, types.KindBytes:
-		return n.GetString(), nil
+		return strconv.Quote(n.GetString())
 	case types.KindDecimal:
-		return n.GetDecimal().String(), nil
+		return n.GetDecimal().String()
 	case types.KindBinaryLiteral:
 		if n.Type.Flag&postgres.UnsignedFlag != 0 {
-			return fmt.Sprintf("x'%x'", n.GetBytes()), nil
+			return fmt.Sprintf("x'%x'", n.GetBytes())
 		}
-		return n.GetBinaryLiteral().ToBitLiteralString(true), nil
-	case types.KindDuration, types.KindEnum,
-		types.KindBit, types.KindSet, types.KindTime,
-		types.KindInterface, types.KindMinNotNull, types.KindMaxValue,
-		types.KindRaw, types.KindJSON:
-		return "", errors.New("Not implemented")
+		return n.GetBinaryLiteral().ToBitLiteralString(true)
 	default:
-		return "", errors.New("can't format to string")
+		return "<unsupported>"
 	}
 }
 
@@ -94,19 +84,9 @@ func (n *ValueExpr) GetDatumString() string {
 	return n.GetString()
 }
 
-// Format the ExprNode into a Writer.
-// Unsupported kinds write a placeholder instead of panicking, so a caller
-// that formats an expression cannot crash the process.
+// Format renders the value to a writer for diagnostic use.
 func (n *ValueExpr) Format(w io.Writer) {
-	s, err := valueExprString(n)
-	if err != nil {
-		_, _ = fmt.Fprint(w, "<unsupported>")
-		return
-	}
-	if n.Kind() == types.KindString || n.Kind() == types.KindBytes {
-		s = strconv.Quote(s)
-	}
-	_, _ = fmt.Fprint(w, s)
+	_, _ = fmt.Fprint(w, valueExprString(n))
 }
 
 // NewValueExpr retains existing literal pointers and assigns dialect defaults.
