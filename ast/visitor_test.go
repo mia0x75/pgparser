@@ -77,7 +77,7 @@ func TestCreateForeignTableVisitsEmbeddedCreateStmt(t *testing.T) {
 	table := &TableName{BaseTableRef: pkast.BaseTableRef{
 		Name: pkast.QualifiedName{Parts: []pkast.Ident{{Name: "remote_table"}}},
 	}}
-	column := &ColumnDef{Name: &ColumnName{Name: "id"}}
+	column := &ColumnDef{Name: pkast.QualifiedName{Parts: []pkast.Ident{{Name: "id"}}}}
 	n := &CreateForeignTableStmt{Base: CreateStmt{
 		Relation:  table,
 		TableElts: &List{Items: []Node{column}},
@@ -86,7 +86,7 @@ func TestCreateForeignTableVisitsEmbeddedCreateStmt(t *testing.T) {
 	if _, ok := n.Accept(visitor); !ok {
 		t.Fatal("visitor rejected CREATE FOREIGN TABLE")
 	}
-	if !visitor.tableName || !visitor.columnDef || !visitor.columnName {
+	if !visitor.tableName || !visitor.columnDef {
 		t.Fatalf("embedded CREATE TABLE children were not visited: %#v", visitor)
 	}
 }

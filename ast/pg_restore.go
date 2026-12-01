@@ -498,7 +498,12 @@ func restoreCTEConstant(ctx *format.RestoreCtx, value Node) error {
 		if v.FunctionType != CastFunction || v.Tp == nil {
 			return fmt.Errorf("%w: CTE cycle value", ErrUnsupportedRestore)
 		}
-		v.Tp.RestoreAsCastType(ctx)
+		if !nodePresent(v.Tp) || v.Tp.TypeCore() == nil {
+			return fmt.Errorf("invalid CTE cycle value type")
+		}
+		if err := v.Tp.Restore(ctx); err != nil {
+			return err
+		}
 		ctx.WritePlain(" ")
 		return v.Expr.Restore(ctx)
 	case ValueExpr:

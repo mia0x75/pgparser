@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/mia0x75/pgparser/ast"
 	"github.com/mia0x75/pgparser/postgres"
 	"github.com/mia0x75/pgparser/types"
 )
@@ -48,7 +49,7 @@ func pgTypeTp(name string) byte {
 	}
 }
 
-func newDataType(name string, flen, decimal int) *types.FieldType {
+func newDataType(name string, flen, decimal int) *ast.SyntaxTypeName {
 	tp := types.NewFieldType(pgTypeTp(name))
 	tp.PGName = []string{name}
 	if flen >= 0 {
@@ -63,7 +64,7 @@ func newDataType(name string, flen, decimal int) *types.FieldType {
 	if decimal >= 0 {
 		tp.Decimal = decimal
 	}
-	return tp
+	return ast.NewSyntaxTypeName(tp)
 }
 
 // PostgreSQL applies FORMAT options in order, so the last value wins.

@@ -24,10 +24,6 @@ type WindowSpecNode = pkast.WindowSpecNode
 // WindowSpec is the specification of a window.
 type WindowSpec struct {
 	pkast.BaseWindowSpec
-
-	PartitionBy *PartitionByClause
-	OrderBy     *OrderByClause
-	Frame       *FrameClause
 }
 
 // WindowSpecCore returns the shared window data without replacing this outer.
@@ -36,107 +32,6 @@ func (n *WindowSpec) WindowSpecCore() *pkast.BaseWindowSpec {
 		return nil
 	}
 	return &n.BaseWindowSpec
-}
-
-func (n *WindowSpec) syncSharedCore() {
-	if n == nil {
-		return
-	}
-	if n.PartitionBy == nil {
-		n.BaseWindowSpec.PartitionBy = nil
-	} else {
-		n.BaseWindowSpec.PartitionBy = n.PartitionBy
-	}
-	if n.OrderBy == nil {
-		n.BaseWindowSpec.OrderBy = nil
-	} else {
-		n.BaseWindowSpec.OrderBy = n.OrderBy
-	}
-	if n.Frame == nil {
-		n.BaseWindowSpec.Frame = nil
-	} else {
-		n.BaseWindowSpec.Frame = n.Frame
-	}
-}
-
-func (n *WindowSpec) syncDialectFields() bool {
-	if n.BaseWindowSpec.PartitionBy != nil {
-		clause, ok := n.BaseWindowSpec.PartitionBy.(*PartitionByClause)
-		if !ok || clause == nil {
-			return false
-		}
-		n.PartitionBy = clause
-	} else if n.PartitionBy != nil {
-		n.BaseWindowSpec.PartitionBy = n.PartitionBy
-	}
-	if n.BaseWindowSpec.OrderBy != nil {
-		clause, ok := n.BaseWindowSpec.OrderBy.(*OrderByClause)
-		if !ok || clause == nil {
-			return false
-		}
-		n.OrderBy = clause
-	} else if n.OrderBy != nil {
-		n.BaseWindowSpec.OrderBy = n.OrderBy
-	}
-	if n.BaseWindowSpec.Frame != nil {
-		clause, ok := n.BaseWindowSpec.Frame.(*FrameClause)
-		if !ok || clause == nil {
-			return false
-		}
-		n.Frame = clause
-	} else if n.Frame != nil {
-		n.BaseWindowSpec.Frame = n.Frame
-	}
-	return true
-}
-
-func (n *WindowSpec) reconcileDialectFields(
-	beforePartition *PartitionByClause,
-	beforePartitionCore pkast.WindowPartitionClauseNode,
-	beforeOrder *OrderByClause,
-	beforeOrderCore pkast.OrderByClauseNode,
-	beforeFrame *FrameClause,
-	beforeFrameCore pkast.WindowFrameClauseNode,
-) bool {
-	switch {
-	case n.PartitionBy != beforePartition && n.BaseWindowSpec.PartitionBy == beforePartitionCore:
-		n.BaseWindowSpec.PartitionBy = n.PartitionBy
-	case n.PartitionBy == beforePartition && n.BaseWindowSpec.PartitionBy != beforePartitionCore:
-		partition, ok := n.BaseWindowSpec.PartitionBy.(*PartitionByClause)
-		if !ok || partition == nil {
-			return false
-		}
-		n.PartitionBy = partition
-	case n.PartitionBy != nil && n.BaseWindowSpec.PartitionBy != n.PartitionBy:
-		return false
-	}
-
-	switch {
-	case n.OrderBy != beforeOrder && n.BaseWindowSpec.OrderBy == beforeOrderCore:
-		n.BaseWindowSpec.OrderBy = n.OrderBy
-	case n.OrderBy == beforeOrder && n.BaseWindowSpec.OrderBy != beforeOrderCore:
-		order, ok := n.BaseWindowSpec.OrderBy.(*OrderByClause)
-		if !ok || order == nil {
-			return false
-		}
-		n.OrderBy = order
-	case n.OrderBy != nil && n.BaseWindowSpec.OrderBy != n.OrderBy:
-		return false
-	}
-
-	switch {
-	case n.Frame != beforeFrame && n.BaseWindowSpec.Frame == beforeFrameCore:
-		n.BaseWindowSpec.Frame = n.Frame
-	case n.Frame == beforeFrame && n.BaseWindowSpec.Frame != beforeFrameCore:
-		frame, ok := n.BaseWindowSpec.Frame.(*FrameClause)
-		if !ok || frame == nil {
-			return false
-		}
-		n.Frame = frame
-	case n.Frame != nil && n.BaseWindowSpec.Frame != n.Frame:
-		return false
-	}
-	return true
 }
 
 // Restore implements Node interface.
@@ -159,6 +54,9 @@ func (n *WindowSpec) Restore(ctx *format.RestoreCtx) error {
 		sep = " "
 	}
 	if n.PartitionBy != nil {
+		if !nodePresent(n.PartitionBy) || n.PartitionBy.WindowPartitionClauseCore() == nil {
+			return errors.New("restore window spec: nil partition clause")
+		}
 		ctx.WritePlain(sep)
 		if err := n.PartitionBy.Restore(ctx); err != nil {
 			return errors.Annotate(err, "An error occurred while restore WindowSpec.PartitionBy")
@@ -166,6 +64,9 @@ func (n *WindowSpec) Restore(ctx *format.RestoreCtx) error {
 		sep = " "
 	}
 	if n.OrderBy != nil {
+		if !nodePresent(n.OrderBy) || n.OrderBy.OrderByClauseCore() == nil {
+			return errors.New("restore window spec: nil order by clause")
+		}
 		ctx.WritePlain(sep)
 		if err := n.OrderBy.Restore(ctx); err != nil {
 			return errors.Annotate(err, "An error occurred while restore WindowSpec.OrderBy")
@@ -173,6 +74,9 @@ func (n *WindowSpec) Restore(ctx *format.RestoreCtx) error {
 		sep = " "
 	}
 	if n.Frame != nil {
+		if !nodePresent(n.Frame) || n.Frame.WindowFrameClauseCore() == nil {
+			return errors.New("restore window spec: nil frame clause")
+		}
 		ctx.WritePlain(sep)
 		if err := n.Frame.Restore(ctx); err != nil {
 			return errors.Annotate(err, "An error occurred while restore WindowSpec.Frame")
@@ -181,6 +85,14 @@ func (n *WindowSpec) Restore(ctx *format.RestoreCtx) error {
 	ctx.WritePlain(")")
 
 	return ctx.Err()
+}
+
+func formatWindowNode(w io.Writer, n pkast.Node) {
+	if formatter, ok := n.(interface{ Format(io.Writer) }); ok {
+		formatter.Format(w)
+		return
+	}
+	_ = n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, w))
 }
 
 // Format formats the WindowSpec into a Writer.
@@ -200,19 +112,19 @@ func (n *WindowSpec) Format(w io.Writer) {
 		_, _ = fmt.Fprint(w, refName)
 		sep = " "
 	}
-	if n.PartitionBy != nil {
+	if nodePresent(n.PartitionBy) {
 		_, _ = fmt.Fprint(w, sep)
-		n.PartitionBy.Format(w)
+		formatWindowNode(w, n.PartitionBy)
 		sep = " "
 	}
-	if n.OrderBy != nil {
+	if nodePresent(n.OrderBy) {
 		_, _ = fmt.Fprint(w, sep)
-		n.OrderBy.Format(w)
+		formatWindowNode(w, n.OrderBy)
 		sep = " "
 	}
-	if n.Frame != nil {
+	if nodePresent(n.Frame) {
 		_, _ = fmt.Fprint(w, sep)
-		n.Frame.Format(w)
+		formatWindowNode(w, n.Frame)
 	}
 	_, _ = fmt.Fprint(w, ")")
 }
@@ -222,67 +134,63 @@ func (n *WindowSpec) Accept(v Visitor) (Node, bool) {
 	if n == nil {
 		return nil, false
 	}
-	if !n.syncDialectFields() {
-		return n, false
-	}
-	beforePartition := n.PartitionBy
-	beforePartitionCore := n.BaseWindowSpec.PartitionBy
-	beforeOrder := n.OrderBy
-	beforeOrderCore := n.BaseWindowSpec.OrderBy
-	beforeFrame := n.Frame
-	beforeFrameCore := n.BaseWindowSpec.Frame
 	newNode, skipChildren := v.Enter(n)
 	spec, ok := newNode.(*WindowSpec)
 	if !ok || spec == nil {
 		return newNode, false
 	}
 	n = spec
-	if !n.reconcileDialectFields(
-		beforePartition,
-		beforePartitionCore,
-		beforeOrder,
-		beforeOrderCore,
-		beforeFrame,
-		beforeFrameCore,
-	) {
-		return n, false
-	}
 	if skipChildren {
-		n.syncSharedCore()
 		return v.Leave(n)
 	}
 	if n.PartitionBy != nil {
+		if !nodePresent(n.PartitionBy) || n.PartitionBy.WindowPartitionClauseCore() == nil {
+			return n, false
+		}
 		node, ok := n.PartitionBy.Accept(v)
 		if !ok {
 			return n, false
 		}
-		n.PartitionBy = node.(*PartitionByClause)
-		n.PartitionBy.syncSharedCore()
+		clause, ok := node.(pkast.WindowPartitionClauseNode)
+		if !ok || !nodePresent(clause) || clause.WindowPartitionClauseCore() == nil {
+			return n, false
+		}
+		n.PartitionBy = clause
 	}
 	if n.OrderBy != nil {
+		if !nodePresent(n.OrderBy) || n.OrderBy.OrderByClauseCore() == nil {
+			return n, false
+		}
 		node, ok := n.OrderBy.Accept(v)
 		if !ok {
 			return n, false
 		}
-		n.OrderBy = node.(*OrderByClause)
+		clause, ok := node.(pkast.OrderByClauseNode)
+		if !ok || !nodePresent(clause) || clause.OrderByClauseCore() == nil {
+			return n, false
+		}
+		n.OrderBy = clause
 	}
 	if n.Frame != nil {
+		if !nodePresent(n.Frame) || n.Frame.WindowFrameClauseCore() == nil {
+			return n, false
+		}
 		node, ok := n.Frame.Accept(v)
 		if !ok {
 			return n, false
 		}
-		n.Frame = node.(*FrameClause)
+		clause, ok := node.(pkast.WindowFrameClauseNode)
+		if !ok || !nodePresent(clause) || clause.WindowFrameClauseCore() == nil {
+			return n, false
+		}
+		n.Frame = clause
 	}
-	n.syncSharedCore()
 	return v.Leave(n)
 }
 
 // PartitionByClause represents partition by clause.
 type PartitionByClause struct {
 	pkast.BaseWindowPartitionClause
-
-	// Items preserves the PostgreSQL-specific AST view.
-	Items []*OrderItem
 }
 
 // WindowPartitionClauseCore returns the shared partition data.
@@ -293,47 +201,6 @@ func (n *PartitionByClause) WindowPartitionClauseCore() *pkast.BaseWindowPartiti
 	return &n.BaseWindowPartitionClause
 }
 
-func (n *PartitionByClause) syncSharedCore() {
-	if n == nil {
-		return
-	}
-	if len(n.BaseWindowPartitionClause.Items) != len(n.Items) {
-		n.BaseWindowPartitionClause.Items = make([]pkast.WindowPartitionItemNode, len(n.Items))
-	}
-	for i, item := range n.Items {
-		if item == nil {
-			n.BaseWindowPartitionClause.Items[i] = nil
-			continue
-		}
-		shared, ok := n.BaseWindowPartitionClause.Items[i].(*PartitionItem)
-		if !ok || shared == nil {
-			shared = &PartitionItem{}
-			n.BaseWindowPartitionClause.Items[i] = shared
-		}
-		shared.Expr = item.Expr
-	}
-}
-
-func (n *PartitionByClause) syncDialectItems() bool {
-	if len(n.BaseWindowPartitionClause.Items) == 0 {
-		return true
-	}
-	if len(n.Items) != len(n.BaseWindowPartitionClause.Items) {
-		n.Items = make([]*OrderItem, len(n.BaseWindowPartitionClause.Items))
-	}
-	for i, item := range n.BaseWindowPartitionClause.Items {
-		shared, ok := item.(*PartitionItem)
-		if !ok || shared == nil {
-			return false
-		}
-		if n.Items[i] == nil {
-			n.Items[i] = &OrderItem{}
-		}
-		n.Items[i].Expr = shared.Expr
-	}
-	return true
-}
-
 // Restore implements Node interface.
 func (n *PartitionByClause) Restore(ctx *format.RestoreCtx) error {
 	if n == nil {
@@ -342,6 +209,9 @@ func (n *PartitionByClause) Restore(ctx *format.RestoreCtx) error {
 
 	ctx.WriteKeyword("PARTITION BY ")
 	for i, v := range n.Items {
+		if !nodePresent(v) || v.WindowPartitionItemCore() == nil {
+			return errors.Errorf("restore partition by item %d: nil item", i)
+		}
 		if i != 0 {
 			ctx.WritePlain(", ")
 		}
@@ -359,7 +229,7 @@ func (n *PartitionByClause) Format(w io.Writer) {
 		if i != 0 {
 			_, _ = fmt.Fprint(w, ", ")
 		}
-		v.Format(w)
+		formatWindowNode(w, v)
 	}
 }
 
@@ -374,24 +244,22 @@ func (n *PartitionByClause) Accept(v Visitor) (Node, bool) {
 		return newNode, false
 	}
 	n = clause
-	if !n.syncDialectItems() {
-		return n, false
-	}
 	if skipChildren {
-		n.syncSharedCore()
 		return v.Leave(n)
 	}
 	for i, val := range n.Items {
+		if !nodePresent(val) || val.WindowPartitionItemCore() == nil {
+			return n, false
+		}
 		node, ok := val.Accept(v)
 		if !ok {
 			return n, false
 		}
-		n.Items[i] = node.(*OrderItem)
-		shared := n.BaseWindowPartitionClause.Items[i]
-		if shared == nil || shared.WindowPartitionItemCore() == nil {
+		item, ok := node.(pkast.WindowPartitionItemNode)
+		if !ok || !nodePresent(item) || item.WindowPartitionItemCore() == nil {
 			return n, false
 		}
-		shared.WindowPartitionItemCore().Expr = n.Items[i].Expr
+		n.Items[i] = item
 	}
 	return v.Leave(n)
 }
@@ -413,7 +281,7 @@ func (n *PartitionItem) Restore(ctx *format.RestoreCtx) error {
 		return restoreNode(ctx, n)
 	}
 
-	if n == nil || n.Expr == nil {
+	if !nodePresent(n.Expr) {
 		return errors.New("restore partition item: missing expression")
 	}
 	if err := n.Expr.Restore(ctx); err != nil {
@@ -423,7 +291,7 @@ func (n *PartitionItem) Restore(ctx *format.RestoreCtx) error {
 }
 
 func (n *PartitionItem) Format(w io.Writer) {
-	if n != nil && n.Expr != nil {
+	if n != nil && nodePresent(n.Expr) {
 		FormatExpr(n.Expr, w)
 	}
 }
@@ -440,7 +308,7 @@ func (n *PartitionItem) Accept(v Visitor) (Node, bool) {
 	if skipChildren {
 		return v.Leave(item)
 	}
-	if item.Expr == nil {
+	if !nodePresent(item.Expr) {
 		return item, false
 	}
 	updated, ok := item.Expr.Accept(v)
@@ -448,7 +316,7 @@ func (n *PartitionItem) Accept(v Visitor) (Node, bool) {
 		return item, false
 	}
 	expr, ok := updated.(ExprNode)
-	if !ok || expr == nil {
+	if !ok || !nodePresent(expr) {
 		return item, false
 	}
 	item.Expr = expr

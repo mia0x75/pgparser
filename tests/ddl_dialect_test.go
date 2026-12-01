@@ -28,13 +28,14 @@ func TestCreateAsInlineBranches(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			stmt := mustParseOne(t, tc.sql).(*ast.CreateTableStmt)
-			if stmt.IfNotExists != tc.ifNotExists || stmt.Temporary != tc.temporary || stmt.Table.Relpersistence != tc.persistence {
+			table := stmt.Table.(*ast.TableName)
+			if stmt.IfNotExists != tc.ifNotExists || stmt.Temporary != tc.temporary || table.Relpersistence != tc.persistence {
 				t.Fatalf("unexpected CTAS flags: %#v", stmt)
 			}
-			if (stmt.Select != nil) != tc.query || stmt.Execute != tc.execute {
+			if (stmt.Query != nil) != tc.query || stmt.Execute != tc.execute {
 				t.Fatalf("unexpected CTAS source: %#v", stmt)
 			}
-			if stmt.Cols != nil || stmt.Constraints != nil || stmt.Inherits != nil || stmt.ReferTable != nil {
+			if stmt.Columns != nil || stmt.Constraints != nil || stmt.Inherits != nil || stmt.ReferTable != nil {
 				t.Fatalf("CTAS gained ordinary table fields: %#v", stmt)
 			}
 			if got, want := stmt.Span(), (loc.Span{Start: 0, End: loc.ByteOffset(len(tc.sql))}); got != want {
@@ -76,7 +77,7 @@ func TestCreateTablePilotPostgreSQL(t *testing.T) {
 			t.Fatalf("definition tail changed after Restore: %#v", reparsed)
 		}
 		ctas := mustParseOne(t, "CREATE TEMPORARY TABLE t (x) ON COMMIT DROP AS SELECT 1").(*ast.CreateTableStmt)
-		if ctas.OnCommit != ast.ONCOMMIT_NOOP || ctas.Select == nil {
+		if ctas.OnCommit != ast.ONCOMMIT_NOOP || ctas.Query == nil {
 			t.Fatalf("unexpected CTAS tail: %#v", ctas)
 		}
 	})
@@ -90,16 +91,16 @@ func TestCreateTablePilotPostgreSQL(t *testing.T) {
 	t.Run("ordinary and CTAS persistence", func(t *testing.T) {
 		ordinary := mustParseOne(t, "CREATE UNLOGGED TABLE IF NOT EXISTS t (id INT, LIKE src)").(*ast.CreateTableStmt)
 		ctas := mustParseOne(t, "CREATE UNLOGGED TABLE t AS SELECT 1").(*ast.CreateTableStmt)
-		if ordinary.Table.Relpersistence != 'u' || ctas.Table.Relpersistence != 'u' ||
-			ordinary.Temporary || !ctas.Temporary || ctas.Select == nil {
+		if ordinary.Table.(*ast.TableName).Relpersistence != 'u' || ctas.Table.(*ast.TableName).Relpersistence != 'u' ||
+			ordinary.Temporary || !ctas.Temporary || ctas.Query == nil {
 			t.Fatalf("unexpected ordinary and CTAS persistence: %#v / %#v", ordinary, ctas)
 		}
-		if !ordinary.IfNotExists || len(ordinary.Cols) != 1 || len(ordinary.LikeClauses) != 1 || ordinary.ReferTable != nil {
+		if !ordinary.IfNotExists || len(ordinary.Columns) != 1 || len(ordinary.LikeClauses) != 1 || ordinary.ReferTable != nil {
 			t.Fatalf("unexpected ordinary table definition: %#v", ordinary)
 		}
 
 		reparsed := mustParseOne(t, restoreString(t, ctas)).(*ast.CreateTableStmt)
-		if !reparsed.Temporary || reparsed.Table.Relpersistence != 'u' || reparsed.Select == nil {
+		if !reparsed.Temporary || reparsed.Table.(*ast.TableName).Relpersistence != 'u' || reparsed.Query == nil {
 			t.Fatalf("CTAS changed after Restore: %#v", reparsed)
 		}
 	})
@@ -119,14 +120,15 @@ func TestCreateTablePilotPostgreSQL(t *testing.T) {
 	})
 	t.Run("qualified name spans and repeated parameters", func(t *testing.T) {
 		stmt := mustParseOne(t, "CREATE TABLE s.表 (id INT)").(*ast.CreateTableStmt)
-		if got, want := stmt.Table.Name.Span, (loc.Span{Start: 13, End: 18}); got != want {
+		table := stmt.Table.(*ast.TableName)
+		if got, want := table.Name.Span, (loc.Span{Start: 13, End: 18}); got != want {
 			t.Fatalf("qualified table span = %v, want %v", got, want)
 		}
 		ctas := mustParseOne(t, "CREATE TABLE s.表 AS SELECT $2, $1, $2").(*ast.CreateTableStmt)
-		if got := ctas.Table.Name.Span; got != (loc.Span{}) {
+		if got := ctas.Table.(*ast.TableName).Name.Span; got != (loc.Span{}) {
 			t.Fatalf("qualified CTAS table span = %v, want the existing empty span", got)
 		}
-		fields := ctas.Select.(*ast.SelectStmt).Fields.Items
+		fields := ctas.Query.(*ast.SelectStmt).Fields.Items
 		want := []int{1, 0, 1}
 		if len(fields) != len(want) {
 			t.Fatalf("CTAS selected %d fields, want %d", len(fields), len(want))

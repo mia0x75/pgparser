@@ -144,7 +144,7 @@ func TestGrammarColumnReferenceAttributes(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			stmt := mustParseOne(t, "CREATE TABLE child (c int REFERENCES parent(id) "+tc.attributes+" NOT NULL)").(*ast.CreateTableStmt)
-			opts := stmt.Cols[0].Options
+			opts := stmt.Columns[0].(*ast.ColumnDef).Options
 			if len(opts) != 4 || opts[0].Tp != ast.ColumnOptionReference || opts[1].StrValue != tc.deferrable ||
 				opts[2].StrValue != tc.initially || opts[3].Tp != ast.ColumnOptionNotNull {
 				t.Fatalf("reference attributes or the following constraint were lost: %#v", opts)

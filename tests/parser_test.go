@@ -617,12 +617,12 @@ func TestParseSQLSequence(t *testing.T) {
 
 func TestParseSQLWithClause(t *testing.T) {
 	st := mustParseSelect(t, "WITH RECURSIVE t(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < 10) SELECT n FROM t;")
-	if st.With == nil || !st.With.IsRecursive || len(st.With.CTEs) != 1 {
+	if st.With == nil || !st.With.WithClauseCore().IsRecursive || len(st.With.WithClauseCore().CTEs) != 1 {
 		t.Fatalf("unexpected with clause: %#v", st.With)
 	}
-	cte, ok := st.With.CTEs[0].(*ast.CommonTableExpression)
+	cte, ok := st.With.WithClauseCore().CTEs[0].(*ast.CommonTableExpression)
 	if !ok {
-		t.Fatalf("unexpected cte type %T", st.With.CTEs[0])
+		t.Fatalf("unexpected cte type %T", st.With.WithClauseCore().CTEs[0])
 	}
 	if cte.Name.Name != "t" || len(cte.Columns) != 1 || cte.Columns[0].Name != "n" {
 		t.Fatalf("unexpected cte: %#v", cte)
@@ -777,7 +777,7 @@ func TestParseSQLMerge(t *testing.T) {
 
 func TestParseSQLWithDML(t *testing.T) {
 	ins, ok := mustParseOne(t, "WITH t AS (SELECT 1) INSERT INTO x SELECT * FROM t;").(*ast.InsertStmt)
-	if !ok || ins.With == nil || len(ins.With.CTEs) != 1 {
+	if !ok || ins.With == nil || len(ins.With.WithClauseCore().CTEs) != 1 {
 		t.Fatalf("unexpected with insert: %#v", ins)
 	}
 	upd, ok := mustParseOne(t, "WITH t AS (SELECT 1) UPDATE x SET a = 1 FROM t;").(*ast.UpdateStmt)
@@ -860,11 +860,12 @@ func TestParseSQLWindowAndNullsOrder(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected *ast.WindowFuncExpr, got %T", st.Fields.Items[0].Expr)
 	}
-	if w.Spec.PartitionBy == nil || w.Spec.OrderBy == nil || len(w.Spec.OrderBy.Items) != 1 {
+	order := w.Spec.OrderBy.OrderByClauseCore()
+	if w.Spec.PartitionBy == nil || order == nil || len(order.Items) != 1 {
 		t.Fatalf("unexpected window spec: %#v", w.Spec)
 	}
-	if orderItem(t, w.Spec.OrderBy.Items[0]).NullOrder != 2 || !orderItem(t, w.Spec.OrderBy.Items[0]).Desc {
-		t.Fatalf("unexpected null ordering: %#v", w.Spec.OrderBy.Items[0])
+	if orderItem(t, order.Items[0]).NullOrder != 2 || !orderItem(t, order.Items[0]).Desc {
+		t.Fatalf("unexpected null ordering: %#v", order.Items[0])
 	}
 }
 
@@ -898,11 +899,12 @@ func TestParseSQLCharacterVaryingSynonym(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected *ast.CreateTableStmt, got %T", stmt)
 	}
-	if len(ct.Cols) != 2 {
-		t.Fatalf("columns = %d, want 2", len(ct.Cols))
+	if len(ct.Columns) != 2 {
+		t.Fatalf("columns = %d, want 2", len(ct.Columns))
 	}
-	for i, col := range ct.Cols {
-		if got := col.Tp.String(); got != `"varchar"(20)` {
+	for i, col := range ct.Columns {
+		typeName := col.(*ast.ColumnDef).Type.(*ast.SyntaxTypeName)
+		if got := typeName.FieldType.String(); got != `"varchar"(20)` {
 			t.Fatalf("column %d type = %q, want varchar(20)", i, got)
 		}
 	}
@@ -913,7 +915,7 @@ func TestParseSQLCharacterVaryingSynonym(t *testing.T) {
 		if !ok {
 			t.Fatalf("field %d: expected cast, got %T", i, st.Fields.Items[i].Expr)
 		}
-		if fc.Tp == nil || fc.Tp.String() != `"varchar"(20)` {
+		if fc.Tp == nil || restoreNode(t, fc.Tp) != `"varchar"(20)` {
 			t.Fatalf("field %d: type = %#v, want varchar(20)", i, fc.Tp)
 		}
 	}
@@ -943,13 +945,14 @@ func TestParseSQLDistinctOnAndWindowFrame(t *testing.T) {
 	}
 	w := mustParseSelect(t, "SELECT SUM(amount) OVER (ORDER BY created_at ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) FROM t;")
 	wf, ok := w.Fields.Items[0].Expr.(*ast.WindowFuncExpr)
-	if !ok || wf.Spec.Frame == nil || wf.Spec.Frame.Type != ast.Rows {
+	if !ok || wf.Spec.Frame == nil || wf.Spec.Frame.WindowFrameClauseCore().Type != ast.Rows {
 		t.Fatalf("unexpected window frame: %#v", w.Fields.Items[0].Expr)
 	}
-	start := wf.Spec.Frame.Extent.Start.WindowFrameBoundCore()
-	end := wf.Spec.Frame.Extent.End.WindowFrameBoundCore()
+	frame := wf.Spec.Frame.WindowFrameClauseCore()
+	start := frame.Extent.Start.WindowFrameBoundCore()
+	end := frame.Extent.End.WindowFrameBoundCore()
 	if !start.Unbounded || end.Type != ast.CurrentRow {
-		t.Fatalf("unexpected frame extent: %#v", wf.Spec.Frame.Extent)
+		t.Fatalf("unexpected frame extent: %#v", frame.Extent)
 	}
 }
 
@@ -974,7 +977,7 @@ func TestParseSQLCreateIndexOptionsAndDefaults(t *testing.T) {
 		t.Fatalf("unexpected create index: %#v", idx)
 	}
 	ct, ok := mustParseOne(t, "CREATE TABLE t (id integer DEFAULT 1 NOT NULL, tags text[], created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP);").(*ast.CreateTableStmt)
-	if !ok || len(ct.Cols) != 3 {
+	if !ok || len(ct.Columns) != 3 {
 		t.Fatalf("unexpected create table: %#v", ct)
 	}
 }
@@ -1003,7 +1006,7 @@ func TestParseSQLDropBehaviorAndMaterialized(t *testing.T) {
 		t.Fatal("expected *ast.DropIndexStmt")
 	}
 	ins, ok := mustParseOne(t, "WITH x AS MATERIALIZED (SELECT 1) SELECT * FROM x;").(*ast.SelectStmt)
-	if !ok || ins.With == nil || len(ins.With.CTEs) != 1 {
+	if !ok || ins.With == nil || len(ins.With.WithClauseCore().CTEs) != 1 {
 		t.Fatalf("unexpected materialized CTE: %#v", ins)
 	}
 }
@@ -1089,8 +1092,8 @@ func TestParseSQLWithDMLAndCTEDML(t *testing.T) {
 	if !ok || sel.With == nil {
 		t.Fatalf("expected select with CTE, got %#v", sel)
 	}
-	if _, ok := sel.With.CTEs[0].CTECore().Query.(*ast.UpdateStmt); !ok {
-		t.Fatalf("expected update CTE query, got %T", sel.With.CTEs[0].CTECore().Query)
+	if _, ok := sel.With.WithClauseCore().CTEs[0].CTECore().Query.(*ast.UpdateStmt); !ok {
+		t.Fatalf("expected update CTE query, got %T", sel.With.WithClauseCore().CTEs[0].CTECore().Query)
 	}
 }
 
@@ -1196,12 +1199,12 @@ SELECT active_users.id, active_users.name
 FROM active_users
 WHERE active_users.id = $2;`)
 
-	if st.With == nil || len(st.With.CTEs) != 1 {
+	if st.With == nil || len(st.With.WithClauseCore().CTEs) != 1 {
 		t.Fatalf("expected 1 CTE, got %#v", st.With)
 	}
-	cte, ok := st.With.CTEs[0].CTECore().Query.(*ast.SelectStmt)
+	cte, ok := st.With.WithClauseCore().CTEs[0].CTECore().Query.(*ast.SelectStmt)
 	if !ok {
-		t.Fatalf("expected select CTE query, got %T", st.With.CTEs[0].CTECore().Query)
+		t.Fatalf("expected select CTE query, got %T", st.With.WithClauseCore().CTEs[0].CTECore().Query)
 	}
 	if len(cte.Fields.Items) != 2 {
 		t.Fatalf("expected 2 CTE fields, got %d", len(cte.Fields.Items))
@@ -1219,7 +1222,7 @@ WHERE active_users.id = $2;`)
 
 func TestParseSQLCTENestedTables(t *testing.T) {
 	st := mustParseSelect(t, `WITH ro AS (SELECT id FROM orders) SELECT * FROM ro JOIN customers c ON c.id = ro.id;`)
-	cte, ok := st.With.CTEs[0].CTECore().Query.(*ast.SelectStmt)
+	cte, ok := st.With.WithClauseCore().CTEs[0].CTECore().Query.(*ast.SelectStmt)
 	if !ok {
 		t.Fatal("expected select CTE query")
 	}
@@ -1240,9 +1243,9 @@ func TestParseSQLCTEUpdate(t *testing.T) {
     UPDATE users SET active = true WHERE id = $1 RETURNING id
 )
 SELECT * FROM updated_users;`)
-	upd, ok := st.With.CTEs[0].CTECore().Query.(*ast.UpdateStmt)
+	upd, ok := st.With.WithClauseCore().CTEs[0].CTECore().Query.(*ast.UpdateStmt)
 	if !ok {
-		t.Fatalf("expected update CTE query, got %T", st.With.CTEs[0].CTECore().Query)
+		t.Fatalf("expected update CTE query, got %T", st.With.WithClauseCore().CTEs[0].CTECore().Query)
 	}
 	if len(upd.Assignments) == 0 {
 		t.Fatal("expected SET clauses in CTE update")
@@ -1263,8 +1266,8 @@ func TestParseSQLCTETablesExtraction(t *testing.T) {
     SELECT payload FROM slow_smoke.unindexed WHERE payload LIKE $1
 )
 SELECT COUNT(*) FROM expanded e1 JOIN expanded e2 ON e2.payload >= e1.payload;`)
-	if len(st.With.CTEs) != 1 || st.With.CTEs[0].CTECore().Name.Name != "expanded" {
-		t.Fatalf("unexpected CTEs: %#v", st.With.CTEs)
+	if len(st.With.WithClauseCore().CTEs) != 1 || st.With.WithClauseCore().CTEs[0].CTECore().Name.Name != "expanded" {
+		t.Fatalf("unexpected CTEs: %#v", st.With.WithClauseCore().CTEs)
 	}
 	all := collectTables(st)
 	if !hasTable(all, "slow_smoke", "unindexed") {
@@ -1604,7 +1607,7 @@ func TestParseSQLExampleLibraryScenarios(t *testing.T) {
 	cte := mustParseSelect(t, `WITH ranked AS (
 		SELECT id, RANK() OVER (ORDER BY created_at) AS r FROM items
 	) SELECT * FROM ranked WHERE r <= 10;`)
-	if cte.With == nil || len(cte.With.CTEs) != 1 || cte.Where == nil {
+	if cte.With == nil || len(cte.With.WithClauseCore().CTEs) != 1 || cte.Where == nil {
 		t.Fatalf("unexpected CTE select: %#v", cte)
 	}
 	if all := collectTables(cte); !hasTable(all, "", "items") || !hasTable(all, "", "ranked") {
@@ -1647,7 +1650,7 @@ func TestParseSQLUpsertTargetAndActionWhere(t *testing.T) {
 	if oc.DoNothing || len(oc.UpdateList) != 1 || oc.TargetWhere == nil || oc.UpdateWhere == nil {
 		t.Fatalf("unexpected ON CONFLICT clause: %#v", oc)
 	}
-	if len(oc.IndexCols) != 1 || oc.IndexCols[0].Column.Name != "id" {
+	if len(oc.IndexCols) != 1 || len(oc.IndexCols[0].IndexKeyPartCore().Column.Parts) != 1 || oc.IndexCols[0].IndexKeyPartCore().Column.Parts[0].Name != "id" {
 		t.Fatalf("unexpected conflict target: %#v", oc.IndexCols)
 	}
 }
@@ -1684,7 +1687,7 @@ func TestParseSQLInsertOnConflictDoNothing(t *testing.T) {
 	if !oc.DoNothing || len(oc.UpdateList) != 0 || oc.TargetWhere == nil {
 		t.Fatalf("unexpected ON CONFLICT: %#v", oc)
 	}
-	if len(oc.IndexCols) != 1 || oc.IndexCols[0].Column.Name != "id" {
+	if len(oc.IndexCols) != 1 || len(oc.IndexCols[0].IndexKeyPartCore().Column.Parts) != 1 || oc.IndexCols[0].IndexKeyPartCore().Column.Parts[0].Name != "id" {
 		t.Fatalf("unexpected conflict target: %#v", oc.IndexCols)
 	}
 }
@@ -1735,7 +1738,7 @@ func TestParseSQLUserRoleAndPreparedStatements(t *testing.T) {
 	if !ok || st.Name.Name != "p" || len(st.Params) != 2 || st.Stmt == nil {
 		t.Fatalf("prepare = %#v", prep)
 	}
-	if st.Params[0].String() != `"int4"` || st.Params[1].String() != `"text"` {
+	if restoreNode(t, st.Params[0]) != `"int4"` || restoreNode(t, st.Params[1]) != `"text"` {
 		t.Fatalf("prepare params = %#v", st.Params)
 	}
 	if st, ok := mustParseOne(t, "EXECUTE p(1, 'x');").(*ast.ExecuteStmt); !ok || len(st.Args) != 2 {

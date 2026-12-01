@@ -16,7 +16,6 @@ import (
 	"github.com/mia0x75/pgparser/ast"
 	"github.com/mia0x75/pgparser/auth"
 	"github.com/mia0x75/pgparser/opcode"
-	"github.com/mia0x75/pgparser/types"
 )
 
 type yySymType struct {
@@ -33,8 +32,9 @@ type yySymType struct {
 	assignments            []*ast.Assignment
 	columnOptions          []*ast.ColumnOption
 	commonTableExpressions []ast.CTENode
-	fieldType              *types.FieldType
-	fieldTypes             []*types.FieldType
+	fieldType              *ast.SyntaxTypeName
+	fieldTypes             []ast.TypeNode
+	arrayBounds            []pkast.ArrayBound
 	groupClause            *GroupClause
 	identifier             lex.Ident
 	importQualification    *importQualification
@@ -17416,7 +17416,7 @@ yydefault:
 			}
 			if valuesStmt, ok := insertStmt.Query.(*ast.ValuesStmt); ok {
 				for _, row := range valuesStmt.Rows {
-					insertStmt.Values = append(insertStmt.Values, row.Items)
+					insertStmt.Values = append(insertStmt.Values, row.RowCore().Items)
 				}
 				insertStmt.Query = nil
 			}
@@ -18179,8 +18179,8 @@ yydefault:
 			stmt.Table = (*ast.TableName)(table)
 
 			stmt.Temporary = yyDollar[2].integerValue == 1
-			stmt.Cols, stmt.Constraints, stmt.LikeClauses = tableElements(yyDollar[6].list)
-			stmt.Table.Relpersistence = relpersistenceForTemp(yyDollar[2].integerValue)
+			stmt.Columns, stmt.Constraints, stmt.LikeClauses = tableElements(yyDollar[6].list)
+			stmt.Table.(*ast.TableName).Relpersistence = relpersistenceForTemp(yyDollar[2].integerValue)
 			stmt.Inherits = inheritTableNames(yyDollar[8].list)
 			stmt.PartitionBy = yyDollar[9].partitionSpecification
 			stmt.AccessMethod = yyDollar[10].text
@@ -18205,8 +18205,8 @@ yydefault:
 
 			stmt.Temporary = yyDollar[2].integerValue == 1
 			stmt.IfNotExists = true
-			stmt.Cols, stmt.Constraints, stmt.LikeClauses = tableElements(yyDollar[9].list)
-			stmt.Table.Relpersistence = relpersistenceForTemp(yyDollar[2].integerValue)
+			stmt.Columns, stmt.Constraints, stmt.LikeClauses = tableElements(yyDollar[9].list)
+			stmt.Table.(*ast.TableName).Relpersistence = relpersistenceForTemp(yyDollar[2].integerValue)
 			stmt.Inherits = inheritTableNames(yyDollar[11].list)
 			stmt.PartitionBy = yyDollar[12].partitionSpecification
 			stmt.AccessMethod = yyDollar[13].text
@@ -18230,8 +18230,8 @@ yydefault:
 			stmt.Table = (*ast.TableName)(table)
 
 			stmt.Temporary = yyDollar[2].integerValue == 1
-			stmt.Cols, stmt.Constraints, stmt.LikeClauses = tableElements(yyDollar[7].list)
-			stmt.Table.Relpersistence = relpersistenceForTemp(yyDollar[2].integerValue)
+			stmt.Columns, stmt.Constraints, stmt.LikeClauses = tableElements(yyDollar[7].list)
+			stmt.Table.(*ast.TableName).Relpersistence = relpersistenceForTemp(yyDollar[2].integerValue)
 			var referencedName ast.QualifiedName = syntaxName(syntaxIdents(yylex, yyDollar[6].list)...)
 
 			referencedTable := &ast.TableName{}
@@ -18259,8 +18259,8 @@ yydefault:
 
 			stmt.Temporary = yyDollar[2].integerValue == 1
 			stmt.IfNotExists = true
-			stmt.Cols, stmt.Constraints, stmt.LikeClauses = tableElements(yyDollar[10].list)
-			stmt.Table.Relpersistence = relpersistenceForTemp(yyDollar[2].integerValue)
+			stmt.Columns, stmt.Constraints, stmt.LikeClauses = tableElements(yyDollar[10].list)
+			stmt.Table.(*ast.TableName).Relpersistence = relpersistenceForTemp(yyDollar[2].integerValue)
 			var referencedName ast.QualifiedName = syntaxName(syntaxIdents(yylex, yyDollar[9].list)...)
 
 			referencedTable := &ast.TableName{}
@@ -18287,8 +18287,8 @@ yydefault:
 			stmt.Table = (*ast.TableName)(table)
 
 			stmt.Temporary = yyDollar[2].integerValue == 1
-			stmt.Cols, stmt.Constraints, stmt.LikeClauses = tableElements(yyDollar[8].list)
-			stmt.Table.Relpersistence = relpersistenceForTemp(yyDollar[2].integerValue)
+			stmt.Columns, stmt.Constraints, stmt.LikeClauses = tableElements(yyDollar[8].list)
+			stmt.Table.(*ast.TableName).Relpersistence = relpersistenceForTemp(yyDollar[2].integerValue)
 			var referencedName ast.QualifiedName = syntaxName(syntaxIdents(yylex, yyDollar[7].list)...)
 
 			referencedTable := &ast.TableName{}
@@ -18317,7 +18317,7 @@ yydefault:
 			stmt := &ast.CreateTableStmt{}
 			stmt.Temporary = yyDollar[2].integerValue != 0
 			stmt.Table = table
-			stmt.Select = query
+			stmt.Query = queryNodeOf(query)
 			yyVAL.node = stmt
 			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -18333,7 +18333,7 @@ yydefault:
 			stmt.Temporary = yyDollar[2].integerValue != 0
 			stmt.IfNotExists = true
 			stmt.Table = table
-			stmt.Select = query
+			stmt.Query = queryNodeOf(query)
 			yyVAL.node = stmt
 			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -18689,7 +18689,7 @@ yydefault:
 			column := &ast.ColumnDef{}
 			name := &ast.ColumnName{}
 			name.Name = yyDollar[1].text
-			column.Name = name
+			column.Name = nameFromString(name.Name)
 			column.Options = yyDollar[2].columnOptions
 			yyVAL.node = column
 			setSyntaxSpan(yyVAL.node, yyVAL.span)
@@ -18701,7 +18701,7 @@ yydefault:
 			column := &ast.ColumnDef{}
 			name := &ast.ColumnName{}
 			name.Name = yyDollar[1].text
-			column.Name = name
+			column.Name = nameFromString(name.Name)
 			column.Options = yyDollar[4].columnOptions
 			yyVAL.node = column
 			setSyntaxSpan(yyVAL.node, yyVAL.span)
@@ -18832,8 +18832,8 @@ yydefault:
 			column := &ast.ColumnDef{}
 			name := &ast.ColumnName{}
 			name.Name = yyDollar[1].text
-			column.Name = name
-			column.Tp = yyDollar[2].fieldType
+			column.Name = nameFromString(name.Name)
+			column.Type = yyDollar[2].fieldType
 			column.Options = yyDollar[3].columnOptions
 			yyVAL.node = column
 			setSyntaxSpan(yyVAL.node, yyVAL.span)
@@ -19026,7 +19026,7 @@ yydefault:
 
 			ref := &ast.ReferenceDef{}
 			ref.Table = tableNameFromList(names)
-			ref.IndexColNames = makeIndexColNameList(columns)
+			ref.Columns = makeIndexColNameList(columns)
 			ref.Match = byte(match)
 
 			if actions != nil {
@@ -19348,7 +19348,7 @@ yydefault:
 
 			ref := &ast.ReferenceDef{}
 			ref.Table = tableNameFromList(names)
-			ref.IndexColNames = makeIndexColNameList(columns)
+			ref.Columns = makeIndexColNameList(columns)
 			ref.Match = byte(match)
 
 			if actions != nil {
@@ -20014,7 +20014,7 @@ yydefault:
 		{
 
 			coldef := &ast.ColumnDef{}
-			coldef.Tp = yyDollar[5].fieldType
+			coldef.Type = yyDollar[5].fieldType
 
 			if yyDollar[6].node != nil {
 				existingOptions := coldef.Options
@@ -20080,7 +20080,7 @@ yydefault:
 		{
 
 			coldef := &ast.ColumnDef{}
-			coldef.Tp = yyDollar[7].fieldType
+			coldef.Type = yyDollar[7].fieldType
 
 			if yyDollar[8].node != nil {
 				existingOptions := coldef.Options
@@ -20103,7 +20103,7 @@ yydefault:
 		{
 
 			coldef := &ast.ColumnDef{}
-			coldef.Tp = yyDollar[5].fieldType
+			coldef.Type = yyDollar[5].fieldType
 
 			if yyDollar[6].node != nil {
 				existingOptions := coldef.Options
@@ -20127,7 +20127,7 @@ yydefault:
 		{
 
 			coldef := &ast.ColumnDef{}
-			coldef.Tp = yyDollar[7].fieldType
+			coldef.Type = yyDollar[7].fieldType
 
 			if yyDollar[8].node != nil {
 				existingOptions := coldef.Options
@@ -20151,7 +20151,7 @@ yydefault:
 		{
 
 			coldef := &ast.ColumnDef{}
-			coldef.Tp = yyDollar[4].fieldType
+			coldef.Type = yyDollar[4].fieldType
 
 			if yyDollar[5].node != nil {
 				existingOptions := coldef.Options
@@ -20174,7 +20174,7 @@ yydefault:
 		{
 
 			coldef := &ast.ColumnDef{}
-			coldef.Tp = yyDollar[6].fieldType
+			coldef.Type = yyDollar[6].fieldType
 
 			if yyDollar[7].node != nil {
 				existingOptions := coldef.Options
@@ -20197,7 +20197,7 @@ yydefault:
 		{
 
 			coldef := &ast.ColumnDef{}
-			coldef.Tp = yyDollar[6].fieldType
+			coldef.Type = yyDollar[6].fieldType
 
 			if yyDollar[7].node != nil {
 				existingOptions := coldef.Options
@@ -20270,7 +20270,7 @@ yydefault:
 		{
 
 			coldef := &ast.ColumnDef{}
-			coldef.Tp = yyDollar[4].fieldType
+			coldef.Type = yyDollar[4].fieldType
 
 			if yyDollar[5].node != nil {
 				existingOptions := coldef.Options
@@ -23105,15 +23105,23 @@ yydefault:
 	case 636:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
+			name := syntaxName(append([]lex.Ident{syntaxIdent(yylex, yyDollar[1].text, yyS[yypt-3].span)}, syntaxIdents(yylex, yyDollar[2].list)...)...)
 			yyVAL.fieldType = typeNameFromList(prependList(&ast.String{Str: yyDollar[1].text}, yyDollar[2].list))
-			yyVAL.fieldType.PGPercentType = true
+			yyVAL.fieldType.Name = name
+			yyVAL.fieldType.SetSpan(yyVAL.span)
+			yyVAL.fieldType.FieldType.PGPercentType = true
+			yyVAL.fieldType.PercentType = true
 		}
 	case 637:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
+			name := syntaxName(append([]lex.Ident{syntaxIdent(yylex, yyDollar[2].text, yyS[yypt-3].span)}, syntaxIdents(yylex, yyDollar[3].list)...)...)
 			yyVAL.fieldType = typeNameFromList(prependList(&ast.String{Str: yyDollar[2].text}, yyDollar[3].list))
-			yyVAL.fieldType.PGPercentType = true
-			yyVAL.fieldType.PGSetOf = true
+			yyVAL.fieldType.Name = name
+			yyVAL.fieldType.SetSpan(yyVAL.span)
+			yyVAL.fieldType.FieldType.PGPercentType = true
+			yyVAL.fieldType.FieldType.PGSetOf = true
+			yyVAL.fieldType.PercentType, yyVAL.fieldType.SetOf = true, true
 		}
 	case 638:
 		yyDollar = yyS[yypt-1 : yypt+1]
@@ -23263,7 +23271,7 @@ yydefault:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 
-			var tp *types.FieldType = yyDollar[3].fieldType
+			var tp ast.TypeNode = yyDollar[3].fieldType
 
 			dataType := &ast.DataType{}
 			dataType.Type = tp
@@ -23276,7 +23284,7 @@ yydefault:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
 
-			var tp *types.FieldType = yyDollar[5].fieldType
+			var tp ast.TypeNode = yyDollar[5].fieldType
 
 			dataType := &ast.DataType{}
 			dataType.Type = tp
@@ -26185,7 +26193,7 @@ yydefault:
 		{
 
 			var name string = "as"
-			var tp *types.FieldType = yyDollar[2].fieldType
+			var tp ast.TypeNode = yyDollar[2].fieldType
 
 			dataType := &ast.DataType{}
 			dataType.Type = tp
@@ -26774,8 +26782,8 @@ yydefault:
 			coldef := &ast.ColumnDef{}
 			name := &ast.ColumnName{}
 			name.Name = yyDollar[3].text
-			coldef.Name = name
-			coldef.Tp = yyDollar[7].fieldType
+			coldef.Name = nameFromString(name.Name)
+			coldef.Type = yyDollar[7].fieldType
 
 			if yyDollar[8].node != nil {
 				existingOptions := coldef.Options
@@ -26802,8 +26810,8 @@ yydefault:
 			coldef := &ast.ColumnDef{}
 			name := &ast.ColumnName{}
 			name.Name = yyDollar[3].text
-			coldef.Name = name
-			coldef.Tp = yyDollar[5].fieldType
+			coldef.Name = nameFromString(name.Name)
+			coldef.Type = yyDollar[5].fieldType
 
 			if yyDollar[6].node != nil {
 				existingOptions := coldef.Options
@@ -26830,8 +26838,8 @@ yydefault:
 			column := &ast.ColumnDef{}
 			name := &ast.ColumnName{}
 			name.Name = yyDollar[1].text
-			column.Name = name
-			column.Tp = yyDollar[2].fieldType
+			column.Name = nameFromString(name.Name)
+			column.Type = yyDollar[2].fieldType
 
 			if yyDollar[3].node != nil {
 				existingOptions := column.Options
@@ -27107,7 +27115,7 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 
-			var tp *types.FieldType = yyDollar[1].fieldType
+			var tp ast.TypeNode = yyDollar[1].fieldType
 
 			dataType := &ast.DataType{}
 			dataType.Type = tp
@@ -27732,7 +27740,7 @@ yydefault:
 			stmt := &ast.ValuesStmt{}
 			row := &ast.RowExpr{}
 			row.Items = yyDollar[3].expressions
-			stmt.Rows = []*ast.RowExpr{row}
+			stmt.Rows = []pkast.RowNode{row}
 			yyVAL.node = stmt
 			setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -29360,7 +29368,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -29378,7 +29386,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -29396,7 +29404,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -29414,7 +29422,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -29432,7 +29440,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -29450,7 +29458,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -29468,7 +29476,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -29486,7 +29494,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -29504,7 +29512,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -29522,7 +29530,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -29540,7 +29548,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -29558,7 +29566,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -29640,7 +29648,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -29658,7 +29666,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -29673,7 +29681,7 @@ yydefault:
 			var op opcode.Op = opcode.Not
 			var v ast.ExprNode = yyDollar[2].expression
 			expr := &ast.UnaryOperationExpr{}
-			expr.Op = op
+			expr.BaseUnaryExpr.Op = pkast.Operator(op)
 			expr.BaseUnaryExpr.Expr = v
 			yyVAL.expression = (*ast.UnaryOperationExpr)(expr)
 			setSyntaxSpan(yyVAL.expression, yyVAL.span)
@@ -29685,7 +29693,7 @@ yydefault:
 			var op opcode.Op = opcode.Not
 			var v ast.ExprNode = yyDollar[2].expression
 			expr := &ast.UnaryOperationExpr{}
-			expr.Op = op
+			expr.BaseUnaryExpr.Op = pkast.Operator(op)
 			expr.BaseUnaryExpr.Expr = v
 			yyVAL.expression = (*ast.UnaryOperationExpr)(expr)
 			setSyntaxSpan(yyVAL.expression, yyVAL.span)
@@ -29936,7 +29944,7 @@ yydefault:
 			var v ast.ExprNode = xmlExpr
 
 			expr := &ast.UnaryOperationExpr{}
-			expr.Op = op
+			expr.BaseUnaryExpr.Op = pkast.Operator(op)
 			expr.BaseUnaryExpr.Expr = v
 			yyVAL.expression = (*ast.UnaryOperationExpr)(expr)
 			setSyntaxSpan(yyVAL.expression, yyVAL.span)
@@ -29966,7 +29974,7 @@ yydefault:
 			var v ast.ExprNode = jsonIsPredicate
 
 			expr := &ast.UnaryOperationExpr{}
-			expr.Op = op
+			expr.BaseUnaryExpr.Op = pkast.Operator(op)
 			expr.BaseUnaryExpr.Expr = v
 			yyVAL.expression = (*ast.UnaryOperationExpr)(expr)
 			setSyntaxSpan(yyVAL.expression, yyVAL.span)
@@ -30016,7 +30024,7 @@ yydefault:
 			var v ast.ExprNode = (*ast.FuncCallExpr)(funcCallExpr)
 
 			expr := &ast.UnaryOperationExpr{}
-			expr.Op = op
+			expr.BaseUnaryExpr.Op = pkast.Operator(op)
 			expr.BaseUnaryExpr.Expr = v
 			yyVAL.expression = (*ast.UnaryOperationExpr)(expr)
 			setSyntaxSpan(yyVAL.expression, yyVAL.span)
@@ -30066,7 +30074,7 @@ yydefault:
 			var v ast.ExprNode = (*ast.FuncCallExpr)(funcCallExpr)
 
 			expr := &ast.UnaryOperationExpr{}
-			expr.Op = op
+			expr.BaseUnaryExpr.Op = pkast.Operator(op)
 			expr.BaseUnaryExpr.Expr = v
 			yyVAL.expression = (*ast.UnaryOperationExpr)(expr)
 			setSyntaxSpan(yyVAL.expression, yyVAL.span)
@@ -30486,7 +30494,7 @@ yydefault:
 		{
 
 			var operand ast.ExprNode = yyDollar[1].expression
-			var tp *types.FieldType = yyDollar[3].fieldType
+			var tp ast.TypeNode = yyDollar[3].fieldType
 			expr := &ast.FuncCastExpr{}
 			expr.Expr = operand
 			expr.Tp = tp
@@ -30715,7 +30723,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -30733,7 +30741,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -30751,7 +30759,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -30769,7 +30777,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -30787,7 +30795,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -30805,7 +30813,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -30823,7 +30831,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -30841,7 +30849,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -30859,7 +30867,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -30877,7 +30885,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -30895,7 +30903,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -30913,7 +30921,7 @@ yydefault:
 			var resultSpan loc.Span = yyVAL.span
 
 			expr := &ast.BinaryOperationExpr{}
-			expr.Op = op
+			expr.BaseBinaryExpr.Op = pkast.Operator(op)
 			expr.BaseBinaryExpr.Left = left
 			expr.BaseBinaryExpr.Right = right
 
@@ -30998,7 +31006,7 @@ yydefault:
 			var v ast.ExprNode = xmlExpr
 
 			expr := &ast.UnaryOperationExpr{}
-			expr.Op = op
+			expr.BaseUnaryExpr.Op = pkast.Operator(op)
 			expr.BaseUnaryExpr.Expr = v
 			yyVAL.expression = (*ast.UnaryOperationExpr)(expr)
 			setSyntaxSpan(yyVAL.expression, yyVAL.span)
@@ -31008,7 +31016,7 @@ yydefault:
 		{
 
 			var operand ast.ExprNode = yyDollar[1].expression
-			var tp *types.FieldType = yyDollar[3].fieldType
+			var tp ast.TypeNode = yyDollar[3].fieldType
 			expr := &ast.FuncCastExpr{}
 			expr.Expr = operand
 			expr.Tp = tp
@@ -31159,10 +31167,8 @@ yydefault:
 				var spec *ast.WindowSpec = yyDollar[4].node.(*ast.WindowSpec)
 
 				windowExpr := &ast.WindowFuncExpr{}
-				windowExpr.F = nameString(sourceCall.Name)
-				windowExpr.Args = sourceCall.Args
+				windowExpr.BaseCallExpr = sourceCall.BaseCallExpr
 				windowExpr.Star = sourceCall.Star
-				windowExpr.FnNameParts = nameStrings(sourceCall.Name)
 				windowExpr.Distinct = sourceCall.Distinct
 				windowExpr.OrderBy = sourceCall.OrderBy
 				windowExpr.Filter = sourceCall.Filter
@@ -31175,9 +31181,7 @@ yydefault:
 
 			} else if callExpr.WithinGroup != nil || callExpr.Filter != nil || isAggregateName(nameString(callExpr.Name)) {
 				aggregateExpr := &ast.AggregateFuncExpr{}
-				aggregateExpr.FnNameParts = nameStrings(callExpr.Name)
-				aggregateExpr.F = nameString(callExpr.Name)
-				aggregateExpr.Args = callExpr.Args
+				aggregateExpr.BaseCallExpr = callExpr.BaseCallExpr
 				aggregateExpr.Filter = callExpr.Filter
 				aggregateExpr.WithinGroup = callExpr.WithinGroup
 				aggregateExpr.OrderBy = callExpr.OrderBy
@@ -31313,15 +31317,12 @@ yydefault:
 
 			if yyDollar[3].expressions != nil {
 				windowSpec.PartitionBy = windowPartitionClauseFromExprs(yyDollar[3].expressions)
-				windowSpec.BaseWindowSpec.PartitionBy = windowSpec.PartitionBy
 			}
 			if yyDollar[4].node != nil {
 				windowSpec.OrderBy = yyDollar[4].node.(*ast.OrderByClause)
-				windowSpec.BaseWindowSpec.OrderBy = windowSpec.OrderBy
 			}
 			if yyDollar[5].node != nil {
 				windowSpec.Frame = yyDollar[5].node.(*ast.FrameClause)
-				windowSpec.BaseWindowSpec.Frame = windowSpec.Frame
 			}
 			yyVAL.node = windowSpec
 			setSyntaxSpan(yyVAL.node, yyVAL.span)
@@ -31958,7 +31959,7 @@ yydefault:
 		{
 
 			var arg ast.ExprNode = yyDollar[3].expression
-			var tp *types.FieldType = yyDollar[5].fieldType
+			var tp ast.TypeNode = yyDollar[5].fieldType
 
 			funcCastExpr := &ast.FuncCastExpr{}
 			funcCastExpr.Expr = arg
@@ -33612,7 +33613,9 @@ yydefault:
 		{
 
 			var operand ast.ExprNode = ast.NewValueExpr(yyDollar[2].text)
-			var tp *types.FieldType = typeNameFromList(yyDollar[1].list)
+			tp := typeNameFromList(yyDollar[1].list)
+			tp.Name = syntaxName(syntaxIdents(yylex, yyDollar[1].list)...)
+			tp.SetSpan(yyS[yypt-1].span)
 			expr := &ast.FuncCastExpr{}
 			expr.Expr = operand
 			expr.Tp = tp
@@ -33632,7 +33635,9 @@ yydefault:
 				yylex.Error(err.Error())
 			}
 			var operand ast.ExprNode = ast.NewValueExpr(yyDollar[6].text)
-			var fieldType *types.FieldType = tp
+			tp.Name = syntaxName(syntaxIdents(yylex, yyDollar[1].list)...)
+			tp.SetSpan(loc.Cover(yyS[yypt-5].span, yyS[yypt-1].span))
+			var fieldType ast.TypeNode = tp
 			expr := &ast.FuncCastExpr{}
 			expr.Expr = operand
 			expr.Tp = fieldType
@@ -33645,7 +33650,7 @@ yydefault:
 		{
 
 			var operand ast.ExprNode = ast.NewValueExpr(yyDollar[2].text)
-			var tp *types.FieldType = yyDollar[1].fieldType
+			var tp ast.TypeNode = yyDollar[1].fieldType
 			expr := &ast.FuncCastExpr{}
 			expr.Expr = operand
 			expr.Tp = tp
@@ -33659,7 +33664,7 @@ yydefault:
 
 			setIntervalFields(yyDollar[1].fieldType, yyDollar[3].list)
 			var operand ast.ExprNode = ast.NewValueExpr(yyDollar[2].text)
-			var tp *types.FieldType = yyDollar[1].fieldType
+			var tp ast.TypeNode = yyDollar[1].fieldType
 			expr := &ast.FuncCastExpr{}
 			expr.Expr = operand
 			expr.Tp = tp
@@ -33671,9 +33676,10 @@ yydefault:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
 
-			yyDollar[1].fieldType.PGModifiers = []string{fmt.Sprint(yyDollar[3].integerValue)}
+			yyDollar[1].fieldType.FieldType.PGModifiers = []string{fmt.Sprint(yyDollar[3].integerValue)}
+			yyDollar[1].fieldType.Modifiers = []ast.ExprNode{syntaxLiteral(yylex, pkast.LiteralInteger, fmt.Sprint(yyDollar[3].integerValue), yyS[yypt-2].span)}
 			var operand ast.ExprNode = ast.NewValueExpr(yyDollar[5].text)
-			var tp *types.FieldType = yyDollar[1].fieldType
+			var tp ast.TypeNode = yyDollar[1].fieldType
 			expr := &ast.FuncCastExpr{}
 			expr.Expr = operand
 			expr.Tp = tp
@@ -33819,58 +33825,70 @@ yydefault:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.fieldType = yyDollar[1].fieldType
-			yyVAL.fieldType.PGArrayBounds = arrayBounds(yyDollar[2].list)
+			yyVAL.fieldType.ArrayBounds = yyDollar[2].arrayBounds
+			yyVAL.fieldType.FieldType.PGArrayBounds = arrayBounds(yyDollar[2].arrayBounds)
+			setTypeSyntax(yylex, yyVAL.fieldType, yyVAL.span, yyS[yypt-1].span)
 		}
 	case 1676:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.fieldType = yyDollar[2].fieldType
-			yyVAL.fieldType.PGArrayBounds = arrayBounds(yyDollar[3].list)
-			yyVAL.fieldType.PGSetOf = true
+			yyVAL.fieldType.ArrayBounds = yyDollar[3].arrayBounds
+			yyVAL.fieldType.FieldType.PGArrayBounds = arrayBounds(yyDollar[3].arrayBounds)
+			yyVAL.fieldType.FieldType.PGSetOf = true
+			yyVAL.fieldType.SetOf = true
+			setTypeSyntax(yylex, yyVAL.fieldType, yyVAL.span, yyS[yypt-1].span)
 		}
 	case 1677:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
 			yyVAL.fieldType = yyDollar[1].fieldType
-			yyVAL.fieldType.PGArrayBounds = []int64{yyDollar[4].integerValue}
+			yyVAL.fieldType.FieldType.PGArrayBounds = []int64{yyDollar[4].integerValue}
+			yyVAL.fieldType.ArrayBounds = []pkast.ArrayBound{syntaxArrayBound(yylex, yyDollar[4].integerValue, loc.Cover(yyS[yypt-2].span, yyS[yypt].span), yyS[yypt-1].span)}
+			setTypeSyntax(yylex, yyVAL.fieldType, yyVAL.span, yyS[yypt-4].span)
 		}
 	case 1678:
 		yyDollar = yyS[yypt-6 : yypt+1]
 		{
 			yyVAL.fieldType = yyDollar[2].fieldType
-			yyVAL.fieldType.PGArrayBounds = []int64{yyDollar[5].integerValue}
-			yyVAL.fieldType.PGSetOf = true
+			yyVAL.fieldType.FieldType.PGArrayBounds = []int64{yyDollar[5].integerValue}
+			yyVAL.fieldType.ArrayBounds = []pkast.ArrayBound{syntaxArrayBound(yylex, yyDollar[5].integerValue, loc.Cover(yyS[yypt-2].span, yyS[yypt].span), yyS[yypt-1].span)}
+			yyVAL.fieldType.FieldType.PGSetOf = true
+			yyVAL.fieldType.SetOf = true
+			setTypeSyntax(yylex, yyVAL.fieldType, yyVAL.span, yyS[yypt-4].span)
 		}
 	case 1679:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.fieldType = yyDollar[1].fieldType
-			yyVAL.fieldType.PGArrayBounds = []int64{-1}
+			yyVAL.fieldType.FieldType.PGArrayBounds = []int64{-1}
+			yyVAL.fieldType.ArrayBounds = []pkast.ArrayBound{{Span: yyS[yypt].span}}
+			setTypeSyntax(yylex, yyVAL.fieldType, yyVAL.span, yyS[yypt-1].span)
 		}
 	case 1680:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.fieldType = yyDollar[2].fieldType
-			yyVAL.fieldType.PGArrayBounds = []int64{-1}
-			yyVAL.fieldType.PGSetOf = true
+			yyVAL.fieldType.FieldType.PGArrayBounds = []int64{-1}
+			yyVAL.fieldType.ArrayBounds = []pkast.ArrayBound{{Span: yyS[yypt].span}}
+			yyVAL.fieldType.FieldType.PGSetOf = true
+			yyVAL.fieldType.SetOf = true
+			setTypeSyntax(yylex, yyVAL.fieldType, yyVAL.span, yyS[yypt-1].span)
 		}
 	case 1681:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
-			yyVAL.list = appendList(yyDollar[1].list, &ast.Integer{Ival: -1})
-			setSyntaxSpan(yyVAL.list, yyVAL.span)
+			yyVAL.arrayBounds = append(yyDollar[1].arrayBounds, syntaxArrayBound(yylex, -1, loc.Cover(yyS[yypt-1].span, yyS[yypt].span), loc.InvalidSpan()))
 		}
 	case 1682:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
-			yyVAL.list = appendList(yyDollar[1].list, &ast.Integer{Ival: yyDollar[3].integerValue})
-			setSyntaxSpan(yyVAL.list, yyVAL.span)
+			yyVAL.arrayBounds = append(yyDollar[1].arrayBounds, syntaxArrayBound(yylex, yyDollar[3].integerValue, loc.Cover(yyS[yypt-2].span, yyS[yypt].span), yyS[yypt-1].span))
 		}
 	case 1683:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
-			yyVAL.list = nil
-			setSyntaxSpan(yyVAL.list, yyVAL.span)
+			yyVAL.arrayBounds = nil
 		}
 	case 1684:
 		yyDollar = yyS[yypt-1 : yypt+1]
@@ -33907,7 +33925,8 @@ yydefault:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.fieldType = yyDollar[1].fieldType
-			yyVAL.fieldType.PGModifiers = []string{fmt.Sprint(yyDollar[3].integerValue)}
+			yyVAL.fieldType.FieldType.PGModifiers = []string{fmt.Sprint(yyDollar[3].integerValue)}
+			yyVAL.fieldType.Modifiers = []ast.ExprNode{syntaxLiteral(yylex, pkast.LiteralInteger, fmt.Sprint(yyDollar[3].integerValue), yyS[yypt-1].span)}
 		}
 	case 1691:
 		yyDollar = yyS[yypt-1 : yypt+1]
@@ -33924,6 +33943,7 @@ yydefault:
 		{
 			flen, dec := typeModifiers(yyDollar[2].expressions, yylex)
 			yyVAL.fieldType = newDataType(yyDollar[1].text, flen, dec)
+			yyVAL.fieldType.Name = syntaxName(syntaxIdent(yylex, yyDollar[1].text, yyS[yypt-1].span))
 			if err := setTypeModifiers(yyVAL.fieldType, yyDollar[2].expressions); err != nil {
 				yylex.Error(err.Error())
 			}
@@ -33933,7 +33953,8 @@ yydefault:
 		{
 			flen, dec := typeModifiers(yyDollar[4].expressions, yylex)
 			yyVAL.fieldType = newDataType(yyDollar[1].text+"."+yyDollar[3].text, flen, dec)
-			yyVAL.fieldType.PGName = []string{yyDollar[1].text, yyDollar[3].text}
+			yyVAL.fieldType.FieldType.PGName = []string{yyDollar[1].text, yyDollar[3].text}
+			yyVAL.fieldType.Name = syntaxName(syntaxIdent(yylex, yyDollar[1].text, yyS[yypt-3].span), syntaxIdent(yylex, yyDollar[3].text, yyS[yypt-1].span))
 			if err := setTypeModifiers(yyVAL.fieldType, yyDollar[4].expressions); err != nil {
 				yylex.Error(err.Error())
 			}
@@ -33977,6 +33998,10 @@ yydefault:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.fieldType = yyDollar[2].fieldType
+			if len(yyVAL.fieldType.Modifiers) != 0 {
+				yyVAL.fieldType.Name = ast.QualifiedName{}
+				yyVAL.fieldType.Keywords = []string{"FLOAT"}
+			}
 		}
 	case 1703:
 		yyDollar = yyS[yypt-2 : yypt+1]
@@ -34018,6 +34043,7 @@ yydefault:
 			} else {
 				yyVAL.fieldType = newDataType("float8", -1, -1)
 			}
+			yyVAL.fieldType.Modifiers = []ast.ExprNode{syntaxLiteral(yylex, pkast.LiteralInteger, fmt.Sprint(yyDollar[2].integerValue), yyS[yypt-1].span)}
 		}
 	case 1708:
 		yyDollar = yyS[yypt-0 : yypt+1]
@@ -34032,6 +34058,7 @@ yydefault:
 			} else {
 				yyVAL.fieldType = newDataType("bpchar", int(yyDollar[4].integerValue), -1)
 			}
+			yyVAL.fieldType.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	case 1710:
 		yyDollar = yyS[yypt-2 : yypt+1]
@@ -34050,6 +34077,7 @@ yydefault:
 			} else {
 				yyVAL.fieldType = newDataType("bpchar", int(yyDollar[4].integerValue), -1)
 			}
+			yyVAL.fieldType.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	case 1712:
 		yyDollar = yyS[yypt-2 : yypt+1]
@@ -34068,6 +34096,7 @@ yydefault:
 			} else {
 				yyVAL.fieldType = newDataType("bpchar", int(yyDollar[5].integerValue), -1)
 			}
+			yyVAL.fieldType.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	case 1714:
 		yyDollar = yyS[yypt-3 : yypt+1]
@@ -34086,6 +34115,7 @@ yydefault:
 			} else {
 				yyVAL.fieldType = newDataType("bpchar", int(yyDollar[5].integerValue), -1)
 			}
+			yyVAL.fieldType.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	case 1716:
 		yyDollar = yyS[yypt-3 : yypt+1]
@@ -34104,6 +34134,7 @@ yydefault:
 			} else {
 				yyVAL.fieldType = newDataType("bpchar", int(yyDollar[4].integerValue), -1)
 			}
+			yyVAL.fieldType.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	case 1718:
 		yyDollar = yyS[yypt-2 : yypt+1]
@@ -34118,6 +34149,7 @@ yydefault:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.fieldType = newDataType("varchar", int(yyDollar[3].integerValue), -1)
+			yyVAL.fieldType.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	case 1720:
 		yyDollar = yyS[yypt-1 : yypt+1]
@@ -34170,26 +34202,31 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.fieldType = yyDollar[1].fieldType
+			setTypeSyntax(yylex, yyVAL.fieldType, yyVAL.span, yyS[yypt].span)
 		}
 	case 1728:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.fieldType = yyDollar[1].fieldType
+			setTypeSyntax(yylex, yyVAL.fieldType, yyVAL.span, yyS[yypt].span)
 		}
 	case 1729:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.fieldType = yyDollar[1].fieldType
+			setTypeSyntax(yylex, yyVAL.fieldType, yyVAL.span, yyS[yypt].span)
 		}
 	case 1730:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.fieldType = yyDollar[1].fieldType
+			setTypeSyntax(yylex, yyVAL.fieldType, yyVAL.span, yyS[yypt].span)
 		}
 	case 1731:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.fieldType = newDataType("json", -1, -1)
+			setTypeSyntax(yylex, yyVAL.fieldType, yyVAL.span, yyS[yypt].span)
 		}
 	case 1732:
 		yyDollar = yyS[yypt-1 : yypt+1]
@@ -34210,6 +34247,7 @@ yydefault:
 			} else {
 				yyVAL.fieldType = newDataType("bpchar", int(yyDollar[4].integerValue), -1)
 			}
+			yyVAL.fieldType.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	case 1735:
 		yyDollar = yyS[yypt-2 : yypt+1]
@@ -34228,6 +34266,7 @@ yydefault:
 			} else {
 				yyVAL.fieldType = newDataType("bpchar", int(yyDollar[4].integerValue), -1)
 			}
+			yyVAL.fieldType.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	case 1737:
 		yyDollar = yyS[yypt-2 : yypt+1]
@@ -34246,6 +34285,7 @@ yydefault:
 			} else {
 				yyVAL.fieldType = newDataType("bpchar", int(yyDollar[5].integerValue), -1)
 			}
+			yyVAL.fieldType.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	case 1739:
 		yyDollar = yyS[yypt-3 : yypt+1]
@@ -34264,6 +34304,7 @@ yydefault:
 			} else {
 				yyVAL.fieldType = newDataType("bpchar", int(yyDollar[5].integerValue), -1)
 			}
+			yyVAL.fieldType.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	case 1741:
 		yyDollar = yyS[yypt-3 : yypt+1]
@@ -34282,6 +34323,7 @@ yydefault:
 			} else {
 				yyVAL.fieldType = newDataType("bpchar", int(yyDollar[4].integerValue), -1)
 			}
+			yyVAL.fieldType.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	case 1743:
 		yyDollar = yyS[yypt-2 : yypt+1]
@@ -34296,6 +34338,7 @@ yydefault:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.fieldType = newDataType("varchar", int(yyDollar[3].integerValue), -1)
+			yyVAL.fieldType.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	case 1745:
 		yyDollar = yyS[yypt-1 : yypt+1]
@@ -34310,6 +34353,7 @@ yydefault:
 			} else {
 				yyVAL.fieldType = newDataType("timestamp", int(yyDollar[3].integerValue), -1)
 			}
+			yyVAL.fieldType.Modifiers[0].SetSpan(yyS[yypt-2].span)
 		}
 	case 1747:
 		yyDollar = yyS[yypt-2 : yypt+1]
@@ -34328,6 +34372,7 @@ yydefault:
 			} else {
 				yyVAL.fieldType = newDataType("time", int(yyDollar[3].integerValue), -1)
 			}
+			yyVAL.fieldType.Modifiers[0].SetSpan(yyS[yypt-2].span)
 		}
 	case 1749:
 		yyDollar = yyS[yypt-2 : yypt+1]
@@ -34342,6 +34387,7 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.fieldType = newDataType("interval", -1, -1)
+			yyVAL.fieldType.SetSpan(yyVAL.span)
 		}
 	case 1751:
 		yyDollar = yyS[yypt-3 : yypt+1]
@@ -34455,6 +34501,7 @@ yydefault:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.list = makeList2(makeIntConst(int64(ast.INTERVAL_MASK_SECOND)), makeIntConst(yyDollar[3].integerValue))
+			yyVAL.list.Items[1].SetSpan(yyS[yypt-1].span)
 			setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	case 1770:
@@ -35205,7 +35252,7 @@ yydefault:
 	case 1858:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
-			yyVAL.fieldTypes = []*types.FieldType{yyDollar[1].fieldType}
+			yyVAL.fieldTypes = []ast.TypeNode{yyDollar[1].fieldType}
 		}
 	case 1859:
 		yyDollar = yyS[yypt-3 : yypt+1]
@@ -35920,7 +35967,7 @@ yydefault:
 
 			stmt := &ast.CommentStmt{}
 			stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_TRANSFORM)))
-			var tp *types.FieldType = yyDollar[5].fieldType
+			var tp ast.TypeNode = yyDollar[5].fieldType
 
 			dataType := &ast.DataType{}
 			dataType.Type = tp
@@ -37048,13 +37095,13 @@ yydefault:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
 
-			var leftType *types.FieldType = yyDollar[2].fieldType
+			var leftType ast.TypeNode = yyDollar[2].fieldType
 
 			leftDataType := &ast.DataType{}
 			leftDataType.Type = leftType
 			leftTypeNode := (ast.Node)(leftDataType)
 
-			var rightType *types.FieldType = yyDollar[4].fieldType
+			var rightType ast.TypeNode = yyDollar[4].fieldType
 
 			rightDataType := &ast.DataType{}
 			rightDataType.Type = rightType
@@ -37068,7 +37115,7 @@ yydefault:
 		{
 
 			/* left unary */
-			var tp *types.FieldType = yyDollar[4].fieldType
+			var tp ast.TypeNode = yyDollar[4].fieldType
 
 			dataType := &ast.DataType{}
 			dataType.Type = tp
@@ -37082,7 +37129,7 @@ yydefault:
 		{
 
 			/* right unary */
-			var tp *types.FieldType = yyDollar[2].fieldType
+			var tp ast.TypeNode = yyDollar[2].fieldType
 
 			dataType := &ast.DataType{}
 			dataType.Type = tp
@@ -39683,7 +39730,7 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 
-			var tp *types.FieldType = yyDollar[1].fieldType
+			var tp ast.TypeNode = yyDollar[1].fieldType
 
 			dataType := &ast.DataType{}
 			dataType.Type = tp
@@ -40660,13 +40707,13 @@ yydefault:
 
 			stmt := &ast.DropStmt{}
 			stmt.RemoveType = int(ast.OBJECT_CAST)
-			var sourceType *types.FieldType = yyDollar[5].fieldType
+			var sourceType ast.TypeNode = yyDollar[5].fieldType
 
 			sourceDataType := &ast.DataType{}
 			sourceDataType.Type = sourceType
 			sourceTypeNode := (ast.Node)(sourceDataType)
 
-			var targetType *types.FieldType = yyDollar[7].fieldType
+			var targetType ast.TypeNode = yyDollar[7].fieldType
 
 			targetDataType := &ast.DataType{}
 			targetDataType.Type = targetType
@@ -40740,7 +40787,7 @@ yydefault:
 
 			stmt := &ast.DropStmt{}
 			stmt.RemoveType = int(ast.OBJECT_TRANSFORM)
-			var tp *types.FieldType = yyDollar[5].fieldType
+			var tp ast.TypeNode = yyDollar[5].fieldType
 
 			dataType := &ast.DataType{}
 			dataType.Type = tp

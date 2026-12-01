@@ -46,7 +46,7 @@ func TestTypeModifierIntegerBounds(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				tp := stmt.(*ast.CreateTableStmt).Cols[0].Tp
+				tp := stmt.(*ast.CreateTableStmt).Columns[0].(*ast.ColumnDef).Type.(*ast.SyntaxTypeName).FieldType
 				got := tp.Flen
 				if typ.scale {
 					got = tp.Decimal

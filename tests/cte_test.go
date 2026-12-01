@@ -14,16 +14,17 @@ import (
 
 func TestCTESharedCore(t *testing.T) {
 	stmt := mustParseSelect(t, `WITH "Cte" ("Col") AS (SELECT 1) SELECT 1;`)
-	if stmt.With == nil || len(stmt.With.CTEs) != 1 {
+	if stmt.With == nil || len(stmt.With.WithClauseCore().CTEs) != 1 {
 		t.Fatalf("with = %#v", stmt.With)
 	}
-	var shared pkast.WithClauseNode = stmt.With
-	if shared.WithClauseCore() != &stmt.With.BaseWithClause {
+	shared := stmt.With
+	with, ok := stmt.With.(*ast.WithClause)
+	if !ok || shared.WithClauseCore() != &with.BaseWithClause {
 		t.Fatal("shared with core does not refer to the dialect node's data")
 	}
-	cte, ok := stmt.With.CTEs[0].(*ast.CommonTableExpression)
+	cte, ok := stmt.With.WithClauseCore().CTEs[0].(*ast.CommonTableExpression)
 	if !ok {
-		t.Fatalf("cte type = %T", stmt.With.CTEs[0])
+		t.Fatalf("cte type = %T", stmt.With.WithClauseCore().CTEs[0])
 	}
 	var cteNode pkast.CTENode = cte
 	if cteNode.CTECore() != &cte.BaseCommonTableExpression {
@@ -43,7 +44,7 @@ func TestCTESharedCore(t *testing.T) {
 func TestCTEPositions(t *testing.T) {
 	const sql = `WITH "Cte" ("Col") AS (SELECT 1) SELECT 1;`
 	stmt := mustParseSelect(t, sql)
-	cte := stmt.With.CTEs[0].(*ast.CommonTableExpression)
+	cte := stmt.With.WithClauseCore().CTEs[0].(*ast.CommonTableExpression)
 	nameStart := strings.Index(sql, `"Cte"`)
 	if cte.Name.Span != (loc.Span{Start: loc.ByteOffset(nameStart), End: loc.ByteOffset(nameStart + 5)}) {
 		t.Fatalf("cte name span = %v", cte.Name.Span)
@@ -108,8 +109,8 @@ func TestCTEVisitor(t *testing.T) {
 	if _, ok := stmt.With.Accept(visitor); !ok {
 		t.Fatal("visitor failed")
 	}
-	if stmt.With.CTEs[0] != ast.CTENode(replacement) {
-		t.Fatalf("cte = %#v", stmt.With.CTEs[0])
+	if stmt.With.WithClauseCore().CTEs[0] != ast.CTENode(replacement) {
+		t.Fatalf("cte = %#v", stmt.With.WithClauseCore().CTEs[0])
 	}
 }
 

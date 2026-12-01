@@ -9,7 +9,6 @@ import (
 	"github.com/mia0x75/pgparser/errors"
 	"github.com/mia0x75/pgparser/format"
 	"github.com/mia0x75/pgparser/opcode"
-	"github.com/mia0x75/pgparser/types"
 )
 
 // NewColumnNameExpr returns a ColumnNameExpr for the given qualified name.
@@ -29,7 +28,7 @@ func NewColumnNameExpr(schema, table, name string) *ColumnNameExpr {
 
 // NewBinaryOperationExpr returns a BinaryOperationExpr for the given opcode.
 func NewBinaryOperationExpr(op opcode.Op, l, r ExprNode) *BinaryOperationExpr {
-	return &BinaryOperationExpr{Op: op, BaseBinaryExpr: pkast.BaseBinaryExpr{Left: l, Right: r}}
+	return &BinaryOperationExpr{BaseBinaryExpr: pkast.BaseBinaryExpr{Op: pkast.Operator(op), Left: l, Right: r}}
 }
 
 // NewBinaryOperationExprByName preserves an operator's text without requiring an opcode.
@@ -39,7 +38,7 @@ func NewBinaryOperationExprByName(name string, l, r ExprNode) *BinaryOperationEx
 
 // NewUnaryOperationExpr returns a UnaryOperationExpr for the given opcode.
 func NewUnaryOperationExpr(op opcode.Op, v ExprNode) *UnaryOperationExpr {
-	return &UnaryOperationExpr{Op: op, BaseUnaryExpr: pkast.BaseUnaryExpr{Expr: v}}
+	return &UnaryOperationExpr{BaseUnaryExpr: pkast.BaseUnaryExpr{Op: pkast.Operator(op), Expr: v}}
 }
 
 // NewUnaryOperationExprByName preserves an operator's text without requiring an opcode.
@@ -58,7 +57,7 @@ func NewFuncCallExprParts(parts []string, args ...ExprNode) *FuncCallExpr {
 }
 
 // NewTypeCastExpr returns a FuncCastExpr casting expr to tp.
-func NewTypeCastExpr(expr ExprNode, tp *types.FieldType) *FuncCastExpr {
+func NewTypeCastExpr(expr ExprNode, tp TypeNode) *FuncCastExpr {
 	return &FuncCastExpr{Expr: expr, Tp: tp, FunctionType: CastFunction}
 }
 

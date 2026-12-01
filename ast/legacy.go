@@ -41,13 +41,15 @@ func ExprFlag(expr ExprNode) uint64 {
 		for _, val := range x.Args {
 			flag |= ExprFlag(val)
 		}
-		if x.Spec.PartitionBy != nil {
-			for _, item := range x.Spec.PartitionBy.Items {
-				flag |= ExprFlag(item.Expr)
+		if clause := x.Spec.PartitionBy; nodePresent(clause) && clause.WindowPartitionClauseCore() != nil {
+			for _, item := range clause.WindowPartitionClauseCore().Items {
+				if nodePresent(item) && item.WindowPartitionItemCore() != nil {
+					flag |= ExprFlag(item.WindowPartitionItemCore().Expr)
+				}
 			}
 		}
 		flag |= functionOptionFlags(nil, x.Spec.OrderBy, nil)
-		if x.Spec.Frame != nil {
+		if nodePresent(x.Spec.Frame) {
 			core := x.Spec.Frame.WindowFrameClauseCore()
 			if core != nil {
 				for _, bound := range []pkast.WindowFrameBoundNode{core.Extent.Start, core.Extent.End} {

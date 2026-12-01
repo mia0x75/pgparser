@@ -5,13 +5,13 @@ import (
 	"strconv"
 	"strings"
 
+	pkast "github.com/mia0x75/parserkit/ast"
 	"github.com/mia0x75/parserkit/lex"
 
 	"github.com/mia0x75/pgparser/errors"
 
 	"github.com/mia0x75/pgparser/format"
 	"github.com/mia0x75/pgparser/model"
-	"github.com/mia0x75/pgparser/types"
 )
 
 var (
@@ -479,18 +479,21 @@ func (n *DropDatabaseStmt) Accept(v Visitor) (Node, bool) {
 
 // IndexColName is used for parsing index column name from SQL.
 type IndexColName struct {
-	node
-
-	Column *ColumnName
-	// Expr is the expression of an expression-based index element.
-	Expr           ExprNode
-	Length         int
-	Desc           bool
+	pkast.BaseIndexKeyPart
 	NullsOrder     int
 	Opclass        *List
 	OpclassOptions *List
 	Collation      *List
 }
+
+func (n *IndexColName) IndexKeyPartCore() *pkast.BaseIndexKeyPart {
+	if n == nil {
+		return nil
+	}
+	return &n.BaseIndexKeyPart
+}
+
+var _ pkast.IndexKeyPartNode = (*IndexColName)(nil)
 
 // Restore implements Node interface.
 func (n *IndexColName) Restore(ctx *format.RestoreCtx) error {
@@ -498,12 +501,12 @@ func (n *IndexColName) Restore(ctx *format.RestoreCtx) error {
 		return restoreNode(ctx, n)
 	}
 
-	if n.Column != nil && n.Expr != nil {
+	if len(n.Column.Parts) != 0 && n.Expr != nil {
 		return errors.New("index element has both a column and an expression")
 	}
 	switch {
-	case n.Column != nil && n.Column.Name != "":
-		if err := n.Column.Restore(ctx); err != nil {
+	case len(n.Column.Parts) != 0:
+		if err := restoreQualifiedName(ctx, n.Column); err != nil {
 			return errors.Annotate(err, "An error occurred while splicing IndexColName")
 		}
 	case n.Expr != nil:
@@ -520,8 +523,8 @@ func (n *IndexColName) Restore(ctx *format.RestoreCtx) error {
 	default:
 		return errors.New("IndexColName has neither Column nor Expr")
 	}
-	if n.Length > 0 {
-		ctx.WritePlainf("(%d)", n.Length)
+	if n.PrefixLength > 0 {
+		ctx.WritePlainf("(%d)", n.PrefixLength)
 	}
 	if n.Collation != nil {
 		ctx.WriteKeyword(" COLLATE ")
@@ -568,12 +571,18 @@ func (n *IndexColName) Accept(v Visitor) (Node, bool) {
 		return v.Leave(enteredNode)
 	}
 	n = newNode.(*IndexColName)
-	if n.Column != nil {
-		node, ok := n.Column.Accept(v)
+	if len(n.Column.Parts) != 0 {
+		last := len(n.Column.Parts) - 1
+		column := &ColumnName{Name: n.Column.Parts[last].Name}
+		child, ok := column.Accept(v)
 		if !ok {
 			return n, false
 		}
-		n.Column = node.(*ColumnName)
+		updated, ok := child.(*ColumnName)
+		if !ok || updated == nil {
+			return n, false
+		}
+		n.Column.Parts[last].Name = updated.Name
 	}
 	if n.Expr != nil {
 		node, ok := n.Expr.Accept(v)
@@ -596,14 +605,20 @@ func (n *IndexColName) Accept(v Visitor) (Node, bool) {
 
 // ReferenceDef is used for parsing foreign key reference option from SQL.
 type ReferenceDef struct {
-	node
-
-	Table         *TableName
-	IndexColNames []*IndexColName
-	OnDelete      *OnDeleteOpt
-	OnUpdate      *OnUpdateOpt
-	Match         byte
+	pkast.BaseReferenceDef
+	OnDelete *OnDeleteOpt
+	OnUpdate *OnUpdateOpt
+	Match    byte
 }
+
+func (n *ReferenceDef) ReferenceDefCore() *pkast.BaseReferenceDef {
+	if n == nil {
+		return nil
+	}
+	return &n.BaseReferenceDef
+}
+
+var _ pkast.ReferenceDefNode = (*ReferenceDef)(nil)
 
 // Restore implements Node interface.
 func (n *ReferenceDef) Restore(ctx *format.RestoreCtx) error {
@@ -611,17 +626,17 @@ func (n *ReferenceDef) Restore(ctx *format.RestoreCtx) error {
 		return restoreNode(ctx, n)
 	}
 
-	if n.Table == nil {
+	if !nodePresent(n.Table) || n.Table.TableRefCore() == nil {
 		return errors.New("foreign key has no referenced table")
 	}
 	ctx.WriteKeyword("REFERENCES ")
 	if err := n.Table.Restore(ctx); err != nil {
 		return errors.Annotate(err, "foreign key table")
 	}
-	if len(n.IndexColNames) > 0 {
+	if len(n.Columns) > 0 {
 		ctx.WritePlain("(")
-		for i, col := range n.IndexColNames {
-			if col == nil {
+		for i, col := range n.Columns {
+			if !nodePresent(col) || col.IndexKeyPartCore() == nil {
 				return errors.New("foreign key has a nil referenced column")
 			}
 			if i > 0 {
@@ -676,21 +691,32 @@ func (n *ReferenceDef) Accept(v Visitor) (Node, bool) {
 	var node Node
 	var ok bool
 	if n.Table != nil {
+		if !nodePresent(n.Table) || n.Table.TableRefCore() == nil {
+			return n, false
+		}
 		node, ok = n.Table.Accept(v)
 		if !ok {
 			return n, false
 		}
-		n.Table = node.(*TableName)
+		table, ok := node.(pkast.TableRefNode)
+		if !ok || !nodePresent(table) || table.TableRefCore() == nil {
+			return n, false
+		}
+		n.Table = table
 	}
-	for i, val := range n.IndexColNames {
-		if val == nil {
-			continue
+	for i, val := range n.Columns {
+		if !nodePresent(val) || val.IndexKeyPartCore() == nil {
+			return n, false
 		}
 		node, ok = val.Accept(v)
 		if !ok {
 			return n, false
 		}
-		n.IndexColNames[i] = node.(*IndexColName)
+		column, ok := node.(pkast.IndexKeyPartNode)
+		if !ok || !nodePresent(column) || column.IndexKeyPartCore() == nil {
+			return n, false
+		}
+		n.Columns[i] = column
 	}
 	if n.OnDelete != nil {
 		node, ok = n.OnDelete.Accept(v)
@@ -1152,16 +1178,9 @@ const (
 
 // Constraint is constraint for table definition.
 type Constraint struct {
-	node
+	pkast.BaseConstraint
 
-	Tp   ConstraintType
-	Name lex.Ident
-
-	Keys []*IndexColName // Used for PRIMARY KEY, UNIQUE, ......
-
-	Refer *ReferenceDef // Used for foreign key.
-
-	Expr ExprNode // Used for CHECK constraint.
+	Tp ConstraintType
 
 	Option *IndexOption // Index Options
 
@@ -1192,6 +1211,32 @@ type Constraint struct {
 	// GeneratedWhen is the generation mode of a generated column.
 	GeneratedWhen byte
 }
+
+func (n *Constraint) ConstraintCore() *pkast.BaseConstraint {
+	if n == nil {
+		return nil
+	}
+	return &n.BaseConstraint
+}
+func (n *Constraint) ConstraintKind() pkast.ConstraintKind {
+	if n == nil {
+		return pkast.ConstraintKindUnknown
+	}
+	switch n.Tp {
+	case ConstraintPrimaryKey:
+		return pkast.ConstraintKindPrimaryKey
+	case ConstraintUniq, ConstraintUniqKey, ConstraintUniqIndex:
+		return pkast.ConstraintKindUnique
+	case ConstraintForeignKey:
+		return pkast.ConstraintKindForeignKey
+	case ConstraintCheck:
+		return pkast.ConstraintKindCheck
+	default:
+		return pkast.ConstraintKindIndex
+	}
+}
+
+var _ pkast.ConstraintNode = (*Constraint)(nil)
 
 // Restore implements Node interface.
 func (n *Constraint) Restore(ctx *format.RestoreCtx) error {
@@ -1239,7 +1284,7 @@ func (n *Constraint) Restore(ctx *format.RestoreCtx) error {
 			}
 		} else {
 			for i, key := range n.Keys {
-				if key == nil {
+				if !nodePresent(key) || key.IndexKeyPartCore() == nil {
 					return errors.New("constraint has a nil key")
 				}
 				if i > 0 {
@@ -1253,6 +1298,9 @@ func (n *Constraint) Restore(ctx *format.RestoreCtx) error {
 		ctx.WritePlain(")")
 	}
 	if n.Refer != nil {
+		if !nodePresent(n.Refer) || n.Refer.ReferenceDefCore() == nil {
+			return errors.New("constraint has an invalid reference")
+		}
 		ctx.WritePlain(" ")
 		if err := n.Refer.Restore(ctx); err != nil {
 			return errors.Annotate(err, "An error occurred while splicing Constraint Refer")
@@ -1306,11 +1354,18 @@ func (n *Constraint) Accept(v Visitor) (Node, bool) {
 	}
 	n = newNode.(*Constraint)
 	for i, val := range n.Keys {
+		if !nodePresent(val) || val.IndexKeyPartCore() == nil {
+			return n, false
+		}
 		node, ok := val.Accept(v)
 		if !ok {
 			return n, false
 		}
-		n.Keys[i] = node.(*IndexColName)
+		key, ok := node.(pkast.IndexKeyPartNode)
+		if !ok || !nodePresent(key) || key.IndexKeyPartCore() == nil {
+			return n, false
+		}
+		n.Keys[i] = key
 	}
 	if n.Expr != nil {
 		node, ok := n.Expr.Accept(v)
@@ -1320,11 +1375,18 @@ func (n *Constraint) Accept(v Visitor) (Node, bool) {
 		n.Expr = node.(ExprNode)
 	}
 	if n.Refer != nil {
+		if !nodePresent(n.Refer) || n.Refer.ReferenceDefCore() == nil {
+			return n, false
+		}
 		node, ok := n.Refer.Accept(v)
 		if !ok {
 			return n, false
 		}
-		n.Refer = node.(*ReferenceDef)
+		reference, ok := node.(pkast.ReferenceDefNode)
+		if !ok || !nodePresent(reference) || reference.ReferenceDefCore() == nil {
+			return n, false
+		}
+		n.Refer = reference
 	}
 	if n.Option != nil {
 		node, ok := n.Option.Accept(v)
@@ -1338,28 +1400,37 @@ func (n *Constraint) Accept(v Visitor) (Node, bool) {
 
 // ColumnDef is used for parsing column definition from SQL.
 type ColumnDef struct {
-	node
-
-	Name    *ColumnName
-	Tp      *types.FieldType
+	pkast.BaseColumnDef
 	Options []*ColumnOption
 }
+
+func (n *ColumnDef) ColumnDefCore() *pkast.BaseColumnDef {
+	if n == nil {
+		return nil
+	}
+	return &n.BaseColumnDef
+}
+
+var _ pkast.ColumnDefNode = (*ColumnDef)(nil)
 
 // Restore implements Node interface.
 func (n *ColumnDef) Restore(ctx *format.RestoreCtx) error {
 	if n == nil {
 		return restoreNode(ctx, n)
 	}
-	if n.Name == nil || n.Name.Name == "" {
+	if len(n.Name.Parts) == 0 {
 		return errors.New("column definition has no name")
 	}
 
-	if err := n.Name.Restore(ctx); err != nil {
+	if err := restoreQualifiedName(ctx, n.Name); err != nil {
 		return errors.Annotate(err, "An error occurred while splicing ColumnDef Name")
 	}
-	if n.Tp != nil {
+	if n.Type != nil {
+		if !nodePresent(n.Type) || n.Type.TypeCore() == nil {
+			return errors.New("column definition has invalid type")
+		}
 		ctx.WritePlain(" ")
-		if err := n.Tp.Restore(ctx); err != nil {
+		if err := n.Type.Restore(ctx); err != nil {
 			return errors.Annotate(err, "An error occurred while splicing ColumnDef Type")
 		}
 	}
@@ -1387,18 +1458,6 @@ func (n *ColumnDef) Accept(v Visitor) (Node, bool) {
 	if skipChildren {
 		return v.Leave(n)
 	}
-	if n.Name == nil {
-		return n, false
-	}
-	updated, ok := n.Name.Accept(v)
-	if !ok {
-		return n, false
-	}
-	name, ok := updated.(*ColumnName)
-	if !ok || name == nil {
-		return n, false
-	}
-	n.Name = name
 	for i, val := range n.Options {
 		if val == nil {
 			return n, false
@@ -1412,6 +1471,20 @@ func (n *ColumnDef) Accept(v Visitor) (Node, bool) {
 			return n, false
 		}
 		n.Options[i] = option
+	}
+	if n.Type != nil {
+		if !nodePresent(n.Type) || n.Type.TypeCore() == nil {
+			return n, false
+		}
+		updated, ok := n.Type.Accept(v)
+		if !ok {
+			return n, false
+		}
+		typeNode, ok := updated.(pkast.TypeNode)
+		if !ok || !nodePresent(typeNode) || typeNode.TypeCore() == nil {
+			return n, false
+		}
+		n.Type = typeNode
 	}
 	return v.Leave(n)
 }
@@ -1435,17 +1508,12 @@ func (n *ColumnDef) Validate() bool {
 
 // CreateTableStmt is a statement to create a table.
 type CreateTableStmt struct {
-	ddlNode
+	pkast.BaseCreateTableStmt
 
-	IfNotExists bool
-	Temporary   bool
-	OrReplace   bool
-	Table       *TableName
-	ReferTable  *TableName
-	Cols        []*ColumnDef
-	Constraints []*Constraint
-	Options     []*TableOption
-	Partition   *PartitionOptions
+	OrReplace  bool
+	ReferTable *TableName
+	Options    []*TableOption
+	Partition  *PartitionOptions
 	// PartitionBound is the bound specification of a partition table.
 	PartitionBound *PartitionBoundSpec
 	WithOptions    *List
@@ -1456,10 +1524,18 @@ type CreateTableStmt struct {
 	AccessMethod   string
 	OnCommit       OnCommitAction
 	OnDuplicate    OnDuplicateKeyHandlingType
-	Select         ResultSetNode
 	// Execute is the prepared statement of a CREATE TABLE AS EXECUTE statement.
 	Execute string
 }
+
+func (n *CreateTableStmt) CreateTableStmtCore() *pkast.BaseCreateTableStmt {
+	if n == nil {
+		return nil
+	}
+	return &n.BaseCreateTableStmt
+}
+
+var _ pkast.CreateTableStmtNode = (*CreateTableStmt)(nil)
 
 // Restore implements Node interface.
 func (n *CreateTableStmt) Restore(ctx *format.RestoreCtx) error {
@@ -1470,14 +1546,14 @@ func (n *CreateTableStmt) Restore(ctx *format.RestoreCtx) error {
 	if len(n.LikeClauses) > 0 || n.Execute != "" {
 		return errors.Annotate(ErrUnsupportedRestore, "CREATE TABLE LIKE or EXECUTE")
 	}
-	if n.Table == nil {
+	if !nodePresent(n.Table) || n.Table.TableRefCore() == nil {
 		return errors.New("CREATE TABLE has no name")
 	}
 	ctx.WriteKeyword("CREATE ")
 	if n.OrReplace {
 		ctx.WriteKeyword("OR REPLACE ")
 	}
-	if n.Table.Relpersistence == 'u' {
+	if table, ok := n.Table.(*TableName); ok && table.Relpersistence == 'u' {
 		ctx.WriteKeyword("UNLOGGED ")
 	} else if n.Temporary {
 		ctx.WriteKeyword("TEMPORARY ")
@@ -1501,11 +1577,14 @@ func (n *CreateTableStmt) Restore(ctx *format.RestoreCtx) error {
 		}
 	}
 
-	lenCols := len(n.Cols)
+	lenCols := len(n.Columns)
 	lenConstraints := len(n.Constraints)
-	if lenCols+lenConstraints > 0 || n.ReferTable == nil && n.Select == nil {
+	if lenCols+lenConstraints > 0 || n.ReferTable == nil && n.Query == nil {
 		ctx.WritePlain("(")
-		for i, col := range n.Cols {
+		for i, col := range n.Columns {
+			if !nodePresent(col) || col.ColumnDefCore() == nil {
+				return errors.Errorf("CREATE TABLE has nil column %d", i)
+			}
 			if i > 0 {
 				ctx.WritePlain(",")
 			}
@@ -1514,6 +1593,9 @@ func (n *CreateTableStmt) Restore(ctx *format.RestoreCtx) error {
 			}
 		}
 		for i, constraint := range n.Constraints {
+			if !nodePresent(constraint) || constraint.ConstraintCore() == nil {
+				return errors.Errorf("CREATE TABLE has nil constraint %d", i)
+			}
 			if i > 0 || lenCols >= 1 {
 				ctx.WritePlain(",")
 			}
@@ -1584,7 +1666,10 @@ func (n *CreateTableStmt) Restore(ctx *format.RestoreCtx) error {
 		ctx.WriteIdent(n.Tablespace)
 	}
 
-	if n.Select != nil {
+	if n.Query != nil {
+		if !nodePresent(n.Query) {
+			return errors.New("CREATE TABLE has an invalid query")
+		}
 		switch n.OnDuplicate {
 		case OnDuplicateKeyHandlingError:
 			ctx.WriteKeyword(" AS ")
@@ -1594,7 +1679,7 @@ func (n *CreateTableStmt) Restore(ctx *format.RestoreCtx) error {
 			ctx.WriteKeyword(" REPLACE AS ")
 		}
 
-		if err := n.Select.Restore(ctx); err != nil {
+		if err := n.Query.Restore(ctx); err != nil {
 			return errors.Annotate(err, "An error occurred while splicing CreateTableStmt Select")
 		}
 	}
@@ -1618,11 +1703,18 @@ func (n *CreateTableStmt) Accept(v Visitor) (Node, bool) {
 		return v.Leave(enteredNode)
 	}
 	n = newNode.(*CreateTableStmt)
+	if !nodePresent(n.Table) || n.Table.TableRefCore() == nil {
+		return n, false
+	}
 	node, ok := n.Table.Accept(v)
 	if !ok {
 		return n, false
 	}
-	n.Table = node.(*TableName)
+	table, ok := node.(pkast.TableRefNode)
+	if !ok || !nodePresent(table) || table.TableRefCore() == nil {
+		return n, false
+	}
+	n.Table = table
 	if n.ReferTable != nil {
 		node, ok = n.ReferTable.Accept(v)
 		if !ok {
@@ -1630,26 +1722,47 @@ func (n *CreateTableStmt) Accept(v Visitor) (Node, bool) {
 		}
 		n.ReferTable = node.(*TableName)
 	}
-	for i, val := range n.Cols {
+	for i, val := range n.Columns {
+		if !nodePresent(val) || val.ColumnDefCore() == nil {
+			return n, false
+		}
 		node, ok = val.Accept(v)
 		if !ok {
 			return n, false
 		}
-		n.Cols[i] = node.(*ColumnDef)
+		column, ok := node.(pkast.ColumnDefNode)
+		if !ok || !nodePresent(column) || column.ColumnDefCore() == nil {
+			return n, false
+		}
+		n.Columns[i] = column
 	}
 	for i, val := range n.Constraints {
+		if !nodePresent(val) || val.ConstraintCore() == nil {
+			return n, false
+		}
 		node, ok = val.Accept(v)
 		if !ok {
 			return n, false
 		}
-		n.Constraints[i] = node.(*Constraint)
+		constraint, ok := node.(pkast.ConstraintNode)
+		if !ok || !nodePresent(constraint) || constraint.ConstraintCore() == nil {
+			return n, false
+		}
+		n.Constraints[i] = constraint
 	}
-	if n.Select != nil {
-		node, ok := n.Select.Accept(v)
+	if n.Query != nil {
+		if !nodePresent(n.Query) {
+			return n, false
+		}
+		node, ok := n.Query.Accept(v)
 		if !ok {
 			return n, false
 		}
-		n.Select = node.(ResultSetNode)
+		query, ok := node.(pkast.QueryNode)
+		if !ok || !nodePresent(query) {
+			return n, false
+		}
+		n.Query = query
 	}
 	if n.WithOptions != nil {
 		child, ok := n.WithOptions.Accept(v)
@@ -1901,6 +2014,12 @@ func restoreRoutineTargets(ctx *format.RestoreCtx, names []*TableName, args []*L
 			return err
 		}
 		if len(args) > 0 && args[i] != nil {
+			for _, argument := range args[i].Items {
+				tp, ok := argument.(TypeNode)
+				if !ok || !nodePresent(tp) || tp.TypeCore() == nil {
+					return errors.New("routine signature has an invalid type")
+				}
+			}
 			ctx.WritePlain("(")
 			if err := args[i].Restore(ctx); err != nil {
 				return err
@@ -1929,11 +2048,39 @@ func acceptRoutineTargets(v Visitor, names []*TableName, args []*List) ([]*Table
 		if arg == nil {
 			continue
 		}
-		updated, ok := arg.Accept(v)
+		updated, skip := v.Enter(arg)
+		list, ok := updated.(*List)
+		if !ok || list == nil {
+			return names, false
+		}
+		if !skip {
+			for j, item := range list.Items {
+				tp, ok := item.(TypeNode)
+				if !ok {
+					return names, false
+				}
+				replacement, ok := acceptTypeNode(v, tp)
+				if !ok {
+					return names, false
+				}
+				list.Items[j] = replacement
+			}
+		}
+		updated, ok = v.Leave(list)
 		if !ok {
 			return names, false
 		}
-		args[i] = updated.(*List)
+		list, ok = updated.(*List)
+		if !ok || list == nil {
+			return names, false
+		}
+		for _, item := range list.Items {
+			tp, ok := item.(TypeNode)
+			if !ok || !nodePresent(tp) || tp.TypeCore() == nil {
+				return names, false
+			}
+		}
+		args[i] = list
 	}
 	return names, true
 }
@@ -3048,14 +3195,14 @@ func (n *AlterTableSpec) Restore(ctx *format.RestoreCtx) error {
 	case AlterTableGeneric:
 		return fmt.Errorf("%w: ALTER operation", ErrUnsupportedRestore)
 	case AlterTableAlterColumnType:
-		if len(n.NewColumns) != 1 || n.NewColumns[0] == nil || n.NewColumns[0].Tp == nil {
+		if len(n.NewColumns) != 1 || n.NewColumns[0] == nil || n.NewColumns[0].Type == nil {
 			return errors.New("ALTER TYPE has no data type")
 		}
 		ctx.WriteKeyword("ALTER " + column + " ")
 		ctx.WriteName(n.OldColumnName.Name)
 		ctx.WriteKeyword(" TYPE ")
 		definition := n.NewColumns[0]
-		if err := definition.Tp.Restore(ctx); err != nil {
+		if err := definition.Type.Restore(ctx); err != nil {
 			return err
 		}
 		for _, option := range definition.Options {

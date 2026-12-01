@@ -46,7 +46,7 @@ func TestDDLNameSpelling(t *testing.T) {
 func TestConstraintAndViewNameSpelling(t *testing.T) {
 	const sql = `CREATE TABLE t (CONSTRAINT "U" UNIQUE ("c") INCLUDE ("d") USING INDEX TABLESPACE "S")`
 	n := mustParseOne(t, sql).(*ast.CreateTableStmt)
-	constraint := n.Constraints[0]
+	constraint := n.Constraints[0].(*ast.Constraint)
 	if constraint.Name.Raw != `"U"` || len(constraint.Including) != 1 || constraint.Including[0].Raw != `"d"` || constraint.IndexSpace.Raw != `"S"` {
 		t.Fatalf("constraint names = %+v", constraint)
 	}

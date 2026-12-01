@@ -97,7 +97,7 @@ func TestSetOpParenthesizedScopeAndTail(t *testing.T) {
 		if !ok {
 			t.Fatal("expected *ast.SetOprStmt")
 		}
-		if st.With == nil || len(st.With.CTEs) != 1 {
+		if st.With == nil || len(st.With.WithClauseCore().CTEs) != 1 {
 			t.Fatalf("expected one CTE on the set operation, got %#v", st.With)
 		}
 		if branch, ok := st.Left.(*ast.SelectStmt); ok && branch.With != nil {

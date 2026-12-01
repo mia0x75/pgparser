@@ -444,8 +444,6 @@ type SelectStmt struct {
 	// Into is the optional SELECT ... INTO OUTFILE / DUMPFILE clause.
 	Into      *SelectIntoStatement
 	IntoTable *IntoClause
-	// With is the optional common table expression clause.
-	With *WithClause
 	// IsInBraces indicates whether it's a stmt in brace.
 	IsInBraces bool
 }
@@ -464,6 +462,9 @@ func (n *SelectStmt) Restore(ctx *format.RestoreCtx) error {
 	}
 
 	if n.With != nil {
+		if !nodePresent(n.With) || n.With.WithClauseCore() == nil {
+			return errors.New("restore select WITH: nil clause")
+		}
 		if err := n.With.Restore(ctx); err != nil {
 			return errors.Annotate(err, "An error occurred while restore SelectStmt.With")
 		}
@@ -690,11 +691,18 @@ func (n *SelectStmt) Accept(v Visitor) (Node, bool) {
 		n.DistinctOn[i] = node.(*GroupItem)
 	}
 	if n.With != nil {
+		if !nodePresent(n.With) || n.With.WithClauseCore() == nil {
+			return n, false
+		}
 		node, ok := n.With.Accept(v)
 		if !ok {
 			return n, false
 		}
-		n.With = node.(*WithClause)
+		clause, ok := node.(pkast.WithClauseNode)
+		if !ok || !nodePresent(clause) || clause.WithClauseCore() == nil {
+			return n, false
+		}
+		n.With = clause
 	}
 	if len(n.TableHints) != 0 {
 		newHints := make([]*TableOptimizerHint, len(n.TableHints))
@@ -791,9 +799,7 @@ func (n *SelectStmt) Accept(v Visitor) (Node, bool) {
 
 // ValuesStmt is a table value constructor statement.
 type ValuesStmt struct {
-	pkast.BaseQuery
-
-	Rows []*RowExpr
+	pkast.BaseValuesStmt
 }
 
 // Restore implements Node interface.
@@ -804,11 +810,17 @@ func (n *ValuesStmt) Restore(ctx *format.RestoreCtx) error {
 
 	ctx.WriteKeyword("VALUES ")
 	for i, row := range n.Rows {
+		if row == nil || row.RowCore() == nil {
+			return errors.Errorf("VALUES has invalid row %d", i)
+		}
 		if i > 0 {
 			ctx.WritePlain(", ")
 		}
 		ctx.WritePlain("(")
-		for j, value := range row.Items {
+		for j, value := range row.RowCore().Items {
+			if !nodePresent(value) {
+				return errors.Errorf("VALUES has invalid value at row %d item %d", i, j)
+			}
 			if j > 0 {
 				ctx.WritePlain(", ")
 			}
@@ -838,11 +850,18 @@ func (n *ValuesStmt) Accept(v Visitor) (Node, bool) {
 	}
 	n = newNode.(*ValuesStmt)
 	for i, row := range n.Rows {
+		if row == nil || row.RowCore() == nil {
+			return n, false
+		}
 		node, ok := row.Accept(v)
 		if !ok {
 			return n, false
 		}
-		n.Rows[i] = node.(*RowExpr)
+		replacement, ok := node.(pkast.RowNode)
+		if !ok || !nodePresent(replacement) || replacement.RowCore() == nil {
+			return n, false
+		}
+		n.Rows[i] = replacement
 	}
 	return v.Leave(n)
 }
@@ -850,9 +869,7 @@ func (n *ValuesStmt) Accept(v Visitor) (Node, bool) {
 // TableStmt is a `TABLE tbl_name` statement, which is equivalent to
 // `SELECT * FROM tbl_name`.
 type TableStmt struct {
-	pkast.BaseQuery
-
-	Table *TableName
+	pkast.BaseTableStmt
 }
 
 // Restore implements Node interface.
@@ -862,6 +879,9 @@ func (n *TableStmt) Restore(ctx *format.RestoreCtx) error {
 	}
 
 	ctx.WriteKeyword("TABLE ")
+	if !nodePresent(n.Table) || n.Table.TableRefCore() == nil {
+		return errors.New("TABLE has no relation")
+	}
 	if err := n.Table.Restore(ctx); err != nil {
 		return errors.Annotate(err, "An error occurred while splicing TableStmt Table")
 	}
@@ -884,11 +904,18 @@ func (n *TableStmt) Accept(v Visitor) (Node, bool) {
 		return v.Leave(enteredNode)
 	}
 	n = newNode.(*TableStmt)
+	if !nodePresent(n.Table) || n.Table.TableRefCore() == nil {
+		return n, false
+	}
 	node, ok := n.Table.Accept(v)
 	if !ok {
 		return n, false
 	}
-	n.Table = node.(*TableName)
+	table, ok := node.(pkast.TableRefNode)
+	if !ok || !nodePresent(table) || table.TableRefCore() == nil {
+		return n, false
+	}
+	n.Table = table
 	return v.Leave(n)
 }
 

@@ -4,18 +4,19 @@ import (
 	"fmt"
 	"strings"
 
+	pkast "github.com/mia0x75/parserkit/ast"
+	"github.com/mia0x75/parserkit/loc"
 	"github.com/mia0x75/pgparser/ast"
 	"github.com/mia0x75/pgparser/format"
-	"github.com/mia0x75/pgparser/types"
 )
 
 // typeNameNode returns the node of a field type.
-func typeNameNode(tp *types.FieldType) ast.Node {
-	return &ast.DataType{Type: tp}
+func typeNameNode(tp ast.TypeNode) ast.Node {
+	return tp
 }
 
 // typeNameFromList returns the field type of a name list.
-func typeNameFromList(l *ast.List) *types.FieldType {
+func typeNameFromList(l *ast.List) *ast.SyntaxTypeName {
 	if l == nil {
 		return newDataType("text", -1, -1)
 	}
@@ -26,7 +27,8 @@ func typeNameFromList(l *ast.List) *types.FieldType {
 		}
 	}
 	tp := newDataType(strings.Join(parts, "."), -1, -1)
-	tp.PGName = parts
+	tp.FieldType.PGName = parts
+	tp.Name = nameFromParts(parts...)
 	return tp
 }
 
@@ -50,19 +52,20 @@ func collationName(n ast.Node) string {
 	return strings.Join(parts, ".")
 }
 
-func setTypeModifiers(tp *types.FieldType, mods []ast.ExprNode) error {
-	tp.PGModifiers = nil
+func setTypeModifiers(tp *ast.SyntaxTypeName, mods []ast.ExprNode) error {
+	tp.Modifiers = mods
+	tp.FieldType.PGModifiers = nil
 	for _, mod := range mods {
 		var out strings.Builder
 		if err := mod.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); err != nil {
 			return err
 		}
-		tp.PGModifiers = append(tp.PGModifiers, out.String())
+		tp.FieldType.PGModifiers = append(tp.FieldType.PGModifiers, out.String())
 	}
 	return nil
 }
 
-func setIntervalFields(tp *types.FieldType, fields *ast.List) {
+func setIntervalFields(tp *ast.SyntaxTypeName, fields *ast.List) {
 	if fields == nil || len(fields.Items) == 0 {
 		return
 	}
@@ -91,26 +94,49 @@ func setIntervalFields(tp *types.FieldType, fields *ast.List) {
 			last = unit.name
 		}
 	}
-	tp.PGInterval = first
+	tp.FieldType.PGInterval = first
 	if first != last {
-		tp.PGInterval += " TO " + last
+		tp.FieldType.PGInterval += " TO " + last
 	}
+	tp.IntervalFields = tp.FieldType.PGInterval
 	if len(fields.Items) > 1 {
 		if precision, ok := fields.Items[1].(ast.ValueExpr); ok {
-			tp.PGInterval += fmt.Sprintf("(%v)", precision.GetValue())
+			tp.FieldType.PGInterval += fmt.Sprintf("(%v)", precision.GetValue())
+			tp.Modifiers = []ast.ExprNode{precision}
+			tp.ModifiersAfterFields = true
 		}
 	}
 }
 
-func arrayBounds(list *ast.List) []int64 {
-	if list == nil {
+func setTypeSyntax(l yyLexer, tp *ast.SyntaxTypeName, span, nameSpan loc.Span) {
+	if tp == nil {
+		return
+	}
+	tp.SetSpan(span)
+	if len(tp.Name.Parts) == 1 && !tp.Name.Parts[0].Span.Valid() {
+		tp.Name = syntaxName(syntaxIdent(l, tp.Name.Parts[0].Name, nameSpan))
+	}
+}
+
+func syntaxArrayBound(l yyLexer, size int64, span, sizeSpan loc.Span) pkast.ArrayBound {
+	bound := pkast.ArrayBound{Span: span}
+	if size >= 0 {
+		bound.Size = syntaxLiteral(l, pkast.LiteralInteger, fmt.Sprint(size), sizeSpan)
+	}
+	return bound
+}
+
+func arrayBounds(syntax []pkast.ArrayBound) []int64 {
+	if syntax == nil {
 		return nil
 	}
-	bounds := make([]int64, 0, len(list.Items))
-	for _, item := range list.Items {
-		if bound, ok := item.(*ast.Integer); ok {
-			bounds = append(bounds, bound.Ival)
+	bounds := make([]int64, 0, len(syntax))
+	for _, bound := range syntax {
+		size := int64(-1)
+		if value, ok := bound.Size.(*ast.LiteralExpr); ok {
+			_, _ = fmt.Sscan(value.Value, &size)
 		}
+		bounds = append(bounds, size)
 	}
 	return bounds
 }

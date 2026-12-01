@@ -164,16 +164,20 @@ func TestAuditTypeRegression(t *testing.T) {
 	}
 	stmt := n.(*ast.CreateTableStmt)
 	wants := []string{`"uuid"`, `"timestamptz"(3)`, `"text"[][4]`, `"app"."money"`, `"numeric"(12, -2)`, `INTERVAL DAY TO SECOND(3)`, `"app"."vector"(2, 3, 4)`, `"bit"(2+1)`}
-	for i, col := range stmt.Cols {
-		if got := col.Tp.String(); got != wants[i] {
+	for i, col := range stmt.Columns {
+		typeName, ok := col.ColumnDefCore().Type.(*ast.SyntaxTypeName)
+		if !ok || typeName.FieldType == nil {
+			t.Fatalf("type %d = %#v", i, col.ColumnDefCore().Type)
+		}
+		if got := typeName.FieldType.String(); got != wants[i] {
 			t.Errorf("type %d = %q, want %q", i, got, wants[i])
 		}
-		clone := col.Tp.Clone()
-		if !col.Tp.Equal(clone) {
+		clone := typeName.FieldType.Clone()
+		if !typeName.FieldType.Equal(clone) {
 			t.Fatal("clone differs")
 		}
 		clone.PGName[0] = "different"
-		if col.Tp.Equal(clone) || col.Tp.PGName[0] == "different" {
+		if typeName.FieldType.Equal(clone) || typeName.FieldType.PGName[0] == "different" {
 			t.Fatal("type metadata ignored or aliased")
 		}
 	}

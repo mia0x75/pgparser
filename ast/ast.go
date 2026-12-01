@@ -48,6 +48,9 @@ const (
 // Name of implementations should have 'Expr' suffix.
 type ExprNode = pkast.ExprNode
 
+// TypeNode exposes written type syntax independently of dialect type metadata.
+type TypeNode = pkast.TypeNode
+
 // OptBinary is used for parser.
 type OptBinary struct {
 	IsBinary bool

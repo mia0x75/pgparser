@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/mia0x75/pgparser/format"
-	"github.com/mia0x75/pgparser/types"
 )
 
 // XMLTableExpr is a table function of an XMLTABLE call.
@@ -145,7 +144,7 @@ type XMLTableColumn struct {
 	// Name is the column name.
 	Name string
 	// TypeName is the column type.
-	TypeName *types.FieldType
+	TypeName TypeNode
 	// ForOrdinality is true for a FOR ORDINALITY column.
 	ForOrdinality bool
 	// DefaultExpr is the default expression of the column.
@@ -203,6 +202,13 @@ func (n *XMLTableColumn) Accept(v Visitor) (Node, bool) {
 	n = outer
 	if skip {
 		return v.Leave(n)
+	}
+	if n.TypeName != nil {
+		tp, ok := acceptTypeNode(v, n.TypeName)
+		if !ok {
+			return n, false
+		}
+		n.TypeName = tp
 	}
 	if n.DefaultExpr != nil {
 		if !nodePresent(n.DefaultExpr) {

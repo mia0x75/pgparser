@@ -15,7 +15,6 @@ import (
 	"github.com/mia0x75/pgparser/format"
 	"github.com/mia0x75/pgparser/model"
 	"github.com/mia0x75/pgparser/postgres"
-	"github.com/mia0x75/pgparser/types"
 )
 
 var (
@@ -244,7 +243,7 @@ type PrepareStmt struct {
 	stmtNode
 
 	Name    lex.Ident
-	Params  []*types.FieldType
+	Params  []TypeNode
 	Stmt    StmtNode
 	SQLText string
 	SQLVar  *VariableExpr
@@ -261,6 +260,9 @@ func (n *PrepareStmt) Restore(ctx *format.RestoreCtx) error {
 	if len(n.Params) > 0 {
 		ctx.WritePlain(" (")
 		for i, tp := range n.Params {
+			if !nodePresent(tp) || tp.TypeCore() == nil {
+				return errors.Errorf("prepare parameter %d has an invalid type", i)
+			}
 			if i != 0 {
 				ctx.WritePlain(", ")
 			}
@@ -303,6 +305,13 @@ func (n *PrepareStmt) Accept(v Visitor) (Node, bool) {
 		return v.Leave(enteredNode)
 	}
 	n = newNode.(*PrepareStmt)
+	for i, tp := range n.Params {
+		child, ok := acceptTypeNode(v, tp)
+		if !ok {
+			return n, false
+		}
+		n.Params[i] = child
+	}
 	if n.Stmt != nil {
 		node, ok := n.Stmt.Accept(v)
 		if !ok {

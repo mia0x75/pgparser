@@ -4,12 +4,11 @@ import (
 	"fmt"
 
 	"github.com/mia0x75/pgparser/format"
-	"github.com/mia0x75/pgparser/types"
 )
 
 type DataType struct {
 	node
-	Type *types.FieldType
+	Type TypeNode
 }
 
 func (n *DataType) Restore(ctx *format.RestoreCtx) error {
@@ -17,7 +16,7 @@ func (n *DataType) Restore(ctx *format.RestoreCtx) error {
 		return restoreNode(ctx, n)
 	}
 
-	if n.Type == nil {
+	if !nodePresent(n.Type) || n.Type.TypeCore() == nil {
 		return fmt.Errorf("data type is missing")
 	}
 	return n.Type.Restore(ctx)
@@ -28,6 +27,18 @@ func (n *DataType) Accept(v Visitor) (Node, bool) {
 		return nil, false
 	}
 
-	updated, _ := v.Enter(n)
-	return v.Leave(updated)
+	updated, skip := v.Enter(n)
+	outer, ok := updated.(*DataType)
+	if !ok || outer == nil {
+		return updated, false
+	}
+	if skip {
+		return v.Leave(outer)
+	}
+	tp, ok := acceptTypeNode(v, outer.Type)
+	if !ok {
+		return outer, false
+	}
+	outer.Type = tp
+	return v.Leave(outer)
 }

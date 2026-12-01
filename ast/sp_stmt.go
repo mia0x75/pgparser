@@ -6,7 +6,6 @@ import (
 
 	"github.com/mia0x75/pgparser/errors"
 	"github.com/mia0x75/pgparser/format"
-	"github.com/mia0x75/pgparser/types"
 )
 
 // LabeledStmt is implemented by compound statements that may carry a label.
@@ -107,7 +106,7 @@ type DeclareStmt struct {
 	stmtNode
 
 	Names   []string
-	Type    *types.FieldType
+	Type    TypeNode
 	Default ExprNode
 }
 
@@ -153,6 +152,13 @@ func (n *DeclareStmt) Accept(v Visitor) (Node, bool) {
 		return v.Leave(enteredNode)
 	}
 	n = newNode.(*DeclareStmt)
+	if n.Type != nil {
+		tp, ok := acceptTypeNode(v, n.Type)
+		if !ok {
+			return n, false
+		}
+		n.Type = tp
+	}
 	if n.Default != nil {
 		node, ok := n.Default.Accept(v)
 		if !ok {

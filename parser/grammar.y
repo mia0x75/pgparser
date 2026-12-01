@@ -20,7 +20,6 @@ import (
 	"github.com/mia0x75/pgparser/ast"
 	"github.com/mia0x75/pgparser/auth"
 	"github.com/mia0x75/pgparser/opcode"
-	"github.com/mia0x75/pgparser/types"
 )
 %}
 
@@ -38,8 +37,9 @@ import (
 	assignments              []*ast.Assignment
 	columnOptions            []*ast.ColumnOption
 	commonTableExpressions   []ast.CTENode
-	fieldType                *types.FieldType
-	fieldTypes               []*types.FieldType
+	fieldType                *ast.SyntaxTypeName
+	fieldTypes               []ast.TypeNode
+	arrayBounds              []pkast.ArrayBound
 	groupClause              *GroupClause
 	identifier               lex.Ident
 	importQualification      *importQualification
@@ -661,7 +661,7 @@ import (
 %type <list> AnyNameOpt
 %type <list> AnyOperator
 %type <integerValue> ArgClass
-%type <list> ArrayBoundsOpt
+%type <arrayBounds> ArrayBoundsOpt
 %type <expression> ArrayExpr
 %type <expressions> ArrayExprList
 %type <node> Assignment
@@ -1479,7 +1479,7 @@ InsertStmt:
 		}
 		if valuesStmt, ok := insertStmt.Query.(*ast.ValuesStmt); ok {
 			for _, row := range valuesStmt.Rows {
-				insertStmt.Values = append(insertStmt.Values, row.Items)
+					insertStmt.Values = append(insertStmt.Values, row.RowCore().Items)
 			}
 			insertStmt.Query = nil
 		}
@@ -2261,8 +2261,8 @@ CreateTableStmt:
 		stmt.Table = (*ast.TableName)(table)
 
 		stmt.Temporary = $2 == 1
-		stmt.Cols, stmt.Constraints, stmt.LikeClauses = tableElements($6)
-		stmt.Table.Relpersistence = relpersistenceForTemp($2)
+		stmt.Columns, stmt.Constraints, stmt.LikeClauses = tableElements($6)
+		stmt.Table.(*ast.TableName).Relpersistence = relpersistenceForTemp($2)
 		stmt.Inherits = inheritTableNames($8)
 		stmt.PartitionBy = $9
 		stmt.AccessMethod = $10
@@ -2286,8 +2286,8 @@ CreateTableStmt:
 
 		stmt.Temporary = $2 == 1
 		stmt.IfNotExists = true
-		stmt.Cols, stmt.Constraints, stmt.LikeClauses = tableElements($9)
-		stmt.Table.Relpersistence = relpersistenceForTemp($2)
+		stmt.Columns, stmt.Constraints, stmt.LikeClauses = tableElements($9)
+		stmt.Table.(*ast.TableName).Relpersistence = relpersistenceForTemp($2)
 		stmt.Inherits = inheritTableNames($11)
 		stmt.PartitionBy = $12
 		stmt.AccessMethod = $13
@@ -2310,8 +2310,8 @@ CreateTableStmt:
 		stmt.Table = (*ast.TableName)(table)
 
 		stmt.Temporary = $2 == 1
-		stmt.Cols, stmt.Constraints, stmt.LikeClauses = tableElements($7)
-		stmt.Table.Relpersistence = relpersistenceForTemp($2)
+		stmt.Columns, stmt.Constraints, stmt.LikeClauses = tableElements($7)
+		stmt.Table.(*ast.TableName).Relpersistence = relpersistenceForTemp($2)
 		var referencedName ast.QualifiedName = syntaxName(syntaxIdents(yylex, $6)...)
 
 		referencedTable := &ast.TableName{}
@@ -2338,8 +2338,8 @@ CreateTableStmt:
 
 		stmt.Temporary = $2 == 1
 		stmt.IfNotExists = true
-		stmt.Cols, stmt.Constraints, stmt.LikeClauses = tableElements($10)
-		stmt.Table.Relpersistence = relpersistenceForTemp($2)
+		stmt.Columns, stmt.Constraints, stmt.LikeClauses = tableElements($10)
+		stmt.Table.(*ast.TableName).Relpersistence = relpersistenceForTemp($2)
 		var referencedName ast.QualifiedName = syntaxName(syntaxIdents(yylex, $9)...)
 
 		referencedTable := &ast.TableName{}
@@ -2365,8 +2365,8 @@ CreateTableStmt:
 		stmt.Table = (*ast.TableName)(table)
 
 		stmt.Temporary = $2 == 1
-		stmt.Cols, stmt.Constraints, stmt.LikeClauses = tableElements($8)
-		stmt.Table.Relpersistence = relpersistenceForTemp($2)
+		stmt.Columns, stmt.Constraints, stmt.LikeClauses = tableElements($8)
+		stmt.Table.(*ast.TableName).Relpersistence = relpersistenceForTemp($2)
 		var referencedName ast.QualifiedName = syntaxName(syntaxIdents(yylex, $7)...)
 
 		referencedTable := &ast.TableName{}
@@ -2397,7 +2397,7 @@ CreateAsStmt:
 		stmt := &ast.CreateTableStmt{}
 		stmt.Temporary = $2 != 0
 		stmt.Table = table
-		stmt.Select = query
+		stmt.Query = queryNodeOf(query)
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -2412,7 +2412,7 @@ CreateAsStmt:
 		stmt.Temporary = $2 != 0
 		stmt.IfNotExists = true
 		stmt.Table = table
-		stmt.Select = query
+		stmt.Query = queryNodeOf(query)
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -2783,7 +2783,7 @@ ColumnOptions:
 		column := &ast.ColumnDef{}
 		name := &ast.ColumnName{}
 		name.Name = $1
-		column.Name = name
+		column.Name = nameFromString(name.Name)
 		column.Options = $2
 		$$ = column
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
@@ -2794,7 +2794,7 @@ ColumnOptions:
 		column := &ast.ColumnDef{}
 		name := &ast.ColumnName{}
 		name.Name = $1
-		column.Name = name
+		column.Name = nameFromString(name.Name)
 		column.Options = $4
 		$$ = column
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
@@ -2921,8 +2921,8 @@ ColumnDef:
 		column := &ast.ColumnDef{}
 		name := &ast.ColumnName{}
 		name.Name = $1
-		column.Name = name
-		column.Tp = $2
+		column.Name = nameFromString(name.Name)
+		column.Type = $2
 		column.Options = $3
 		$$ = column
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
@@ -3108,7 +3108,7 @@ ColConstraintElem:
 
 		ref := &ast.ReferenceDef{}
 		ref.Table = tableNameFromList(names)
-		ref.IndexColNames = makeIndexColNameList(columns)
+		ref.Columns = makeIndexColNameList(columns)
 		ref.Match = byte(match)
 
 		if actions != nil {
@@ -3426,7 +3426,7 @@ ConstraintElem:
 
 		ref := &ast.ReferenceDef{}
 		ref.Table = tableNameFromList(names)
-		ref.IndexColNames = makeIndexColNameList(columns)
+		ref.Columns = makeIndexColNameList(columns)
 		ref.Match = byte(match)
 
 		if actions != nil {
@@ -4079,7 +4079,7 @@ AlterTableCmd:
 		{
 
 		coldef := &ast.ColumnDef{}
-		coldef.Tp = $5
+		coldef.Type = $5
 
 		if $6 != nil {
 			existingOptions := coldef.Options
@@ -4141,7 +4141,7 @@ AlterTableCmd:
 		{
 
 		coldef := &ast.ColumnDef{}
-		coldef.Tp = $7
+		coldef.Type = $7
 
 		if $8 != nil {
 			existingOptions := coldef.Options
@@ -4163,7 +4163,7 @@ AlterTableCmd:
 		{
 
 		coldef := &ast.ColumnDef{}
-		coldef.Tp = $5
+		coldef.Type = $5
 
 		if $6 != nil {
 			existingOptions := coldef.Options
@@ -4186,7 +4186,7 @@ AlterTableCmd:
 		{
 
 		coldef := &ast.ColumnDef{}
-		coldef.Tp = $7
+		coldef.Type = $7
 
 		if $8 != nil {
 			existingOptions := coldef.Options
@@ -4209,7 +4209,7 @@ AlterTableCmd:
 		{
 
 		coldef := &ast.ColumnDef{}
-		coldef.Tp = $4
+		coldef.Type = $4
 
 		if $5 != nil {
 			existingOptions := coldef.Options
@@ -4231,7 +4231,7 @@ AlterTableCmd:
 		{
 
 		coldef := &ast.ColumnDef{}
-		coldef.Tp = $6
+		coldef.Type = $6
 
 		if $7 != nil {
 			existingOptions := coldef.Options
@@ -4253,7 +4253,7 @@ AlterTableCmd:
 		{
 
 		coldef := &ast.ColumnDef{}
-		coldef.Tp = $6
+		coldef.Type = $6
 
 		if $7 != nil {
 			existingOptions := coldef.Options
@@ -4321,7 +4321,7 @@ AlterTableCmd:
 		{
 
 		coldef := &ast.ColumnDef{}
-		coldef.Tp = $4
+		coldef.Type = $4
 
 		if $5 != nil {
 			existingOptions := coldef.Options
@@ -7078,14 +7078,22 @@ FuncType:
 		}
 	| TypeFunctionName Attrs '%' typeKeyword
 		{
+		name := syntaxName(append([]lex.Ident{syntaxIdent(yylex, $1, yyS[yypt-3].span)}, syntaxIdents(yylex, $2)...)...)
 		$$ = typeNameFromList(prependList(&ast.String{Str: $1}, $2))
-		$$.PGPercentType = true
+		$$.Name = name
+		$$.SetSpan(yyVAL.span)
+		$$.FieldType.PGPercentType = true
+		$$.PercentType = true
 		}
 	| setofKeyword TypeFunctionName Attrs '%' typeKeyword
 		{
+		name := syntaxName(append([]lex.Ident{syntaxIdent(yylex, $2, yyS[yypt-3].span)}, syntaxIdents(yylex, $3)...)...)
 		$$ = typeNameFromList(prependList(&ast.String{Str: $2}, $3))
-		$$.PGPercentType = true
-		$$.PGSetOf = true
+		$$.Name = name
+		$$.SetSpan(yyVAL.span)
+		$$.FieldType.PGPercentType = true
+		$$.FieldType.PGSetOf = true
+		$$.PercentType, $$.SetOf = true, true
 		}
 	;
 
@@ -7242,7 +7250,7 @@ TransformTypeList:
 	forKeyword typeKeyword Typename
 		{
 
-		var tp *types.FieldType = $3
+		var tp ast.TypeNode = $3
 
 		dataType := &ast.DataType{}
 		dataType.Type = tp
@@ -7254,7 +7262,7 @@ TransformTypeList:
 	| TransformTypeList ',' forKeyword typeKeyword Typename
 		{
 
-		var tp *types.FieldType = $5
+		var tp ast.TypeNode = $5
 
 		dataType := &ast.DataType{}
 		dataType.Type = tp
@@ -10159,7 +10167,7 @@ SequenceOptionElem:
 		{
 
 		var name string = "as"
-		var tp *types.FieldType = $2
+		var tp ast.TypeNode = $2
 
 		dataType := &ast.DataType{}
 		dataType.Type = tp
@@ -10742,8 +10750,8 @@ AlterTypeCmd:
 		coldef := &ast.ColumnDef{}
 		name := &ast.ColumnName{}
 		name.Name = $3
-		coldef.Name = name
-		coldef.Tp = $7
+		coldef.Name = nameFromString(name.Name)
+		coldef.Type = $7
 
 		if $8 != nil {
 			existingOptions := coldef.Options
@@ -10769,8 +10777,8 @@ AlterTypeCmd:
 		coldef := &ast.ColumnDef{}
 		name := &ast.ColumnName{}
 		name.Name = $3
-		coldef.Name = name
-		coldef.Tp = $5
+		coldef.Name = nameFromString(name.Name)
+		coldef.Type = $5
 
 		if $6 != nil {
 			existingOptions := coldef.Options
@@ -10799,8 +10807,8 @@ TableFuncElement:
 		column := &ast.ColumnDef{}
 		name := &ast.ColumnName{}
 		name.Name = $1
-		column.Name = name
-		column.Tp = $2
+		column.Name = nameFromString(name.Name)
+		column.Type = $2
 
 		if $3 != nil {
 			existingOptions := column.Options
@@ -11081,7 +11089,7 @@ DefArg:
 	FuncType
 		{
 
-		var tp *types.FieldType = $1
+		var tp ast.TypeNode = $1
 
 		dataType := &ast.DataType{}
 		dataType.Type = tp
@@ -11715,7 +11723,7 @@ ValuesClause:
 		stmt := &ast.ValuesStmt{}
 		row := &ast.RowExpr{}
 		row.Items = $3
-		stmt.Rows = []*ast.RowExpr{row}
+		stmt.Rows = []pkast.RowNode{row}
 		$$ = stmt
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
 		}
@@ -13384,7 +13392,7 @@ AExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -13401,7 +13409,7 @@ AExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -13418,7 +13426,7 @@ AExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -13435,7 +13443,7 @@ AExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -13452,7 +13460,7 @@ AExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -13469,7 +13477,7 @@ AExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -13486,7 +13494,7 @@ AExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -13503,7 +13511,7 @@ AExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -13520,7 +13528,7 @@ AExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -13537,7 +13545,7 @@ AExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -13554,7 +13562,7 @@ AExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -13571,7 +13579,7 @@ AExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -13650,7 +13658,7 @@ AExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -13667,7 +13675,7 @@ AExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -13681,7 +13689,7 @@ AExpr:
 		var op opcode.Op = opcode.Not
 		var v ast.ExprNode = $2
 		expr := &ast.UnaryOperationExpr{}
-		expr.Op = op
+		expr.BaseUnaryExpr.Op = pkast.Operator(op)
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
 		setSyntaxSpan(yyVAL.expression, yyVAL.span)
@@ -13692,7 +13700,7 @@ AExpr:
 		var op opcode.Op = opcode.Not
 		var v ast.ExprNode = $2
 		expr := &ast.UnaryOperationExpr{}
-		expr.Op = op
+		expr.BaseUnaryExpr.Op = pkast.Operator(op)
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
 		setSyntaxSpan(yyVAL.expression, yyVAL.span)
@@ -13928,7 +13936,7 @@ AExpr:
 		var v ast.ExprNode = xmlExpr
 
 		expr := &ast.UnaryOperationExpr{}
-		expr.Op = op
+		expr.BaseUnaryExpr.Op = pkast.Operator(op)
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
 		setSyntaxSpan(yyVAL.expression, yyVAL.span)
@@ -13956,7 +13964,7 @@ AExpr:
 		var v ast.ExprNode = jsonIsPredicate
 
 		expr := &ast.UnaryOperationExpr{}
-		expr.Op = op
+		expr.BaseUnaryExpr.Op = pkast.Operator(op)
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
 		setSyntaxSpan(yyVAL.expression, yyVAL.span)
@@ -14004,7 +14012,7 @@ AExpr:
 		var v ast.ExprNode = (*ast.FuncCallExpr)(funcCallExpr)
 
 		expr := &ast.UnaryOperationExpr{}
-		expr.Op = op
+		expr.BaseUnaryExpr.Op = pkast.Operator(op)
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
 		setSyntaxSpan(yyVAL.expression, yyVAL.span)
@@ -14052,7 +14060,7 @@ AExpr:
 		var v ast.ExprNode = (*ast.FuncCallExpr)(funcCallExpr)
 
 		expr := &ast.UnaryOperationExpr{}
-		expr.Op = op
+		expr.BaseUnaryExpr.Op = pkast.Operator(op)
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
 		setSyntaxSpan(yyVAL.expression, yyVAL.span)
@@ -14442,7 +14450,7 @@ AExpr:
 		{
 
 		var operand ast.ExprNode = $1
-		var tp *types.FieldType = $3
+		var tp ast.TypeNode = $3
 		expr := &ast.FuncCastExpr{}
 		expr.Expr = operand
 		expr.Tp = tp
@@ -14682,7 +14690,7 @@ BExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -14699,7 +14707,7 @@ BExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -14716,7 +14724,7 @@ BExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -14733,7 +14741,7 @@ BExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -14750,7 +14758,7 @@ BExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -14767,7 +14775,7 @@ BExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -14784,7 +14792,7 @@ BExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -14801,7 +14809,7 @@ BExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -14818,7 +14826,7 @@ BExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -14835,7 +14843,7 @@ BExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -14852,7 +14860,7 @@ BExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -14869,7 +14877,7 @@ BExpr:
 		var resultSpan loc.Span = yyVAL.span
 
 		expr := &ast.BinaryOperationExpr{}
-		expr.Op = op
+		expr.BaseBinaryExpr.Op = pkast.Operator(op)
 		expr.BaseBinaryExpr.Left = left
 		expr.BaseBinaryExpr.Right = right
 
@@ -14948,7 +14956,7 @@ BExpr:
 		var v ast.ExprNode = xmlExpr
 
 		expr := &ast.UnaryOperationExpr{}
-		expr.Op = op
+		expr.BaseUnaryExpr.Op = pkast.Operator(op)
 		expr.BaseUnaryExpr.Expr = v
 		$$ = (*ast.UnaryOperationExpr)(expr)
 		setSyntaxSpan(yyVAL.expression, yyVAL.span)
@@ -14957,7 +14965,7 @@ BExpr:
 		{
 
 		var operand ast.ExprNode = $1
-		var tp *types.FieldType = $3
+		var tp ast.TypeNode = $3
 		expr := &ast.FuncCastExpr{}
 		expr.Expr = operand
 		expr.Tp = tp
@@ -15100,10 +15108,8 @@ FuncExpr:
 			var spec *ast.WindowSpec = $4.(*ast.WindowSpec)
 
 			windowExpr := &ast.WindowFuncExpr{}
-			windowExpr.F = nameString(sourceCall.Name)
-			windowExpr.Args = sourceCall.Args
+			windowExpr.BaseCallExpr = sourceCall.BaseCallExpr
 			windowExpr.Star = sourceCall.Star
-			windowExpr.FnNameParts = nameStrings(sourceCall.Name)
 			windowExpr.Distinct = sourceCall.Distinct
 			windowExpr.OrderBy = sourceCall.OrderBy
 			windowExpr.Filter = sourceCall.Filter
@@ -15116,9 +15122,7 @@ FuncExpr:
 
 		} else if callExpr.WithinGroup != nil || callExpr.Filter != nil || isAggregateName(nameString(callExpr.Name)) {
 			aggregateExpr := &ast.AggregateFuncExpr{}
-			aggregateExpr.FnNameParts = nameStrings(callExpr.Name)
-			aggregateExpr.F = nameString(callExpr.Name)
-			aggregateExpr.Args = callExpr.Args
+			aggregateExpr.BaseCallExpr = callExpr.BaseCallExpr
 			aggregateExpr.Filter = callExpr.Filter
 			aggregateExpr.WithinGroup = callExpr.WithinGroup
 			aggregateExpr.OrderBy = callExpr.OrderBy
@@ -15261,15 +15265,12 @@ WindowSpec:
 
 		if $3 != nil {
 			windowSpec.PartitionBy = windowPartitionClauseFromExprs($3)
-			windowSpec.BaseWindowSpec.PartitionBy = windowSpec.PartitionBy
 		}
 		if $4 != nil {
 			windowSpec.OrderBy = $4.(*ast.OrderByClause)
-			windowSpec.BaseWindowSpec.OrderBy = windowSpec.OrderBy
 		}
 		if $5 != nil {
 			windowSpec.Frame = $5.(*ast.FrameClause)
-			windowSpec.BaseWindowSpec.Frame = windowSpec.Frame
 		}
 		$$ = windowSpec
 		setSyntaxSpan(yyVAL.node, yyVAL.span)
@@ -15890,7 +15891,7 @@ FuncExprCommonSubexpr:
 		{
 
 		var arg ast.ExprNode = $3
-		var tp *types.FieldType = $5
+		var tp ast.TypeNode = $5
 
 		funcCastExpr := &ast.FuncCastExpr{}
 		funcCastExpr.Expr = arg
@@ -17514,7 +17515,9 @@ AExprConst:
 		{
 
 		var operand ast.ExprNode = ast.NewValueExpr($2)
-		var tp *types.FieldType = typeNameFromList($1)
+		tp := typeNameFromList($1)
+		tp.Name = syntaxName(syntaxIdents(yylex, $1)...)
+		tp.SetSpan(yyS[yypt-1].span)
 		expr := &ast.FuncCastExpr{}
 		expr.Expr = operand
 		expr.Tp = tp
@@ -17533,7 +17536,9 @@ AExprConst:
 			yylex.Error(err.Error())
 		}
 		var operand ast.ExprNode = ast.NewValueExpr($6)
-		var fieldType *types.FieldType = tp
+		tp.Name = syntaxName(syntaxIdents(yylex, $1)...)
+		tp.SetSpan(loc.Cover(yyS[yypt-5].span, yyS[yypt-1].span))
+		var fieldType ast.TypeNode = tp
 		expr := &ast.FuncCastExpr{}
 		expr.Expr = operand
 		expr.Tp = fieldType
@@ -17545,7 +17550,7 @@ AExprConst:
 		{
 
 		var operand ast.ExprNode = ast.NewValueExpr($2)
-		var tp *types.FieldType = $1
+		var tp ast.TypeNode = $1
 		expr := &ast.FuncCastExpr{}
 		expr.Expr = operand
 		expr.Tp = tp
@@ -17558,7 +17563,7 @@ AExprConst:
 
 		setIntervalFields($1, $3)
 		var operand ast.ExprNode = ast.NewValueExpr($2)
-		var tp *types.FieldType = $1
+		var tp ast.TypeNode = $1
 		expr := &ast.FuncCastExpr{}
 		expr.Expr = operand
 		expr.Tp = tp
@@ -17569,9 +17574,10 @@ AExprConst:
 	| ConstInterval '(' IConst ')' SConst
 		{
 
-		$1.PGModifiers = []string{fmt.Sprint($3)}
+		$1.FieldType.PGModifiers = []string{fmt.Sprint($3)}
+		$1.Modifiers = []ast.ExprNode{syntaxLiteral(yylex, pkast.LiteralInteger, fmt.Sprint($3), yyS[yypt-2].span)}
 		var operand ast.ExprNode = ast.NewValueExpr($5)
-		var tp *types.FieldType = $1
+		var tp ast.TypeNode = $1
 		expr := &ast.FuncCastExpr{}
 		expr.Expr = operand
 		expr.Tp = tp
@@ -17736,53 +17742,65 @@ Typename:
 	SimpleTypename ArrayBoundsOpt %prec unaryMinusPrecedence
 		{
 		$$ = $1
-		$$.PGArrayBounds = arrayBounds($2)
+		$$.ArrayBounds = $2
+		$$.FieldType.PGArrayBounds = arrayBounds($2)
+		setTypeSyntax(yylex, $$, yyVAL.span, yyS[yypt-1].span)
 		}
 	| setofKeyword SimpleTypename ArrayBoundsOpt %prec unaryMinusPrecedence
 		{
 		$$ = $2
-		$$.PGArrayBounds = arrayBounds($3)
-		$$.PGSetOf = true
+		$$.ArrayBounds = $3
+		$$.FieldType.PGArrayBounds = arrayBounds($3)
+		$$.FieldType.PGSetOf = true
+		$$.SetOf = true
+		setTypeSyntax(yylex, $$, yyVAL.span, yyS[yypt-1].span)
 		}
 	| SimpleTypename arrayKeyword '[' IConst ']'
 		{
 		$$ = $1
-		$$.PGArrayBounds = []int64{$4}
+		$$.FieldType.PGArrayBounds = []int64{$4}
+		$$.ArrayBounds = []pkast.ArrayBound{syntaxArrayBound(yylex, $4, loc.Cover(yyS[yypt-2].span, yyS[yypt].span), yyS[yypt-1].span)}
+		setTypeSyntax(yylex, $$, yyVAL.span, yyS[yypt-4].span)
 		}
 	| setofKeyword SimpleTypename arrayKeyword '[' IConst ']'
 		{
 		$$ = $2
-		$$.PGArrayBounds = []int64{$5}
-		$$.PGSetOf = true
+		$$.FieldType.PGArrayBounds = []int64{$5}
+		$$.ArrayBounds = []pkast.ArrayBound{syntaxArrayBound(yylex, $5, loc.Cover(yyS[yypt-2].span, yyS[yypt].span), yyS[yypt-1].span)}
+		$$.FieldType.PGSetOf = true
+		$$.SetOf = true
+		setTypeSyntax(yylex, $$, yyVAL.span, yyS[yypt-4].span)
 		}
 	| SimpleTypename arrayKeyword %prec unaryMinusPrecedence
 		{
 		$$ = $1
-		$$.PGArrayBounds = []int64{-1}
+		$$.FieldType.PGArrayBounds = []int64{-1}
+		$$.ArrayBounds = []pkast.ArrayBound{{Span: yyS[yypt].span}}
+		setTypeSyntax(yylex, $$, yyVAL.span, yyS[yypt-1].span)
 		}
 	| setofKeyword SimpleTypename arrayKeyword %prec unaryMinusPrecedence
 		{
 		$$ = $2
-		$$.PGArrayBounds = []int64{-1}
-		$$.PGSetOf = true
+		$$.FieldType.PGArrayBounds = []int64{-1}
+		$$.ArrayBounds = []pkast.ArrayBound{{Span: yyS[yypt].span}}
+		$$.FieldType.PGSetOf = true
+		$$.SetOf = true
+		setTypeSyntax(yylex, $$, yyVAL.span, yyS[yypt-1].span)
 		}
 	;
 
 ArrayBoundsOpt:
 	ArrayBoundsOpt '[' ']'
 		{
-		$$ = appendList($1, &ast.Integer{Ival: -1})
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
+		$$ = append($1, syntaxArrayBound(yylex, -1, loc.Cover(yyS[yypt-1].span, yyS[yypt].span), loc.InvalidSpan()))
 		}
 	| ArrayBoundsOpt '[' IConst ']'
 		{
-		$$ = appendList($1, &ast.Integer{Ival: $3})
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
+		$$ = append($1, syntaxArrayBound(yylex, $3, loc.Cover(yyS[yypt-2].span, yyS[yypt].span), yyS[yypt-1].span))
 		}
 	| /* EMPTY */
 		{
 		$$ = nil
-		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
 
@@ -17815,7 +17833,8 @@ SimpleTypename:
 	| ConstInterval '(' IConst ')'
 		{
 		$$ = $1
-		$$.PGModifiers = []string{fmt.Sprint($3)}
+		$$.FieldType.PGModifiers = []string{fmt.Sprint($3)}
+		$$.Modifiers = []ast.ExprNode{syntaxLiteral(yylex, pkast.LiteralInteger, fmt.Sprint($3), yyS[yypt-1].span)}
 		}
 	| booleanKeyword
 		{
@@ -17832,6 +17851,7 @@ GenericType:
 		{
 		flen, dec := typeModifiers($2, yylex)
 		$$ = newDataType($1, flen, dec)
+		$$.Name = syntaxName(syntaxIdent(yylex, $1, yyS[yypt-1].span))
 		if err := setTypeModifiers($$, $2); err != nil {
 			yylex.Error(err.Error())
 		}
@@ -17840,7 +17860,8 @@ GenericType:
 		{
 		flen, dec := typeModifiers($4, yylex)
 		$$ = newDataType($1+"."+$3, flen, dec)
-		$$.PGName = []string{$1, $3}
+		$$.FieldType.PGName = []string{$1, $3}
+		$$.Name = syntaxName(syntaxIdent(yylex, $1, yyS[yypt-3].span), syntaxIdent(yylex, $3, yyS[yypt-1].span))
 		if err := setTypeModifiers($$, $4); err != nil {
 			yylex.Error(err.Error())
 		}
@@ -17882,6 +17903,10 @@ Numeric:
 	| floatKeyword FloatPrecisionOpt
 		{
 		$$ = $2
+		if len($$.Modifiers) != 0 {
+			$$.Name = ast.QualifiedName{}
+			$$.Keywords = []string{"FLOAT"}
+		}
 		}
 	| doubleKeyword precisionKeyword
 		{
@@ -17921,6 +17946,7 @@ FloatPrecisionOpt:
 		} else {
 			$$ = newDataType("float8", -1, -1)
 		}
+		$$.Modifiers = []ast.ExprNode{syntaxLiteral(yylex, pkast.LiteralInteger, fmt.Sprint($2), yyS[yypt-1].span)}
 		}
 	| /* EMPTY */
 		{
@@ -17936,6 +17962,7 @@ Character:
 		} else {
 			$$ = newDataType("bpchar", int($4), -1)
 		}
+		$$.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	| characterKeyword VaryingOpt
 		{
@@ -17952,6 +17979,7 @@ Character:
 		} else {
 			$$ = newDataType("bpchar", int($4), -1)
 		}
+		$$.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	| charKeyword VaryingOpt
 		{
@@ -17968,6 +17996,7 @@ Character:
 		} else {
 			$$ = newDataType("bpchar", int($5), -1)
 		}
+		$$.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	| nationalKeyword characterKeyword VaryingOpt
 		{
@@ -17984,6 +18013,7 @@ Character:
 		} else {
 			$$ = newDataType("bpchar", int($5), -1)
 		}
+		$$.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	| nationalKeyword charKeyword VaryingOpt
 		{
@@ -18000,6 +18030,7 @@ Character:
 		} else {
 			$$ = newDataType("bpchar", int($4), -1)
 		}
+		$$.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	| ncharKeyword VaryingOpt
 		{
@@ -18012,6 +18043,7 @@ Character:
 	| varcharKeyword '(' IConst ')'
 		{
 		$$ = newDataType("varchar", int($3), -1)
+		$$.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	| varcharKeyword
 		{
@@ -18071,22 +18103,27 @@ ConstTypename:
 	Numeric
 		{
 		$$ = $1
+		setTypeSyntax(yylex, $$, yyVAL.span, yyS[yypt].span)
 		}
 	| ConstBit
 		{
 		$$ = $1
+		setTypeSyntax(yylex, $$, yyVAL.span, yyS[yypt].span)
 		}
 	| ConstCharacter
 		{
 		$$ = $1
+		setTypeSyntax(yylex, $$, yyVAL.span, yyS[yypt].span)
 		}
 	| ConstDatetime
 		{
 		$$ = $1
+		setTypeSyntax(yylex, $$, yyVAL.span, yyS[yypt].span)
 		}
 	| jsonKeyword
 		{
 		$$ = newDataType("json", -1, -1)
+		setTypeSyntax(yylex, $$, yyVAL.span, yyS[yypt].span)
 		}
 	;
 
@@ -18110,6 +18147,7 @@ ConstCharacter:
 		} else {
 			$$ = newDataType("bpchar", int($4), -1)
 		}
+		$$.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	| characterKeyword VaryingOpt
 		{
@@ -18126,6 +18164,7 @@ ConstCharacter:
 		} else {
 			$$ = newDataType("bpchar", int($4), -1)
 		}
+		$$.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	| charKeyword VaryingOpt
 		{
@@ -18142,6 +18181,7 @@ ConstCharacter:
 		} else {
 			$$ = newDataType("bpchar", int($5), -1)
 		}
+		$$.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	| nationalKeyword characterKeyword VaryingOpt
 		{
@@ -18158,6 +18198,7 @@ ConstCharacter:
 		} else {
 			$$ = newDataType("bpchar", int($5), -1)
 		}
+		$$.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	| nationalKeyword charKeyword VaryingOpt
 		{
@@ -18174,6 +18215,7 @@ ConstCharacter:
 		} else {
 			$$ = newDataType("bpchar", int($4), -1)
 		}
+		$$.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	| ncharKeyword VaryingOpt
 		{
@@ -18186,6 +18228,7 @@ ConstCharacter:
 	| varcharKeyword '(' IConst ')'
 		{
 		$$ = newDataType("varchar", int($3), -1)
+		$$.Modifiers[0].SetSpan(yyS[yypt-1].span)
 		}
 	| varcharKeyword
 		{
@@ -18201,6 +18244,7 @@ ConstDatetime:
 		} else {
 			$$ = newDataType("timestamp", int($3), -1)
 		}
+		$$.Modifiers[0].SetSpan(yyS[yypt-2].span)
 		}
 	| timestampKeyword TimezoneOpt
 		{
@@ -18217,6 +18261,7 @@ ConstDatetime:
 		} else {
 			$$ = newDataType("time", int($3), -1)
 		}
+		$$.Modifiers[0].SetSpan(yyS[yypt-2].span)
 		}
 	| timeKeyword TimezoneOpt
 		{
@@ -18232,6 +18277,7 @@ ConstInterval:
 	intervalKeyword
 		{
 		$$ = newDataType("interval", -1, -1)
+		$$.SetSpan(yyVAL.span)
 		}
 	;
 
@@ -18335,6 +18381,7 @@ IntervalSecond:
 	| secondKeyword '(' IConst ')'
 		{
 		$$ = makeList2(makeIntConst(int64(ast.INTERVAL_MASK_SECOND)), makeIntConst($3))
+		$$.Items[1].SetSpan(yyS[yypt-1].span)
 		setSyntaxSpan(yyVAL.list, yyVAL.span)
 		}
 	;
@@ -19108,7 +19155,7 @@ PrepTypeClauseOpt:
 TypeList:
 	Typename
 		{
-		$$ = []*types.FieldType{$1}
+		$$ = []ast.TypeNode{$1}
 		}
 	| TypeList ',' Typename
 		{
@@ -19840,7 +19887,7 @@ CommentStmt:
 
 		stmt := &ast.CommentStmt{}
 		stmt.ObjectType = strings.ToLower(objectTypeName(int64(ast.OBJECT_TRANSFORM)))
-		var tp *types.FieldType = $5
+		var tp ast.TypeNode = $5
 
 		dataType := &ast.DataType{}
 		dataType.Type = tp
@@ -21002,13 +21049,13 @@ OperArgTypes:
 	| '(' Typename ',' Typename ')'
 		{
 
-		var leftType *types.FieldType = $2
+		var leftType ast.TypeNode = $2
 
 		leftDataType := &ast.DataType{}
 		leftDataType.Type = leftType
 		leftTypeNode := (ast.Node)(leftDataType)
 
-		var rightType *types.FieldType = $4
+		var rightType ast.TypeNode = $4
 
 		rightDataType := &ast.DataType{}
 		rightDataType.Type = rightType
@@ -21021,7 +21068,7 @@ OperArgTypes:
 		{
 
 		/* left unary */
-		var tp *types.FieldType = $4
+		var tp ast.TypeNode = $4
 
 		dataType := &ast.DataType{}
 		dataType.Type = tp
@@ -21034,7 +21081,7 @@ OperArgTypes:
 		{
 
 		/* right unary */
-		var tp *types.FieldType = $2
+		var tp ast.TypeNode = $2
 
 		dataType := &ast.DataType{}
 		dataType.Type = tp
@@ -23716,7 +23763,7 @@ OperatorDefArg:
 	FuncType
 		{
 
-		var tp *types.FieldType = $1
+		var tp ast.TypeNode = $1
 
 		dataType := &ast.DataType{}
 		dataType.Type = tp
@@ -24700,13 +24747,13 @@ DropCastStmt:
 
 		stmt := &ast.DropStmt{}
 		stmt.RemoveType = int(ast.OBJECT_CAST)
-		var sourceType *types.FieldType = $5
+		var sourceType ast.TypeNode = $5
 
 		sourceDataType := &ast.DataType{}
 		sourceDataType.Type = sourceType
 		sourceTypeNode := (ast.Node)(sourceDataType)
 
-		var targetType *types.FieldType = $7
+		var targetType ast.TypeNode = $7
 
 		targetDataType := &ast.DataType{}
 		targetDataType.Type = targetType
@@ -24785,7 +24832,7 @@ DropTransformStmt:
 
 		stmt := &ast.DropStmt{}
 		stmt.RemoveType = int(ast.OBJECT_TRANSFORM)
-		var tp *types.FieldType = $5
+		var tp ast.TypeNode = $5
 
 		dataType := &ast.DataType{}
 		dataType.Type = tp

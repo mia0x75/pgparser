@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/mia0x75/pgparser/format"
-	"github.com/mia0x75/pgparser/types"
 )
 
 // JSONTableExpr is a table function of a JSON_TABLE call.
@@ -217,7 +216,7 @@ type JSONTableColumn struct {
 	// Name is the column name.
 	Name string
 	// TypeName is the column type.
-	TypeName *types.FieldType
+	TypeName TypeNode
 	Format   *JsonFormat
 	// PathSpec is the path specification of the column.
 	PathSpec *JSONTablePathSpec
@@ -323,6 +322,13 @@ func (n *JSONTableColumn) Accept(v Visitor) (Node, bool) {
 	n = outer
 	if skip {
 		return v.Leave(n)
+	}
+	if n.TypeName != nil {
+		tp, ok := acceptTypeNode(v, n.TypeName)
+		if !ok {
+			return n, false
+		}
+		n.TypeName = tp
 	}
 	if n.Format != nil {
 		if !nodePresent(n.Format) {

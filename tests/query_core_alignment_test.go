@@ -219,7 +219,7 @@ func TestParseSharedWindowCore(t *testing.T) {
 		t.Fatalf("shared window partition core = %#v", partition)
 	}
 	partitionItem := partition.Items[0].WindowPartitionItemCore()
-	if partitionItem == nil || partitionItem.Expr == nil || len(spec.PartitionBy.Items) != 1 || partitionItem.Expr != spec.PartitionBy.Items[0].Expr {
+	if partitionItem == nil || partitionItem.Expr == nil || len(partition.Items) != 1 || partitionItem.Expr != partition.Items[0].WindowPartitionItemCore().Expr {
 		t.Fatalf("shared window partition item = %#v", partitionItem)
 	}
 	order := core.OrderBy.OrderByClauseCore()
@@ -238,8 +238,12 @@ func TestParseSharedWindowCore(t *testing.T) {
 	if start == nil || end == nil || start.Type != pkast.WindowFramePreceding || start.Expr == nil || end.Type != pkast.WindowFrameCurrentRow {
 		t.Fatalf("shared window frame core = %#v", frame)
 	}
-	replacementExpr := spec.PartitionBy.Items[0].Expr
-	replacement := &dialectast.PartitionByClause{Items: []*dialectast.OrderItem{{BaseOrderItem: pkast.BaseOrderItem{Expr: replacementExpr}}}}
+	replacementExpr := partition.Items[0].WindowPartitionItemCore().Expr
+	replacement := &dialectast.PartitionByClause{BaseWindowPartitionClause: pkast.BaseWindowPartitionClause{
+		Items: []pkast.WindowPartitionItemNode{&dialectast.PartitionItem{
+			BaseWindowPartitionItem: pkast.BaseWindowPartitionItem{Expr: replacementExpr},
+		}},
+	}}
 	updated, ok := spec.Accept(&projectionVisitor{
 		enter: func(node dialectast.Node) (dialectast.Node, bool) {
 			if _, ok := node.(*dialectast.PartitionByClause); ok {
@@ -299,11 +303,73 @@ func TestWindowCoreChangesSurviveVisitor(t *testing.T) {
 	}
 }
 
+func TestWindowCoreMutationControlsRestore(t *testing.T) {
+	stmt := mustParseOne(t, "SELECT 1 FROM t WINDOW w AS (ORDER BY a)").(*dialectast.SelectStmt)
+	spec := stmt.WindowSpecs[0].(*dialectast.WindowSpec)
+	replacement := &dialectast.OrderByClause{BaseOrderByClause: pkast.BaseOrderByClause{
+		Items: []pkast.OrderItemNode{&dialectast.OrderItem{BaseOrderItem: pkast.BaseOrderItem{
+			Expr: &dialectast.ColumnNameExpr{BaseColumnRef: pkast.BaseColumnRef{
+				Name: pkast.QualifiedName{Parts: []pkast.Ident{{Name: "b"}}},
+			}},
+		}}},
+	}}
+	spec.WindowSpecCore().OrderBy = replacement
+
+	if got := restoreString(t, stmt); !strings.Contains(got, `ORDER BY "b"`) {
+		t.Fatalf("shared window order mutation was not restored: %q", got)
+	}
+}
+
+func TestWindowFuncVisitorRejectsInvalidSpecReplacement(t *testing.T) {
+	stmt := mustParseOne(t, "SELECT row_number() OVER ()").(*dialectast.SelectStmt)
+	window := stmt.Fields.Items[0].Expr.(*dialectast.WindowFuncExpr)
+	visitor := &projectionVisitor{
+		enter: func(node dialectast.Node) (dialectast.Node, bool) {
+			return node, false
+		},
+		leave: func(node dialectast.Node) (dialectast.Node, bool) {
+			if _, ok := node.(*dialectast.WindowSpec); ok {
+				return &dialectast.Limit{}, true
+			}
+			return node, true
+		},
+	}
+	if _, ok := window.Accept(visitor); ok {
+		t.Fatal("visitor accepted an invalid WindowSpec replacement")
+	}
+}
+
+func TestWindowPartitionRejectsTypedNilExpressions(t *testing.T) {
+	stmt := mustParseOne(t, "SELECT sum(v) OVER (PARTITION BY k)").(*dialectast.SelectStmt)
+	window := stmt.Fields.Items[0].Expr.(*dialectast.WindowFuncExpr)
+	partition := window.Spec.PartitionBy.WindowPartitionClauseCore().Items[0].WindowPartitionItemCore()
+	original := partition.Expr
+	visitor := &projectionVisitor{
+		enter: func(node dialectast.Node) (dialectast.Node, bool) { return node, false },
+		leave: func(node dialectast.Node) (dialectast.Node, bool) {
+			if column, ok := node.(*dialectast.ColumnNameExpr); ok && column.Name.Parts[0].Name == "k" {
+				return (*dialectast.ColumnNameExpr)(nil), true
+			}
+			return node, true
+		},
+	}
+	if _, ok := stmt.Accept(visitor); ok {
+		t.Fatal("window visitor accepted a typed-nil partition expression")
+	}
+	if partition.Expr != original {
+		t.Fatal("failed traversal stored the invalid expression")
+	}
+	partition.Expr = (*dialectast.ColumnNameExpr)(nil)
+	if _, ok := window.Spec.PartitionBy.Accept(visitor); ok {
+		t.Fatal("partition visitor accepted an incoming typed-nil expression")
+	}
+}
+
 func TestExplicitWindowBoundAndParenthesesSpans(t *testing.T) {
 	const windowSQL = `SELECT sum(v) OVER (ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)`
 	windowStmt := mustParseOne(t, windowSQL).(*dialectast.SelectStmt)
 	windowFunc := windowStmt.Fields.Items[0].Expr.(*dialectast.WindowFuncExpr)
-	frame := windowFunc.Spec.Frame
+	frame := windowFunc.Spec.Frame.WindowFrameClauseCore()
 	if frame == nil || frame.Extent.Start == nil || frame.Extent.End == nil {
 		t.Fatalf("window frame = %#v", frame)
 	}
@@ -321,7 +387,7 @@ func TestExplicitWindowBoundAndParenthesesSpans(t *testing.T) {
 
 	const shorthandSQL = `SELECT sum(v) OVER (ROWS 2 PRECEDING)`
 	shorthand := mustParseOne(t, shorthandSQL).(*dialectast.SelectStmt)
-	shorthandFrame := shorthand.Fields.Items[0].Expr.(*dialectast.WindowFuncExpr).Spec.Frame
+	shorthandFrame := shorthand.Fields.Items[0].Expr.(*dialectast.WindowFuncExpr).Spec.Frame.WindowFrameClauseCore()
 	if shorthandFrame.Extent.End.Span().Valid() {
 		t.Errorf("synthesized CURRENT ROW span = %v, want invalid", shorthandFrame.Extent.End.Span())
 	}

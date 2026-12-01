@@ -3,6 +3,7 @@ package parser_test
 import (
 	"testing"
 
+	pkast "github.com/mia0x75/parserkit/ast"
 	"github.com/mia0x75/pgparser/ast"
 )
 
@@ -62,7 +63,7 @@ func TestTableFunctionVisitorDefinitions(t *testing.T) {
 			visitor := pgRewriteVisitor{rewrite: func(n ast.Node) ast.Node {
 				if col, ok := n.(*ast.ColumnDef); ok {
 					copy := *col
-					copy.Name = &ast.ColumnName{Name: "renamed"}
+					copy.Name = pkast.QualifiedName{Parts: []pkast.Ident{{Name: "renamed"}}}
 					return &copy
 				}
 				return n

@@ -5,14 +5,13 @@ import (
 	"strings"
 
 	"github.com/mia0x75/pgparser/format"
-	"github.com/mia0x75/pgparser/types"
 )
 
 type CreateFunctionStmt struct {
 	ddlNode
 	Name        *TableName
 	Params      *List
-	Returns     *types.FieldType
+	Returns     TypeNode
 	ReturnTable *List
 	Options     []*DefElem
 	Body        Node
@@ -54,6 +53,9 @@ func (n *CreateFunctionStmt) Restore(ctx *format.RestoreCtx) error {
 		}
 		ctx.WritePlain(")")
 	} else if n.Returns != nil {
+		if !nodePresent(n.Returns) || n.Returns.TypeCore() == nil {
+			return fmt.Errorf("routine return type is invalid")
+		}
 		ctx.WriteKeyword(" RETURNS ")
 		if err := n.Returns.Restore(ctx); err != nil {
 			return fmt.Errorf("routine return type: %w", err)
@@ -107,6 +109,13 @@ func (n *CreateFunctionStmt) Accept(v Visitor) (Node, bool) {
 			return n, false
 		}
 		n.ReturnTable = child.(*List)
+	}
+	if n.Returns != nil {
+		child, ok := acceptTypeNode(v, n.Returns)
+		if !ok {
+			return n, false
+		}
+		n.Returns = child
 	}
 	for i, option := range n.Options {
 		if option == nil {

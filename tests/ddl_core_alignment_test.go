@@ -3,25 +3,28 @@ package parser_test
 import (
 	"testing"
 
+	pkast "github.com/mia0x75/parserkit/ast"
 	"github.com/mia0x75/pgparser/ast"
 )
 
 func TestParseSharedCreateTableCore(t *testing.T) {
 	stmt := mustParseOne(t, "CREATE TABLE alignment_t (id INT NOT NULL, name VARCHAR(20))").(*ast.CreateTableStmt)
-	if stmt.Table == nil || len(stmt.Cols) != 2 {
+	if stmt.Table == nil || len(stmt.Columns) != 2 {
 		t.Fatalf("CREATE TABLE core = %#v", stmt)
 	}
-	if stmt.Cols[0].Name == nil || stmt.Cols[0].Name.Name != "id" || stmt.Cols[0].Tp == nil {
-		t.Fatalf("first column = %#v", stmt.Cols[0])
+	first := stmt.Columns[0].ColumnDefCore()
+	if len(first.Name.Parts) != 1 || first.Name.Parts[0].Name != "id" || first.Type == nil {
+		t.Fatalf("first column = %#v", first)
 	}
-	if stmt.Cols[1].Name == nil || stmt.Cols[1].Name.Name != "name" || stmt.Cols[1].Tp == nil {
-		t.Fatalf("second column = %#v", stmt.Cols[1])
+	second := stmt.Columns[1].ColumnDefCore()
+	if len(second.Name.Parts) != 1 || second.Name.Parts[0].Name != "name" || second.Type == nil {
+		t.Fatalf("second column = %#v", second)
 	}
 }
 
 func TestParseSharedCreateTableAsCore(t *testing.T) {
 	stmt := mustParseOne(t, "CREATE TABLE alignment_t AS SELECT 1 AS id").(*ast.CreateTableStmt)
-	if stmt.Table == nil || stmt.Select == nil {
+	if stmt.Table == nil || stmt.Query == nil {
 		t.Fatalf("CREATE TABLE AS core = %#v", stmt)
 	}
 }
@@ -32,7 +35,8 @@ func TestParseSharedAlterTableAddColumnCore(t *testing.T) {
 		t.Fatalf("ALTER TABLE core = %#v", stmt)
 	}
 	column := stmt.Specs[0].NewColumns[0]
-	if column.Name == nil || column.Name.Name != "extra" || column.Tp == nil {
+	core := column.ColumnDefCore()
+	if len(core.Name.Parts) != 1 || core.Name.Parts[0].Name != "extra" || core.Type == nil {
 		t.Fatalf("added column = %#v", column)
 	}
 }
@@ -43,20 +47,21 @@ func TestParseSharedTableConstraintCore(t *testing.T) {
 	if len(stmt.Constraints) != 4 {
 		t.Fatalf("table constraints = %#v", stmt.Constraints)
 	}
-	wantTypes := []ast.ConstraintType{ast.ConstraintPrimaryKey, ast.ConstraintUniq, ast.ConstraintForeignKey, ast.ConstraintCheck}
+	wantTypes := []pkast.ConstraintKind{pkast.ConstraintKindPrimaryKey, pkast.ConstraintKindUnique, pkast.ConstraintKindForeignKey, pkast.ConstraintKindCheck}
 	for i, want := range wantTypes {
-		if stmt.Constraints[i].Tp != want {
-			t.Fatalf("constraint %d type = %v, want %v", i, stmt.Constraints[i].Tp, want)
+		if stmt.Constraints[i].ConstraintKind() != want {
+			t.Fatalf("constraint %d type = %v, want %v", i, stmt.Constraints[i].ConstraintKind(), want)
 		}
 	}
-	if len(stmt.Constraints[0].Keys) != 1 || len(stmt.Constraints[1].Keys) != 1 {
+	if len(stmt.Constraints[0].ConstraintCore().Keys) != 1 || len(stmt.Constraints[1].ConstraintCore().Keys) != 1 {
 		t.Fatalf("key constraints = %#v", stmt.Constraints[:2])
 	}
 	fk := stmt.Constraints[2]
-	if fk.Refer == nil || fk.Refer.OnDelete == nil || fk.Refer.OnDelete.ReferOpt != ast.ReferOptionCascade {
-		t.Fatalf("foreign key reference = %#v", fk.Refer)
+	ref, ok := fk.ConstraintCore().Refer.(*ast.ReferenceDef)
+	if !ok || ref.ReferenceDefCore() == nil || ref.OnDelete == nil || ref.OnDelete.ReferOpt != ast.ReferOptionCascade {
+		t.Fatalf("foreign key reference = %#v", fk.ConstraintCore().Refer)
 	}
-	if stmt.Constraints[3].Expr == nil {
+	if stmt.Constraints[3].ConstraintCore().Expr == nil {
 		t.Fatalf("check constraint = %#v", stmt.Constraints[3])
 	}
 }
@@ -64,7 +69,7 @@ func TestParseSharedTableConstraintCore(t *testing.T) {
 func TestParseSharedCreateIndexCore(t *testing.T) {
 	stmt := mustParseOne(t, "CREATE UNIQUE INDEX align_idx ON align_child (parent_id)").(*ast.CreateIndexStmt)
 	if !stmt.Unique || len(stmt.IndexName.Parts) != 1 || stmt.IndexName.Parts[0].Name != "align_idx" ||
-		stmt.Table == nil || len(stmt.IndexColNames) != 1 || stmt.IndexColNames[0].Column == nil || stmt.IndexColNames[0].Column.Name != "parent_id" {
+		stmt.Table == nil || len(stmt.IndexColNames) != 1 || len(stmt.IndexColNames[0].Column.Parts) != 1 || stmt.IndexColNames[0].Column.Parts[0].Name != "parent_id" {
 		t.Fatalf("CREATE INDEX core = %#v", stmt)
 	}
 }

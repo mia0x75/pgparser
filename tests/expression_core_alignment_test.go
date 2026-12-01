@@ -76,7 +76,7 @@ func TestParseSharedBinaryExpressionCore(t *testing.T) {
 			t.Fatalf("%s: expression = %T, want binary operation", raw, expr)
 		}
 		span := node.Span()
-		if node.Op != op || !span.Within(len(sql)) || sql[span.Start:span.End] != raw {
+		if node.Op != pkast.Operator(op) || !span.Within(len(sql)) || sql[span.Start:span.End] != raw {
 			t.Fatalf("%s: operator = %v, span = %v; want %v and exact source", raw, node.Op, span, op)
 		}
 		return node
@@ -263,7 +263,7 @@ func TestParseSharedExistsSubqueryCore(t *testing.T) {
 	}
 
 	notExpr, ok := stmt.Fields.Items[1].Expr.(*dialectast.UnaryOperationExpr)
-	if !ok || notExpr.Op != opcode.Not {
+	if !ok || notExpr.Op != pkast.OperatorNot {
 		t.Fatalf("NOT EXISTS expression = %#v", stmt.Fields.Items[1].Expr)
 	}
 	inner, ok := notExpr.Expr.(*dialectast.ExistsSubqueryExpr)
@@ -433,7 +433,7 @@ func TestParseSharedUnaryExpressionCore(t *testing.T) {
 	for i, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			expr, ok := stmt.Fields.Items[i].Expr.(*dialectast.UnaryOperationExpr)
-			if !ok || opcode.Op(expr.Op) != tc.op || expr.Expr == nil {
+			if !ok || expr.Op != pkast.Operator(tc.op) || expr.Expr == nil {
 				t.Fatalf("%s = %#v", tc.raw, stmt.Fields.Items[i].Expr)
 			}
 			span := expr.Span()
@@ -445,6 +445,19 @@ func TestParseSharedUnaryExpressionCore(t *testing.T) {
 				t.Fatalf("%s child span = %v", tc.raw, childSpan)
 			}
 		})
+	}
+}
+
+func TestSharedOperatorMutationControlsRestore(t *testing.T) {
+	stmt := mustParseOne(t, "SELECT a + b, -c").(*dialectast.SelectStmt)
+	binary := stmt.Fields.Items[0].Expr.(*dialectast.BinaryOperationExpr)
+	unary := stmt.Fields.Items[1].Expr.(*dialectast.UnaryOperationExpr)
+	binary.Op = pkast.OperatorMinus
+	unary.Op = pkast.OperatorNot
+
+	got := restoreString(t, stmt)
+	if !strings.Contains(got, `"a"-"b"`) || !strings.Contains(got, `NOT "c"`) {
+		t.Fatalf("restored SQL ignores shared operator mutations: %q", got)
 	}
 }
 
@@ -471,8 +484,12 @@ func TestParseSharedCastTypeNameCore(t *testing.T) {
 	const sql = "SELECT " + raw
 	stmt := mustParseOne(t, sql).(*dialectast.SelectStmt)
 	expr, ok := stmt.Fields.Items[0].Expr.(*dialectast.FuncCastExpr)
-	if !ok || expr.Tp == nil || expr.Tp.Flen != 10 || expr.Tp.Decimal != 2 {
+	if !ok || expr.Tp == nil {
 		t.Fatalf("DECIMAL cast type = %#v", expr)
+	}
+	tp, ok := expr.Tp.(*dialectast.SyntaxTypeName)
+	if !ok || tp.FieldType == nil || tp.FieldType.Flen != 10 || tp.FieldType.Decimal != 2 || len(tp.TypeCore().Modifiers) != 2 {
+		t.Fatalf("DECIMAL cast type = %#v", expr.Tp)
 	}
 }
 
@@ -493,6 +510,22 @@ func TestParseSharedFunctionCallCore(t *testing.T) {
 		if !argSpan.Within(len(sql)) || sql[argSpan.Start:argSpan.End] != want {
 			t.Fatalf("argument %d span = %v", i, argSpan)
 		}
+	}
+}
+
+func TestAggregateAndWindowExposeSharedCallCore(t *testing.T) {
+	stmt := mustParseOne(t, "SELECT sum(a), row_number() OVER (), f(b)").(*dialectast.SelectStmt)
+	for i, item := range stmt.Fields.Items {
+		call, ok := item.Expr.(pkast.CallExprNode)
+		if !ok || call.CallExprCore() == nil {
+			t.Fatalf("call %d (%T) has no shared call core", i, item.Expr)
+		}
+	}
+
+	core := stmt.Fields.Items[0].Expr.(pkast.CallExprNode).CallExprCore()
+	core.Name.Parts[0].Name = "renamed_sum"
+	if got := restoreString(t, stmt); !strings.Contains(got, "RENAMED_SUM(") {
+		t.Fatalf("shared call name mutation was not restored: %q", got)
 	}
 }
 

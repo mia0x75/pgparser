@@ -227,7 +227,7 @@ func funcNameParts(l *ast.List) []string {
 			parts = append(parts, v.Str)
 		case *ast.DataType:
 			// Name-only AST fields retain their legacy flattened representation.
-			parts = append(parts, v.Type.String())
+			parts = append(parts, commentNodeString(v.Type))
 		}
 	}
 	return parts
@@ -284,24 +284,13 @@ func orderByFromList(l *ast.List) *ast.OrderByClause {
 	return clause
 }
 
-// orderItemsFromExprs returns the sorting items of an expression list.
-func orderItemsFromExprs(exprs []ast.ExprNode) []*ast.OrderItem {
-	var items []*ast.OrderItem
-	for _, e := range exprs {
-		items = append(items, &ast.OrderItem{BaseOrderItem: pkast.BaseOrderItem{Expr: e}})
-	}
-	return items
-}
-
 func windowPartitionClauseFromExprs(exprs []ast.ExprNode) *ast.PartitionByClause {
-	items := orderItemsFromExprs(exprs)
-	coreItems := make([]pkast.WindowPartitionItemNode, len(items))
-	for i, item := range items {
-		coreItems[i] = &ast.PartitionItem{BaseWindowPartitionItem: pkast.BaseWindowPartitionItem{Expr: item.Expr}}
+	coreItems := make([]pkast.WindowPartitionItemNode, len(exprs))
+	for i, expr := range exprs {
+		coreItems[i] = &ast.PartitionItem{BaseWindowPartitionItem: pkast.BaseWindowPartitionItem{Expr: expr}}
 	}
 	return &ast.PartitionByClause{
 		BaseWindowPartitionClause: pkast.BaseWindowPartitionClause{Items: coreItems},
-		Items:                     items,
 	}
 }
 

@@ -147,8 +147,6 @@ func (n *BetweenExpr) Accept(v Visitor) (Node, bool) {
 // BinaryOperationExpr is for binary operation like `1 + 1`, `1 - 1`, etc.
 type BinaryOperationExpr struct {
 	pkast.BaseBinaryExpr
-	// Op is the operator code for BinaryOperation.
-	Op opcode.Op
 	// OpName overrides Op during formatting and restoration to preserve textual operators.
 	OpName string
 }
@@ -170,7 +168,7 @@ func (n *BinaryOperationExpr) Restore(ctx *format.RestoreCtx) error {
 	}
 	if n.OpName != "" {
 		ctx.WritePlain(n.OpName)
-	} else if err := n.Op.Restore(ctx); err != nil {
+	} else if err := opcode.Op(n.BaseBinaryExpr.Op).Restore(ctx); err != nil {
 		return errors.Annotate(err, "An error occurred when restore BinaryOperationExpr.Op")
 	}
 	if pad {
@@ -202,7 +200,7 @@ func (n *BinaryOperationExpr) Format(w io.Writer) {
 	if n.OpName != "" {
 		_, _ = fmt.Fprint(w, n.OpName)
 	} else {
-		n.Op.Format(w)
+		opcode.Op(n.BaseBinaryExpr.Op).Format(w)
 	}
 	_, _ = fmt.Fprint(w, " ")
 	if strings.HasSuffix(n.OpName, "ANY") || strings.HasSuffix(n.OpName, "ALL") {
@@ -231,7 +229,7 @@ func startsWithSymbol(expr ExprNode) bool {
 	case *CollateExpr:
 		return startsWithSymbol(n.Expr)
 	case *UnaryOperationExpr:
-		return !wordOperator(n.OpName) && (n.OpName != "" || n.Op != opcode.Not)
+		return !wordOperator(n.OpName) && (n.OpName != "" || n.Op != pkast.OperatorNot)
 	case *LiteralExpr:
 		switch n.Kind {
 		case pkast.LiteralInteger, pkast.LiteralFloat, pkast.LiteralDecimal:
@@ -1461,8 +1459,6 @@ func (n *RowExpr) Accept(v Visitor) (Node, bool) {
 // UnaryOperationExpr is the expression for unary operator.
 type UnaryOperationExpr struct {
 	pkast.BaseUnaryExpr
-	// Op is the operator opcode.
-	Op opcode.Op
 	// OpName overrides Op during formatting and restoration to preserve textual operators.
 	OpName string
 }
@@ -1479,10 +1475,10 @@ func (n *UnaryOperationExpr) Restore(ctx *format.RestoreCtx) error {
 		if wordOperator(n.OpName) {
 			ctx.WritePlain(" ")
 		}
-	case n.Op == opcode.Not:
+	case n.Op == pkast.OperatorNot:
 		ctx.WriteKeyword("NOT ")
 	default:
-		if err := n.Op.Restore(ctx); err != nil {
+		if err := opcode.Op(n.BaseUnaryExpr.Op).Restore(ctx); err != nil {
 			return errors.Trace(err)
 		}
 	}
@@ -1503,10 +1499,10 @@ func (n *UnaryOperationExpr) Format(w io.Writer) {
 		if wordOperator(n.OpName) {
 			_, _ = fmt.Fprint(w, " ")
 		}
-	case n.Op == opcode.Not:
+	case n.Op == pkast.OperatorNot:
 		_, _ = fmt.Fprint(w, "NOT ")
 	default:
-		n.Op.Format(w)
+		opcode.Op(n.BaseUnaryExpr.Op).Format(w)
 	}
 	if startsWithSymbol(n) && startsWithSymbol(n.Expr) {
 		_, _ = fmt.Fprint(w, " ")

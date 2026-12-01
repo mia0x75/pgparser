@@ -138,7 +138,7 @@ func syntaxTableNames(l yyLexer, list *ast.List) []*ast.TableName {
 		case *ast.String:
 			names = append(names, syntaxTableName(syntaxName(syntaxIdent(l, name.Str, name.Span()))))
 		case *ast.DataType:
-			names = append(names, syntaxTableName(nameFromString(name.Type.String())))
+			names = append(names, syntaxTableName(nameFromString(commentNodeString(name.Type))))
 		}
 	}
 	return names
@@ -292,7 +292,7 @@ func tableNamesFromNameList(l *ast.List) []*ast.TableName {
 		case *ast.String:
 			result = append(result, syntaxTableName(nameFromString(v.Str)))
 		case *ast.DataType:
-			result = append(result, syntaxTableName(nameFromString(v.Type.String())))
+			result = append(result, syntaxTableName(nameFromString(commentNodeString(v.Type))))
 		case *ast.List:
 			result = append(result, tableNameFromList(v))
 		}

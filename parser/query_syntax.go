@@ -234,9 +234,9 @@ func indexElemColNames(l *ast.List) []*ast.IndexColName {
 	for _, item := range l.Items {
 		switch v := item.(type) {
 		case *ast.IndexElem:
-			col := &ast.IndexColName{Length: -1}
+			col := &ast.IndexColName{BaseIndexKeyPart: pkast.BaseIndexKeyPart{PrefixLength: -1}}
 			if v.Name != "" {
-				col.Column = &ast.ColumnName{Name: v.Name}
+				col.Column = nameFromString(v.Name)
 			} else if expr, ok := v.Expr.(ast.ExprNode); ok {
 				col.Expr = expr
 			}
@@ -255,8 +255,7 @@ func indexElemColNames(l *ast.List) []*ast.IndexColName {
 			result = append(result, col)
 		case *ast.String:
 			result = append(result, &ast.IndexColName{
-				Column: &ast.ColumnName{Name: v.Str},
-				Length: -1,
+				BaseIndexKeyPart: pkast.BaseIndexKeyPart{Column: nameFromString(v.Str), PrefixLength: -1},
 			})
 		}
 	}

@@ -36,9 +36,9 @@ func TestRoutineDropVisitor(t *testing.T) {
 					copy := *child
 					copy.Name = pkast.QualifiedName{Parts: []pkast.Ident{{Name: "renamed_" + child.Name.Parts[0].Name}}}
 					return &copy
-				case *ast.DataType:
+				case *ast.SyntaxTypeName:
 					arguments++
-					return &ast.DataType{Type: mustParseOne(t, "SELECT 1::bigint").(*ast.SelectStmt).Fields.Items[0].Expr.(*ast.FuncCastExpr).Tp}
+					return mustParseOne(t, "SELECT 1::bigint").(*ast.SelectStmt).Fields.Items[0].Expr.(*ast.FuncCastExpr).Tp
 				}
 				return n
 			}})

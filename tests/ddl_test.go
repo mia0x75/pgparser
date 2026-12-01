@@ -356,7 +356,7 @@ func TestRestorePreservesSemantics(t *testing.T) {
 func identityOption(t *testing.T, sql string) *ast.ColumnOption {
 	t.Helper()
 	stmt := mustParseOne(t, sql).(*ast.CreateTableStmt)
-	for _, opt := range stmt.Cols[0].Options {
+	for _, opt := range stmt.Columns[0].(*ast.ColumnDef).Options {
 		if opt.Tp == ast.ColumnOptionIdentity {
 			return opt
 		}

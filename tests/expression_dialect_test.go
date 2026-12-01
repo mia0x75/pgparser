@@ -64,7 +64,7 @@ func TestParsePostgresValuesRowCompatibility(t *testing.T) {
 		t.Fatalf("VALUES rows = %d, want 2", len(stmt.Rows))
 	}
 	for i, row := range stmt.Rows {
-		if row == nil || len(row.Items) != 2 {
+		if row == nil || row.RowCore() == nil || len(row.RowCore().Items) != 2 {
 			t.Fatalf("VALUES row %d = %#v", i, row)
 		}
 	}

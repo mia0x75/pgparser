@@ -9,7 +9,6 @@ import (
 
 	"github.com/mia0x75/pgparser/errors"
 	"github.com/mia0x75/pgparser/format"
-	"github.com/mia0x75/pgparser/types"
 )
 
 var (
@@ -144,6 +143,15 @@ type FuncCallExpr struct {
 	Distinct bool
 	OrderBy  *OrderByClause
 }
+
+func (n *FuncCallExpr) CallExprCore() *pkast.BaseCallExpr {
+	if n == nil {
+		return nil
+	}
+	return &n.BaseCallExpr
+}
+
+var _ pkast.CallExprNode = (*FuncCallExpr)(nil)
 
 func (*FuncCallExpr) functionExpression() {}
 
@@ -291,6 +299,14 @@ func writeFuncName(ctx *format.RestoreCtx, parts []string, dotted string) {
 		return
 	}
 	writeNameParts(ctx, parts)
+}
+
+func qualifiedNameParts(name QualifiedName) []string {
+	parts := make([]string, 0, len(name.Parts))
+	for _, part := range name.Parts {
+		parts = append(parts, part.Name)
+	}
+	return parts
 }
 
 // NeedsQuotedFuncName reports whether a function-name part must be quoted on
@@ -469,7 +485,7 @@ type FuncCastExpr struct {
 	// Expr is the expression to be converted.
 	Expr ExprNode
 	// Tp is the conversion type.
-	Tp *types.FieldType
+	Tp TypeNode
 	// FunctionType is either Cast, Convert or Binary.
 	FunctionType CastFunctionType
 	// Collate is the optional collation of a PostgreSQL cast.
@@ -490,7 +506,12 @@ func (n *FuncCastExpr) Restore(ctx *format.RestoreCtx) error {
 			return errors.Annotatef(err, "An error occurred while restore FuncCastExpr.Expr")
 		}
 		ctx.WriteKeyword(" AS ")
-		n.Tp.RestoreAsCastType(ctx)
+		if !nodePresent(n.Tp) || n.Tp.TypeCore() == nil {
+			return errors.New("cast has an invalid type")
+		}
+		if err := n.Tp.Restore(ctx); err != nil {
+			return err
+		}
 		ctx.WritePlain(")")
 	case CastConvertFunction:
 		ctx.WriteKeyword("CONVERT")
@@ -499,7 +520,12 @@ func (n *FuncCastExpr) Restore(ctx *format.RestoreCtx) error {
 			return errors.Annotatef(err, "An error occurred while restore FuncCastExpr.Expr")
 		}
 		ctx.WritePlain(", ")
-		n.Tp.RestoreAsCastType(ctx)
+		if !nodePresent(n.Tp) || n.Tp.TypeCore() == nil {
+			return errors.New("cast has an invalid type")
+		}
+		if err := n.Tp.Restore(ctx); err != nil {
+			return err
+		}
 		ctx.WritePlain(")")
 	case CastBinaryOperator:
 		ctx.WriteKeyword("BINARY ")
@@ -517,13 +543,17 @@ func (n *FuncCastExpr) Format(w io.Writer) {
 		_, _ = fmt.Fprint(w, "CAST(")
 		FormatExpr(n.Expr, w)
 		_, _ = fmt.Fprint(w, " AS ")
-		n.Tp.FormatAsCastType(w)
+		if nodePresent(n.Tp) {
+			_ = n.Tp.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, w))
+		}
 		_, _ = fmt.Fprint(w, ")")
 	case CastConvertFunction:
 		_, _ = fmt.Fprint(w, "CONVERT(")
 		FormatExpr(n.Expr, w)
 		_, _ = fmt.Fprint(w, ", ")
-		n.Tp.FormatAsCastType(w)
+		if nodePresent(n.Tp) {
+			_ = n.Tp.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, w))
+		}
 		_, _ = fmt.Fprint(w, ")")
 	case CastBinaryOperator:
 		_, _ = fmt.Fprint(w, "BINARY ")
@@ -547,11 +577,25 @@ func (n *FuncCastExpr) Accept(v Visitor) (Node, bool) {
 		return v.Leave(enteredNode)
 	}
 	n = newNode.(*FuncCastExpr)
+	if !nodePresent(n.Expr) {
+		return n, false
+	}
 	node, ok := n.Expr.Accept(v)
 	if !ok {
 		return n, false
 	}
-	n.Expr = node.(ExprNode)
+	expr, ok := node.(ExprNode)
+	if !ok || !nodePresent(expr) {
+		return n, false
+	}
+	n.Expr = expr
+	if n.Tp != nil {
+		tp, ok := acceptTypeNode(v, n.Tp)
+		if !ok {
+			return n, false
+		}
+		n.Tp = tp
+	}
 	return v.Leave(n)
 }
 
@@ -612,12 +656,7 @@ const (
 
 // AggregateFuncExpr represents aggregate function expression.
 type AggregateFuncExpr struct {
-	funcNode
-	FnNameParts []string
-	// F is the function name.
-	F string
-	// Args is the function args.
-	Args []ExprNode
+	pkast.BaseCallExpr
 	// Distinct is true, function hence only aggregate distinct values.
 	// For example, column c1 values are "1", "2", "2",  "sum(c1)" is "5",
 	// but "sum(distinct c1)" is "3".
@@ -630,13 +669,24 @@ type AggregateFuncExpr struct {
 	Star        bool
 }
 
+func (*AggregateFuncExpr) functionExpression() {}
+
+func (n *AggregateFuncExpr) CallExprCore() *pkast.BaseCallExpr {
+	if n == nil {
+		return nil
+	}
+	return &n.BaseCallExpr
+}
+
+var _ pkast.CallExprNode = (*AggregateFuncExpr)(nil)
+
 // Restore implements Node interface.
 func (n *AggregateFuncExpr) Restore(ctx *format.RestoreCtx) error {
 	if n == nil {
 		return restoreNode(ctx, n)
 	}
 
-	writeFuncName(ctx, n.FnNameParts, n.F)
+	writeFuncName(ctx, qualifiedNameParts(n.Name), qualifiedNameString(n.Name))
 	ctx.WritePlain("(")
 	if n.Distinct {
 		ctx.WriteKeyword("DISTINCT ")
@@ -678,7 +728,7 @@ func (n *AggregateFuncExpr) Restore(ctx *format.RestoreCtx) error {
 
 // Format the ExprNode into a Writer.
 func (n *AggregateFuncExpr) Format(w io.Writer) {
-	_, _ = fmt.Fprintf(w, "%s(", n.F)
+	_, _ = fmt.Fprintf(w, "%s(", qualifiedNameString(n.Name))
 	if n.Distinct {
 		_, _ = fmt.Fprint(w, "DISTINCT ")
 	}
@@ -783,13 +833,7 @@ const (
 
 // WindowFuncExpr represents window function expression.
 type WindowFuncExpr struct {
-	funcNode
-	FnNameParts []string
-
-	// F is the function name.
-	F string
-	// Args is the function args.
-	Args []ExprNode
+	pkast.BaseCallExpr
 	// Distinct is retained for compatibility; PostgreSQL does not support DISTINCT in window calls.
 	Distinct bool
 	// IgnoreNull is retained for compatibility; PostgreSQL uses RESPECT NULLS behavior only.
@@ -805,13 +849,24 @@ type WindowFuncExpr struct {
 	WithinGroup *OrderByClause
 }
 
+func (*WindowFuncExpr) functionExpression() {}
+
+func (n *WindowFuncExpr) CallExprCore() *pkast.BaseCallExpr {
+	if n == nil {
+		return nil
+	}
+	return &n.BaseCallExpr
+}
+
+var _ pkast.CallExprNode = (*WindowFuncExpr)(nil)
+
 // Restore implements Node interface.
 func (n *WindowFuncExpr) Restore(ctx *format.RestoreCtx) error {
 	if n == nil {
 		return restoreNode(ctx, n)
 	}
 
-	writeFuncName(ctx, n.FnNameParts, n.F)
+	writeFuncName(ctx, qualifiedNameParts(n.Name), qualifiedNameString(n.Name))
 	ctx.WritePlain("(")
 	if n.Star {
 		ctx.WritePlain("*")
@@ -863,7 +918,7 @@ func (n *WindowFuncExpr) Restore(ctx *format.RestoreCtx) error {
 
 // Format formats the window function expression into a Writer.
 func (n *WindowFuncExpr) Format(w io.Writer) {
-	_, _ = fmt.Fprintf(w, "%s(", n.F)
+	_, _ = fmt.Fprintf(w, "%s(", qualifiedNameString(n.Name))
 	if n.Distinct {
 		_, _ = fmt.Fprint(w, "DISTINCT ")
 	}
@@ -941,6 +996,10 @@ func (n *WindowFuncExpr) Accept(v Visitor) (Node, bool) {
 	if !ok {
 		return n, false
 	}
-	n.Spec = *node.(*WindowSpec)
+	spec, ok := node.(*WindowSpec)
+	if !ok || spec == nil {
+		return n, false
+	}
+	n.Spec = *spec
 	return v.Leave(n)
 }

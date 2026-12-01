@@ -8,7 +8,6 @@ import (
 	"github.com/mia0x75/parserkit/lex"
 
 	"github.com/mia0x75/pgparser/format"
-	"github.com/mia0x75/pgparser/types"
 )
 
 type CmdType int
@@ -235,7 +234,7 @@ type CreateStmt struct {
 	InhRelations   *List
 	Partbound      Node
 	Partspec       *PartitionSpec
-	OfTypename     *types.FieldType
+	OfTypename     TypeNode
 	Constraints    []*ColumnOption
 	Options        *List
 	OnCommit       OnCommitAction
@@ -258,6 +257,13 @@ func (n *CreateStmt) Accept(v Visitor) (Node, bool) {
 	n = outer
 	if skip {
 		return v.Leave(n)
+	}
+	if n.OfTypename != nil {
+		tp, ok := acceptTypeNode(v, n.OfTypename)
+		if !ok {
+			return n, false
+		}
+		n.OfTypename = tp
 	}
 	if n.Relation != nil {
 		if !nodePresent(n.Relation) {
@@ -1082,7 +1088,7 @@ func (n *A_Const) Accept(v Visitor) (Node, bool) {
 type TypeCast struct {
 	exprNode
 	Arg      Node
-	TypeName *types.FieldType
+	TypeName TypeNode
 	Location ParseLoc
 }
 
@@ -1100,6 +1106,13 @@ func (n *TypeCast) Accept(v Visitor) (Node, bool) {
 	n = outer
 	if skip {
 		return v.Leave(n)
+	}
+	if n.TypeName != nil {
+		tp, ok := acceptTypeNode(v, n.TypeName)
+		if !ok {
+			return n, false
+		}
+		n.TypeName = tp
 	}
 	if n.Arg != nil {
 		if !nodePresent(n.Arg) {
@@ -3398,7 +3411,7 @@ func (n *AlterSeqStmt) Accept(v Visitor) (Node, bool) {
 type FunctionParameter struct {
 	node
 	Name    string
-	ArgType *types.FieldType
+	ArgType TypeNode
 	Mode    FunctionParameterMode
 	Defexpr Node
 }
@@ -3417,6 +3430,13 @@ func (n *FunctionParameter) Accept(v Visitor) (Node, bool) {
 	n = outer
 	if skip {
 		return v.Leave(n)
+	}
+	if n.ArgType != nil {
+		tp, ok := acceptTypeNode(v, n.ArgType)
+		if !ok {
+			return n, false
+		}
+		n.ArgType = tp
 	}
 	if n.Defexpr != nil {
 		if !nodePresent(n.Defexpr) {
@@ -3530,7 +3550,7 @@ func (n *AlterEnumStmt) Accept(v Visitor) (Node, bool) {
 type CreateDomainStmt struct {
 	stmtNode
 	Domainname  *List
-	Typname     *types.FieldType
+	Typname     TypeNode
 	CollClause  *CollateClause
 	Constraints []*ColumnOption
 }
@@ -3549,6 +3569,13 @@ func (n *CreateDomainStmt) Accept(v Visitor) (Node, bool) {
 	n = outer
 	if skip {
 		return v.Leave(n)
+	}
+	if n.Typname != nil {
+		tp, ok := acceptTypeNode(v, n.Typname)
+		if !ok {
+			return n, false
+		}
+		n.Typname = tp
 	}
 	if n.Domainname != nil {
 		if !nodePresent(n.Domainname) {
@@ -6887,7 +6914,7 @@ type CreateOpClassStmt struct {
 	Opclassname  *List
 	Opfamilyname *List
 	Amname       string
-	Datatype     *types.FieldType
+	Datatype     TypeNode
 	Items        *List
 	IsDefault    bool
 }
@@ -6906,6 +6933,13 @@ func (n *CreateOpClassStmt) Accept(v Visitor) (Node, bool) {
 	n = outer
 	if skip {
 		return v.Leave(n)
+	}
+	if n.Datatype != nil {
+		tp, ok := acceptTypeNode(v, n.Datatype)
+		if !ok {
+			return n, false
+		}
+		n.Datatype = tp
 	}
 	if n.Opclassname != nil {
 		if !nodePresent(n.Opclassname) {
@@ -6959,7 +6993,7 @@ type CreateOpClassItem struct {
 	Number      int
 	OrderFamily *List
 	ClassArgs   *List
-	Storedtype  *types.FieldType
+	Storedtype  TypeNode
 }
 
 func (n *CreateOpClassItem) Restore(ctx *format.RestoreCtx) error { return restoreNode(ctx, n) }
@@ -6976,6 +7010,13 @@ func (n *CreateOpClassItem) Accept(v Visitor) (Node, bool) {
 	n = outer
 	if skip {
 		return v.Leave(n)
+	}
+	if n.Storedtype != nil {
+		tp, ok := acceptTypeNode(v, n.Storedtype)
+		if !ok {
+			return n, false
+		}
+		n.Storedtype = tp
 	}
 	if n.Name != nil {
 		if !nodePresent(n.Name) {
@@ -7116,8 +7157,8 @@ func (n *AlterOpFamilyStmt) Accept(v Visitor) (Node, bool) {
 
 type CreateCastStmt struct {
 	stmtNode
-	Sourcetype *types.FieldType
-	Targettype *types.FieldType
+	Sourcetype TypeNode
+	Targettype TypeNode
 	Func       *ObjectWithArgs
 	Context    CoercionContext
 	Inout      bool
@@ -7137,6 +7178,20 @@ func (n *CreateCastStmt) Accept(v Visitor) (Node, bool) {
 	n = outer
 	if skip {
 		return v.Leave(n)
+	}
+	if n.Sourcetype != nil {
+		tp, ok := acceptTypeNode(v, n.Sourcetype)
+		if !ok {
+			return n, false
+		}
+		n.Sourcetype = tp
+	}
+	if n.Targettype != nil {
+		tp, ok := acceptTypeNode(v, n.Targettype)
+		if !ok {
+			return n, false
+		}
+		n.Targettype = tp
 	}
 	if n.Func != nil {
 		if !nodePresent(n.Func) {
@@ -7158,7 +7213,7 @@ func (n *CreateCastStmt) Accept(v Visitor) (Node, bool) {
 type CreateTransformStmt struct {
 	stmtNode
 	Replace  bool
-	TypeName *types.FieldType
+	TypeName TypeNode
 	Lang     string
 	Fromsql  *ObjectWithArgs
 	Tosql    *ObjectWithArgs
@@ -7178,6 +7233,13 @@ func (n *CreateTransformStmt) Accept(v Visitor) (Node, bool) {
 	n = outer
 	if skip {
 		return v.Leave(n)
+	}
+	if n.TypeName != nil {
+		tp, ok := acceptTypeNode(v, n.TypeName)
+		if !ok {
+			return n, false
+		}
+		n.TypeName = tp
 	}
 	if n.Fromsql != nil {
 		if !nodePresent(n.Fromsql) {
@@ -7398,7 +7460,7 @@ type XmlSerialize struct {
 	exprNode
 	Xmloption XmlOptionType
 	Expr      Node
-	TypeName  *types.FieldType
+	TypeName  TypeNode
 	Indent    bool
 	Location  ParseLoc
 }
@@ -7417,6 +7479,13 @@ func (n *XmlSerialize) Accept(v Visitor) (Node, bool) {
 	n = outer
 	if skip {
 		return v.Leave(n)
+	}
+	if n.TypeName != nil {
+		tp, ok := acceptTypeNode(v, n.TypeName)
+		if !ok {
+			return n, false
+		}
+		n.TypeName = tp
 	}
 	if n.Expr != nil {
 		if !nodePresent(n.Expr) {
@@ -7525,7 +7594,7 @@ func (n *RangeTableFunc) Accept(v Visitor) (Node, bool) {
 type RangeTableFuncCol struct {
 	node
 	Colname       string
-	TypeName      *types.FieldType
+	TypeName      TypeNode
 	ForOrdinality bool
 	IsNotNull     bool
 	Colexpr       Node
@@ -7547,6 +7616,13 @@ func (n *RangeTableFuncCol) Accept(v Visitor) (Node, bool) {
 	n = outer
 	if skip {
 		return v.Leave(n)
+	}
+	if n.TypeName != nil {
+		tp, ok := acceptTypeNode(v, n.TypeName)
+		if !ok {
+			return n, false
+		}
+		n.TypeName = tp
 	}
 	if n.Colexpr != nil {
 		if !nodePresent(n.Colexpr) {
@@ -7700,7 +7776,7 @@ func (n *JsonValueExpr) Accept(v Visitor) (Node, bool) {
 
 type JsonOutput struct {
 	exprNode
-	TypeName  *types.FieldType
+	TypeName  TypeNode
 	Returning *JsonReturning
 }
 
@@ -7718,6 +7794,13 @@ func (n *JsonOutput) Accept(v Visitor) (Node, bool) {
 	n = outer
 	if skip {
 		return v.Leave(n)
+	}
+	if n.TypeName != nil {
+		tp, ok := acceptTypeNode(v, n.TypeName)
+		if !ok {
+			return n, false
+		}
+		n.TypeName = tp
 	}
 	if n.Returning != nil {
 		if !nodePresent(n.Returning) {
@@ -7983,7 +8066,7 @@ type JsonTableColumn struct {
 	exprNode
 	Coltype      JsonTableColumnType
 	Name         string
-	TypeName     *types.FieldType
+	TypeName     TypeNode
 	Pathspec     *JsonTablePathSpec
 	FormatClause *JsonFormat
 	Wrapper      JsonWrapper
@@ -8008,6 +8091,13 @@ func (n *JsonTableColumn) Accept(v Visitor) (Node, bool) {
 	n = outer
 	if skip {
 		return v.Leave(n)
+	}
+	if n.TypeName != nil {
+		tp, ok := acceptTypeNode(v, n.TypeName)
+		if !ok {
+			return n, false
+		}
+		n.TypeName = tp
 	}
 	if n.Pathspec != nil {
 		if !nodePresent(n.Pathspec) {

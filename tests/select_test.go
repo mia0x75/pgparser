@@ -201,12 +201,12 @@ func TestParseSQLSelectJoinsAST(t *testing.T) {
 // Ported from parser_ir_select_test.go: CTE scoping and derived tables.
 func TestParseSQLSelectCTEAndSubqueriesAST(t *testing.T) {
 	st := mustParseSelect(t, `WITH active_users AS MATERIALIZED (SELECT id FROM users) SELECT active_users.id AS user_id FROM active_users ORDER BY active_users.id DESC NULLS LAST LIMIT 10 OFFSET 2;`)
-	if st.With == nil || len(st.With.CTEs) != 1 {
+	if st.With == nil || len(st.With.WithClauseCore().CTEs) != 1 {
 		t.Fatalf("with = %#v, want 1 CTE", st.With)
 	}
-	cte, ok := st.With.CTEs[0].(*ast.CommonTableExpression)
+	cte, ok := st.With.WithClauseCore().CTEs[0].(*ast.CommonTableExpression)
 	if !ok {
-		t.Fatalf("CTE type = %T", st.With.CTEs[0])
+		t.Fatalf("CTE type = %T", st.With.WithClauseCore().CTEs[0])
 	}
 	if got := cte.Name.Name; got != "active_users" {
 		t.Fatalf("CTE name = %q", got)
@@ -263,7 +263,7 @@ WHERE (o.order_json ->> 'total_amount')::numeric > 100
 GROUP BY ed.customer_id, ed.full_data
 HAVING SUM((o.order_json ->> 'total_amount')::numeric) > 5000
 ORDER BY total_revenue DESC LIMIT 5;`)
-	if st.With == nil || len(st.With.CTEs) != 2 {
+	if st.With == nil || len(st.With.WithClauseCore().CTEs) != 2 {
 		t.Fatalf("CTEs = %#v, want 2", st.With)
 	}
 	if st.Limit == nil {

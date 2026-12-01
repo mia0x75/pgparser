@@ -379,8 +379,7 @@ func TestAlterVisitorWritesBackChildren(t *testing.T) {
 				switch child := n.(type) {
 				case *ast.ColumnDef:
 					copy := *child
-					copy.Name = &ast.ColumnName{}
-					copy.Name.Name = "renamed"
+					copy.Name = pkast.QualifiedName{Parts: []pkast.Ident{{Name: "renamed"}}}
 					return &copy
 				case ast.ValueExpr:
 					return ast.NewValueExpr(int64(2))
@@ -667,12 +666,12 @@ func TestRestoreRejectsInvalidAST(t *testing.T) {
 		{"COPY nil option", &ast.CopyStmt{Table: table, Options: []*ast.DefElem{nil}}},
 		{"COPY option metadata", &ast.CopyStmt{Table: table, Options: []*ast.DefElem{{Defname: "format", Defnamespace: "app"}}}},
 		{"missing reference", &ast.ReferenceDef{}},
-		{"nil reference column", &ast.ReferenceDef{Table: table, IndexColNames: []*ast.IndexColName{nil}}},
+		{"nil reference column", &ast.ReferenceDef{Table: table, Columns: []pkast.IndexKeyPartNode{nil}}},
 		{"invalid FK action", &ast.OnDeleteOpt{ReferOpt: ast.ReferOptionType(100)}},
 		{"invalid FK update", &ast.OnUpdateOpt{ReferOpt: ast.ReferOptionType(100)}},
 		{"invalid FK action columns", &ast.OnDeleteOpt{ReferOpt: ast.ReferOptionCascade, Columns: []*ast.ColumnName{column}}},
 		{"missing index target", &ast.IndexColName{}},
-		{"conflicting index targets", &ast.IndexColName{Column: column, Expr: ast.NewValueExpr(int64(1))}},
+		{"conflicting index targets", &ast.IndexColName{BaseIndexKeyPart: pkast.BaseIndexKeyPart{Column: pkast.QualifiedName{Parts: []pkast.Ident{{Name: "c"}}}, Expr: ast.NewValueExpr(int64(1))}}},
 		{"missing assignment value", &ast.UpdateStmt{Table: &ast.TableSource{}, Assignments: []*ast.Assignment{{Target: ast.NewColumnNameExpr("", "", "c")}}}},
 		{"nil assignment target", &ast.UpdateStmt{Table: &ast.TableSource{}, Assignments: []*ast.Assignment{{Target: (*ast.ColumnNameExpr)(nil), Expr: ast.NewValueExpr(int64(1))}}}},
 		{"nil database option", &ast.CreateDatabaseStmt{Name: lex.Ident{Name: "d"}, Options: []*ast.DatabaseOption{nil}}},
@@ -823,6 +822,12 @@ func TestVisitorWritesBackRestoredChildren(t *testing.T) {
 				case *ast.ColumnName:
 					if child.Name == "c" {
 						return &ast.ColumnName{Name: "renamed"}
+					}
+				case *ast.ColumnDef:
+					if len(child.Name.Parts) == 1 && child.Name.Parts[0].Name == "c" {
+						copy := *child
+						copy.Name = pkast.QualifiedName{Parts: []pkast.Ident{{Name: "renamed"}}}
+						return &copy
 					}
 				case *ast.ColumnNameExpr:
 					if len(child.Name.Parts) != 0 && child.Name.Parts[len(child.Name.Parts)-1].Name == "c" {
