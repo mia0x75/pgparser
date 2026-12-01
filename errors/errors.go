@@ -29,7 +29,11 @@ func Annotate(err error, message string) error {
 }
 
 // Annotatef formats the annotation message.
+// If err is nil, it returns nil without formatting args.
 func Annotatef(err error, format string, args ...any) error {
+	if err == nil {
+		return nil
+	}
 	return Annotate(err, fmt.Sprintf(format, args...))
 }
 
@@ -40,14 +44,26 @@ func Trace(err error) error { return err }
 // AddStack is retained for API compatibility.
 func AddStack(err error) error { return err }
 
-// Cause returns the root cause of err, following standard error unwrapping.
+// Cause follows single-error Unwrap links, then legacy Cause links.
+// It stops at a root or a multi-error branch and returns nil for nil input.
 func Cause(err error) error {
 	for err != nil {
-		next := stderrors.Unwrap(err)
+		next := unwrap(err)
 		if next == nil {
 			return err
 		}
 		err = next
+	}
+	return nil
+}
+
+// unwrap prefers the standard single-error protocol even when it returns nil.
+func unwrap(err error) error {
+	if wrapped, ok := err.(interface{ Unwrap() error }); ok {
+		return wrapped.Unwrap()
+	}
+	if wrapped, ok := err.(interface{ Cause() error }); ok {
+		return wrapped.Cause()
 	}
 	return nil
 }
