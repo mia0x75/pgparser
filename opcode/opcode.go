@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"io"
 
+	pkast "github.com/mia0x75/parserkit/ast"
 	"github.com/mia0x75/pgparser/errors"
-
 	"github.com/mia0x75/pgparser/format"
 )
 
@@ -14,45 +14,45 @@ type Op int
 
 // List operators.
 const (
-	LogicAnd Op = iota + 1
-	LeftShift
-	RightShift
-	LogicOr
-	GE
-	LE
-	EQ
-	NE
-	LT
-	GT
-	Plus
-	Minus
-	And
-	Or
-	Mod
-	Xor
-	Div
-	Mul
-	Not
-	BitNeg
-	IntDiv
-	LogicXor
-	NullEQ
-	In
-	Like
-	Case
-	Regexp
-	IsNull
-	IsTruth
-	IsFalsity
-	JSONExtract
-	JSONExtractText
-	JSONPathExtract
-	JSONPathExtractText
-	JSONContains
-	JSONContained
-	JSONExists
-	JSONAllExists
-	JSONAnyExists
+	LogicAnd            Op = Op(pkast.OperatorLogicAnd)
+	LeftShift           Op = Op(pkast.OperatorLeftShift)
+	RightShift          Op = Op(pkast.OperatorRightShift)
+	LogicOr             Op = Op(pkast.OperatorLogicOr)
+	GE                  Op = Op(pkast.OperatorGE)
+	LE                  Op = Op(pkast.OperatorLE)
+	EQ                  Op = Op(pkast.OperatorEQ)
+	NE                  Op = Op(pkast.OperatorNE)
+	LT                  Op = Op(pkast.OperatorLT)
+	GT                  Op = Op(pkast.OperatorGT)
+	Plus                Op = Op(pkast.OperatorPlus)
+	Minus               Op = Op(pkast.OperatorMinus)
+	And                 Op = Op(pkast.OperatorAnd)
+	Or                  Op = Op(pkast.OperatorOr)
+	Mod                 Op = Op(pkast.OperatorMod)
+	Xor                 Op = Op(pkast.OperatorXor)
+	Div                 Op = Op(pkast.OperatorDiv)
+	Mul                 Op = Op(pkast.OperatorMul)
+	Not                 Op = Op(pkast.OperatorNot)
+	BitNeg              Op = Op(pkast.OperatorBitNeg)
+	IntDiv              Op = Op(pkast.OperatorIntDiv)
+	LogicXor            Op = Op(pkast.OperatorLogicXor)
+	NullEQ              Op = Op(pkast.OperatorNullEQ)
+	In                  Op = Op(pkast.OperatorIn)
+	Like                Op = Op(pkast.OperatorLike)
+	Case                Op = Op(pkast.OperatorCase)
+	Regexp              Op = Op(pkast.OperatorRegexp)
+	IsNull              Op = Op(pkast.OperatorIsNull)
+	IsTruth             Op = Op(pkast.OperatorIsTruth)
+	IsFalsity           Op = Op(pkast.OperatorIsFalsity)
+	JSONExtract         Op = Op(pkast.OperatorJSONExtract)
+	JSONExtractText     Op = Op(pkast.OperatorJSONExtractText)
+	JSONPathExtract     Op = Op(pkast.OperatorJSONPathExtract)
+	JSONPathExtractText Op = Op(pkast.OperatorJSONPathExtractText)
+	JSONContains        Op = Op(pkast.OperatorJSONContains)
+	JSONContained       Op = Op(pkast.OperatorJSONContained)
+	JSONExists          Op = Op(pkast.OperatorJSONExists)
+	JSONAllExists       Op = Op(pkast.OperatorJSONAllExists)
+	JSONAnyExists       Op = Op(pkast.OperatorJSONAnyExists)
 )
 
 // Ops maps opcode to string.
