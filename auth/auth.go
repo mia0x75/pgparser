@@ -16,7 +16,7 @@ type UserIdentity struct {
 	AuthHostname string // Match in privs system (i.e. could be a wildcard)
 }
 
-// Restore implements Node interface.
+// Restore writes the supplied identity, not privilege-matched metadata.
 func (user *UserIdentity) Restore(ctx *format.RestoreCtx) error {
 	if user.CurrentUser {
 		ctx.WriteKeyword("CURRENT_USER")
@@ -30,20 +30,24 @@ func (user *UserIdentity) Restore(ctx *format.RestoreCtx) error {
 	return ctx.Err()
 }
 
-// String converts UserIdentity to the format user@host.
+// String is diagnostic text; use Restore for SQL quoting.
 func (user *UserIdentity) String() string {
 	if user == nil {
 		return ""
 	}
-	return fmt.Sprintf("%s@%s", escapeIdentityPart(user.Username), escapeIdentityPart(user.Hostname))
+	return identityString(user.Username, user.Hostname)
 }
 
-// AuthIdentityString returns matched identity in user@host format
+// AuthIdentityString uses privilege-matched fields without falling back to input.
 func (user *UserIdentity) AuthIdentityString() string {
 	if user == nil {
 		return ""
 	}
-	return fmt.Sprintf("%s@%s", escapeIdentityPart(user.AuthUsername), escapeIdentityPart(user.AuthHostname))
+	return identityString(user.AuthUsername, user.AuthHostname)
+}
+
+func identityString(username, hostname string) string {
+	return fmt.Sprintf("%s@%s", escapeIdentityPart(username), escapeIdentityPart(hostname))
 }
 
 func escapeIdentityPart(value string) string {
@@ -64,10 +68,10 @@ func (role *RoleIdentity) Restore(ctx *format.RestoreCtx) error {
 	return ctx.Err()
 }
 
-// String converts UserIdentity to the format user@host.
+// String is diagnostic text; use Restore for SQL quoting.
 func (role *RoleIdentity) String() string {
 	if role == nil {
 		return ""
 	}
-	return fmt.Sprintf("%s@%s", escapeIdentityPart(role.Username), escapeIdentityPart(role.Hostname))
+	return identityString(role.Username, role.Hostname)
 }
