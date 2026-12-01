@@ -14,14 +14,20 @@ type Formatter = pkformat.Formatter
 // IndentFormatter returns a new Formatter which interprets %i and %u in the
 // Format() formats string as indent and unindent commands. See pkformat.IndentFormatter
 // for the full semantics.
-var IndentFormatter = pkformat.IndentFormatter
+func IndentFormatter(w io.Writer, indent string) Formatter {
+	return pkformat.IndentFormatter(w, indent)
+}
 
 // FlatFormatter returns a newly created Formatter which flattens nested
 // structures to one line each. See pkformat.FlatFormatter.
-var FlatFormatter = pkformat.FlatFormatter
+func FlatFormatter(w io.Writer) Formatter {
+	return pkformat.FlatFormatter(w)
+}
 
 // OutputFormat output escape character with backslash.
-var OutputFormat = pkformat.OutputFormat
+func OutputFormat(s string) string {
+	return pkformat.OutputFormat(s)
+}
 
 // RestoreFlag mark the Restore format
 type RestoreFlags = pkformat.RestoreFlags
