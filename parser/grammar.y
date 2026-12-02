@@ -13995,7 +13995,7 @@ AExpr:
 
 		var op opcode.Op = opcode.Not
 		var name string = "pg_catalog.is_normalized"
-		var args []ast.ExprNode = []ast.ExprNode{$1, ast.NewValueExpr($3)}
+		var args []ast.ExprNode = []ast.ExprNode{$1, ast.NewValueExpr($4)}
 
 		parts := strings.Split(name, ".")
 		idents := make([]lex.Ident, 0, len(parts))

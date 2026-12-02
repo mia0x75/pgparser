@@ -30007,7 +30007,7 @@ yydefault:
 
 			var op opcode.Op = opcode.Not
 			var name string = "pg_catalog.is_normalized"
-			var args []ast.ExprNode = []ast.ExprNode{yyDollar[1].expression, ast.NewValueExpr(yyDollar[3].text)}
+			var args []ast.ExprNode = []ast.ExprNode{yyDollar[1].expression, ast.NewValueExpr(yyDollar[4].text)}
 
 			parts := strings.Split(name, ".")
 			idents := make([]lex.Ident, 0, len(parts))
