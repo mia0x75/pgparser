@@ -91,3 +91,45 @@ func TestDropIndexQualifiedName(t *testing.T) {
 		t.Fatalf("restore = %q", got)
 	}
 }
+
+func TestGrammarIdentifierClauseSpelling(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		sql  string
+		get  func(ast.StmtNode) lex.Ident
+		raw  string
+		want string
+	}{
+		{"tablespace", `CREATE TABLE t (id int) TABLESPACE "Table""Space"`, func(n ast.StmtNode) lex.Ident { return n.(*ast.CreateTableStmt).Tablespace }, `"Table""Space"`, `Table"Space`},
+		{"constraint_tablespace", `CREATE TABLE t (UNIQUE (id) USING INDEX TABLESPACE "Index""Space")`, func(n ast.StmtNode) lex.Ident {
+			return n.(*ast.CreateTableStmt).Constraints[0].(*ast.Constraint).IndexSpace
+		}, `"Index""Space"`, `Index"Space`},
+		{"existing_index", `CREATE TABLE t (UNIQUE USING INDEX "Existing""Index")`, func(n ast.StmtNode) lex.Ident {
+			return n.(*ast.CreateTableStmt).Constraints[0].(*ast.Constraint).IndexName
+		}, `"Existing""Index"`, `Existing"Index`},
+		{"access_method", `CREATE INDEX i ON t USING "Méthod""Name" (id)`, func(n ast.StmtNode) lex.Ident { return n.(*ast.CreateIndexStmt).Using }, `"Méthod""Name"`, `Méthod"Name`},
+		{"absent_tablespace", `CREATE TABLE t (id int)`, func(n ast.StmtNode) lex.Ident { return n.(*ast.CreateTableStmt).Tablespace }, "", ""},
+		{"absent_access_method", `CREATE INDEX i ON t (id)`, func(n ast.StmtNode) lex.Ident { return n.(*ast.CreateIndexStmt).Using }, "", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			n := mustParseOne(t, tc.sql)
+			ident := tc.get(n)
+			if ident.Name != tc.want || ident.Raw != tc.raw {
+				t.Fatalf("identifier = %+v, want name %q and spelling %q", ident, tc.want, tc.raw)
+			}
+			if tc.raw == "" {
+				if ident.Span != loc.InvalidSpan() {
+					t.Fatalf("absent identifier span = %v", ident.Span)
+				}
+			} else {
+				start := loc.ByteOffset(strings.Index(tc.sql, tc.raw))
+				if ident.Quote != lex.QuoteDouble || ident.Span != (loc.Span{Start: start, End: start + loc.ByteOffset(len(tc.raw))}) {
+					t.Fatalf("identifier metadata = %+v", ident)
+				}
+			}
+			if span := n.Span(); int(span.Start) != 0 || int(span.End) != len(tc.sql) {
+				t.Fatalf("statement span = %v", span)
+			}
+		})
+	}
+}
