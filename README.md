@@ -136,7 +136,8 @@ AST 定义、`Accept` / `Restore`、`parser/keywords.go` 词表与 `parser/token
 ```bash
 make            # build + vet + test + lint
 make generate-check  # Verify generated files match the grammar
-make test       # go test -race -count=1 -coverpkg=./parser ./...
+make test       # go test -race -count=1 ./...
+make coverage   # go test -count=1 -coverpkg=./parser ./tests
 make vet        # go vet ./...
 make lint       # golangci-lint run
 ```

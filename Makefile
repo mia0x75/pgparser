@@ -35,7 +35,7 @@ generate-check:
 	cmp "$$before" "$$after"
 
 test:
-	go test -race -count=1 -coverpkg=./parser ./...
+	go test -race -count=1 ./...
 
 coverage:
 	go test -count=1 -coverpkg=./parser ./tests
@@ -61,7 +61,7 @@ help:
 	@echo "  build    - Compile all packages"
 	@echo "  generate - Regenerate parser/parser_generated.go from parser/grammar.y"
 	@echo "  generate-check - Fail if generated files differ from the grammar"
-	@echo "  test     - Run tests with race detector and coverage (includes corpus gate)"
+	@echo "  test     - Run all tests with race detector (parser coverage: make coverage)"
 	@echo "  coverage - Measure parser coverage through the external tests package"
 	@echo "  testdata - Run the PostgreSQL corpus gate with per-statement diagnostics"
 	@echo "  vet      - Run go vet"
