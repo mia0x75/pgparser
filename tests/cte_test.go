@@ -10,6 +10,7 @@ import (
 	"github.com/mia0x75/parserkit/loc"
 	"github.com/mia0x75/pgparser/ast"
 	"github.com/mia0x75/pgparser/format"
+	"github.com/mia0x75/pgparser/parser"
 )
 
 func TestCTESharedCore(t *testing.T) {
@@ -111,6 +112,131 @@ func TestCTEVisitor(t *testing.T) {
 	}
 	if stmt.With.WithClauseCore().CTEs[0] != ast.CTENode(replacement) {
 		t.Fatalf("cte = %#v", stmt.With.WithClauseCore().CTEs[0])
+	}
+}
+
+func TestCTENamesOptionsAndReuse(t *testing.T) {
+	for _, tc := range []struct {
+		name, suffix string
+		columns      bool
+		order, limit bool
+		lock         ast.SelectLockType
+	}{
+		{"plain", `SELECT * FROM "名"`, true, false, false, ast.SelectLockNone},
+		{"order", `SELECT * FROM "名" ORDER BY 1`, true, true, false, ast.SelectLockNone},
+		{"lock before limit", `SELECT * FROM "名" FOR UPDATE LIMIT $2`, true, false, true, ast.SelectLockForUpdate},
+		{"limit before lock", `SELECT * FROM "名" LIMIT $2 FOR SHARE`, true, false, true, ast.SelectLockForShare},
+		{"set operation", `SELECT * FROM "名" UNION SELECT * FROM "名"`, true, false, false, ast.SelectLockNone},
+		{"values", `VALUES ($2)`, true, false, false, ast.SelectLockNone},
+		{"table", `TABLE "名"`, true, false, false, ast.SelectLockNone},
+		{"no columns", `SELECT * FROM "名"`, false, false, false, ast.SelectLockNone},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cteSQL := `"名" AS (SELECT $1)`
+			if tc.columns {
+				cteSQL = `"名" ("列") AS (SELECT $1)`
+			}
+			sql := "WITH " + cteSQL + " " + tc.suffix
+			p := parser.New()
+			stmt, err := p.ParseOneStmt(sql)
+			if err != nil {
+				t.Fatal(err)
+			}
+			before := restoreString(t, stmt)
+			if _, err := p.ParseOneStmt(`WITH "名" AS (SELECT $1) SELECT * FROM`); err == nil {
+				t.Fatal("accepted incomplete WITH query")
+			}
+			recovered, err := p.ParseOneStmt("SELECT $1")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if recovered.(*ast.SelectStmt).Fields.Items[0].Expr.(*ast.ParamMarkerExpr).Index != 0 {
+				t.Fatal("parameter state was not reset")
+			}
+			var with ast.WithClauseNode
+			switch query := stmt.(type) {
+			case *ast.SelectStmt:
+				with = query.With
+				if (query.OrderBy != nil) != tc.order || (query.Limit != nil) != tc.limit || query.LockTp != tc.lock {
+					t.Fatalf("order=%v limit=%v lock=%v", query.OrderBy, query.Limit, query.LockTp)
+				}
+			case *ast.SetOprStmt:
+				with = query.With
+			case *ast.QueryTailStmt:
+				with = query.With
+			default:
+				t.Fatalf("query type = %T", stmt)
+			}
+			if with == nil || len(with.WithClauseCore().CTEs) != 1 {
+				t.Fatalf("with = %#v", with)
+			}
+			cte := with.WithClauseCore().CTEs[0].(*ast.CommonTableExpression)
+			if raw, err := cte.Name.Span.Slice(sql); err != nil || raw != `"名"` || cte.Name.Raw != raw || cte.Name.Name != "名" {
+				t.Fatalf("cte name=%#v raw=%q error=%v", cte.Name, raw, err)
+			}
+			if tc.columns {
+				if len(cte.Columns) != 1 || cte.Columns[0].Name != "列" {
+					t.Fatalf("cte columns = %#v", cte.Columns)
+				}
+				if raw, err := cte.Columns[0].Span.Slice(sql); err != nil || raw != `"列"` {
+					t.Fatalf("column raw=%q error=%v", raw, err)
+				}
+			} else if cte.Columns != nil {
+				t.Fatalf("absent columns = %#v", cte.Columns)
+			}
+			if raw, err := cte.Span().Slice(sql); err != nil || raw != cteSQL {
+				t.Fatalf("cte span selects %q, want %q, error=%v", raw, cteSQL, err)
+			}
+			param := cte.Query.(*ast.SelectStmt).Fields.Items[0].Expr.(*ast.ParamMarkerExpr)
+			if raw, err := param.Span().Slice(sql); err != nil || raw != "$1" || param.Index != 0 {
+				t.Fatalf("body parameter=%#v raw=%q error=%v", param, raw, err)
+			}
+			if got := restoreString(t, stmt); got != before {
+				t.Fatalf("retained WITH changed: %q, want %q", got, before)
+			}
+		})
+	}
+}
+
+func TestCTESearchCycleDefaults(t *testing.T) {
+	for _, tc := range []struct {
+		name, order string
+		breadth     bool
+	}{
+		{"depth", "DEPTH", false},
+		{"breadth", "BREADTH", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			searchSQL := "SEARCH " + tc.order + ` FIRST BY "列" SET seq`
+			const cycleSQL = `CYCLE "列" SET mark USING path`
+			sql := `WITH RECURSIVE "名" ("列") AS (SELECT $1) ` + searchSQL + " " + cycleSQL + ` SELECT * FROM "名"`
+			stmt := mustParseSelect(t, sql)
+			cte := stmt.With.WithClauseCore().CTEs[0].(*ast.CommonTableExpression)
+			if !stmt.With.WithClauseCore().IsRecursive || cte.Search == nil || cte.Cycle == nil {
+				t.Fatalf("recursive cte = %#v", cte)
+			}
+			if cte.Search.SearchBreadthFirst != tc.breadth || cte.Search.SearchSeqColumn != "seq" || cte.Search.Location != -1 || cte.Cycle.Location != -1 {
+				t.Fatalf("search=%#v cycle=%#v", cte.Search, cte.Cycle)
+			}
+			if raw, err := cte.Search.Span().Slice(sql); err != nil || raw != searchSQL {
+				t.Fatalf("search span=%q error=%v", raw, err)
+			}
+			if raw, err := cte.Cycle.Span().Slice(sql); err != nil || raw != cycleSQL {
+				t.Fatalf("cycle span=%q error=%v", raw, err)
+			}
+			for _, value := range []struct {
+				expr ast.Node
+				want string
+			}{{cte.Cycle.CycleMarkValue, "true"}, {cte.Cycle.CycleMarkDefault, "false"}} {
+				literal, ok := value.expr.(*ast.LiteralExpr)
+				if !ok || literal.Value != value.want || literal.Span().Valid() {
+					t.Fatalf("synthetic boolean=%#v, want %s", value.expr, value.want)
+				}
+			}
+			if got := restoreString(t, stmt); !strings.Contains(got, "TO TRUE DEFAULT FALSE") {
+				t.Fatalf("implicit cycle defaults lost: %s", got)
+			}
+		})
 	}
 }
 

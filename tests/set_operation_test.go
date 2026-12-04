@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/mia0x75/pgparser/ast"
+	"github.com/mia0x75/pgparser/parser"
 )
 
 // Regression for shared binary set-operation nodes and their query tails.
@@ -63,6 +64,64 @@ func TestSetOpAssociativityAndIntersectPrecedence(t *testing.T) {
 	}
 	if grouped, ok := st.Right.(*ast.SetOprStmt); !ok || grouped.Operator != ast.Intersect {
 		t.Fatalf("right = %T, want *ast.SetOprStmt with INTERSECT", st.Right)
+	}
+}
+
+func TestSetOpParametersNamesAndReuse(t *testing.T) {
+	for _, tc := range []struct {
+		sql     string
+		indices []int
+	}{
+		{"SELECT $2 + \"名\" UNION ALL VALUES ($1) EXCEPT SELECT $3 + \"名\"", []int{1, 0, 2}},
+		{"(VALUES ($3) UNION SELECT $1) INTERSECT ALL VALUES ($2)", []int{2, 0, 1}},
+		{"SELECT $2 UNION SELECT $1 INTERSECT SELECT $3", []int{1, 0, 2}},
+	} {
+		t.Run(tc.sql, func(t *testing.T) {
+			p := parser.New()
+			stmt, err := p.ParseOneStmt(tc.sql)
+			if err != nil {
+				t.Fatal(err)
+			}
+			before := restoreNode(t, stmt)
+			if _, err := p.ParseOneStmt(tc.sql + " UNION"); err == nil {
+				t.Fatal("accepted incomplete set operation")
+			}
+			recovered, err := p.ParseOneStmt("SELECT $1")
+			if err != nil || recovered.(*ast.SelectStmt).Fields.Items[0].Expr.(*ast.ParamMarkerExpr).Index != 0 {
+				t.Fatalf("parameter state after failure: %v", err)
+			}
+			params := 0
+			_, ok := stmt.Accept(&projectionVisitor{
+				enter: func(n ast.Node) (ast.Node, bool) {
+					switch n := n.(type) {
+					case *ast.ParamMarkerExpr:
+						if params >= len(tc.indices) || n.Index != tc.indices[params] {
+							t.Fatalf("parameter %d index=%d, want %v", params, n.Index, tc.indices)
+						}
+						raw, err := n.Span().Slice(tc.sql)
+						want := []string{"$1", "$2", "$3"}[n.Index]
+						if err != nil || raw != want {
+							t.Fatalf("parameter %d raw=%q, want %q, error=%v", params, raw, want, err)
+						}
+						params++
+					case *ast.ColumnNameExpr:
+						name := n.Name.Parts[0]
+						raw, err := name.Span.Slice(tc.sql)
+						if err != nil || raw != "\"名\"" || name.Raw != raw || name.Name != "名" {
+							t.Fatalf("column name=%#v raw=%q error=%v", name, raw, err)
+						}
+					}
+					return n, false
+				},
+				leave: func(n ast.Node) (ast.Node, bool) { return n, true },
+			})
+			if !ok || params != len(tc.indices) {
+				t.Fatalf("visitor ok=%v parameters=%d, want %d", ok, params, len(tc.indices))
+			}
+			if got := restoreNode(t, stmt); got != before {
+				t.Fatalf("retained set operation changed: %q, want %q", got, before)
+			}
+		})
 	}
 }
 

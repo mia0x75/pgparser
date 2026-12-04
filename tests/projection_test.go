@@ -8,7 +8,85 @@ import (
 	"github.com/mia0x75/parserkit/lex"
 	"github.com/mia0x75/parserkit/loc"
 	"github.com/mia0x75/pgparser/ast"
+	"github.com/mia0x75/pgparser/parser"
 )
+
+func TestProjectionGroupingOrderConstructionAndReuse(t *testing.T) {
+	for _, tc := range []struct {
+		name, grouping, ordering string
+		kind                     ast.GroupingSetType
+		distinct, desc           bool
+		nulls                    int
+		useOp                    string
+	}{
+		{"expression", "$2", "$3 DESC NULLS LAST", ast.GroupingSetNone, false, true, 2, ""},
+		{"empty", "()", "$3 ASC NULLS FIRST", ast.GroupingSetEmpty, false, false, 1, ""},
+		{"rollup", "ROLLUP ($2)", "$3 USING < NULLS LAST", ast.GroupingSetRollup, false, false, 2, "<"},
+		{"cube", "CUBE ($2)", "$3 USING > NULLS FIRST", ast.GroupingSetCube, false, false, 1, ">"},
+		{"sets", "GROUPING SETS (($2), ())", "$3", ast.GroupingSetSets, true, false, 0, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			quantifier := ""
+			if tc.distinct {
+				quantifier = "DISTINCT "
+			}
+			sql := `SELECT $1 AS "列", * FROM "名" GROUP BY ` + quantifier + tc.grouping + " ORDER BY " + tc.ordering
+			p := parser.New()
+			node, err := p.ParseOneStmt(sql)
+			if err != nil {
+				t.Fatal(err)
+			}
+			before := restoreString(t, node)
+			if _, err := p.ParseOneStmt("SELECT $1 GROUP BY"); err == nil {
+				t.Fatal("accepted incomplete grouping")
+			}
+			recovered, err := p.ParseOneStmt("SELECT $1")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if recovered.(*ast.SelectStmt).Fields.Items[0].Expr.(*ast.ParamMarkerExpr).Index != 0 {
+				t.Fatal("parameter state was not reset")
+			}
+			stmt := node.(*ast.SelectStmt)
+			if len(stmt.Fields.Items) != 2 || stmt.Fields.Items[0].Alias.Name != "列" || stmt.Fields.Items[0].Expr.(*ast.ParamMarkerExpr).Index != 0 {
+				t.Fatalf("fields=%#v", stmt.Fields)
+			}
+			wildcard := stmt.Fields.Items[1].Expr.(*ast.WildcardExpr)
+			if len(wildcard.Qualifier.Parts) != 0 || stmt.Fields.Items[1].Alias.Span.Valid() {
+				t.Fatalf("wildcard item=%#v", stmt.Fields.Items[1])
+			}
+			group := stmt.GroupBy.(*ast.GroupByClause)
+			item := group.Items[0].(*ast.GroupItem)
+			if group.Distinct != tc.distinct || (item.GroupingSet != nil) != (tc.kind != ast.GroupingSetNone) {
+				t.Fatalf("group/item=%#v/%#v", group, item)
+			}
+			if raw, err := item.Span().Slice(sql); err != nil || raw != tc.grouping {
+				t.Fatalf("group item raw=%q, want %q, error=%v", raw, tc.grouping, err)
+			}
+			if set := item.GroupingSet; set != nil {
+				if set.Type != tc.kind || set.Span() != item.Span() {
+					t.Fatalf("grouping set=%#v", set)
+				}
+				if tc.kind == ast.GroupingSetEmpty && set.Sets != nil {
+					t.Fatalf("empty grouping sets=%#v", set.Sets)
+				}
+				if tc.kind == ast.GroupingSetSets && (len(set.Sets) != 2 || set.Sets[1] != nil) {
+					t.Fatalf("grouping sets=%#v", set.Sets)
+				}
+			}
+			order := stmt.OrderBy.OrderByClauseCore().Items[0].(*ast.OrderItem)
+			if order.Desc != tc.desc || order.NullOrder != tc.nulls || order.UseOp != tc.useOp {
+				t.Fatalf("order=%#v", order)
+			}
+			if raw, err := order.Span().Slice(sql); err != nil || raw != tc.ordering {
+				t.Fatalf("order raw=%q, want %q, error=%v", raw, tc.ordering, err)
+			}
+			if got := restoreString(t, node); got != before {
+				t.Fatalf("retained query changed: %q, want %q", got, before)
+			}
+		})
+	}
+}
 
 // Shared aliases must keep exact type identity with parserkit.
 func TestProjectionSharedTypes(t *testing.T) {

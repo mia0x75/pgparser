@@ -9,7 +9,92 @@ import (
 	"github.com/mia0x75/parserkit/lex"
 	"github.com/mia0x75/pgparser/ast"
 	"github.com/mia0x75/pgparser/format"
+	"github.com/mia0x75/pgparser/parser"
 )
+
+func TestJoinConstructionAndReuse(t *testing.T) {
+	for _, tc := range []struct {
+		name, from string
+		kind       pkast.JoinType
+		on, using  bool
+		natural    bool
+	}{
+		{name: "cross", from: `"表" CROSS JOIN b`, kind: pkast.JoinTypeCross},
+		{name: "inner on", from: `"表" JOIN b ON $2=$3`, kind: pkast.JoinTypeInner, on: true},
+		{name: "inner using", from: `"表" INNER JOIN b USING ("列.点")`, kind: pkast.JoinTypeInner, using: true},
+		{name: "left on", from: `"表" LEFT OUTER JOIN b ON $2=$3`, kind: pkast.JoinTypeLeft, on: true},
+		{name: "right using", from: `"表" RIGHT JOIN b USING ("列.点")`, kind: pkast.JoinTypeRight, using: true},
+		{name: "full on", from: `"表" FULL JOIN b ON $2=$3`, kind: pkast.JoinTypeFull, on: true},
+		{name: "natural", from: `"表" NATURAL JOIN b`, kind: pkast.JoinTypeInner, natural: true},
+		{name: "natural left", from: `"表" NATURAL LEFT JOIN b`, kind: pkast.JoinTypeLeft, natural: true},
+		{name: "grouped right", from: `"表" JOIN (b LEFT JOIN c ON $2=$3) ON true`, kind: pkast.JoinTypeInner, on: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sql := "SELECT $1 FROM " + tc.from
+			p := parser.New()
+			node, err := p.ParseOneStmt(sql)
+			if err != nil {
+				t.Fatal(err)
+			}
+			before := restoreString(t, node)
+			if _, err := p.ParseOneStmt("SELECT $1 FROM t JOIN"); err == nil {
+				t.Fatal("accepted join without right operand")
+			}
+			recovered, err := p.ParseOneStmt("SELECT $1")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if recovered.(*ast.SelectStmt).Fields.Items[0].Expr.(*ast.ParamMarkerExpr).Index != 0 {
+				t.Fatal("parameter state was not reset")
+			}
+			join := fromClause(t, node.(*ast.SelectStmt).From).Table.(*ast.Join)
+			if join.Type != tc.kind || join.Natural != tc.natural || (join.On != nil) != tc.on || (len(join.Using) == 1) != tc.using {
+				t.Fatalf("join=%#v", join)
+			}
+			if raw, err := join.Span().Slice(sql); err != nil || raw != tc.from {
+				t.Fatalf("join raw=%q, want %q, error=%v", raw, tc.from, err)
+			}
+			if tc.using {
+				id := join.Using[0].Parts[0]
+				if len(join.Using[0].Parts) != 1 || id.Name != "列.点" || id.Raw != `"列.点"` || id.Quote != lex.QuoteDouble {
+					t.Fatalf("using identifier=%#v", id)
+				}
+				if raw, err := id.Span.Slice(sql); err != nil || raw != `"列.点"` {
+					t.Fatalf("using raw=%q error=%v", raw, err)
+				}
+			}
+			if got := restoreString(t, node); got != before {
+				t.Fatalf("retained join changed: %q, want %q", got, before)
+			}
+		})
+	}
+}
+
+func TestJoinUsingAliasDiagnosticAndReuse(t *testing.T) {
+	p := parser.New()
+	const sql = `SELECT * FROM t JOIN u USING ("列.点") AS "合"`
+	node, err := p.ParseOneStmt(sql)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := restoreString(t, node)
+	if _, err := p.ParseOneStmt(`SELECT * FROM t JOIN u USING (id) AS m(x)`); err == nil || !strings.Contains(err.Error(), "USING alias cannot have column aliases") {
+		t.Fatalf("invalid USING alias error=%v", err)
+	}
+	if _, err := p.ParseOneStmt("SELECT $1"); err != nil {
+		t.Fatal(err)
+	}
+	join := fromClause(t, node.(*ast.SelectStmt).From).Table.(*ast.Join)
+	if join.UsingAlias.Name != "合" || join.UsingAlias.Raw != `"合"` || join.UsingAlias.Quote != lex.QuoteDouble {
+		t.Fatalf("using alias=%#v", join.UsingAlias)
+	}
+	if raw, err := join.UsingAlias.Span.Slice(sql); err != nil || raw != `"合"` {
+		t.Fatalf("alias raw=%q error=%v", raw, err)
+	}
+	if got := restoreString(t, node); got != before {
+		t.Fatalf("retained USING alias changed: %q, want %q", got, before)
+	}
+}
 
 func TestJoinSharedCore(t *testing.T) {
 	for _, tc := range []struct {

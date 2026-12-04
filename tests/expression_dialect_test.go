@@ -89,3 +89,61 @@ func TestParsePostgresParameterIndirection(t *testing.T) {
 		t.Fatal("accepted a zero parameter number")
 	}
 }
+
+func TestValuesParametersAndNamesAfterFailure(t *testing.T) {
+	const sql = "/*é*/ VALUES ($2, \"名\"), ($1, \"名\")"
+	p := parser.New()
+	stmt, err := p.ParseOneStmt(sql)
+	if err != nil {
+		t.Fatal(err)
+	}
+	values := stmt.(*dialectast.ValuesStmt)
+	if len(values.Rows) != 2 {
+		t.Fatalf("VALUES rows=%d", len(values.Rows))
+	}
+	before := restoreNode(t, values)
+	for _, bad := range []string{"VALUES ($1), (", "VALUES ROW($1)"} {
+		if _, err := p.ParseOneStmt(bad); err == nil {
+			t.Fatalf("accepted invalid VALUES %q", bad)
+		}
+	}
+	if _, err := p.ParseOneStmt("VALUES ($1)"); err != nil {
+		t.Fatal(err)
+	}
+	for i, row := range values.Rows {
+		items := row.RowCore().Items
+		if len(items) != 2 {
+			t.Fatalf("row %d items=%d", i, len(items))
+		}
+		param := items[0].(*dialectast.ParamMarkerExpr)
+		raw, err := param.Span().Slice(sql)
+		want := []string{"$2", "$1"}[i]
+		if err != nil || raw != want || param.Index != 1-i {
+			t.Fatalf("row %d parameter index=%d raw=%q error=%v", i, param.Index, raw, err)
+		}
+		name := items[1].(*dialectast.ColumnNameExpr).Name.Parts[0]
+		raw, err = name.Span.Slice(sql)
+		if err != nil || raw != "\"名\"" || name.Raw != raw || name.Name != "名" {
+			t.Fatalf("row %d name=%#v raw=%q error=%v", i, name, raw, err)
+		}
+	}
+	rows, parameters := 0, 0
+	_, ok := values.Accept(&projectionVisitor{
+		enter: func(n dialectast.Node) (dialectast.Node, bool) {
+			switch n.(type) {
+			case *dialectast.RowExpr:
+				rows++
+			case *dialectast.ParamMarkerExpr:
+				parameters++
+			}
+			return n, false
+		},
+		leave: func(n dialectast.Node) (dialectast.Node, bool) { return n, true },
+	})
+	if !ok || rows != 2 || parameters != 2 {
+		t.Fatalf("VALUES visitor ok=%v rows=%d parameters=%d", ok, rows, parameters)
+	}
+	if got := restoreNode(t, values); got != before {
+		t.Fatalf("retained VALUES changed after reuse: %q, want %q", got, before)
+	}
+}

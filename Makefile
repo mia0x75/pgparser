@@ -7,19 +7,17 @@ all: build vet test lint
 build:
 	go build ./...
 
-generate:
+generate: ## Regenerate the parser and reject grammar conflicts
 	@set -eu; \
 	output=$$(mktemp); \
-	tables=$$(mktemp); \
-	trap 'rm -f "$$output" "$$tables"' EXIT HUP INT TERM; \
-	if ! $(GOYACC) -o parser/parser_generated.go -l -p yy parser/grammar.y >"$$output" 2>&1; then \
+	report=$$(mktemp); \
+	trap 'rm -f "$$output" "$$report"' EXIT HUP INT TERM; \
+	if ! $(GOYACC) -l -p yy -o parser/parser_generated.go -v "$$report" parser/grammar.y >"$$output" 2>&1; then \
 		cat "$$output"; exit 1; \
 	fi; \
-	if ! $(GOYACC) -v "$$tables" -o /dev/null -l -p yy parser/grammar.y >/dev/null 2>&1; then \
-		echo 'Failed to generate grammar conflict table.'; exit 1; \
-	fi; \
+	sed -i '1s# -v .*parser/grammar.y# -v parser/parser.output parser/grammar.y#' parser/parser_generated.go; \
 	cat "$$output"; \
-	if ! grep -Fxq '0 shift/reduce, 0 reduce/reduce conflicts reported' "$$tables" || \
+	if ! grep -Fxq '0 shift/reduce, 0 reduce/reduce conflicts reported' "$$report" || \
 		grep -q 'never reduced' "$$output"; then \
 		echo 'Grammar must have no conflicts or unreduced rules.'; exit 1; \
 	fi

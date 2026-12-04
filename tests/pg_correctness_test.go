@@ -253,6 +253,56 @@ func TestRestoreLocking(t *testing.T) {
 	}
 }
 
+func TestLockingClauseSpansAndReuse(t *testing.T) {
+	for _, tc := range []struct {
+		clause   string
+		strength ast.LockClauseStrength
+		wait     ast.LockWaitPolicy
+	}{
+		{`FOR UPDATE OF "名" NOWAIT`, ast.LCS_FORUPDATE, ast.LockWaitError},
+		{`FOR NO KEY UPDATE OF "名"`, ast.LCS_FORNOKEYUPDATE, ast.LockWaitBlock},
+		{`FOR SHARE OF "名" SKIP LOCKED`, ast.LCS_FORSHARE, ast.LockWaitSkip},
+		{`FOR KEY SHARE OF "名" NOWAIT`, ast.LCS_FORKEYSHARE, ast.LockWaitError},
+	} {
+		t.Run(tc.clause, func(t *testing.T) {
+			sql := `SELECT $1 FROM "名" ` + tc.clause
+			p := pgparser.New()
+			node, err := p.ParseOneStmt(sql)
+			if err != nil {
+				t.Fatal(err)
+			}
+			stmt := node.(*ast.SelectStmt)
+			before := restoreNode(t, stmt)
+			if _, err := p.ParseOneStmt(`SELECT $1 FROM "名" FOR UPDATE OF`); err == nil {
+				t.Fatal("accepted incomplete lock relation list")
+			}
+			if _, err := p.ParseOneStmt("SELECT $1"); err != nil {
+				t.Fatal(err)
+			}
+			if stmt.Locking == nil || len(stmt.Locking.Items) != 1 {
+				t.Fatalf("locking list=%#v", stmt.Locking)
+			}
+			lock := stmt.Locking.Items[0].(*ast.LockingClause)
+			if lock.Strength != int(tc.strength) || lock.WaitPolicy != int(tc.wait) || lock.LockedRels == nil || len(lock.LockedRels.Items) != 1 {
+				t.Fatalf("locking clause=%#v", lock)
+			}
+			if raw, err := lock.Span().Slice(sql); err != nil || raw != tc.clause {
+				t.Fatalf("clause raw=%q, want %q, error=%v", raw, tc.clause, err)
+			}
+			if raw, err := lock.LockedRels.Span().Slice(sql); err != nil || raw != `"名"` {
+				t.Fatalf("relation list raw=%q error=%v", raw, err)
+			}
+			param := stmt.Fields.Items[0].Expr.(*ast.ParamMarkerExpr)
+			if raw, err := param.Span().Slice(sql); err != nil || raw != "$1" || param.Index != 0 {
+				t.Fatalf("retained parameter=%#v raw=%q error=%v", param, raw, err)
+			}
+			if got := restoreNode(t, stmt); got != before {
+				t.Fatalf("retained locking query changed: %q, want %q", got, before)
+			}
+		})
+	}
+}
+
 func TestRestoreCopy(t *testing.T) {
 	plain := mustParseOne(t, `COPY t (a, b) FROM STDIN WITH (FORMAT csv)`).(*ast.CopyStmt)
 	if plain.Table == nil {

@@ -1,6 +1,7 @@
 package parser_test
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -13,6 +14,114 @@ import (
 	parser "github.com/mia0x75/pgparser/parser"
 	json "github.com/mia0x75/pgparser/types/json"
 )
+
+func TestJSONXMLTableConstructionAndReuse(t *testing.T) {
+	for _, tc := range []struct {
+		name, from, kind string
+		xml, unsupported bool
+	}{
+		{"xml typed", `XMLTABLE('/r' PASSING '<r/>' COLUMNS "列" int)`, "", true, false},
+		{"xml ordinal", `XMLTABLE('/r' PASSING '<r/>' COLUMNS "列" FOR ORDINALITY)`, "", true, false},
+		{"xml options", `XMLTABLE('/r' PASSING '<r/>' COLUMNS "列" int PATH '@a' DEFAULT 2 NOT NULL)`, "", true, false},
+		{"xml null", `XMLTABLE('/r' PASSING '<r/>' COLUMNS "列" int NULL)`, "", true, false},
+		{"xml unknown", `XMLTABLE('/r' PASSING '<r/>' COLUMNS "列" int mystery 2)`, "", true, false},
+		{"xml namespaces", `XMLTABLE(XMLNAMESPACES('urn:test' AS p, DEFAULT 'urn:default'), '/r' PASSING '<r/>' COLUMNS "列" int)`, "", true, false},
+		{"json ordinal", `JSON_TABLE('{}', '$' COLUMNS("列" FOR ORDINALITY))`, "ordinality", false, false},
+		{"json regular", `JSON_TABLE('{}', '$' AS root COLUMNS("列" text PATH '$.a' WITH CONDITIONAL WRAPPER OMIT QUOTES NULL ON EMPTY ERROR ON ERROR) EMPTY ARRAY ON ERROR)`, "regular", false, false},
+		{"json formatted", `JSON_TABLE('{}', '$' COLUMNS("列" text FORMAT JSON))`, "formatted", false, true},
+		{"json exists", `JSON_TABLE('{}', '$' COLUMNS("列" int EXISTS PATH '$.a' FALSE ON ERROR))`, "exists", false, false},
+		{"json nested", `JSON_TABLE('{}', '$' COLUMNS(NESTED PATH '$.items[*]' AS items COLUMNS("列" int PATH '$.a')))`, "nested", false, false},
+		{"json passing", `JSON_TABLE('{}', '$' PASSING 1 AS x COLUMNS("列" int))`, "regular", false, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sql := "SELECT $1 FROM " + tc.from + " AS j"
+			p := parser.New()
+			node, err := p.ParseOneStmt(sql)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var before strings.Builder
+			restoreErr := node.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &before))
+			if (restoreErr != nil) != tc.unsupported || tc.unsupported && !errors.Is(restoreErr, ast.ErrUnsupportedRestore) {
+				t.Fatalf("restore error=%v, unsupported=%v", restoreErr, tc.unsupported)
+			}
+			if _, err := p.ParseOneStmt("SELECT $1 FROM"); err == nil {
+				t.Fatal("accepted missing table source")
+			}
+			recovered, err := p.ParseOneStmt("SELECT $1")
+			if err != nil || recovered.(*ast.SelectStmt).Fields.Items[0].Expr.(*ast.ParamMarkerExpr).Index != 0 {
+				t.Fatalf("parser did not recover with reset parameters: %v", err)
+			}
+			source := fromClause(t, node.(*ast.SelectStmt).From).Table.(*ast.TableSource)
+			if raw, err := source.Source.Span().Slice(sql); err != nil || raw != tc.from {
+				t.Fatalf("table raw=%q, want %q, error=%v", raw, tc.from, err)
+			}
+			if tc.xml {
+				table := source.Source.(*ast.XMLTableExpr)
+				if table.RowExpr == nil || table.DocExpr == nil || len(table.Columns) != 1 || table.Columns[0].Name != "列" {
+					t.Fatalf("XML table=%#v", table)
+				}
+				column := table.Columns[0]
+				if column.ForOrdinality != (tc.name == "xml ordinal") || column.IsNotNull != (tc.name == "xml options") {
+					t.Fatalf("XML column=%#v", column)
+				}
+				if tc.name == "xml options" && (column.PathExpr == nil || column.DefaultExpr == nil) {
+					t.Fatalf("XML options=%#v", column)
+				}
+				if tc.name == "xml unknown" && (column.PathExpr != nil || column.DefaultExpr != nil) {
+					t.Fatalf("unknown XML option changed fields: %#v", column)
+				}
+				if tc.name == "xml namespaces" {
+					if len(table.Namespaces) != 2 || table.Namespaces[0].Name != "p" || table.Namespaces[1].Name != "" || table.Namespaces[0].Expr == nil || table.Namespaces[1].Expr == nil {
+						t.Fatalf("namespaces=%#v", table.Namespaces)
+					}
+					if raw, err := table.Namespaces[1].Span().Slice(sql); err != nil || raw != "DEFAULT 'urn:default'" {
+						t.Fatalf("namespace raw=%q error=%v", raw, err)
+					}
+				}
+				wantColumn := strings.Split(strings.Split(tc.from, " COLUMNS ")[1], ")")[0]
+				if raw, err := column.Span().Slice(sql); err != nil || raw != wantColumn {
+					t.Fatalf("XML column raw=%q, want %q, error=%v", raw, wantColumn, err)
+				}
+			} else {
+				table := source.Source.(*ast.JSONTableExpr)
+				if table.ContextItem == nil || table.PathSpec == nil || table.PathSpec.Span().Valid() || len(table.Columns) != 1 {
+					t.Fatalf("JSON table=%#v", table)
+				}
+				column := table.Columns[0]
+				if column.ColType != tc.kind || !column.Span().Valid() {
+					t.Fatalf("JSON column=%#v", column)
+				}
+				if tc.kind == "nested" {
+					if column.PathSpec == nil || column.PathSpec.Name != "items" || column.PathSpec.Span().Valid() || len(column.Columns) != 1 || column.Columns[0].Name != "列" {
+						t.Fatalf("nested JSON column=%#v", column)
+					}
+				} else if column.Name != "列" {
+					t.Fatalf("JSON column name=%q", column.Name)
+				}
+				if tc.name == "json regular" && (table.PathSpec.Name != "root" || table.OnError == nil || column.Wrapper != "conditional" || column.Quotes != "omit" || column.OnEmpty == nil || column.OnError == nil) {
+					t.Fatalf("JSON options=%#v %#v", table, column)
+				}
+				if tc.name == "json regular" || tc.name == "json exists" {
+					if column.PathSpec == nil {
+						t.Fatal("missing explicit PATH")
+					}
+					if raw, err := column.PathSpec.Span().Slice(sql); err != nil || raw != "PATH '$.a' " {
+						t.Fatalf("PATH raw=%q error=%v", raw, err)
+					}
+				}
+				if tc.name == "json formatted" && column.Format == nil || tc.name == "json passing" && len(table.Passing) != 1 {
+					t.Fatalf("JSON format/passing=%#v %#v", table, column)
+				}
+			}
+			var after strings.Builder
+			afterErr := node.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &after))
+			if (afterErr != nil) != tc.unsupported || tc.unsupported && !errors.Is(afterErr, ast.ErrUnsupportedRestore) || before.String() != after.String() {
+				t.Fatalf("retained table changed: %q -> %q, error=%v", before.String(), after.String(), afterErr)
+			}
+		})
+	}
+}
 
 func TestAuditRestoreRegression(t *testing.T) {
 	cases := []struct{ name, sql, want string }{

@@ -88,7 +88,7 @@ func (s *scanner) Lex(lval *yySymType) int {
 	case identifierToken:
 		lval.text = tok.Str
 	case integerLiteralToken, parameterToken:
-		lval.integerValue = tok.Ival
+		lval.int64Value = tok.Ival
 	case floatLiteralToken, stringLiteralToken, bitLiteralToken, hexLiteralToken:
 		lval.text = tok.Str
 	case operatorToken:

@@ -11,6 +11,115 @@ import (
 	"github.com/mia0x75/pgparser/parser"
 )
 
+func TestQueryHeadClausesAndReuse(t *testing.T) {
+	for _, tc := range []struct {
+		name, modifier string
+		distinct       bool
+		on             int
+	}{
+		{"plain", "", false, 0},
+		{"all", "ALL ", false, 0},
+		{"distinct", "DISTINCT ", true, 0},
+		{"distinct on", "DISTINCT ON ($6) ", true, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sql := "SELECT " + tc.modifier + `$1 FROM "名" WHERE $2 GROUP BY $3 HAVING $4 WINDOW "窗" AS (PARTITION BY $5)`
+			p := parser.New()
+			node, err := p.ParseOneStmt(sql)
+			if err != nil {
+				t.Fatal(err)
+			}
+			before := restoreString(t, node)
+			if _, err := p.ParseOneStmt("SELECT $1 FROM"); err == nil {
+				t.Fatal("accepted incomplete FROM")
+			}
+			recovered, err := p.ParseOneStmt("SELECT $1")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if recovered.(*dialectast.SelectStmt).Fields.Items[0].Expr.(*dialectast.ParamMarkerExpr).Index != 0 {
+				t.Fatal("parameter state was not reset")
+			}
+			stmt := node.(*dialectast.SelectStmt)
+			if stmt.Distinct != tc.distinct || len(stmt.DistinctOn) != tc.on || stmt.SelectStmtOpts == nil || stmt.From == nil || stmt.Where == nil || stmt.GroupBy == nil || stmt.Having == nil || len(stmt.WindowSpecs) != 1 {
+				t.Fatalf("select core=%#v", stmt)
+			}
+			if raw, err := stmt.Fields.Span().Slice(sql); err != nil || raw != "$1" {
+				t.Fatalf("fields raw=%q error=%v", raw, err)
+			}
+			if raw, err := stmt.From.Span().Slice(sql); err != nil || raw != `FROM "名"` {
+				t.Fatalf("from raw=%q error=%v", raw, err)
+			}
+			if got := restoreString(t, node); got != before {
+				t.Fatalf("retained query changed: %q, want %q", got, before)
+			}
+		})
+	}
+}
+
+func TestQueryIntoPersistenceAndReuse(t *testing.T) {
+	for _, tc := range []struct {
+		name, prefix string
+		persistence  byte
+	}{
+		{"temporary", "TEMPORARY TABLE ", 't'},
+		{"temp", "TEMP ", 't'},
+		{"local temporary", "LOCAL TEMPORARY ", 't'},
+		{"local temp", "LOCAL TEMP TABLE ", 't'},
+		{"global temporary", "GLOBAL TEMPORARY ", 't'},
+		{"global temp", "GLOBAL TEMP TABLE ", 't'},
+		{"unlogged", "UNLOGGED TABLE ", 'u'},
+		{"table", "TABLE ", 'p'},
+		{"plain", "", 'p'},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			intoSQL := "INTO " + tc.prefix + `"名"`
+			sql := "SELECT $1 " + intoSQL
+			p := parser.New()
+			node, err := p.ParseOneStmt(sql)
+			if err != nil {
+				t.Fatal(err)
+			}
+			before := restoreString(t, node)
+			if _, err := p.ParseOneStmt("SELECT $1 INTO"); err == nil {
+				t.Fatal("accepted incomplete INTO")
+			}
+			if _, err := p.ParseOneStmt("SELECT $1"); err != nil {
+				t.Fatal(err)
+			}
+			into := node.(*dialectast.SelectStmt).IntoTable
+			if into.Rel.Relpersistence != tc.persistence || into.Rel.Name.Parts[0].Name != "名" || into.OnCommit != dialectast.ONCOMMIT_NOOP {
+				t.Fatalf("into=%#v relation=%#v", into, into.Rel)
+			}
+			if raw, err := into.Span().Slice(sql); err != nil || raw != intoSQL {
+				t.Fatalf("into raw=%q, want %q, error=%v", raw, intoSQL, err)
+			}
+			if got := restoreString(t, node); got != before {
+				t.Fatalf("retained INTO changed: %q, want %q", got, before)
+			}
+		})
+	}
+}
+
+func TestQueryHeadEmptyFieldsAndTable(t *testing.T) {
+	t.Run("empty fields", func(t *testing.T) {
+		stmt := mustParseOne(t, "SELECT").(*dialectast.SelectStmt)
+		if stmt.Fields == nil || stmt.Fields.Items != nil || stmt.SelectStmtOpts == nil {
+			t.Fatalf("empty select=%#v", stmt)
+		}
+	})
+	t.Run("table", func(t *testing.T) {
+		const sql = `TABLE "名"`
+		stmt := mustParseOne(t, sql).(*dialectast.TableStmt)
+		if stmt.Table.TableRefCore().Name.Parts[0].Name != "名" {
+			t.Fatalf("table=%#v", stmt.Table)
+		}
+		if raw, err := stmt.Span().Slice(sql); err != nil || raw != sql {
+			t.Fatalf("table raw=%q error=%v", raw, err)
+		}
+	})
+}
+
 func TestParseSharedQueryCore(t *testing.T) {
 	const query = `WITH q AS (SELECT id FROM source) SELECT t.id, q.id FROM target AS t JOIN q ON t.id = q.id WHERE t.id > 0 GROUP BY t.id, q.id HAVING COUNT(*) > 0 ORDER BY t.id LIMIT 3`
 	node := mustParseOne(t, query)
@@ -407,6 +516,104 @@ func TestExplicitWindowBoundAndParenthesesSpans(t *testing.T) {
 	wantParen := loc.Span{Start: parenStart, End: parenEnd}
 	if paren.Span() != wantParen {
 		t.Errorf("parentheses span = %v, want %v", paren.Span(), wantParen)
+	}
+}
+
+func TestWindowConstructionSpansAndReuse(t *testing.T) {
+	for _, tc := range []struct {
+		name, clause, start, end string
+		kind                     pkast.WindowFrameType
+		exclusion                pkast.WindowFrameExclusion
+		parameters               int
+	}{
+		{"parameters", "ROWS BETWEEN $1 PRECEDING AND $2 FOLLOWING", "$1 PRECEDING", "$2 FOLLOWING", pkast.WindowFrameRows, pkast.WindowFrameExcludeNone, 2},
+		{"unbounded", "RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING", "UNBOUNDED PRECEDING", "UNBOUNDED FOLLOWING", pkast.WindowFrameRange, pkast.WindowFrameExcludeNone, 0},
+		{"groups", "GROUPS BETWEEN CURRENT ROW AND CURRENT ROW", "CURRENT ROW", "CURRENT ROW", pkast.WindowFrameGroups, pkast.WindowFrameExcludeNone, 0},
+		{"shorthand", "ROWS 2 PRECEDING", "2 PRECEDING", "", pkast.WindowFrameRows, pkast.WindowFrameExcludeNone, 0},
+		{"exclude current", "ROWS CURRENT ROW EXCLUDE CURRENT ROW", "CURRENT ROW", "", pkast.WindowFrameRows, pkast.WindowFrameExcludeCurrentRow, 0},
+		{"exclude group", "ROWS CURRENT ROW EXCLUDE GROUP", "CURRENT ROW", "", pkast.WindowFrameRows, pkast.WindowFrameExcludeGroup, 0},
+		{"exclude ties", "ROWS CURRENT ROW EXCLUDE TIES", "CURRENT ROW", "", pkast.WindowFrameRows, pkast.WindowFrameExcludeTies, 0},
+		{"exclude none", "ROWS CURRENT ROW EXCLUDE NO OTHERS", "CURRENT ROW", "", pkast.WindowFrameRows, pkast.WindowFrameExcludeNoOthers, 0},
+		{"numeric", "ROWS BETWEEN 2 PRECEDING AND 3 FOLLOWING", "2 PRECEDING", "3 FOLLOWING", pkast.WindowFrameRows, pkast.WindowFrameExcludeNone, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sql := `SELECT sum("列") OVER (` + tc.clause + `) FROM "名"`
+			p := parser.New()
+			node, err := p.ParseOneStmt(sql)
+			if err != nil {
+				t.Fatal(err)
+			}
+			before := restoreString(t, node)
+			if _, err := p.ParseOneStmt("SELECT sum($1) OVER (ROWS BETWEEN $2 PRECEDING AND)"); err == nil {
+				t.Fatal("accepted incomplete frame")
+			}
+			recovered, err := p.ParseOneStmt("SELECT $1")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if recovered.(*dialectast.SelectStmt).Fields.Items[0].Expr.(*dialectast.ParamMarkerExpr).Index != 0 {
+				t.Fatal("parameter state was not reset")
+			}
+			frame := node.(*dialectast.SelectStmt).Fields.Items[0].Expr.(*dialectast.WindowFuncExpr).Spec.Frame.WindowFrameClauseCore()
+			if frame.Type != tc.kind || frame.Exclusion != tc.exclusion {
+				t.Fatalf("frame = %#v", frame)
+			}
+			if raw, err := frame.Span().Slice(sql); err != nil || raw != tc.clause {
+				t.Fatalf("frame raw=%q, want %q, error=%v", raw, tc.clause, err)
+			}
+			parameters := 0
+			for i, raw := range []string{tc.start, tc.end} {
+				bound := frame.Extent.Start
+				if i == 1 {
+					bound = frame.Extent.End
+				}
+				core := bound.WindowFrameBoundCore()
+				if raw == "" {
+					if core.Type != pkast.WindowFrameCurrentRow || bound.Span().Valid() {
+						t.Fatalf("synthetic endpoint=%#v", core)
+					}
+					continue
+				}
+				if got, err := bound.Span().Slice(sql); err != nil || got != raw {
+					t.Fatalf("bound raw=%q, want %q, error=%v", got, raw, err)
+				}
+				if core.Unbounded != strings.HasPrefix(raw, "UNBOUNDED") {
+					t.Fatalf("bound metadata=%#v", core)
+				}
+				if param, ok := core.Expr.(*dialectast.ParamMarkerExpr); ok {
+					want := "$1"
+					if parameters == 1 {
+						want = "$2"
+					}
+					if got, err := param.Span().Slice(sql); err != nil || got != want || param.Index != parameters {
+						t.Fatalf("bound parameter=%#v raw=%q error=%v", param, got, err)
+					}
+					parameters++
+				}
+			}
+			if parameters != tc.parameters {
+				t.Fatalf("parameters=%d, want %d", parameters, tc.parameters)
+			}
+			if got := restoreString(t, node); got != before {
+				t.Fatalf("retained frame changed: %q, want %q", got, before)
+			}
+		})
+	}
+}
+
+func TestNamedWindowConstructionSpan(t *testing.T) {
+	const sql = `SELECT sum("列") OVER "窗" FROM "名" WINDOW "窗" AS (ROWS 2 PRECEDING)`
+	stmt := mustParseOne(t, sql).(*dialectast.SelectStmt)
+	alias := &stmt.Fields.Items[0].Expr.(*dialectast.WindowFuncExpr).Spec
+	definition := stmt.WindowSpecs[0].(*dialectast.WindowSpec)
+	if !alias.OnlyAlias || alias.Name.Name != "窗" || definition.Name.Name != "窗" {
+		t.Fatalf("alias=%#v definition=%#v", alias, definition)
+	}
+	if raw, err := definition.Span().Slice(sql); err != nil || raw != "(ROWS 2 PRECEDING)" {
+		t.Fatalf("definition raw=%q error=%v", raw, err)
+	}
+	if raw, err := alias.Span().Slice(sql); err != nil || raw != `OVER "窗"` {
+		t.Fatalf("alias raw=%q error=%v", raw, err)
 	}
 }
 
