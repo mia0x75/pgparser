@@ -87,27 +87,30 @@ func viewCheckOption(code int64) model.ViewCheckOption {
 	return model.CheckOptionLocal
 }
 
-// explainOptionList returns the explain options with their values.
-func explainOptionList(l *ast.List) []string {
-	if l == nil {
-		return nil
-	}
+// explainOptionList returns the explain options with their values and format.
+func explainOptionList(yylex yyLexer, l *ast.List) ([]string, string) {
 	var result []string
-	for _, item := range l.Items {
-		def, ok := item.(*ast.DefElem)
-		if !ok {
-			continue
+	if l != nil {
+		for _, item := range l.Items {
+			def, ok := item.(*ast.DefElem)
+			if !ok {
+				continue
+			}
+			option := def.Defname
+			switch v := def.Arg.(type) {
+			case *ast.String:
+				option += " " + v.Str
+			case *ast.Integer:
+				option += " " + strconv.FormatInt(v.Ival, 10)
+			}
+			result = append(result, option)
 		}
-		option := def.Defname
-		switch v := def.Arg.(type) {
-		case *ast.String:
-			option += " " + v.Str
-		case *ast.Integer:
-			option += " " + strconv.FormatInt(v.Ival, 10)
-		}
-		result = append(result, option)
 	}
-	return result
+	format, err := explainFormat(result)
+	if err != nil {
+		yylex.Error(err.Error())
+	}
+	return result, format
 }
 
 // truncateOnly returns the ONLY marker of a truncate statement.
