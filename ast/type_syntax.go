@@ -55,8 +55,11 @@ func (n *SyntaxTypeName) Restore(ctx *format.RestoreCtx) error {
 	if n.SetOf {
 		ctx.WriteKeyword("SETOF ")
 	}
+	var keyword string
 	if len(n.Keywords) != 0 {
 		ctx.WriteKeyword(strings.Join(n.Keywords, " "))
+	} else if keyword = n.typeKeyword(ctx); keyword != "" {
+		ctx.WriteKeyword(keyword)
 	} else if err := restoreQualifiedName(ctx, n.Name); err != nil {
 		return err
 	}
@@ -78,6 +81,9 @@ func (n *SyntaxTypeName) Restore(ctx *format.RestoreCtx) error {
 		}
 		ctx.WritePlain(")")
 	}
+	if (keyword == "TIME" || keyword == "TIMESTAMP") && strings.HasSuffix(n.Name.Parts[0].Name, "tz") {
+		ctx.WriteKeyword(" WITH TIME ZONE")
+	}
 	if !n.ModifiersAfterFields && n.IntervalFields != "" {
 		ctx.WriteKeyword(" " + n.IntervalFields)
 	}
@@ -91,6 +97,80 @@ func (n *SyntaxTypeName) Restore(ctx *format.RestoreCtx) error {
 		ctx.WritePlain("]")
 	}
 	return ctx.Err()
+}
+
+// SQL type keywords select pg_catalog even when the search path shadows a type.
+func (n *SyntaxTypeName) typeKeyword(ctx *format.RestoreCtx) string {
+	if ctx.Flags&wrappedQuery == 0 || len(n.Name.Parts) != 1 {
+		return ""
+	}
+	part := n.Name.Parts[0]
+	if part.Quote != lex.QuoteUnquoted {
+		return ""
+	}
+	raw := strings.ToLower(part.Raw)
+	if i := strings.IndexAny(raw, " (\t\r\n/"); i >= 0 {
+		raw = raw[:i]
+	}
+	switch raw {
+	case "boolean":
+		if part.Name == "bool" {
+			return "BOOLEAN"
+		}
+	case "smallint":
+		if part.Name == "int2" {
+			return "SMALLINT"
+		}
+	case "real":
+		if part.Name == "float4" {
+			return "REAL"
+		}
+	case "time", "timestamp":
+		if part.Name == raw || part.Name == raw+"tz" {
+			return strings.ToUpper(raw)
+		}
+	case "bit":
+		if part.Name == "bit" {
+			return "BIT"
+		}
+		if part.Name == "varbit" {
+			return "BIT VARYING"
+		}
+	case "varchar", "character", "char", "national", "nchar":
+		if part.Name == "varchar" {
+			return "VARCHAR"
+		}
+		if part.Name == "bpchar" {
+			return "CHAR"
+		}
+	case "int", "integer":
+		if part.Name == "int4" {
+			if ctx.Flags&compactJSONPaths != 0 {
+				return "INT"
+			}
+			return "INTEGER"
+		}
+	case "bigint":
+		if part.Name == "int8" {
+			return "BIGINT"
+		}
+	case "numeric", "decimal", "dec":
+		if part.Name == "numeric" {
+			return "NUMERIC"
+		}
+	case "float", "double":
+		if raw == "float" && len(n.Modifiers) != 0 && (part.Name == "float4" || part.Name == "float8") {
+			return "FLOAT"
+		}
+		if part.Name == "float8" {
+			return "DOUBLE PRECISION"
+		}
+	case "json":
+		if part.Name == "json" {
+			return "JSON"
+		}
+	}
+	return ""
 }
 
 func (n *SyntaxTypeName) Accept(v Visitor) (Node, bool) {

@@ -34,7 +34,7 @@ func currentLimit(node ast.LimitNode) *ast.Limit {
 }
 
 // setSelectOptions sets the order by, locking and limit clauses of a select statement.
-func setSelectOptions(n ast.Node, orderBy ast.Node, locking ast.Node, limit *SelectLimit) ast.Node {
+func setSelectOptions(l yyLexer, n ast.Node, orderBy ast.Node, locking ast.Node, limit *SelectLimit) ast.Node {
 	n = selectClauseNode(n)
 	switch v := n.(type) {
 	case *ast.SelectStmt:
@@ -46,7 +46,8 @@ func setSelectOptions(n ast.Node, orderBy ast.Node, locking ast.Node, limit *Sel
 				v.Limit = updated
 			}
 		}
-		applyLocking(v, locking)
+		applyLocking(l, v, locking)
+		checkWithTiesLocking(l, currentLimit(v.Limit), v.Locking)
 	case *ast.SetOprStmt:
 		if orderBy != nil {
 			v.Tail.OrderBy = orderBy.(*ast.OrderByClause)
@@ -57,11 +58,12 @@ func setSelectOptions(n ast.Node, orderBy ast.Node, locking ast.Node, limit *Sel
 			}
 		}
 		if list, ok := locking.(*ast.List); ok {
-			v.Locking = concatLists(v.Locking, list)
+			v.Locking = concatLockingLists(v.Locking, list)
 		}
+		checkWithTiesLocking(l, currentLimit(v.Tail.Limit), v.Locking)
 	case *ast.QueryTailStmt:
 		if v.Parenthesized {
-			v.Query = queryNodeOf(setSelectOptions(v.Query, orderBy, locking, limit))
+			v.Query = queryNodeOf(setSelectOptions(l, v.Query, orderBy, locking, limit))
 			return v
 		}
 		if orderBy != nil {
@@ -102,11 +104,33 @@ func limitClause(l *SelectLimit, current *ast.Limit) *ast.Limit {
 	if l.LimitOffset != nil {
 		current.Offset = l.LimitOffset
 	}
+	current.SetSpan(loc.Cover(current.Span(), l.Span))
 	return current
 }
 
+// checkWithTiesLocking rejects WITH TIES combined with SKIP LOCKED.
+func checkWithTiesLocking(l yyLexer, limit *ast.Limit, locking *ast.List) {
+	if limit == nil || !limit.WithTies || locking == nil {
+		return
+	}
+	for _, item := range locking.Items {
+		if clause, ok := item.(*ast.LockingClause); ok && clause != nil && ast.LockWaitPolicy(clause.WaitPolicy) == ast.LockWaitSkip {
+			syntaxErrorAt(l, "SKIP LOCKED and WITH TIES options cannot be used together", clause.Span())
+			return
+		}
+	}
+}
+
+func concatLockingLists(a, b *ast.List) *ast.List {
+	result := concatLists(a, b)
+	if a != nil && b != nil {
+		result.SetSpan(loc.Cover(a.Span(), b.Span()))
+	}
+	return result
+}
+
 // applyLocking sets the lock clauses of a select statement.
-func applyLocking(n *ast.SelectStmt, locking ast.Node) {
+func applyLocking(l yyLexer, n *ast.SelectStmt, locking ast.Node) {
 	if locking == nil {
 		return
 	}
@@ -114,11 +138,18 @@ func applyLocking(n *ast.SelectStmt, locking ast.Node) {
 	if !ok || list == nil {
 		return
 	}
-	n.Locking = concatLists(n.Locking, list)
+	n.Locking = concatLockingLists(n.Locking, list)
+	state := yyGetParser(l)
+	fromSize := state.fromListSizes[n]
 	for _, item := range list.Items {
 		lock, ok := item.(*ast.LockingClause)
 		if !ok || lock == nil {
 			continue
+		}
+		if fromSize > 1 {
+			lock.RecordFromList(n.From, fromSize)
+			delete(state.fromListSizes, n)
+			fromSize = 0
 		}
 		switch ast.LockClauseStrength(lock.Strength) {
 		case ast.LCS_FORKEYSHARE:
@@ -148,7 +179,7 @@ func applyLocking(n *ast.SelectStmt, locking ast.Node) {
 						}
 					}
 				case *ast.RangeVar:
-					n.LockedTables = append(n.LockedTables, syntaxTableName(nameFromParts(v.Schemaname, v.Relname)))
+					n.LockedTables = append(n.LockedTables, syntaxLockedTable(l, v))
 				}
 			}
 		}
@@ -170,7 +201,7 @@ func fromRelationOfNodes(list []ast.ResultSetNode) ast.ResultSetNode {
 			Left:  table,
 			Right: right,
 			Type:  pkast.JoinTypeCross,
-		}}
+		}, Comma: true}
 		join.SetSpan(loc.Cover(table.Span(), right.Span()))
 		table = join
 	}
@@ -240,9 +271,8 @@ func indexElemColNames(l *ast.List) []*ast.IndexColName {
 			} else if expr, ok := v.Expr.(ast.ExprNode); ok {
 				col.Expr = expr
 			}
-			if v.Ordering == ast.SORTBY_DESC {
-				col.Desc = true
-			}
+			col.Desc = v.Ordering == ast.SORTBY_DESC
+			col.Asc = v.Ordering == ast.SORTBY_ASC
 			switch v.NullsOrdering {
 			case ast.SORTBY_NULLS_FIRST:
 				col.NullsOrder = 1

@@ -22,7 +22,8 @@ type OrderItem struct {
 	// UseOp is the optional `USING <operator>` of the item.
 	UseOp string
 	// NullOrder indicates the NULLS ordering: 0 for default, 1 for NULLS FIRST, 2 for NULLS LAST.
-	NullOrder int
+	NullOrder   int
+	ExplicitAsc bool `json:",omitempty"`
 }
 
 // OrderItemCore returns the shared sorting data without replacing this outer.
@@ -48,11 +49,14 @@ func (n *OrderItem) Restore(ctx *format.RestoreCtx) error {
 	if err := n.Expr.Restore(ctx); err != nil {
 		return fmt.Errorf("restore order item expression: %w", err)
 	}
-	if n.UseOp != "" {
+	switch {
+	case n.UseOp != "":
 		ctx.WriteKeyword(" USING ")
 		ctx.WritePlain(n.UseOp)
-	} else if n.Desc {
+	case n.Desc:
 		ctx.WriteKeyword(" DESC")
+	case n.ExplicitAsc:
+		ctx.WriteKeyword(" ASC")
 	}
 	switch n.NullOrder {
 	case 1:

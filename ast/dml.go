@@ -64,7 +64,7 @@ func (n *TableName) Restore(ctx *format.RestoreCtx) error {
 		return restoreNode(ctx, n)
 	}
 
-	if err := restoreQualifiedName(ctx, n.Name); err != nil {
+	if err := restoreReferenceName(ctx, n.Name); err != nil {
 		return errors.Annotate(err, "An error occurred while restore TableName.Name")
 	}
 	if len(n.PartitionNames) > 0 {
@@ -456,6 +456,10 @@ func (n *SelectStmt) Restore(ctx *format.RestoreCtx) error {
 	if n.Fields == nil {
 		return fmt.Errorf("SELECT has no target list")
 	}
+	if handled, err := restorePositionedPaths(ctx, n, nil); handled {
+		return err
+	}
+	defer preserveQuerySyntax(ctx)()
 	opts := SelectStmtOpts{}
 	if n.SelectStmtOpts != nil {
 		opts = *n.SelectStmtOpts
@@ -522,6 +526,15 @@ func (n *SelectStmt) Restore(ctx *format.RestoreCtx) error {
 			if i != 0 {
 				ctx.WritePlain(",")
 			}
+			if ctx.Flags&compactJSONPaths != 0 && field != nil && !field.Alias.Present() {
+				if star, ok := field.Expr.(*WildcardExpr); ok && star != nil && len(star.Qualifier.Parts) > 0 {
+					if err := restoreReferenceName(ctx, star.Qualifier); err != nil {
+						return err
+					}
+					ctx.WritePlain(".*")
+					continue
+				}
+			}
 			if err := field.Restore(ctx); err != nil {
 				return errors.Annotatef(err, "An error occurred while restore SelectStmt.Fields[%d]", i)
 			}
@@ -550,7 +563,7 @@ func (n *SelectStmt) Restore(ctx *format.RestoreCtx) error {
 
 	if n.From != nil {
 		ctx.WriteKeyword(" FROM ")
-		if err := n.From.Restore(ctx); err != nil {
+		if err := n.restoreFrom(ctx); err != nil {
 			return errors.Annotate(err, "An error occurred while restore SelectStmt.From")
 		}
 	}
@@ -650,6 +663,17 @@ func (n *SelectStmt) Restore(ctx *format.RestoreCtx) error {
 		}
 	}
 	return ctx.Err()
+}
+
+func (n *SelectStmt) restoreFrom(ctx *format.RestoreCtx) error {
+	if from, ok := n.From.(*FromClause); ok && n.Locking != nil {
+		for _, item := range n.Locking.Items {
+			if lock, ok := item.(*LockingClause); ok && lock != nil && len(lock.fromCommaJoins) > 0 {
+				return from.restore(ctx, lock.fromCommaJoins)
+			}
+		}
+	}
+	return n.From.Restore(ctx)
 }
 
 // Accept implements Node Accept interface.
@@ -808,6 +832,7 @@ func (n *ValuesStmt) Restore(ctx *format.RestoreCtx) error {
 		return restoreNode(ctx, n)
 	}
 
+	defer preserveQuerySyntax(ctx)()
 	ctx.WriteKeyword("VALUES ")
 	for i, row := range n.Rows {
 		if row == nil || row.RowCore() == nil {
@@ -1206,6 +1231,7 @@ func (n *SelectIntoStatement) Accept(v Visitor) (Node, bool) {
 // InsertStmt is a statement to insert rows into a table.
 type InsertStmt struct {
 	pkast.BaseInsertStmt
+	Override OverridingKind `json:",omitempty"`
 
 	// With is the optional common table expression clause.
 	With *WithClause
@@ -1334,11 +1360,25 @@ func (n *OnConflictClause) Accept(v Visitor) (Node, bool) {
 	return v.Leave(n)
 }
 
+func restoreOverride(ctx *format.RestoreCtx, kind OverridingKind) error {
+	switch kind {
+	case OVERRIDING_NOT_SET:
+	case OVERRIDING_USER_VALUE:
+		ctx.WriteKeyword(" OVERRIDING USER VALUE")
+	case OVERRIDING_SYSTEM_VALUE:
+		ctx.WriteKeyword(" OVERRIDING SYSTEM VALUE")
+	default:
+		return errors.New("invalid OVERRIDING clause")
+	}
+	return ctx.Err()
+}
+
 // Restore implements Node interface.
 func (n *InsertStmt) Restore(ctx *format.RestoreCtx) error {
 	if n == nil {
 		return restoreNode(ctx, n)
 	}
+	defer preserveQuerySyntax(ctx)()
 
 	if err := ctx.Err(); err != nil {
 		return err
@@ -1377,6 +1417,9 @@ func (n *InsertStmt) Restore(ctx *format.RestoreCtx) error {
 			}
 		}
 		ctx.WritePlain(")")
+	}
+	if err := restoreOverride(ctx, n.Override); err != nil {
+		return err
 	}
 	if n.Values != nil {
 		ctx.WriteKeyword(" VALUES ")
@@ -1569,6 +1612,12 @@ func (n *MergeStmt) Restore(ctx *format.RestoreCtx) error {
 		return restoreNode(ctx, n)
 	}
 
+	if n.With != nil {
+		if err := n.With.Restore(ctx); err != nil {
+			return errors.Annotate(err, "restore MergeStmt.With")
+		}
+		ctx.WritePlain(" ")
+	}
 	ctx.WriteKeyword("MERGE INTO ")
 	if err := n.Table.Restore(ctx); err != nil {
 		return errors.Annotate(err, "An error occurred while restore MergeStmt.Table")
@@ -1655,11 +1704,13 @@ type MergeWhenClause struct {
 	node
 
 	Matched    bool
+	BySource   bool `json:",omitempty"`
 	Condition  ExprNode
 	Tp         MergeWhenType
 	UpdateList []*Assignment
 	Columns    []ExprNode
 	Values     []ExprNode
+	Override   OverridingKind `json:",omitempty"`
 }
 
 // Restore implements Node interface.
@@ -1673,6 +1724,9 @@ func (n *MergeWhenClause) Restore(ctx *format.RestoreCtx) error {
 		ctx.WriteKeyword("NOT ")
 	}
 	ctx.WriteKeyword("MATCHED")
+	if !n.Matched && n.BySource {
+		ctx.WriteKeyword(" BY SOURCE")
+	}
 	if n.Condition != nil {
 		ctx.WriteKeyword(" AND ")
 		if err := n.Condition.Restore(ctx); err != nil {
@@ -1706,6 +1760,9 @@ func (n *MergeWhenClause) Restore(ctx *format.RestoreCtx) error {
 				}
 			}
 			ctx.WritePlain(")")
+		}
+		if err := restoreOverride(ctx, n.Override); err != nil {
+			return err
 		}
 		if len(n.Values) == 0 {
 			ctx.WriteKeyword(" DEFAULT VALUES")
@@ -2010,6 +2067,7 @@ func (n *UpdateStmt) Restore(ctx *format.RestoreCtx) error {
 	if n == nil {
 		return restoreNode(ctx, n)
 	}
+	defer preserveQuerySyntax(ctx)()
 
 	if err := ctx.Err(); err != nil {
 		return err
@@ -2494,23 +2552,4 @@ func (n *ShowStmt) Accept(v Visitor) (Node, bool) {
 		n.Where = node.(ExprNode)
 	}
 	return v.Leave(n)
-}
-
-func restoreExprSets(ctx *format.RestoreCtx, sets [][]ExprNode) error {
-	for i, set := range sets {
-		if i > 0 {
-			ctx.WritePlain(", ")
-		}
-		ctx.WritePlain("(")
-		for j, e := range set {
-			if j > 0 {
-				ctx.WritePlain(", ")
-			}
-			if err := e.Restore(ctx); err != nil {
-				return err
-			}
-		}
-		ctx.WritePlain(")")
-	}
-	return ctx.Err()
 }

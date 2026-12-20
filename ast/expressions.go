@@ -226,6 +226,8 @@ func startsWithSymbol(expr ExprNode) bool {
 	switch n := expr.(type) {
 	case *BinaryOperationExpr:
 		return startsWithSymbol(n.Left)
+	case *BetweenExpr:
+		return startsWithSymbol(n.Expr)
 	case *CollateExpr:
 		return startsWithSymbol(n.Expr)
 	case *UnaryOperationExpr:
@@ -680,6 +682,9 @@ func (n *ColumnNameExpr) Restore(ctx *format.RestoreCtx) error {
 	if n == nil || len(n.Name.Parts) == 0 {
 		return errors.New("column reference has no name")
 	}
+	if ctx.Flags&compactJSONPaths != 0 {
+		return restoreReferenceName(ctx, n.Name)
+	}
 	for i, part := range n.Name.Parts {
 		if i > 0 {
 			ctx.WritePlain(".")
@@ -996,7 +1001,7 @@ func (n *IsNullExpr) Accept(v Visitor) (Node, bool) {
 	return v.Leave(n)
 }
 
-// IsTruthExpr is the expression for true/false check.
+// IsTruthExpr represents a TRUE, FALSE or UNKNOWN check.
 type IsTruthExpr struct {
 	exprNode
 	// Expr is the expression to be checked.
@@ -1005,6 +1010,27 @@ type IsTruthExpr struct {
 	Not bool
 	// True indicates checking true or false.
 	True int64
+}
+
+func (n *IsTruthExpr) predicate() string {
+	text := n.Text()
+	if len(text) >= len("unknown") && strings.EqualFold(text[len(text)-len("unknown"):], "unknown") {
+		// The legacy UNKNOWN encoding uses the opposite polarity for Not.
+		if n.Not {
+			return " IS UNKNOWN"
+		}
+		return " IS NOT UNKNOWN"
+	}
+	if n.Not {
+		if n.True > 0 {
+			return " IS NOT TRUE"
+		}
+		return " IS NOT FALSE"
+	}
+	if n.True > 0 {
+		return " IS TRUE"
+	}
+	return " IS FALSE"
 }
 
 // Restore implements Node interface.
@@ -1016,32 +1042,14 @@ func (n *IsTruthExpr) Restore(ctx *format.RestoreCtx) error {
 	if err := n.Expr.Restore(ctx); err != nil {
 		return errors.Trace(err)
 	}
-	if n.Not {
-		ctx.WriteKeyword(" IS NOT")
-	} else {
-		ctx.WriteKeyword(" IS")
-	}
-	if n.True > 0 {
-		ctx.WriteKeyword(" TRUE")
-	} else {
-		ctx.WriteKeyword(" FALSE")
-	}
+	ctx.WriteKeyword(n.predicate())
 	return ctx.Err()
 }
 
 // Format the ExprNode into a Writer.
 func (n *IsTruthExpr) Format(w io.Writer) {
 	FormatExpr(n.Expr, w)
-	if n.Not {
-		_, _ = fmt.Fprint(w, " IS NOT")
-	} else {
-		_, _ = fmt.Fprint(w, " IS")
-	}
-	if n.True > 0 {
-		_, _ = fmt.Fprint(w, " TRUE")
-	} else {
-		_, _ = fmt.Fprint(w, " FALSE")
-	}
+	_, _ = fmt.Fprint(w, n.predicate())
 }
 
 // Accept implements Node Accept interface.
@@ -1388,6 +1396,7 @@ func (n *PatternRegexpExpr) Accept(v Visitor) (Node, bool) {
 // RowExpr is the expression for row constructor.
 type RowExpr struct {
 	pkast.BaseRowExpr
+	Implicit bool `json:",omitempty"`
 }
 
 // RowCore lets role-based parents check for a missing row before dispatch.
@@ -1404,7 +1413,9 @@ func (n *RowExpr) Restore(ctx *format.RestoreCtx) error {
 		return restoreNode(ctx, n)
 	}
 
-	ctx.WriteKeyword("ROW")
+	if !n.Implicit || len(n.Items) < 2 {
+		ctx.WriteKeyword("ROW")
+	}
 	ctx.WritePlain("(")
 	for i, v := range n.Items {
 		if i != 0 {
@@ -1476,6 +1487,9 @@ func (n *UnaryOperationExpr) Restore(ctx *format.RestoreCtx) error {
 			ctx.WritePlain(" ")
 		}
 	case n.Op == pkast.OperatorNot:
+		if xml, ok := n.Expr.(*XmlExpr); ok && xml != nil && xml.Op == IS_DOCUMENT {
+			return restoreDocumentPredicate(ctx, xml, true)
+		}
 		ctx.WriteKeyword("NOT ")
 	default:
 		if err := opcode.Op(n.BaseUnaryExpr.Op).Restore(ctx); err != nil {

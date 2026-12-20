@@ -9,6 +9,21 @@ import (
 	"github.com/mia0x75/pgparser/opcode"
 )
 
+func TestPowerGrouping(t *testing.T) {
+	t.Parallel()
+	fields := mustParseSelect(t, "SELECT 2^3^2, 2^3*4, 2#3").Fields.Items
+	for i, want := range []opcode.Op{opcode.Power, opcode.Mul} {
+		outer := fields[i].Expr.(*ast.BinaryOperationExpr)
+		inner := outer.Left.(*ast.BinaryOperationExpr)
+		if outer.Op != pkast.Operator(want) || inner.Op != pkast.Operator(opcode.Power) {
+			t.Errorf("field %d: outer=%v left=%v", i, outer.Op, inner.Op)
+		}
+	}
+	if hash := fields[2].Expr.(*ast.BinaryOperationExpr); hash.OpName != "#" || hash.Op == pkast.Operator(opcode.Power) {
+		t.Fatalf("hash operator = %#v", hash)
+	}
+}
+
 func TestRestrictedBetweenOperators(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
@@ -17,7 +32,7 @@ func TestRestrictedBetweenOperators(t *testing.T) {
 	}{
 		{"add", "+", opcode.Plus}, {"subtract", "-", opcode.Minus},
 		{"multiply", "*", opcode.Mul}, {"divide", "/", opcode.Div},
-		{"modulo", "%", opcode.Mod}, {"power", "^", opcode.Xor},
+		{"modulo", "%", opcode.Mod}, {"power", "^", opcode.Power},
 		{"less", "<", opcode.LT}, {"greater", ">", opcode.GT},
 		{"equal", "=", opcode.EQ}, {"less_equal", "<=", opcode.LE},
 		{"greater_equal", ">=", opcode.GE}, {"not_equal", "<>", opcode.NE},
@@ -58,14 +73,14 @@ func TestNormalizationPredicates(t *testing.T) {
 					expr = unary.Expr
 				}
 				call := expr.(*ast.FuncCallExpr)
-				want := form
-				if want == "" {
-					want = "NFC"
+				arity := 1
+				if form != "" {
+					arity++
 				}
-				if len(call.Name.Parts) != 2 || call.Name.Parts[0].Name != "pg_catalog" || call.Name.Parts[1].Name != "is_normalized" || len(call.Args) != 2 {
+				if len(call.Name.Parts) != 2 || call.Name.Parts[0].Name != "pg_catalog" || call.Name.Parts[1].Name != "is_normalized" || len(call.Args) != arity {
 					t.Fatalf("normalization call = %#v", call)
 				}
-				if call.Args[0].(ast.ValueExpr).GetValue() != "value" || call.Args[1].(ast.ValueExpr).GetValue() != want {
+				if call.Args[0].(ast.ValueExpr).GetValue() != "value" || form != "" && call.Args[1].(ast.ValueExpr).GetValue() != form {
 					t.Fatalf("normalization arguments = %#v", call.Args)
 				}
 			})

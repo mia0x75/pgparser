@@ -17,6 +17,626 @@ import (
 	pgparser "github.com/mia0x75/pgparser/parser"
 )
 
+func TestRelationSourceInto(t *testing.T) {
+	for _, tc := range []struct {
+		name, prefix string
+		persistence  byte
+	}{
+		{name: "temporary", prefix: "TEMPORARY TABLE ", persistence: 't'},
+		{name: "temp", prefix: "TEMP ", persistence: 't'},
+		{name: "local temporary", prefix: "LOCAL TEMPORARY ", persistence: 't'},
+		{name: "local temp", prefix: "LOCAL TEMP TABLE ", persistence: 't'},
+		{name: "global temporary", prefix: "GLOBAL TEMPORARY ", persistence: 't'},
+		{name: "global temp", prefix: "GLOBAL TEMP TABLE ", persistence: 't'},
+		{name: "unlogged", prefix: "UNLOGGED TABLE ", persistence: 'u'},
+		{name: "table", prefix: "TABLE ", persistence: 'p'},
+		{name: "plain", persistence: 'p'},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			const name = `"猫" . /*é*/ "S""é" . MiXeD`
+			sql := "/*é*/ SELECT $1 INTO " + tc.prefix + name
+			p := pgparser.New()
+			node, err := p.ParseOneStmt(sql)
+			if err != nil {
+				t.Fatal(err)
+			}
+			stmt := node.(*ast.SelectStmt)
+			into := stmt.IntoTable
+			if into == nil || into.Rel == nil || into.OnCommit != ast.ONCOMMIT_NOOP || into.Rel.Relpersistence != tc.persistence {
+				t.Fatalf("INTO shape=%#v", into)
+			}
+			if names := nameStringsForTest(into.Rel.Name); !reflect.DeepEqual(names, []string{"猫", `S"é`, "mixed"}) {
+				t.Fatalf("INTO names=%q", names)
+			}
+			if raw, err := into.Span().Slice(sql); err != nil || raw != "INTO "+tc.prefix+name {
+				t.Fatalf("INTO clause span=%q error=%v", raw, err)
+			}
+			checkWrittenRelation(t, sql, into.Rel, name, []string{`"猫"`, `"S""é"`, "MiXeD"}, strings.Index(sql, name))
+			checkRelationSourceReuse(t, p, sql, node)
+		})
+	}
+}
+
+func TestRelationSourceLocking(t *testing.T) {
+	for _, tc := range []struct {
+		name, sql string
+		names     [][]string
+		rawNames  []string
+		rawParts  [][]string
+	}{
+		{name: "single", sql: "SELECT $1 FOR UPDATE OF MiXeD", names: [][]string{{"mixed"}}, rawNames: []string{"MiXeD"}, rawParts: [][]string{{"MiXeD"}}},
+		{name: "schema", sql: `SELECT $1 FOR SHARE OF "S""é" . MiXeD NOWAIT`, names: [][]string{{`S"é`, "mixed"}}, rawNames: []string{`"S""é" . MiXeD`}, rawParts: [][]string{{`"S""é"`, "MiXeD"}}},
+		{name: "catalog", sql: `SELECT $1 FOR KEY SHARE OF "猫" . /*é*/ "S""é" . MiXeD SKIP LOCKED`, names: [][]string{{"猫", `S"é`, "mixed"}}, rawNames: []string{`"猫" . /*é*/ "S""é" . MiXeD`}, rawParts: [][]string{{`"猫"`, `"S""é"`, "MiXeD"}}},
+		{name: "repeated", sql: `SELECT $1 FOR UPDATE OF "名",/*é*/"名"`, names: [][]string{{"名"}, {"名"}}, rawNames: []string{`"名"`, `"名"`}, rawParts: [][]string{{`"名"`}, {`"名"`}}},
+		{name: "split", sql: "(SELECT $1 FOR UPDATE OF a) FOR SHARE OF b", names: [][]string{{"a"}, {"b"}}, rawNames: []string{"a", "b"}, rawParts: [][]string{{"a"}, {"b"}}},
+		{name: "setop", sql: "(SELECT $1 UNION SELECT $2 FOR UPDATE OF a) FOR SHARE OF b", names: [][]string{{"a"}, {"b"}}, rawNames: []string{"a", "b"}, rawParts: [][]string{{"a"}, {"b"}}},
+		{name: "nested", sql: "WITH q AS (SELECT $1 FOR UPDATE OF a) SELECT $2 FOR SHARE OF b", names: [][]string{{"b"}, {"a"}}, rawNames: []string{"b", "a"}, rawParts: [][]string{{"b"}, {"a"}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sql := "/*é*/ " + tc.sql
+			p := pgparser.New()
+			node, err := p.ParseOneStmt(sql)
+			if err != nil {
+				t.Fatal(err)
+			}
+			relations := []*ast.RangeVar{}
+			compatibility := []*ast.TableName{}
+			if _, ok := node.Accept(pgRewriteVisitor{rewrite: func(n ast.Node) ast.Node {
+				switch n := n.(type) {
+				case *ast.RangeVar:
+					relations = append(relations, n)
+				case *ast.SelectStmt:
+					compatibility = append(compatibility, n.LockedTables...)
+				case *ast.LockingClause:
+					if tc.name == "repeated" {
+						raw, err := n.LockedRels.Span().Slice(sql)
+						if err != nil || raw != `"名",/*é*/"名"` {
+							t.Errorf("relation-source list raw=%q error=%v", raw, err)
+						}
+					}
+				}
+				return n
+			}}); !ok || len(relations) != len(tc.names) {
+				t.Fatalf("RangeVar traversal=%v count=%d want=%d", ok, len(relations), len(tc.names))
+			}
+			positions := map[string]int{}
+			for i, relation := range relations {
+				parts := []string{}
+				for _, part := range []string{relation.Catalogname, relation.Schemaname, relation.Relname} {
+					if part != "" {
+						parts = append(parts, part)
+					}
+				}
+				if !reflect.DeepEqual(parts, tc.names[i]) || !relation.Inh || relation.Relpersistence != 'p' || relation.Location != 0 || relation.Alias != nil {
+					t.Fatalf("RangeVar[%d]=%#v names=%q want=%q", i, relation, parts, tc.names[i])
+				}
+				if i > 0 && relation == relations[i-1] {
+					t.Fatal("repeated names share a RangeVar")
+				}
+				raw := tc.rawNames[i]
+				start := positions[raw] + strings.Index(sql[positions[raw]:], raw)
+				wantSpan := loc.Span{Start: loc.ByteOffset(start), End: loc.ByteOffset(start + len(raw))}
+				positions[raw] = start + len(raw)
+				if relation.Span() != wantSpan {
+					t.Errorf("relation-source RangeVar[%d]=%v want=%v", i, relation.Span(), wantSpan)
+				}
+				replacement := *relation
+				got, ok := relation.Accept(pgRewriteVisitor{rewrite: func(n ast.Node) ast.Node {
+					if n == relation {
+						return &replacement
+					}
+					return n
+				}})
+				if !ok || got != &replacement || replacement.Alias != relation.Alias {
+					t.Fatal("RangeVar replacement changed native ownership")
+				}
+			}
+			wantCompatibility := tc.names
+			if tc.name == "setop" {
+				wantCompatibility = nil
+			}
+			if len(compatibility) != len(wantCompatibility) {
+				t.Fatalf("LockedTables=%d want=%d", len(compatibility), len(wantCompatibility))
+			}
+			positions = map[string]int{}
+			for i, table := range compatibility {
+				want := wantCompatibility[i]
+				if len(want) == 3 {
+					want = want[1:]
+				}
+				if got := nameStringsForTest(table.Name); !reflect.DeepEqual(got, want) {
+					t.Fatalf("compatibility[%d]=%q want=%q", i, got, want)
+				}
+				if i > 0 && table == compatibility[i-1] {
+					t.Fatal("compatibility names share a TableName")
+				}
+				raw, parts := tc.rawNames[i], tc.rawParts[i]
+				if len(parts) == 3 {
+					offset := strings.Index(raw, parts[1])
+					if offset < 0 {
+						t.Fatal("fixture lacks schema source")
+					}
+					raw, parts = raw[offset:], parts[1:]
+				}
+				start := positions[raw] + strings.Index(sql[positions[raw]:], raw)
+				positions[raw] = start + len(raw)
+				checkWrittenRelation(t, sql, table, raw, parts, start)
+			}
+			checkRelationSourceReuse(t, p, sql, node)
+		})
+	}
+}
+
+func TestRelationSourceMultipleStatements(t *testing.T) {
+	const sql = `/*é*/ SELECT $1 INTO "名"; SELECT $1 FOR UPDATE OF "名"`
+	p := pgparser.New()
+	nodes, err := p.Parse(sql)
+	if err != nil || len(nodes) != 2 {
+		t.Fatalf("multiple source statements=%d error=%v", len(nodes), err)
+	}
+	into := nodes[0].(*ast.SelectStmt).IntoTable.Rel
+	locked := nodes[1].(*ast.SelectStmt).LockedTables[0]
+	if into == locked || !reflect.DeepEqual(nameStringsForTest(into.Name), []string{"名"}) || !reflect.DeepEqual(nameStringsForTest(locked.Name), []string{"名"}) {
+		t.Fatal("multiple statement name ownership changed")
+	}
+	checkWrittenRelation(t, sql, into, `"名"`, []string{`"名"`}, strings.Index(sql, `"名"`))
+	checkWrittenRelation(t, sql, locked, `"名"`, []string{`"名"`}, strings.LastIndex(sql, `"名"`))
+	for _, node := range nodes {
+		var out strings.Builder
+		if err := node.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); err != nil {
+			t.Fatal(err)
+		}
+		t.Logf("relation-contract multiple %q", out.String())
+	}
+}
+
+func TestRelationSourceConcurrent(t *testing.T) {
+	p := pgparser.New()
+	for _, name := range []string{"甲", "乙"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			sql := `/*é*/ SELECT $1 FOR UPDATE OF "` + name + `"`
+			for range 8 {
+				node, err := p.ParseOneStmt(sql)
+				if err != nil {
+					t.Fatal(err)
+				}
+				table := node.(*ast.SelectStmt).LockedTables[0]
+				if !reflect.DeepEqual(nameStringsForTest(table.Name), []string{name}) {
+					t.Fatal("concurrent parse changed native names")
+				}
+				raw := `"` + name + `"`
+				checkWrittenRelation(t, sql, table, raw, []string{raw}, strings.Index(sql, raw))
+			}
+		})
+	}
+}
+
+func checkWrittenRelation(t *testing.T, sql string, table *ast.TableName, raw string, parts []string, start int) {
+	t.Helper()
+	span := loc.Span{Start: loc.ByteOffset(start), End: loc.ByteOffset(start + len(raw))}
+	if actual, err := span.Slice(sql); err != nil || actual != raw {
+		t.Fatalf("bad relation source fixture %q error=%v", actual, err)
+	}
+	if table.Span() != span {
+		t.Errorf("relation-source TableName=%v want=%v", table.Span(), span)
+	}
+	if table.Name.Span != span {
+		t.Errorf("relation-source name=%v want=%v", table.Name.Span, span)
+	}
+	if len(table.Name.Parts) != len(parts) {
+		t.Fatalf("relation part count=%d want=%d", len(table.Name.Parts), len(parts))
+	}
+	for i, part := range parts {
+		offset := start + strings.Index(sql[start:], part)
+		wantSpan := loc.Span{Start: loc.ByteOffset(offset), End: loc.ByteOffset(offset + len(part))}
+		quote := lex.QuoteUnquoted
+		if part[0] == '"' {
+			quote = lex.QuoteDouble
+		}
+		got := table.Name.Parts[i]
+		if got.Span != wantSpan || got.Raw != part || got.Quote != quote {
+			t.Errorf("relation-source part[%d]=%#v wantRaw=%q span=%v quote=%v", i, got, part, wantSpan, quote)
+		}
+		start = offset + len(part)
+	}
+}
+
+func nameStringsForTest(name ast.QualifiedName) []string {
+	parts := make([]string, len(name.Parts))
+	for i, part := range name.Parts {
+		parts[i] = part.Name
+	}
+	return parts
+}
+
+func checkRelationSourceReuse(t *testing.T, p *pgparser.Parser, sql string, node ast.StmtNode) {
+	t.Helper()
+	var before strings.Builder
+	restoreErr := node.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &before))
+	if restoreErr != nil && !errors.Is(restoreErr, ast.ErrUnsupportedRestore) {
+		t.Fatal(restoreErr)
+	}
+	t.Logf("relation-contract restore %q error=%v", before.String(), restoreErr)
+	if _, err := p.ParseOneStmt(sql + " !"); err == nil {
+		t.Fatal("accepted invalid relation suffix")
+	} else {
+		t.Logf("relation-contract error=%q", err.Error())
+	}
+	fresh, err := p.ParseOneStmt("SELECT $1")
+	if err != nil || fresh.(*ast.SelectStmt).Fields.Items[0].Expr.(*ast.ParamMarkerExpr).Index != 0 {
+		t.Fatal("relation parser reuse failed")
+	}
+	var after strings.Builder
+	afterErr := node.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &after))
+	if before.String() != after.String() || (restoreErr != nil) != (afterErr != nil) {
+		t.Fatal("parser reuse changed retained relations")
+	}
+}
+
+func TestGroupSourceContract(t *testing.T) {
+	for _, tc := range []struct {
+		name, sql                  string
+		groups, groupItems         []string
+		partitions, partitionItems []string
+		onItems                    []string
+		distinctGroup              bool
+	}{
+		{name: "ordinary", sql: "SELECT a,b FROM t GROUP BY a,b", groups: []string{"GROUP BY a,b"}, groupItems: []string{"a", "b"}},
+		{name: "distinct repeated names", sql: `SELECT "列" FROM t GROUP BY DISTINCT "列",/*é*/"列"`, groups: []string{`GROUP BY DISTINCT "列",/*é*/"列"`}, groupItems: []string{`"列"`, `"列"`}, distinctGroup: true},
+		{name: "all", sql: "SELECT a FROM t GROUP BY ALL a", groups: []string{"GROUP BY ALL a"}, groupItems: []string{"a"}},
+		{name: "empty set", sql: "SELECT 1 GROUP BY ()", groups: []string{"GROUP BY ()"}, groupItems: []string{"()"}},
+		{name: "grouping sets", sql: "SELECT a FROM t GROUP BY GROUPING SETS ((a),()), ROLLUP(b,c)", groups: []string{"GROUP BY GROUPING SETS ((a),()), ROLLUP(b,c)"}, groupItems: []string{"GROUPING SETS ((a),())", "ROLLUP(b,c)"}},
+		{name: "distinct on", sql: "SELECT DISTINCT ON ((a),b+1) a FROM t GROUP BY a,b", groups: []string{"GROUP BY a,b"}, groupItems: []string{"a", "b"}, onItems: []string{"(a)", "b+1"}},
+		{name: "inline window", sql: `SELECT sum(x) OVER (PARTITION BY "列",/*é*/"列" ORDER BY x ROWS UNBOUNDED PRECEDING) FROM t`, partitions: []string{`PARTITION BY "列",/*é*/"列"`}, partitionItems: []string{`"列"`, `"列"`}},
+		{name: "named window", sql: "SELECT sum(x) OVER w FROM t WINDOW w AS (PARTITION BY a,b ORDER BY c)", partitions: []string{"PARTITION BY a,b"}, partitionItems: []string{"a", "b"}},
+		{name: "window reference", sql: "SELECT sum(x) OVER (base PARTITION BY a,b ORDER BY c) FROM t WINDOW base AS ()", partitions: []string{"PARTITION BY a,b"}, partitionItems: []string{"a", "b"}},
+		{name: "combined parameters", sql: `SELECT DISTINCT ON ($1,"列") sum(x) OVER (PARTITION BY $2,"列") FROM t GROUP BY DISTINCT $3,"列"`, groups: []string{`GROUP BY DISTINCT $3,"列"`}, groupItems: []string{"$3", `"列"`}, partitions: []string{`PARTITION BY $2,"列"`}, partitionItems: []string{"$2", `"列"`}, onItems: []string{"$1", `"列"`}, distinctGroup: true},
+		{name: "absent clauses", sql: "SELECT DISTINCT x FROM t"},
+		{name: "empty window", sql: "SELECT row_number() OVER () FROM t"},
+		{name: "reference only", sql: "SELECT sum(x) OVER w FROM t WINDOW w AS ()"},
+		{name: "nested groups", sql: "SELECT (SELECT 1 GROUP BY b) FROM t GROUP BY a", groups: []string{"GROUP BY b", "GROUP BY a"}, groupItems: []string{"b", "a"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sql := "/*é*/ " + tc.sql
+			p := pgparser.New()
+			stmt, err := p.ParseOneStmt(sql)
+			if err != nil {
+				t.Fatal(err)
+			}
+			groups := []*ast.GroupByClause{}
+			partitions := []*ast.PartitionByClause{}
+			onItems := []*ast.GroupItem{}
+			var params []int
+			if _, ok := stmt.Accept(pgRewriteVisitor{rewrite: func(node ast.Node) ast.Node {
+				switch n := node.(type) {
+				case *ast.SelectStmt:
+					onItems = append(onItems, n.DistinctOn...)
+					if len(n.DistinctOn) > 0 && !n.Distinct {
+						t.Fatal("DISTINCT ON lost distinct flag")
+					}
+				case *ast.GroupByClause:
+					groups = append(groups, n)
+					if n.Distinct != tc.distinctGroup || n.WithRollup || n.WithCube || n.HasCheckOption {
+						t.Fatalf("group flags=%#v", n)
+					}
+				case *ast.PartitionByClause:
+					partitions = append(partitions, n)
+				case *ast.ParamMarkerExpr:
+					params = append(params, n.Index)
+				}
+				return node
+			}}); !ok {
+				t.Fatal("group traversal failed")
+			}
+			if len(groups) != len(tc.groups) || len(partitions) != len(tc.partitions) || len(onItems) != len(tc.onItems) {
+				t.Fatalf("groups/partitions/on=%d/%d/%d want=%d/%d/%d", len(groups), len(partitions), len(onItems), len(tc.groups), len(tc.partitions), len(tc.onItems))
+			}
+			if tc.name == "combined parameters" && !reflect.DeepEqual(params, []int{0, 1, 2}) {
+				t.Fatalf("parameter order=%v", params)
+			}
+			checkSource := func(node ast.Node, raw string, from int) int {
+				t.Helper()
+				start := strings.Index(sql[from:], raw)
+				if start < 0 {
+					t.Fatalf("fixture lacks %q after%d", raw, from)
+				}
+				start += from
+				if actual, err := node.Span().Slice(sql); err != nil || actual != raw || int(node.Span().Start) != start {
+					t.Errorf("group-source span %T=%v raw=%q want=%q at%d error=%v", node, node.Span(), actual, raw, start, err)
+				}
+				return start + len(raw)
+			}
+			wrappers := []ast.Node{}
+			expressions := []ast.ExprNode{}
+			for i, group := range groups {
+				from := strings.Index(sql, tc.groups[i])
+				checkSource(group, tc.groups[i], from)
+				for _, core := range group.Items {
+					item := core.(*ast.GroupItem)
+					raw := tc.groupItems[len(wrappers)]
+					from = checkSource(item, raw, from)
+					if item.Expr != nil {
+						checkSource(item.Expr, raw, from-len(raw))
+					} else if item.GroupingSet == nil {
+						t.Fatal("empty group item")
+					}
+					wrappers = append(wrappers, item)
+					expressions = append(expressions, item.Expr)
+				}
+			}
+			if len(wrappers) != len(tc.groupItems) {
+				t.Fatalf("group items=%d want=%d", len(wrappers), len(tc.groupItems))
+			}
+			partitionCount := 0
+			for i, partition := range partitions {
+				from := strings.Index(sql, tc.partitions[i])
+				checkSource(partition, tc.partitions[i], from)
+				for _, core := range partition.Items {
+					item := core.(*ast.PartitionItem)
+					raw := tc.partitionItems[partitionCount]
+					from = checkSource(item.Expr, raw, from)
+					checkSource(item, raw, from-len(raw))
+					partitionCount++
+					wrappers = append(wrappers, item)
+					expressions = append(expressions, item.Expr)
+				}
+			}
+			if partitionCount != len(tc.partitionItems) {
+				t.Fatalf("partition items=%d want=%d", partitionCount, len(tc.partitionItems))
+			}
+			from := strings.Index(sql, "ON (") + len("ON (")
+			for i, item := range onItems {
+				from = checkSource(item.Expr, tc.onItems[i], from)
+				checkSource(item, tc.onItems[i], from-len(tc.onItems[i]))
+				wrappers = append(wrappers, item)
+				expressions = append(expressions, item.Expr)
+			}
+			for i, wrapper := range wrappers {
+				var replacement ast.Node
+				switch item := wrapper.(type) {
+				case *ast.GroupItem:
+					copy := *item
+					replacement = &copy
+				case *ast.PartitionItem:
+					copy := *item
+					replacement = &copy
+				}
+				got, ok := wrapper.Accept(pgRewriteVisitor{rewrite: func(node ast.Node) ast.Node {
+					if node == wrapper {
+						return replacement
+					}
+					return node
+				}})
+				if !ok || got != replacement {
+					t.Fatal("group wrapper replacement failed")
+				}
+				switch item := replacement.(type) {
+				case *ast.GroupItem:
+					if item.Expr != expressions[i] {
+						t.Fatal("group replacement changed expression identity")
+					}
+				case *ast.PartitionItem:
+					if item.Expr != expressions[i] {
+						t.Fatal("partition replacement changed expression identity")
+					}
+				}
+			}
+			var before strings.Builder
+			restoreErr := stmt.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &before))
+			if restoreErr != nil && !errors.Is(restoreErr, ast.ErrUnsupportedRestore) {
+				t.Fatal(restoreErr)
+			}
+			t.Logf("group-contract restore %q error=%v", before.String(), restoreErr)
+			if _, err := p.ParseOneStmt(tc.sql + " !"); err == nil {
+				t.Fatal("accepted invalid group suffix")
+			} else {
+				t.Logf("group-contract error=%q", err.Error())
+			}
+			reused, err := p.ParseOneStmt("SELECT $1")
+			if err != nil || reused.(*ast.SelectStmt).Fields.Items[0].Expr.(*ast.ParamMarkerExpr).Index != 0 {
+				t.Fatal("group parser reuse did not reset parameters")
+			}
+			var after strings.Builder
+			afterErr := stmt.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &after))
+			if before.String() != after.String() || (restoreErr != nil) != (afterErr != nil) {
+				t.Fatal("reuse changed retained grouping")
+			}
+		})
+	}
+}
+
+func TestSourceListContract(t *testing.T) {
+	for _, tc := range []struct {
+		name, sql, kind, raw string
+		items                []string
+	}{
+		{name: "locking", sql: "SELECT $1 FOR UPDATE FOR SHARE", kind: "locking", raw: "FOR UPDATE FOR SHARE", items: []string{"FOR UPDATE", "FOR SHARE"}},
+		{name: "split locking", sql: "(SELECT $1 FOR UPDATE) FOR SHARE", kind: "locking", raw: "FOR UPDATE) FOR SHARE", items: []string{"FOR UPDATE", "FOR SHARE"}},
+		{name: "split set locking", sql: "(SELECT $1 UNION SELECT $2 FOR UPDATE) FOR SHARE", kind: "locking", raw: "FOR UPDATE) FOR SHARE", items: []string{"FOR UPDATE", "FOR SHARE"}},
+		{name: "locking comments", sql: "SELECT $1 FOR UPDATE /*中*/ FOR SHARE NOWAIT", kind: "locking", raw: "FOR UPDATE /*中*/ FOR SHARE NOWAIT", items: []string{"FOR UPDATE", "FOR SHARE NOWAIT"}},
+		{name: "aggregate ordering", sql: "SELECT JSON_ARRAYAGG(x ORDER BY a, b)", kind: "order", raw: "a, b", items: []string{"a", "b"}},
+		{name: "lock relations", sql: "LOCK TABLE ONLY a, a IN ACCESS SHARE MODE", kind: "relations", raw: "ONLY a, a", items: []string{"ONLY a", "a"}},
+		{name: "import relations", sql: "IMPORT FOREIGN SCHEMA r LIMIT TO (a, b) FROM SERVER s INTO l", kind: "import", raw: "a, b", items: []string{"a", "b"}},
+		{name: "search columns", sql: "WITH RECURSIVE q(a,b) AS (SELECT 1,2) SEARCH DEPTH FIRST BY a,b SET seq SELECT * FROM q", kind: "search", raw: "a,b", items: []string{"a", "b"}},
+		{name: "cycle columns", sql: "WITH RECURSIVE q(a,b) AS (SELECT 1,2) CYCLE a,b SET mark USING path SELECT * FROM q", kind: "cycle", raw: "a,b", items: []string{"a", "b"}},
+		{name: "quoted repeated columns", sql: `WITH RECURSIVE q(a) AS (SELECT 1) SEARCH BREADTH FIRST BY "列",/*é*/"列" SET seq SELECT * FROM q`, kind: "search", raw: `"列",/*é*/"列"`, items: []string{`"列"`, `"列"`}},
+		{name: "singleton", sql: "SELECT $1 FOR UPDATE", kind: "locking", raw: "FOR UPDATE", items: []string{"FOR UPDATE"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sql := "/*é*/ " + tc.sql
+			p := pgparser.New()
+			stmt, err := p.ParseOneStmt(sql)
+			if err != nil {
+				t.Fatal(err)
+			}
+			lists := []*ast.List{}
+			if _, ok := stmt.Accept(pgRewriteVisitor{rewrite: func(node ast.Node) ast.Node {
+				var list *ast.List
+				switch n := node.(type) {
+				case *ast.SelectStmt:
+					if tc.kind == "locking" {
+						list = n.Locking
+					}
+				case *ast.SetOprStmt:
+					if tc.kind == "locking" {
+						list = n.Locking
+					}
+				case *ast.JsonAggConstructor:
+					if n.Span().Valid() {
+						t.Fatal("synthetic aggregate constructor acquired source")
+					}
+					list = n.Agg_order
+				case *ast.LockStmt:
+					list = n.Relations
+				case *ast.ImportForeignSchemaStmt:
+					list = n.TableList
+				case *ast.CTESearchClause:
+					list = n.SearchColList
+				case *ast.CTECycleClause:
+					list = n.CycleColList
+					if n.CycleMarkValue.Span().Valid() || n.CycleMarkDefault.Span().Valid() {
+						t.Fatal("implicit cycle defaults acquired source")
+					}
+				}
+				if list != nil {
+					lists = append(lists, list)
+				}
+				return node
+			}}); !ok || len(lists) != 1 {
+				t.Fatalf("list traversal ok=%v lists=%d", ok, len(lists))
+			}
+			list := lists[0]
+			if len(list.Items) != len(tc.items) {
+				t.Fatalf("list items=%d want=%d", len(list.Items), len(tc.items))
+			}
+			searchFrom := strings.LastIndex(sql, tc.raw)
+			if searchFrom < 0 {
+				t.Fatal("fixture lacks list source")
+			}
+			if raw, err := list.Span().Slice(sql); err != nil || raw != tc.raw || int(list.Span().Start) != searchFrom {
+				t.Errorf("source list hull span=%v raw=%q want=%q at%d error=%v", list.Span(), raw, tc.raw, searchFrom, err)
+			}
+			for i, item := range list.Items {
+				start := strings.Index(sql[searchFrom:], tc.items[i]) + searchFrom
+				if raw, err := item.Span().Slice(sql); err != nil || raw != tc.items[i] || int(item.Span().Start) != start {
+					t.Fatalf("item[%d] span=%v raw=%q want=%q at%d error=%v", i, item.Span(), raw, tc.items[i], start, err)
+				}
+				searchFrom = start + len(tc.items[i])
+				if i > 0 && item == list.Items[i-1] {
+					t.Fatal("distinct list members share a node")
+				}
+			}
+			children := append([]ast.Node(nil), list.Items...)
+			replacement := *list
+			got, ok := list.Accept(pgRewriteVisitor{rewrite: func(node ast.Node) ast.Node {
+				if node == list {
+					return &replacement
+				}
+				return node
+			}})
+			if !ok || got != &replacement {
+				t.Fatal("list Visitor replacement failed")
+			}
+			for i := range children {
+				if children[i] != replacement.Items[i] || children[i] != list.Items[i] {
+					t.Fatal("list Visitor changed child identity")
+				}
+			}
+			var before strings.Builder
+			restoreErr := stmt.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &before))
+			if restoreErr != nil && !errors.Is(restoreErr, ast.ErrUnsupportedRestore) {
+				t.Fatal(restoreErr)
+			}
+			t.Logf("list-contract restore %q error=%v", before.String(), restoreErr)
+			if _, err := p.ParseOneStmt(tc.sql + " !"); err == nil {
+				t.Fatal("accepted invalid suffix")
+			} else {
+				t.Logf("list-contract error=%q", err.Error())
+			}
+			reused, err := p.ParseOneStmt("SELECT $1")
+			if err != nil || reused.(*ast.SelectStmt).Fields.Items[0].Expr.(*ast.ParamMarkerExpr).Index != 0 {
+				t.Fatal("parser reuse did not reset parameters")
+			}
+			var after strings.Builder
+			afterErr := stmt.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &after))
+			if (restoreErr != nil) != (afterErr != nil) || before.String() != after.String() {
+				t.Fatal("parser reuse changed retained list")
+			}
+		})
+	}
+}
+
+func TestSourceListLong(t *testing.T) {
+	const count = 2048
+	columns := strings.Repeat("a,", count-1) + "a"
+	sql := "/*é*/ WITH RECURSIVE q(a) AS (SELECT 1) SEARCH DEPTH FIRST BY " + columns + " SET seq SELECT * FROM q"
+	stmt := mustParseOne(t, sql).(*ast.SelectStmt)
+	cte := stmt.With.WithClauseCore().CTEs[0].(*ast.CommonTableExpression)
+	list := cte.Search.SearchColList
+	if len(list.Items) != count {
+		t.Fatalf("long list=%d want=%d", len(list.Items), count)
+	}
+	start := strings.Index(sql, columns)
+	if raw, err := list.Span().Slice(sql); err != nil || raw != columns || int(list.Span().Start) != start {
+		t.Errorf("source list hull long span=%v bytes=%d want=%d error=%v", list.Span(), len(raw), len(columns), err)
+	}
+	for i, item := range list.Items {
+		if raw, err := item.Span().Slice(sql); err != nil || raw != "a" || int(item.Span().Start) != start+2*i {
+			t.Fatalf("long list item[%d]=%q span=%v error=%v", i, raw, item.Span(), err)
+		}
+	}
+}
+
+func TestSourceListMaterialization(t *testing.T) {
+	for _, tc := range []struct {
+		name, sql, nodeType string
+		count               int
+	}{
+		{name: "xml columns", sql: `SELECT * FROM XMLTABLE('/r' PASSING '<r/>' COLUMNS x int, y text) AS t`, nodeType: "*ast.XMLTableColumn", count: 2},
+		{name: "xml options", sql: `SELECT * FROM XMLTABLE('/r' PASSING '<r/>' COLUMNS x int PATH '@x' DEFAULT 1 NOT NULL) AS t`, nodeType: "*ast.XMLTableColumn", count: 1},
+		{name: "xml namespaces", sql: `SELECT * FROM XMLTABLE(XMLNAMESPACES('a' AS a, 'b' AS b), '/r' PASSING '<r/>' COLUMNS x int) AS t`, nodeType: "*ast.XMLTableNamespace", count: 2},
+		{name: "json columns", sql: `SELECT * FROM JSON_TABLE('{}', '$' COLUMNS(x int PATH '$.x', y int PATH '$.y')) AS t`, nodeType: "*ast.JSONTableColumn", count: 2},
+		{name: "rows from", sql: "SELECT * FROM ROWS FROM(f(), g()) AS t", nodeType: "*ast.TableFunction", count: 2},
+		{name: "grouping", sql: "SELECT a,b FROM t GROUP BY a,b", nodeType: "*ast.GroupItem", count: 2},
+		{name: "ordering", sql: "SELECT a,b FROM t ORDER BY a,b", nodeType: "*ast.OrderItem", count: 2},
+		{name: "windows", sql: "SELECT 1 WINDOW w AS (), z AS ()", nodeType: "*ast.WindowSpec", count: 2},
+		{name: "truncate relations", sql: "TRUNCATE a,b", nodeType: "*ast.TableName", count: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			stmt := mustParseOne(t, tc.sql)
+			if truncate, ok := stmt.(*ast.TruncateTableStmt); ok {
+				if len(truncate.Tables) != 2 || truncate.Table != truncate.Tables[0] || truncate.Tables[0] == truncate.Tables[1] {
+					t.Fatal("TRUNCATE table slice identity changed")
+				}
+				for i, table := range truncate.Tables {
+					if raw, err := table.Span().Slice(tc.sql); err != nil || raw != []string{"a", "b"}[i] {
+						t.Fatalf("TRUNCATE member[%d]=%q error=%v", i, raw, err)
+					}
+				}
+			}
+			nodes := []ast.Node{}
+			if _, ok := stmt.Accept(pgRewriteVisitor{rewrite: func(node ast.Node) ast.Node {
+				if reflect.TypeOf(node).String() == tc.nodeType {
+					nodes = append(nodes, node)
+				}
+				return node
+			}}); !ok || len(nodes) != tc.count {
+				t.Fatalf("materialized %s count=%d want=%d traversal=%v", tc.nodeType, len(nodes), tc.count, ok)
+			}
+			if len(nodes) > 1 && nodes[0] == nodes[1] {
+				t.Fatal("materialized members share a node")
+			}
+			var out strings.Builder
+			err := stmt.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out))
+			if err != nil && !errors.Is(err, ast.ErrUnsupportedRestore) {
+				t.Fatal(err)
+			}
+			t.Logf("list-contract materialized %q error=%v", out.String(), err)
+		})
+	}
+}
+
 func restoreString(t *testing.T, stmt ast.StmtNode) string {
 	t.Helper()
 	var out strings.Builder
@@ -35,6 +655,507 @@ func restoreString(t *testing.T, stmt ast.StmtNode) string {
 		t.Fatalf("Restore is not stable: %q then %q", out.String(), second.String())
 	}
 	return out.String()
+}
+
+func TestValuesCollectionConstructionAndReuse(t *testing.T) {
+	const valuesSQL = "VALUES (1, $2), (3, $1)"
+	for _, tc := range []struct {
+		name, sql string
+		sets      int
+	}{
+		{"direct", valuesSQL, 1},
+		{"CTE", "WITH q AS (" + valuesSQL + ") SELECT * FROM q", 1},
+		{"subquery", "SELECT * FROM (" + valuesSQL + ") AS v(a,b)", 1},
+		{"set operands", valuesSQL + " UNION ALL " + valuesSQL, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := pgparser.New()
+			n, err := p.ParseOneStmt("/*é*/\n" + tc.sql)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var sets []*ast.ValuesStmt
+			if _, ok := n.Accept(&projectionVisitor{enter: func(node ast.Node) (ast.Node, bool) {
+				if values, isValues := node.(*ast.ValuesStmt); isValues {
+					sets = append(sets, values)
+				}
+				return node, false
+			}, leave: func(node ast.Node) (ast.Node, bool) { return node, true }}); !ok || len(sets) != tc.sets {
+				t.Fatalf("VALUES traversal ok=%v sets=%d, want %d", ok, len(sets), tc.sets)
+			}
+			var retained []pkast.RowNode
+			for _, values := range sets {
+				if len(values.Rows) != 2 {
+					t.Fatalf("VALUES rows=%d", len(values.Rows))
+				}
+				for i, node := range values.Rows {
+					row, ok := node.(*ast.RowExpr)
+					if !ok || len(row.Items) != 2 || row.Items[0].(ast.ValueExpr).GetValue() != int64(1+2*i) || row.Items[1].(*ast.ParamMarkerExpr).Index != 1-i {
+						t.Fatalf("row %d=%#v", i, node)
+					}
+					for _, old := range retained {
+						if old == node || old.RowCore().Items[0] == row.Items[0] || old.RowCore().Items[1] == row.Items[1] {
+							t.Fatal("VALUES occurrences share rows or expression children")
+						}
+					}
+					retained = append(retained, node)
+				}
+			}
+			before := restoreString(t, n)
+			t.Logf("values-contract restore %q => %q", tc.sql, before)
+			for _, bad := range []string{"VALUES (1), (", "VALUES (1),", "VALUES ()", "VALUES ROW(1)"} {
+				stmt, parseErr := p.ParseOneStmt(bad)
+				var syntaxErr *pgparser.ParseError
+				if stmt != nil || !errors.As(parseErr, &syntaxErr) || len(pgparser.ParseDiagnostics(parseErr)) != 1 {
+					t.Fatalf("%q diagnostic=%T/%v", bad, stmt, parseErr)
+				}
+				t.Logf("values-contract error %q => %v span=%v", bad, syntaxErr, syntaxErr.Span)
+				fresh, reuseErr := p.ParseOneStmt("VALUES (9)")
+				if reuseErr != nil || fresh == n || fresh.(*ast.ValuesStmt).Rows[0] == retained[0] {
+					t.Fatalf("parser reuse=%T/%v", fresh, reuseErr)
+				}
+			}
+			for j, values := range sets {
+				for i, row := range values.Rows {
+					if row != retained[j*2+i] {
+						t.Fatal("parser reuse changed retained row ownership")
+					}
+				}
+			}
+			if after := restoreString(t, n); after != before {
+				t.Fatalf("retained Restore=%q, want %q", after, before)
+			}
+		})
+	}
+	t.Run("long collection", func(t *testing.T) {
+		const rows = 2048
+		sql := "VALUES " + strings.Repeat("($1), ", rows-1) + "($1)"
+		n := mustParseOne(t, sql).(*ast.ValuesStmt)
+		if len(n.Rows) != rows || restoreString(t, n) != sql {
+			t.Fatal("long VALUES changed row count or Restore")
+		}
+		for i, row := range n.Rows {
+			if len(row.RowCore().Items) != 1 || row.RowCore().Items[0].(*ast.ParamMarkerExpr).Index != 0 || i > 0 && row == n.Rows[i-1] {
+				t.Fatalf("long VALUES row %d=%#v", i, row)
+			}
+		}
+	})
+	t.Run("Visitor row writeback", func(t *testing.T) {
+		n := mustParseOne(t, valuesSQL).(*ast.ValuesStmt)
+		old := n.Rows[0]
+		replacement := mustParseOne(t, "VALUES (9)").(*ast.ValuesStmt).Rows[0]
+		if node, ok := n.Accept(&projectionVisitor{enter: func(node ast.Node) (ast.Node, bool) {
+			if node == old {
+				return replacement, true
+			}
+			return node, false
+		}, leave: func(node ast.Node) (ast.Node, bool) { return node, true }}); !ok || node != n || n.Rows[0] != replacement || old.RowCore().Items[0].(ast.ValueExpr).GetValue() != int64(1) || restoreString(t, n) != "VALUES (9), (3, $1)" {
+			t.Fatal("VALUES Visitor lost native row replacement or changed retained row")
+		}
+	})
+}
+
+func TestValuesCollectionSourceSpans(t *testing.T) {
+	const valuesSQL = "VALUES (1), (2)"
+	const unicodeValues = `VALUES (/*é*/ "名", $2), ("名", $1)`
+	for _, tc := range []struct {
+		name, sql, values string
+		rows              []string
+		sets              int
+	}{
+		{"direct", "/*é*/\n" + valuesSQL, valuesSQL, []string{"(1)", "(2)"}, 1},
+		{"CTE", "WITH q AS (" + valuesSQL + ") SELECT * FROM q", valuesSQL, []string{"(1)", "(2)"}, 1},
+		{"subquery", "SELECT * FROM (" + valuesSQL + ") AS v", valuesSQL, []string{"(1)", "(2)"}, 1},
+		{"set operands", valuesSQL + " UNION ALL " + valuesSQL, valuesSQL, []string{"(1)", "(2)"}, 2},
+		{"quoted Unicode and comments", "/*é*/ SELECT * FROM (" + unicodeValues + ") AS v", unicodeValues, []string{`(/*é*/ "名", $2)`, `("名", $1)`}, 1},
+		{"repeated tuples", "WITH q AS (VALUES ($1), ($1)) SELECT * FROM q", "VALUES ($1), ($1)", []string{"($1)", "($1)"}, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			n := mustParseOne(t, tc.sql)
+			var sets []*ast.ValuesStmt
+			if _, ok := n.Accept(&projectionVisitor{enter: func(node ast.Node) (ast.Node, bool) {
+				if values, isValues := node.(*ast.ValuesStmt); isValues {
+					sets = append(sets, values)
+				}
+				return node, false
+			}, leave: func(node ast.Node) (ast.Node, bool) { return node, true }}); !ok || len(sets) != tc.sets {
+				t.Fatalf("VALUES traversal ok=%v sets=%d", ok, len(sets))
+			}
+			cursor := 0
+			for _, values := range sets {
+				start := cursor + strings.Index(tc.sql[cursor:], tc.values)
+				want := loc.Span{Start: loc.ByteOffset(start), End: loc.ByteOffset(start + len(tc.values))}
+				if values.Span() != want {
+					t.Errorf("VALUES span=%v, want complete collection %v (%q)", values.Span(), want, tc.values)
+				}
+				if len(values.Rows) != len(tc.rows) {
+					t.Fatalf("rows=%d, want %d", len(values.Rows), len(tc.rows))
+				}
+				cursor = start
+				for i, raw := range tc.rows {
+					row := values.Rows[i].(*ast.RowExpr)
+					start = cursor + strings.Index(tc.sql[cursor:], raw)
+					want = loc.Span{Start: loc.ByteOffset(start), End: loc.ByteOffset(start + len(raw))}
+					if row.Span() != want {
+						t.Errorf("row %d span=%v, want exact tuple %v (%q)", i, row.Span(), want, raw)
+					}
+					for _, expr := range row.Items {
+						span := expr.Span()
+						if !span.Valid() || span.Start < want.Start || span.End > want.End {
+							t.Fatalf("row %d child %T span=%v outside %v", i, expr, span, want)
+						}
+					}
+					cursor = start + len(raw)
+				}
+			}
+		})
+	}
+	t.Run("long nested collection", func(t *testing.T) {
+		const rows = 2048
+		valuesSQL := "VALUES " + strings.Repeat("(1), ", rows-1) + "(1)"
+		const prefix = "WITH q AS ("
+		sql := prefix + valuesSQL + ") SELECT * FROM q"
+		n := mustParseOne(t, sql)
+		seen := 0
+		if _, ok := n.Accept(&projectionVisitor{enter: func(node ast.Node) (ast.Node, bool) {
+			values, isValues := node.(*ast.ValuesStmt)
+			if !isValues {
+				return node, false
+			}
+			seen++
+			want := loc.Span{Start: loc.ByteOffset(len(prefix)), End: loc.ByteOffset(len(prefix) + len(valuesSQL))}
+			if values.Span() != want || len(values.Rows) != rows {
+				t.Errorf("long VALUES span=%v rows=%d, want %v/%d", values.Span(), len(values.Rows), want, rows)
+			}
+			for i, row := range values.Rows {
+				start := len(prefix) + len("VALUES ") + 5*i
+				want = loc.Span{Start: loc.ByteOffset(start), End: loc.ByteOffset(start + 3)}
+				if row.Span() != want {
+					t.Fatalf("long VALUES row %d span=%v, want %v", i, row.Span(), want)
+				}
+			}
+			return node, false
+		}, leave: func(node ast.Node) (ast.Node, bool) { return node, true }}); !ok || seen != 1 {
+			t.Fatalf("long VALUES traversal ok=%v sets=%d", ok, seen)
+		}
+	})
+}
+
+func TestQueryLimitOwnerConstructionAndReuse(t *testing.T) {
+	for _, tc := range []struct {
+		name, sql string
+		ties      bool
+	}{
+		{"SELECT", "SELECT 1 LIMIT 3 OFFSET 2", false},
+		{"CTE", "WITH q AS (SELECT 1 LIMIT 3 OFFSET 2) SELECT * FROM q", false},
+		{"subquery", "SELECT * FROM (SELECT 1 LIMIT 3 OFFSET 2) AS q", false},
+		{"set", "SELECT 1 UNION SELECT 2 LIMIT 3 OFFSET 2", false},
+		{"VALUES", "VALUES (1), (2) LIMIT 3 OFFSET 2", false},
+		{"TABLE", "TABLE t LIMIT 3 OFFSET 2", false},
+		{"split SELECT", "(SELECT 1 LIMIT 3) OFFSET 2", false},
+		{"split set", "(SELECT 1 UNION SELECT 2 LIMIT 3) OFFSET 2", false},
+		{"split VALUES", "(VALUES (1), (2) LIMIT 3) OFFSET 2", false},
+		{"split TABLE", "(TABLE t OFFSET 2) LIMIT 3", false},
+		{"Unicode comments", "/*é*/ SELECT 1 LIMIT /*界*/ 3 OFFSET 2", false},
+		{"FETCH ties", "SELECT 1 ORDER BY 1 OFFSET 2 ROWS FETCH FIRST 3 ROWS WITH TIES", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := pgparser.New()
+			n, err := p.ParseOneStmt(tc.sql)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var limit *ast.Limit
+			seen := 0
+			if _, ok := n.Accept(&projectionVisitor{enter: func(node ast.Node) (ast.Node, bool) {
+				if child, isLimit := node.(*ast.Limit); isLimit {
+					seen++
+					limit = child
+				}
+				return node, false
+			}, leave: func(node ast.Node) (ast.Node, bool) { return node, true }}); !ok || seen != 1 || limit == nil || limit.Count.(ast.ValueExpr).GetValue() != int64(3) || limit.Offset.(ast.ValueExpr).GetValue() != int64(2) || limit.WithTies != tc.ties {
+				t.Fatalf("query Limit ok=%v seen=%d value=%#v", ok, seen, limit)
+			}
+			count, offset := limit.Count, limit.Offset
+			before := restoreString(t, n)
+			t.Logf("limit-contract restore %q => %q", tc.sql, before)
+			for _, bad := range []string{"SELECT 1 LIMIT", "SELECT 1 OFFSET", "SELECT 1 FETCH FIRST ROWS WITH"} {
+				stmt, parseErr := p.ParseOneStmt(bad)
+				var syntaxErr *pgparser.ParseError
+				if stmt != nil || !errors.As(parseErr, &syntaxErr) || len(pgparser.ParseDiagnostics(parseErr)) != 1 {
+					t.Fatalf("%q diagnostic=%T/%v", bad, stmt, parseErr)
+				}
+				t.Logf("limit-contract error %q => %v span=%v", bad, syntaxErr, syntaxErr.Span)
+				fresh, reuseErr := p.ParseOneStmt("SELECT $1")
+				if reuseErr != nil || fresh.(*ast.SelectStmt).Fields.Items[0].Expr.(*ast.ParamMarkerExpr).Index != 0 || fresh.(*ast.SelectStmt).Limit != nil {
+					t.Fatalf("parameter reuse=%T/%v", fresh, reuseErr)
+				}
+			}
+			if limit.Count != count || limit.Offset != offset || limit.WithTies != tc.ties || restoreString(t, n) != before {
+				t.Fatal("parser reuse changed retained Limit or Restore")
+			}
+		})
+	}
+	t.Run("Visitor count writeback", func(t *testing.T) {
+		n := mustParseOne(t, "SELECT 1 LIMIT 3 OFFSET 2").(*ast.SelectStmt)
+		limit := n.Limit.(*ast.Limit)
+		old := limit.Count
+		replacement := ast.NewValueExpr(int64(9))
+		if _, ok := n.Accept(&projectionVisitor{enter: func(node ast.Node) (ast.Node, bool) {
+			if node == old {
+				return replacement, true
+			}
+			return node, false
+		}, leave: func(node ast.Node) (ast.Node, bool) { return node, true }}); !ok || n.Limit != limit || limit.Count != replacement || old.(ast.ValueExpr).GetValue() != int64(3) || replacement.Span() != loc.InvalidSpan() || restoreString(t, n) != "SELECT 1 LIMIT 9 OFFSET 2" {
+			t.Fatal("Limit Visitor lost child writeback or changed retained count")
+		}
+	})
+}
+
+func TestQueryLimitSourceSpans(t *testing.T) {
+	for _, tc := range []struct {
+		name, sql, raw, count, offset string
+		implicit                      bool
+	}{
+		{"count", "SELECT 1 LIMIT $2", "LIMIT $2", "$2", "", false},
+		{"comma", "SELECT 1 LIMIT $2,$3", "LIMIT $2,$3", "$3", "$2", false},
+		{"fetch count", "SELECT 1 FETCH FIRST $2 ROWS ONLY", "FETCH FIRST $2 ROWS ONLY", "$2", "", false},
+		{"fetch ties", "SELECT 1 FETCH NEXT $2 ROWS WITH TIES", "FETCH NEXT $2 ROWS WITH TIES", "$2", "", false},
+		{"implicit count", "SELECT 1 FETCH FIRST ROW ONLY", "FETCH FIRST ROW ONLY", "", "", true},
+		{"implicit ties", "SELECT 1 FETCH NEXT ROW WITH TIES", "FETCH NEXT ROW WITH TIES", "", "", true},
+		{"offset", "SELECT 1 OFFSET $2", "OFFSET $2", "", "$2", false},
+		{"all absent", "SELECT 1 LIMIT ALL", "", "", "", false},
+		{"all with offset", "SELECT 1 LIMIT ALL OFFSET $2", "LIMIT ALL OFFSET $2", "", "$2", false},
+		{"offset before count", "SELECT 1 OFFSET $2 LIMIT $3", "OFFSET $2 LIMIT $3", "$3", "$2", false},
+		{"count before offset", "SELECT 1 LIMIT $2 OFFSET $3", "LIMIT $2 OFFSET $3", "$2", "$3", false},
+		{"offset rows and fetch", "SELECT 1 OFFSET 2 ROWS FETCH FIRST ROW ONLY", "OFFSET 2 ROWS FETCH FIRST ROW ONLY", "", "2", true},
+		{"explicit NULL", "SELECT 1 FETCH FIRST NULL ROWS ONLY", "FETCH FIRST NULL ROWS ONLY", "NULL", "", false},
+		{"split SELECT", "(SELECT 1 LIMIT 3) OFFSET 2", "LIMIT 3) OFFSET 2", "3", "2", false},
+		{"split reversed", "(SELECT 1 OFFSET 2) LIMIT 3", "OFFSET 2) LIMIT 3", "3", "2", false},
+		{"split ALL no-op", "(SELECT 1 OFFSET 2) LIMIT ALL", "OFFSET 2", "", "2", false},
+		{"CTE", "WITH q AS (SELECT 1 LIMIT 3 OFFSET 2) SELECT * FROM q", "LIMIT 3 OFFSET 2", "3", "2", false},
+		{"subquery", "SELECT * FROM (SELECT 1 LIMIT 3 OFFSET 2) AS q", "LIMIT 3 OFFSET 2", "3", "2", false},
+		{"set tail", "SELECT 1 UNION SELECT 2 LIMIT 3 OFFSET 2", "LIMIT 3 OFFSET 2", "3", "2", false},
+		{"VALUES tail", "VALUES (1), (2) LIMIT 3 OFFSET 2", "LIMIT 3 OFFSET 2", "3", "2", false},
+		{"TABLE tail", "TABLE t LIMIT 3 OFFSET 2", "LIMIT 3 OFFSET 2", "3", "2", false},
+		{"split set", "(SELECT 1 UNION SELECT 2 LIMIT 3) OFFSET 2", "LIMIT 3) OFFSET 2", "3", "2", false},
+		{"split VALUES", "(VALUES (1), (2) LIMIT 3) OFFSET 2", "LIMIT 3) OFFSET 2", "3", "2", false},
+		{"split TABLE", "(TABLE t OFFSET 2) LIMIT 3", "OFFSET 2) LIMIT 3", "3", "2", false},
+		{"Unicode comments", "/*é*/ SELECT 1 LIMIT /*界*/ 3 /*间*/ OFFSET 2", "LIMIT /*界*/ 3 /*间*/ OFFSET 2", "3", "2", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			n := mustParseOne(t, tc.sql)
+			var limits []*ast.Limit
+			if _, ok := n.Accept(&projectionVisitor{enter: func(node ast.Node) (ast.Node, bool) {
+				if limit, isLimit := node.(*ast.Limit); isLimit {
+					limits = append(limits, limit)
+				}
+				return node, false
+			}, leave: func(node ast.Node) (ast.Node, bool) { return node, true }}); !ok {
+				t.Fatal("Limit traversal failed")
+			}
+			if tc.raw == "" {
+				if len(limits) != 0 {
+					t.Fatal("LIMIT ALL materialized a node")
+				}
+				return
+			}
+			if len(limits) != 1 {
+				t.Fatalf("Limits=%d, want one combined node", len(limits))
+			}
+			limit := limits[0]
+			start := strings.Index(tc.sql, tc.raw)
+			want := loc.Span{Start: loc.ByteOffset(start), End: loc.ByteOffset(start + len(tc.raw))}
+			if limit.Span() != want {
+				t.Errorf("Limit span=%v, want complete written clauses %v (%q)", limit.Span(), want, tc.raw)
+			}
+			if tc.implicit && (limit.Count == nil || limit.Count.Span() != loc.InvalidSpan() || limit.Count.(ast.ValueExpr).GetValue() != int64(1)) {
+				t.Fatalf("implicit FETCH count=%#v", limit.Count)
+			}
+			for _, child := range []struct {
+				name, raw string
+				expr      ast.ExprNode
+			}{{"count", tc.count, limit.Count}, {"offset", tc.offset, limit.Offset}} {
+				if child.raw == "" {
+					if child.name != "count" || !tc.implicit {
+						if child.expr != nil {
+							t.Fatalf("unexpected %s=%T", child.name, child.expr)
+						}
+					}
+					continue
+				}
+				if child.expr == nil {
+					t.Fatalf("missing %s", child.name)
+				}
+				if raw, err := child.expr.Span().Slice(tc.sql); err != nil || raw != child.raw {
+					t.Fatalf("%s span=%q/%v, want %q", child.name, raw, err, child.raw)
+				}
+			}
+		})
+	}
+}
+
+func TestDecoratedQueryOwnerContract(t *testing.T) {
+	for _, tc := range []struct {
+		name, query, kind, child string
+		order, limit, lock, with int
+	}{
+		{"order", "SELECT $2 ORDER BY $1", "SELECT", "", 1, 0, 0, 0},
+		{"lock only", "SELECT $2 FOR UPDATE", "SELECT", "", 0, 0, 1, 0},
+		{"lock before limit", "SELECT $2 ORDER BY $1 FOR SHARE LIMIT 3", "SELECT", "", 1, 1, 1, 0},
+		{"limit before lock", "SELECT $2 ORDER BY $1 LIMIT 3 FOR SHARE", "SELECT", "", 1, 1, 1, 0},
+		{"WITH", "WITH x AS (SELECT $1) SELECT $2", "SELECT", "", 0, 0, 0, 1},
+		{"WITH order", "WITH x AS (SELECT $1) SELECT $2 ORDER BY $2", "SELECT", "", 1, 0, 0, 1},
+		{"WITH lock before limit", "WITH x AS (SELECT $1) SELECT $2 ORDER BY $2 FOR SHARE LIMIT 3", "SELECT", "", 1, 1, 1, 1},
+		{"WITH limit before lock", "WITH x AS (SELECT $1) SELECT $2 ORDER BY $2 LIMIT 3 FOR SHARE", "SELECT", "", 1, 1, 1, 1},
+		{"set", "SELECT $2 UNION SELECT $1 ORDER BY 1 LIMIT 3", "set", "", 1, 1, 0, 0},
+		{"VALUES", "VALUES ($2), ($1) ORDER BY 1 LIMIT 3", "tail", "VALUES ($2), ($1)", 1, 1, 0, 0},
+		{"TABLE", "TABLE t ORDER BY 1 LIMIT 3", "tail", "TABLE t", 1, 1, 0, 0},
+		{"grouped SELECT", "((SELECT $2)) ORDER BY $1 LIMIT 3", "SELECT", "", 1, 1, 0, 0},
+		{"grouped set", "((SELECT $2 UNION SELECT $1)) ORDER BY 1 LIMIT 3", "tail", "SELECT $2 UNION SELECT $1", 1, 1, 0, 0},
+		{"grouped VALUES", "((VALUES ($2), ($1))) ORDER BY 1 LIMIT 3", "tail", "VALUES ($2), ($1)", 1, 1, 0, 0},
+		{"grouped TABLE", "((TABLE t)) ORDER BY 1 LIMIT 3", "tail", "TABLE t", 1, 1, 0, 0},
+		{"UTF8 comments", "WITH x AS (SELECT $1) SELECT $2 /*界*/ ORDER BY $2 LIMIT /*间*/ 3", "SELECT", "", 1, 1, 0, 1},
+	} {
+		for _, context := range []string{"CTE", "subquery"} {
+			t.Run(tc.name+"/"+context, func(t *testing.T) {
+				sql := "/*é*/\nWITH q AS (" + tc.query + ") SELECT * FROM q"
+				if context == "subquery" {
+					sql = "/*é*/\nSELECT * FROM (" + tc.query + ") AS q"
+				}
+				n := mustParseOne(t, sql)
+				var owner ast.QueryNode
+				if _, ok := n.Accept(&projectionVisitor{enter: func(node ast.Node) (ast.Node, bool) {
+					if owner == nil && node != n {
+						switch query := node.(type) {
+						case *ast.SelectStmt:
+							owner = query
+						case *ast.SetOprStmt:
+							owner = query
+						case *ast.QueryTailStmt:
+							owner = query
+						}
+					}
+					return node, false
+				}, leave: func(node ast.Node) (ast.Node, bool) { return node, true }}); !ok || owner == nil {
+					t.Fatalf("owner traversal ok=%v owner=%T", ok, owner)
+				}
+				if context == "subquery" && !strings.HasPrefix(tc.query, "(") {
+					if group, ok := owner.(*ast.QueryTailStmt); ok && group.Parenthesized {
+						if raw, err := group.Span().Slice(sql); err != nil || raw != "("+tc.query+")" {
+							t.Fatalf("derived grouping span=%q/%v", raw, err)
+						}
+						owner = group.Query
+					}
+				}
+				kind := ""
+				switch query := owner.(type) {
+				case *ast.SelectStmt:
+					kind = "SELECT"
+					if len(query.Fields.Items) != 1 || query.Fields.Items[0].Expr.(*ast.ParamMarkerExpr).Index != 1 {
+						t.Fatal("SELECT projection or parameter index changed")
+					}
+				case *ast.SetOprStmt:
+					kind = "set"
+					for i, operand := range []ast.QueryNode{query.Left, query.Right} {
+						want := []string{"SELECT $2", "SELECT $1"}[i]
+						if raw, err := operand.Span().Slice(sql); err != nil || raw != want {
+							t.Fatalf("set operand %d span=%q/%v, want %q", i, raw, err, want)
+						}
+					}
+				case *ast.QueryTailStmt:
+					kind = "tail"
+					child := query.Query
+					if inner, ok := child.(*ast.QueryTailStmt); ok {
+						child = inner.Query
+					}
+					if raw, err := child.Span().Slice(sql); err != nil || raw != tc.child {
+						t.Fatalf("grouped/core child span=%q/%v, want %q", raw, err, tc.child)
+					}
+				}
+				if kind != tc.kind {
+					t.Fatalf("owner kind=%s (%T), want %s", kind, owner, tc.kind)
+				}
+				start := strings.Index(sql, tc.query)
+				want := loc.Span{Start: loc.ByteOffset(start), End: loc.ByteOffset(start + len(tc.query))}
+				if owner.Span() != want {
+					t.Errorf("decorated owner span=%v, want complete query %v (%q)", owner.Span(), want, tc.query)
+				}
+				var order, limit, lock, with int
+				if _, ok := owner.Accept(&projectionVisitor{enter: func(node ast.Node) (ast.Node, bool) {
+					switch child := node.(type) {
+					case *ast.OrderByClause:
+						order++
+					case *ast.Limit:
+						limit++
+						if child.Count.(ast.ValueExpr).GetValue() != int64(3) || child.Offset != nil || child.WithTies {
+							t.Fatal("Limit values/nilness changed")
+						}
+					case *ast.LockingClause:
+						lock++
+					case *ast.WithClause:
+						with++
+					case *ast.ParamMarkerExpr:
+						raw, err := child.Span().Slice(sql)
+						if err != nil || raw != []string{"$1", "$2"}[child.Index] {
+							t.Fatalf("parameter %d span=%q/%v", child.Index, raw, err)
+						}
+					case *ast.RowExpr:
+						raw, err := child.Span().Slice(sql)
+						if err != nil || raw != "($1)" && raw != "($2)" {
+							t.Fatalf("VALUES row span=%q/%v", raw, err)
+						}
+					}
+					return node, false
+				}, leave: func(node ast.Node) (ast.Node, bool) { return node, true }}); !ok {
+					t.Fatal("owner descendants rejected Visitor")
+				}
+				if order != tc.order || limit != tc.limit || lock != tc.lock || with != tc.with {
+					t.Fatalf("clauses order/limit/lock/with=%d/%d/%d/%d, want %d/%d/%d/%d", order, limit, lock, with, tc.order, tc.limit, tc.lock, tc.with)
+				}
+				t.Logf("owner-contract restore %q => %q", sql, restoreString(t, n))
+			})
+		}
+	}
+	t.Run("failure reuse", func(t *testing.T) {
+		p := pgparser.New()
+		const sql = "WITH q AS (SELECT $2 ORDER BY $1 LIMIT 3) SELECT * FROM q"
+		n, err := p.ParseOneStmt(sql)
+		if err != nil {
+			t.Fatal(err)
+		}
+		owner := n.(*ast.SelectStmt).With.WithClauseCore().CTEs[0].CTECore().Query
+		span, before := owner.Span(), restoreString(t, n)
+		for _, bad := range []string{"WITH q AS (SELECT 1 ORDER BY)", "SELECT * FROM (SELECT 1 FOR)", "WITH q AS (SELECT 1 LIMIT) SELECT * FROM q"} {
+			stmt, parseErr := p.ParseOneStmt(bad)
+			var syntaxErr *pgparser.ParseError
+			if stmt != nil || !errors.As(parseErr, &syntaxErr) || len(pgparser.ParseDiagnostics(parseErr)) != 1 {
+				t.Fatalf("%q diagnostic=%T/%v", bad, stmt, parseErr)
+			}
+			t.Logf("owner-contract error %q => %v span=%v", bad, syntaxErr, syntaxErr.Span)
+			fresh, reuseErr := p.ParseOneStmt("SELECT $1")
+			if reuseErr != nil || fresh.(*ast.SelectStmt).Fields.Items[0].Expr.(*ast.ParamMarkerExpr).Index != 0 || fresh == n {
+				t.Fatalf("parser reuse=%T/%v", fresh, reuseErr)
+			}
+		}
+		if n.(*ast.SelectStmt).With.WithClauseCore().CTEs[0].CTECore().Query != owner || owner.Span() != span || restoreString(t, n) != before {
+			t.Fatal("parser reuse changed retained owner or Restore")
+		}
+	})
+	t.Run("Visitor owner writeback", func(t *testing.T) {
+		n := mustParseSelect(t, "WITH q AS (SELECT $2 ORDER BY $1 LIMIT 3) SELECT * FROM q")
+		cte := n.With.WithClauseCore().CTEs[0].CTECore()
+		old := cte.Query
+		replacement := mustParseSelect(t, "SELECT 9")
+		if node, ok := n.Accept(&projectionVisitor{enter: func(node ast.Node) (ast.Node, bool) {
+			if node == old {
+				return replacement, true
+			}
+			return node, false
+		}, leave: func(node ast.Node) (ast.Node, bool) { return node, true }}); !ok || node != n || cte.Query != replacement || old.(*ast.SelectStmt).Limit == nil || restoreString(t, n) != `WITH "q" AS (SELECT 9) SELECT * FROM "q"` {
+			t.Fatal("Visitor lost owner writeback or changed retained owner")
+		}
+	})
 }
 
 func TestIsReadOnlyRejectsWritesAndLocks(t *testing.T) {
@@ -95,17 +1216,17 @@ func TestParseRejectsNUL(t *testing.T) {
 func TestRestoreFunctionAndProcedure(t *testing.T) {
 	cases := []struct{ sql, want string }{
 		{`CREATE FUNCTION f() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$`,
-			`CREATE FUNCTION "f"() RETURNS "int4" LANGUAGE "sql" AS ' SELECT 1 '`},
+			`CREATE FUNCTION "f"() RETURNS INTEGER LANGUAGE "sql" AS ' SELECT 1 '`},
 		{`CREATE OR REPLACE PROCEDURE p() LANGUAGE sql AS $$ SELECT 1 $$`,
 			`CREATE OR REPLACE PROCEDURE "p"() LANGUAGE "sql" AS ' SELECT 1 '`},
 		{`CREATE FUNCTION f() RETURNS int RETURN 1`,
-			`CREATE FUNCTION "f"() RETURNS "int4" RETURN 1`},
+			`CREATE FUNCTION "f"() RETURNS INTEGER RETURN 1`},
 		{`CREATE FUNCTION f(int DEFAULT 1, VARIADIC xs text[]) RETURNS text RETURN 'ok'`,
-			`CREATE FUNCTION "f"("int4" DEFAULT 1, VARIADIC "xs" "text"[]) RETURNS "text" RETURN 'ok'`},
+			`CREATE FUNCTION "f"(INTEGER DEFAULT 1, VARIADIC "xs" "text"[]) RETURNS "text" RETURN 'ok'`},
 		{`CREATE FUNCTION f() RETURNS TABLE (n int, s text) LANGUAGE sql BEGIN ATOMIC SELECT 1, 'x'; END`,
-			`CREATE FUNCTION "f"() RETURNS TABLE ("n" "int4", "s" "text") LANGUAGE "sql" BEGIN ATOMIC SELECT 1,'x'; END`},
+			`CREATE FUNCTION "f"() RETURNS TABLE ("n" INTEGER, "s" "text") LANGUAGE "sql" BEGIN ATOMIC SELECT 1,'x'; END`},
 		{`ALTER FUNCTION public.f(int) IMMUTABLE STRICT`,
-			`ALTER FUNCTION "public"."f"("int4") IMMUTABLE STRICT`},
+			`ALTER FUNCTION "public"."f"(INTEGER) IMMUTABLE STRICT`},
 		{`ALTER PROCEDURE p(text) SECURITY INVOKER`,
 			`ALTER PROCEDURE "p"("text") SECURITY INVOKER`},
 		{`ALTER ROUTINE f() SET work_mem = '2MB' RESET ALL`,
@@ -113,13 +1234,13 @@ func TestRestoreFunctionAndProcedure(t *testing.T) {
 		{`CREATE FUNCTION f(x app.t.c%TYPE) RETURNS SETOF app.t.c%TYPE LANGUAGE sql RETURN x`,
 			`CREATE FUNCTION "f"("x" "app"."t"."c"%TYPE) RETURNS SETOF "app"."t"."c"%TYPE LANGUAGE "sql" RETURN "x"`},
 		{`CREATE FUNCTION f(IN x numeric(10,2), INOUT y text, OUT z int) LANGUAGE sql RETURN x`,
-			`CREATE FUNCTION "f"("x" "numeric"(10, 2), INOUT "y" "text", OUT "z" "int4") LANGUAGE "sql" RETURN "x"`},
+			`CREATE FUNCTION "f"(IN "x" NUMERIC(10, 2), INOUT "y" "text", OUT "z" INTEGER) LANGUAGE "sql" RETURN "x"`},
 		{`CREATE FUNCTION f() RETURNS int AS 'mock_object', 'mock_symbol' LANGUAGE c TRANSFORM FOR TYPE int, FOR TYPE app.kind WINDOW IMMUTABLE LEAKPROOF STRICT SECURITY DEFINER PARALLEL SAFE COST 1.5 ROWS 10 SUPPORT app.support_fn SET search_path TO app, public SET work_mem FROM CURRENT`,
-			`CREATE FUNCTION "f"() RETURNS "int4" AS 'mock_object', 'mock_symbol' LANGUAGE "c" TRANSFORM FOR TYPE "int4", FOR TYPE "app"."kind" WINDOW IMMUTABLE LEAKPROOF STRICT SECURITY DEFINER PARALLEL SAFE COST 1.5 ROWS 10 SUPPORT "app"."support_fn" SET "search_path" TO 'app', 'public' SET "work_mem" FROM CURRENT`},
+			`CREATE FUNCTION "f"() RETURNS INTEGER AS 'mock_object', 'mock_symbol' LANGUAGE "c" TRANSFORM FOR TYPE INTEGER, FOR TYPE "app"."kind" WINDOW IMMUTABLE LEAKPROOF STRICT SECURITY DEFINER PARALLEL SAFE COST 1.5 ROWS 10 SUPPORT "app"."support_fn" SET "search_path" TO 'app', 'public' SET "work_mem" FROM CURRENT`},
 		{`ALTER FUNCTION f(int) VOLATILE NOT LEAKPROOF CALLED ON NULL INPUT SECURITY INVOKER PARALLEL RESTRICTED COST 2 ROWS 3 SUPPORT support_fn RESET work_mem`,
-			`ALTER FUNCTION "f"("int4") VOLATILE NOT LEAKPROOF CALLED ON NULL INPUT SECURITY INVOKER PARALLEL RESTRICTED COST 2 ROWS 3 SUPPORT "support_fn" RESET "work_mem"`},
+			`ALTER FUNCTION "f"(INTEGER) VOLATILE NOT LEAKPROOF CALLED ON NULL INPUT SECURITY INVOKER PARALLEL RESTRICTED COST 2 ROWS 3 SUPPORT "support_fn" RESET "work_mem"`},
 		{`CREATE PROCEDURE p(x int DEFAULT 1) LANGUAGE sql BEGIN ATOMIC SELECT x; SELECT 2; END`,
-			`CREATE PROCEDURE "p"("x" "int4" DEFAULT 1) LANGUAGE "sql" BEGIN ATOMIC SELECT "x"; SELECT 2; END`},
+			`CREATE PROCEDURE "p"("x" INTEGER DEFAULT 1) LANGUAGE "sql" BEGIN ATOMIC SELECT "x"; SELECT 2; END`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.sql, func(t *testing.T) {
@@ -132,9 +1253,9 @@ func TestRestoreFunctionAndProcedure(t *testing.T) {
 
 func TestRestoreRoutinePrivileges(t *testing.T) {
 	for _, tc := range []struct{ sql, want string }{
-		{`GRANT EXECUTE ON FUNCTION f(integer) TO reader`, `GRANT EXECUTE ON FUNCTION "f"("int4") TO "reader"`},
-		{`REVOKE EXECUTE ON PROCEDURE p(integer) FROM reader`, `REVOKE EXECUTE ON PROCEDURE "p"("int4") FROM "reader" RESTRICT`},
-		{`GRANT EXECUTE ON ROUTINE f(integer) TO reader`, `GRANT EXECUTE ON ROUTINE "f"("int4") TO "reader"`},
+		{`GRANT EXECUTE ON FUNCTION f(integer) TO reader`, `GRANT EXECUTE ON FUNCTION "f"(INTEGER) TO "reader"`},
+		{`REVOKE EXECUTE ON PROCEDURE p(integer) FROM reader`, `REVOKE EXECUTE ON PROCEDURE "p"(INTEGER) FROM "reader" RESTRICT`},
+		{`GRANT EXECUTE ON ROUTINE f(integer) TO reader`, `GRANT EXECUTE ON ROUTINE "f"(INTEGER) TO "reader"`},
 	} {
 		t.Run(tc.sql, func(t *testing.T) {
 			if got := restoreString(t, mustParseOne(t, tc.sql)); got != tc.want {
@@ -237,7 +1358,7 @@ func TestRestoreSetModes(t *testing.T) {
 func TestRestoreLocking(t *testing.T) {
 	for _, tc := range []struct{ sql, want string }{
 		{`SELECT * FROM t, u FOR UPDATE OF t NOWAIT FOR KEY SHARE OF u SKIP LOCKED`,
-			`SELECT * FROM "t" CROSS JOIN "u" FOR UPDATE OF "t" NOWAIT FOR KEY SHARE OF "u" SKIP LOCKED`},
+			`SELECT * FROM "t", "u" FOR UPDATE OF "t" NOWAIT FOR KEY SHARE OF "u" SKIP LOCKED`},
 		{`SELECT 1 UNION SELECT 2 FOR SHARE`, `SELECT 1 UNION SELECT 2 FOR SHARE`},
 		{`(SELECT 1 UNION SELECT 2 FOR UPDATE) UNION SELECT 3`, `(SELECT 1 UNION SELECT 2 FOR UPDATE) UNION SELECT 3`},
 	} {
@@ -364,7 +1485,7 @@ func TestRestoreAlterCommands(t *testing.T) {
 		{`ALTER FOREIGN TABLE t ALTER COLUMN c OPTIONS (SET option_name 'value')`,
 			`ALTER FOREIGN TABLE "t" ALTER COLUMN "c" OPTIONS (SET "option_name" 'value')`},
 		{`ALTER TABLE t ALTER COLUMN c TYPE bigint USING c::bigint`,
-			`ALTER TABLE "t" ALTER COLUMN "c" TYPE "int8" USING CAST("c" AS "int8")`},
+			`ALTER TABLE "t" ALTER COLUMN "c" TYPE BIGINT USING CAST("c" AS BIGINT)`},
 		{`ALTER TABLE t ALTER COLUMN c SET STATISTICS -1`, `ALTER TABLE "t" ALTER COLUMN "c" SET STATISTICS -1`},
 		{`ALTER INDEX i ALTER COLUMN 2 SET STATISTICS 100000`, `ALTER INDEX "i" ALTER COLUMN 2 SET STATISTICS 100000`},
 		{`ALTER TABLE t ALTER COLUMN c SET STORAGE DEFAULT`, `ALTER TABLE "t" ALTER COLUMN "c" SET STORAGE DEFAULT`},
@@ -381,29 +1502,31 @@ func TestRestoreAlterCommands(t *testing.T) {
 		{`ALTER TABLE t REPLICA IDENTITY FULL`, `ALTER TABLE "t" REPLICA IDENTITY FULL`},
 		{`ALTER TABLE t REPLICA IDENTITY NOTHING`, `ALTER TABLE "t" REPLICA IDENTITY NOTHING`},
 		{`ALTER TABLE t REPLICA IDENTITY USING INDEX i`, `ALTER TABLE "t" REPLICA IDENTITY USING INDEX "i"`},
-		{`ALTER TYPE app.row_type ADD ATTRIBUTE c int CASCADE`, `ALTER TYPE "app"."row_type" ADD ATTRIBUTE "c" "int4" CASCADE`},
+		{`ALTER TYPE app.row_type ADD ATTRIBUTE c int CASCADE`, `ALTER TYPE "app"."row_type" ADD ATTRIBUTE "c" INTEGER CASCADE`},
 		{`ALTER TYPE row_type DROP ATTRIBUTE IF EXISTS c CASCADE`, `ALTER TYPE "row_type" DROP ATTRIBUTE IF EXISTS "c" CASCADE`},
-		{`ALTER TYPE row_type ALTER ATTRIBUTE c TYPE bigint CASCADE`, `ALTER TYPE "row_type" ALTER ATTRIBUTE "c" TYPE "int8" CASCADE`},
+		{`ALTER TYPE row_type ALTER ATTRIBUTE c TYPE bigint CASCADE`, `ALTER TYPE "row_type" ALTER ATTRIBUTE "c" TYPE BIGINT CASCADE`},
 		{`ALTER TABLE ONLY t ALTER COLUMN c SET DEFAULT 1`, `ALTER TABLE ONLY "t" ALTER COLUMN "c" SET DEFAULT 1`},
 		{`ALTER FOREIGN TABLE IF EXISTS ONLY t OWNER TO CURRENT_USER`, `ALTER FOREIGN TABLE IF EXISTS ONLY "t" OWNER TO CURRENT_USER`},
 		{`ALTER TABLE t OWNER TO SESSION_USER`, `ALTER TABLE "t" OWNER TO SESSION_USER`},
 		{`ALTER TABLE t OWNER TO CURRENT_ROLE`, `ALTER TABLE "t" OWNER TO CURRENT_ROLE`},
+		{`ALTER TABLE t DROP CONSTRAINT c`, `ALTER TABLE "t" DROP CONSTRAINT "c"`},
+		{`ALTER FOREIGN TABLE IF EXISTS ONLY t DROP CONSTRAINT IF EXISTS "C" CASCADE`,
+			`ALTER FOREIGN TABLE IF EXISTS ONLY "t" DROP CONSTRAINT IF EXISTS "C" CASCADE`},
+		{`ALTER TABLE t ALTER COLUMN c DROP EXPRESSION`, `ALTER TABLE "t" ALTER COLUMN "c" DROP EXPRESSION`},
+		{`ALTER TABLE t ALTER c SET EXPRESSION AS (a * 3)`, `ALTER TABLE "t" ALTER COLUMN "c" SET EXPRESSION AS ("a"*3)`},
+		{`ALTER TABLE t ALTER COLUMN c ADD GENERATED ALWAYS AS IDENTITY`, `ALTER TABLE "t" ALTER COLUMN "c" ADD GENERATED ALWAYS AS IDENTITY`},
+		{`ALTER TABLE t ALTER c ADD GENERATED BY DEFAULT AS IDENTITY (START WITH 7 INCREMENT BY 2)`,
+			`ALTER TABLE "t" ALTER COLUMN "c" ADD GENERATED BY DEFAULT AS IDENTITY (START 7 INCREMENT 2)`},
+		{`ALTER TABLE t ALTER COLUMN c SET GENERATED BY DEFAULT SET INCREMENT BY 2 SET NO CYCLE RESTART WITH 9, ALTER COLUMN d DROP IDENTITY IF EXISTS`,
+			`ALTER TABLE "t" ALTER COLUMN "c" SET GENERATED BY DEFAULT SET INCREMENT 2 SET NO CYCLE RESTART 9, ALTER COLUMN "d" DROP IDENTITY IF EXISTS`},
+		{`ALTER MATERIALIZED VIEW v ALTER c SET COMPRESSION "Zip", SET ACCESS METHOD "default"`,
+			`ALTER MATERIALIZED VIEW "v" ALTER COLUMN "c" SET COMPRESSION "Zip", SET ACCESS METHOD "default"`},
+		{`ALTER TABLE t ALTER c SET COMPRESSION DEFAULT, SET ACCESS METHOD DEFAULT`,
+			`ALTER TABLE "t" ALTER COLUMN "c" SET COMPRESSION DEFAULT, SET ACCESS METHOD DEFAULT`},
 	} {
 		t.Run(tc.sql, func(t *testing.T) {
 			if got := restoreString(t, mustParseOne(t, tc.sql)); got != tc.want {
 				t.Errorf("restore = %q, want %q", got, tc.want)
-			}
-		})
-	}
-	for _, sql := range []string{
-		`ALTER TABLE t DROP CONSTRAINT c`,
-		`ALTER TABLE t ALTER COLUMN c DROP EXPRESSION`,
-		`ALTER TABLE t ALTER COLUMN c ADD GENERATED ALWAYS AS IDENTITY`,
-	} {
-		t.Run(sql, func(t *testing.T) {
-			var out strings.Builder
-			if err := mustParseOne(t, sql).Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-				t.Fatalf("unsupported operation: output %q, error %v", out.String(), err)
 			}
 		})
 	}
@@ -418,9 +1541,9 @@ func (pgRewriteVisitor) Leave(n ast.Node) (ast.Node, bool)   { return n, true }
 
 func TestAlterVisitorWritesBackChildren(t *testing.T) {
 	for _, tc := range []struct{ sql, want string }{
-		{`ALTER TABLE t ADD COLUMN c int`, `ALTER TABLE "t" ADD COLUMN "renamed" "int4"`},
+		{`ALTER TABLE t ADD COLUMN c int`, `ALTER TABLE "t" ADD COLUMN "renamed" INTEGER`},
 		{`ALTER TABLE t ALTER COLUMN c SET DEFAULT 1`, `ALTER TABLE "t" ALTER COLUMN "c" SET DEFAULT 2`},
-		{`ALTER TABLE t ALTER COLUMN c TYPE bigint USING 1`, `ALTER TABLE "t" ALTER COLUMN "c" TYPE "int8" USING 2`},
+		{`ALTER TABLE t ALTER COLUMN c TYPE bigint USING 1`, `ALTER TABLE "t" ALTER COLUMN "c" TYPE BIGINT USING 2`},
 		{`ALTER TABLE t SET (fillfactor = 1)`, `ALTER TABLE "t" SET ("fillfactor" = 2)`},
 	} {
 		t.Run(tc.sql, func(t *testing.T) {
@@ -451,15 +1574,15 @@ func TestAlterVisitorWritesBackChildren(t *testing.T) {
 func TestRestoreOptionalChildren(t *testing.T) {
 	cases := []struct{ sql, want string }{
 		{`CREATE TABLE fktable (id int REFERENCES pktable(id))`,
-			`CREATE TABLE "fktable" ("id" "int4" REFERENCES "pktable"("id"))`},
+			`CREATE TABLE "fktable" ("id" INTEGER REFERENCES "pktable"("id"))`},
 		{`CREATE TABLE fktable (id int REFERENCES pktable)`,
-			`CREATE TABLE "fktable" ("id" "int4" REFERENCES "pktable")`},
+			`CREATE TABLE "fktable" ("id" INTEGER REFERENCES "pktable")`},
 		{`CREATE TABLE fktable (id int REFERENCES pktable ON DELETE CASCADE ON UPDATE RESTRICT)`,
-			`CREATE TABLE "fktable" ("id" "int4" REFERENCES "pktable" ON DELETE CASCADE ON UPDATE RESTRICT)`},
+			`CREATE TABLE "fktable" ("id" INTEGER REFERENCES "pktable" ON DELETE CASCADE ON UPDATE RESTRICT)`},
 		{`CREATE TABLE fktable (id int REFERENCES pktable MATCH FULL ON DELETE SET NULL (id) ON UPDATE NO ACTION)`,
-			`CREATE TABLE "fktable" ("id" "int4" REFERENCES "pktable" MATCH FULL ON DELETE SET NULL ("id") ON UPDATE NO ACTION)`},
+			`CREATE TABLE "fktable" ("id" INTEGER REFERENCES "pktable" MATCH FULL ON DELETE SET NULL ("id") ON UPDATE NO ACTION)`},
 		{`CREATE TABLE fktable (id int REFERENCES pktable MATCH PARTIAL ON DELETE SET DEFAULT)`,
-			`CREATE TABLE "fktable" ("id" "int4" REFERENCES "pktable" MATCH PARTIAL ON DELETE SET DEFAULT)`},
+			`CREATE TABLE "fktable" ("id" INTEGER REFERENCES "pktable" MATCH PARTIAL ON DELETE SET DEFAULT)`},
 		{`CREATE INDEX i ON t (lower(a))`, `CREATE INDEX "i" ON "t" (LOWER("a"))`},
 		{`INSERT INTO t VALUES (1) ON CONFLICT (lower(fruit)) DO NOTHING`,
 			`INSERT INTO "t" VALUES (1) ON CONFLICT (LOWER("fruit")) DO NOTHING`},
@@ -617,7 +1740,7 @@ func TestRestoreDatabaseOptions(t *testing.T) {
 func TestRestoreRelOptions(t *testing.T) {
 	for _, tc := range []struct{ sql, want string }{
 		{`CREATE TABLE t (a int) WITH (fillfactor = 70, toast.autovacuum_enabled = false)`,
-			`CREATE TABLE "t" ("a" "int4") WITH ("fillfactor" = 70, "toast"."autovacuum_enabled" = 'false')`},
+			`CREATE TABLE "t" ("a" INTEGER) WITH ("fillfactor" = 70, "toast"."autovacuum_enabled" = 'false')`},
 		{`CREATE INDEX i ON t (a) WITH (fillfactor = 70)`,
 			`CREATE INDEX "i" ON "t" ("a") WITH ("fillfactor" = 70)`},
 		{`CREATE VIEW v WITH (security_barrier = true) AS SELECT 1`,
@@ -797,7 +1920,7 @@ func TestAlterTableRestoresMultipleCommands(t *testing.T) {
 	if !ok || len(alter.Specs) != 2 {
 		t.Fatalf("parsed ALTER TABLE = %#v, want two commands", stmt)
 	}
-	if got, want := restoreString(t, alter), "ALTER TABLE \"t\" ADD COLUMN \"a\" \"int4\", ADD COLUMN \"b\" \"text\""; got != want {
+	if got, want := restoreString(t, alter), "ALTER TABLE \"t\" ADD COLUMN \"a\" INTEGER, ADD COLUMN \"b\" \"text\""; got != want {
 		t.Fatalf("Restore = %q, want %q", got, want)
 	}
 }
@@ -834,11 +1957,11 @@ func TestRestoreRejectsNilReceivers(t *testing.T) {
 func TestVisitorWritesBackRestoredChildren(t *testing.T) {
 	for _, tc := range []struct{ sql, want string }{
 		{`CREATE FUNCTION f(x int DEFAULT 1) RETURNS int LANGUAGE sql RETURN 1`,
-			`CREATE FUNCTION "f"("x" "int4" DEFAULT 2) RETURNS "int4" LANGUAGE "sql" RETURN 2`},
+			`CREATE FUNCTION "f"("x" INTEGER DEFAULT 2) RETURNS INTEGER LANGUAGE "sql" RETURN 2`},
 		{`CREATE FUNCTION f() RETURNS TABLE (c int) LANGUAGE sql BEGIN ATOMIC SELECT 1; END`,
-			`CREATE FUNCTION "f"() RETURNS TABLE ("renamed" "int4") LANGUAGE "sql" BEGIN ATOMIC SELECT 2; END`},
+			`CREATE FUNCTION "f"() RETURNS TABLE ("renamed" INTEGER) LANGUAGE "sql" BEGIN ATOMIC SELECT 2; END`},
 		{`ALTER FUNCTION f(int) COST 1 SET work_mem TO 1`,
-			`ALTER FUNCTION "f"("int4") COST 2 SET "work_mem" TO 2`},
+			`ALTER FUNCTION "f"(INTEGER) COST 2 SET "work_mem" TO 2`},
 		{`SET LOCAL work_mem TO 1`, `SET LOCAL "work_mem" TO 2`},
 		{`COPY t (c) TO STDOUT WITH (reject_limit 1)`, `COPY "t" ("renamed") TO STDOUT WITH (REJECT_LIMIT 2)`},
 		{`COPY (SELECT 1) TO STDOUT`, `COPY (SELECT 2) TO STDOUT`},
@@ -846,11 +1969,11 @@ func TestVisitorWritesBackRestoredChildren(t *testing.T) {
 		{`SELECT 1 UNION SELECT 1 FOR UPDATE OF c`, `SELECT 2 UNION SELECT 2 FOR UPDATE OF "renamed"`},
 		{`SELECT 1 GROUP BY GROUPING SETS ((1), ())`, `SELECT 2 GROUP BY GROUPING SETS ((2), ())`},
 		{`CREATE TABLE t (c int REFERENCES parent(c) ON DELETE SET NULL (c))`,
-			`CREATE TABLE "t" ("renamed" "int4" REFERENCES "parent"("renamed") ON DELETE SET NULL ("renamed"))`},
+			`CREATE TABLE "t" ("renamed" INTEGER REFERENCES "parent"("renamed") ON DELETE SET NULL ("renamed"))`},
 		{`UPDATE t SET (c, b) = ROW(1, 1)`, `UPDATE "t" SET ("renamed", "b")=ROW(2,2)`},
 		{`CREATE INDEX i ON t (lower(c)) INCLUDE (c) WITH (fillfactor = 1) WHERE c = 1`,
 			`CREATE INDEX "i" ON "t" (LOWER("renamed")) INCLUDE ("renamed") WITH ("fillfactor" = 2) WHERE "renamed"=2`},
-		{`CREATE TABLE t (c int) WITH (fillfactor = 1)`, `CREATE TABLE "t" ("renamed" "int4") WITH ("fillfactor" = 2)`},
+		{`CREATE TABLE t (c int) WITH (fillfactor = 1)`, `CREATE TABLE "t" ("renamed" INTEGER) WITH ("fillfactor" = 2)`},
 		{`CREATE VIEW v WITH (check_option = 1) AS SELECT 1`, `CREATE VIEW "v" WITH ("check_option" = 2) AS SELECT 2`},
 		{`ALTER TABLE t OWNER TO app`, `ALTER TABLE "t" OWNER TO "rewritten_role"`},
 		{`CREATE SCHEMA s AUTHORIZATION CURRENT_USER`, `CREATE SCHEMA "s" AUTHORIZATION "rewritten_role"`},
@@ -945,7 +2068,7 @@ func TestRestoreAdditionalPostgreSQLSyntax(t *testing.T) {
 		{"analyze columns", `ANALYZE VERBOSE s.t (a, b), u (c)`, []string{`ANALYZE (VERBOSE)`, `"s"."t" ("a", "b"), "u" ("c")`}},
 		{"analyze options", `ANALYZE (VERBOSE false, BUFFER_USAGE_LIMIT '2MB') t`, []string{`VERBOSE FALSE`, `BUFFER_USAGE_LIMIT '2MB'`}},
 		{"vacuum columns", `VACUUM (ANALYZE false, PARALLEL 2) s.t (a)`, []string{`ANALYZE FALSE`, `PARALLEL 2`, `"s"."t" ("a")`}},
-		{"sequence options", `CREATE SEQUENCE s AS bigint OWNED BY t.c NO MINVALUE INCREMENT 2 CACHE 5`, []string{`AS "int8"`, `OWNED BY "t"."c"`, `NO MINVALUE`, `INCREMENT 2`, `CACHE 5`}},
+		{"sequence options", `CREATE SEQUENCE s AS bigint OWNED BY t.c NO MINVALUE INCREMENT 2 CACHE 5`, []string{`AS BIGINT`, `OWNED BY "t"."c"`, `NO MINVALUE`, `INCREMENT 2`, `CACHE 5`}},
 		{"alter sequence", `ALTER SEQUENCE s RESTART 100`, []string{`RESTART 100`}},
 		{"deferrable unique column", `CREATE TABLE t (i int UNIQUE DEFERRABLE)`, []string{`UNIQUE DEFERRABLE`}},
 		{"nulls not distinct", `CREATE TABLE t (i int UNIQUE NULLS NOT DISTINCT)`, []string{`UNIQUE NULLS NOT DISTINCT`}},
@@ -1183,7 +2306,7 @@ func TestViewConstructionAlignment(t *testing.T) {
 		{name: "options", sql: "CREATE VIEW v WITH (security_barrier = true) AS SELECT 1", view: "v", options: true, persistence: 'p'},
 		{name: "local check", sql: "CREATE VIEW v AS SELECT 1 WITH LOCAL CHECK OPTION", view: "v", check: "LOCAL", persistence: 'p'},
 		{name: "cascaded check", sql: "CREATE VIEW v AS SELECT 1 WITH CASCADED CHECK OPTION", view: "v", check: "CASCADED", persistence: 'p'},
-		{name: "default check", sql: "CREATE VIEW v AS SELECT 1 WITH CHECK OPTION", view: "v", check: "LOCAL", persistence: 'p'},
+		{name: "default check", sql: "CREATE VIEW v AS SELECT 1 WITH CHECK OPTION", view: "v", check: "CASCADED", persistence: 'p'},
 		{name: "temporary", sql: "CREATE TEMP VIEW v AS SELECT 1", view: "v", temporary: true, persistence: 't'},
 		{name: "unlogged", sql: "CREATE UNLOGGED VIEW v AS SELECT 1", view: "v", temporary: true, persistence: 'u'},
 		{name: "recursive", sql: "CREATE RECURSIVE VIEW v (n) AS SELECT 1", view: "v", recursive: true, columns: []string{"n"}, persistence: 'p'},
@@ -1266,12 +2389,17 @@ func TestViewConstructionAlignment(t *testing.T) {
 				expectedCTE.Name, expectedCTE.Columns, expectedCTE.Query = parts[len(parts)-1], cte.Columns, cte.Query
 				with := &ast.WithClause{}
 				with.CTEs, with.IsRecursive = []ast.CTENode{expectedCTE}, true
-				wildcard := &ast.WildcardExpr{}
-				wildcard.SetSpan(loc.InvalidSpan())
-				item := &ast.SelectItem{Expr: wildcard, Alias: lex.Ident{Span: loc.InvalidSpan()}}
-				item.SetSpan(loc.InvalidSpan())
+				fields := &ast.FieldList{}
+				for _, col := range cte.Columns {
+					ref := &ast.ColumnNameExpr{}
+					ref.Name = ast.QualifiedName{Parts: []lex.Ident{col}, Span: col.Span}
+					ref.SetSpan(loc.InvalidSpan())
+					item := &ast.SelectItem{Expr: ref, Alias: lex.Ident{Span: loc.InvalidSpan()}}
+					item.SetSpan(loc.InvalidSpan())
+					fields.Items = append(fields.Items, item)
+				}
 				source := &ast.TableName{}
-				source.Name = n.ViewName.Name
+				source.Name = ast.QualifiedName{Parts: []lex.Ident{cte.Name}, Span: cte.Name.Span}
 				source.SetSpan(source.Name.Span)
 				table := &ast.TableSource{}
 				table.Source, table.Alias = source, lex.Ident{Span: loc.InvalidSpan()}
@@ -1280,12 +2408,12 @@ func TestViewConstructionAlignment(t *testing.T) {
 				from.Table = table
 				from.SetSpan(table.Span())
 				expected := &ast.SelectStmt{SelectStmtOpts: &ast.SelectStmtOpts{}}
-				expected.With, expected.From, expected.Fields = with, from, &ast.FieldList{Items: []*ast.SelectItem{item}}
+				expected.With, expected.From, expected.Fields = with, from, fields
 				if !reflect.DeepEqual(query, expected) {
 					t.Fatalf("recursive synthetic nodes/raw span storage changed: %#v", query)
 				}
 				actualSource := query.From.FromClauseCore().Table.(*ast.TableSource).Source.(*ast.TableName)
-				if actualSource == n.ViewName || &actualSource.Name.Parts[0] != &n.ViewName.Name.Parts[0] || &cte.Columns[0] == &n.Cols[0] {
+				if actualSource == n.ViewName || &actualSource.Name.Parts[0] == &n.ViewName.Name.Parts[0] || &cte.Columns[0] == &n.Cols[0] {
 					t.Fatal("recursive view child or column ownership changed")
 				}
 			}
@@ -1454,17 +2582,11 @@ func TestDropConstructionAlignment(t *testing.T) {
 				}
 				var first strings.Builder
 				restoreErr := stmt.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &first))
-				if tc.concrete == "" {
-					if !errors.Is(restoreErr, ast.ErrUnsupportedRestore) {
-						t.Fatalf("generic drop Restore = %q/%v", first.String(), restoreErr)
-					}
-				} else {
-					if restoreErr != nil || strings.Contains(first.String(), "CASCADE") {
-						t.Fatalf("specialized drop Restore = %q/%v", first.String(), restoreErr)
-					}
-					if _, err := p.ParseOneStmt(first.String()); err != nil {
-						t.Fatalf("restored drop: %v", err)
-					}
+				if restoreErr != nil || first.String() != body {
+					t.Fatalf("drop Restore = %q/%v, want %q", first.String(), restoreErr, body)
+				}
+				if _, err := p.ParseOneStmt(first.String()); err != nil {
+					t.Fatalf("restored drop: %v", err)
 				}
 				if _, err := p.ParseOneStmt("DROP TABLE"); err == nil {
 					t.Fatal("accepted missing drop target")
@@ -1521,9 +2643,8 @@ func TestDropConstructionAlignment(t *testing.T) {
 						}
 					}
 				}
-				var out strings.Builder
-				if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-					t.Fatalf("concurrent generic Restore = %v", err)
+				if got, want := restoreString(t, n), tc.sql; got != want {
+					t.Fatalf("concurrent generic Restore = %q, want %q", got, want)
 				}
 			}
 			if raw, err := stmt.Span().Slice(tc.sql); err != nil || raw != tc.sql {
@@ -1813,7 +2934,7 @@ func TestVacuumConstructionAlignment(t *testing.T) {
 
 func TestConstraintConstructionAlignment(t *testing.T) {
 	for _, tc := range []struct {
-		name, def           string
+		name, def, space    string
 		kind                ast.ColumnOptionType
 		nulls, stored, expr bool
 		generated           byte
@@ -1823,17 +2944,16 @@ func TestConstraintConstructionAlignment(t *testing.T) {
 		{name: "column null", def: "NULL", kind: ast.ColumnOptionNull},
 		{name: "column unique", def: "UNIQUE", kind: ast.ColumnOptionUniqKey},
 		{name: "column unique nulls", def: "UNIQUE NULLS NOT DISTINCT", kind: ast.ColumnOptionUniqKey, nulls: true},
-		{name: "column ignored unique options", def: `UNIQUE WITH (fillfactor=70) USING INDEX TABLESPACE "Space"`, kind: ast.ColumnOptionUniqKey},
+		{name: "column unique options", def: `UNIQUE WITH (fillfactor=70) USING INDEX TABLESPACE "Space"`, space: "Space", kind: ast.ColumnOptionUniqKey},
 		{name: "column primary", def: "PRIMARY KEY", kind: ast.ColumnOptionPrimaryKey},
-		{name: "column ignored primary options", def: `PRIMARY KEY WITH (fillfactor=70) USING INDEX TABLESPACE "Space"`, kind: ast.ColumnOptionPrimaryKey},
+		{name: "column primary options", def: `PRIMARY KEY WITH (fillfactor=70) USING INDEX TABLESPACE "Space"`, space: "Space", kind: ast.ColumnOptionPrimaryKey},
 		{name: "column check", def: "CHECK (a > 0)", kind: ast.ColumnOptionCheck, expr: true},
-		{name: "column ignored no inherit", def: "CHECK (a > 0) NO INHERIT", kind: ast.ColumnOptionCheck, expr: true},
+		{name: "column no inherit", def: "CHECK (a > 0) NO INHERIT", kind: ast.ColumnOptionCheck, expr: true},
 		{name: "column default", def: "DEFAULT 7", kind: ast.ColumnOptionDefaultValue, expr: true},
 		{name: "column identity always", def: "GENERATED ALWAYS AS IDENTITY", kind: ast.ColumnOptionIdentity, generated: 'a'},
 		{name: "column identity default", def: "GENERATED BY DEFAULT AS IDENTITY", kind: ast.ColumnOptionIdentity, generated: 'd'},
 		{name: "column identity options", def: "GENERATED ALWAYS AS IDENTITY (START WITH 5 INCREMENT BY 2)", kind: ast.ColumnOptionIdentity, generated: 'a', sequence: true},
 		{name: "column generated always", def: "GENERATED ALWAYS AS (a + 1) STORED", kind: ast.ColumnOptionGenerated, stored: true, expr: true},
-		{name: "column generated default", def: "GENERATED BY DEFAULT AS (a + 1) STORED", kind: ast.ColumnOptionGenerated, stored: true, expr: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			p := pgparser.New()
@@ -1847,7 +2967,7 @@ func TestConstraintConstructionAlignment(t *testing.T) {
 				t.Fatalf("column options = %#v", column.Options)
 			}
 			o := column.Options[0]
-			if o.Tp != tc.kind || o.NullsNotDistinct != tc.nulls || o.Stored != tc.stored || (o.Expr != nil) != tc.expr || o.GeneratedWhen != tc.generated || (o.SequenceOptions != nil) != tc.sequence || o.Refer != nil || o.Options != nil || o.StrValue != "" {
+			if o.Tp != tc.kind || o.NullsNotDistinct != tc.nulls || o.Stored != tc.stored || (o.Expr != nil) != tc.expr || o.GeneratedWhen != tc.generated || (o.SequenceOptions != nil) != tc.sequence || o.Refer != nil || o.Options != nil || o.StrValue != tc.space {
 				t.Fatalf("column projection = %#v", o)
 			}
 			if raw, err := o.Span().Slice(sql); err != nil || raw != tc.def {
@@ -1871,8 +2991,8 @@ func TestConstraintConstructionAlignment(t *testing.T) {
 				t.Fatalf("column Visitor = %v/%d/%v", seenExpr, seenSequence, ok)
 			}
 			before := restoreString(t, stmt)
-			if strings.Contains(before, "fillfactor") || strings.Contains(before, "Space") || strings.Contains(before, "NO INHERIT") {
-				t.Fatalf("ignored column input became modeled: %s", before)
+			if strings.Contains(before, "fillfactor") || strings.Contains(before, `USING INDEX TABLESPACE "Space"`) != (tc.space != "") || strings.Contains(before, "NO INHERIT") != strings.Contains(tc.def, "NO INHERIT") {
+				t.Fatalf("column options: %s", before)
 			}
 			if _, err := p.ParseOneStmt("CREATE TABLE broken (a int DEFAULT)"); err == nil {
 				t.Fatal("accepted missing default")
@@ -1897,7 +3017,7 @@ func TestConstraintConstructionAlignment(t *testing.T) {
 		{name: "primary existing", def: `PRIMARY KEY USING INDEX "Idx"`, kind: ast.ConstraintPrimaryKey, index: true},
 		{name: "check", def: "CHECK (a > 0)", kind: ast.ConstraintCheck, expr: true},
 		{name: "foreign", def: "FOREIGN KEY (a, b) REFERENCES parent (x, y)", kind: ast.ConstraintForeignKey, keys: 2},
-		{name: "exclude legacy unique", def: `EXCLUDE USING gist (a WITH =) INCLUDE (b) WITH (fillfactor=70) USING INDEX TABLESPACE "Space" WHERE (a > 0)`, kind: ast.ConstraintUniq, excluded: true},
+		{name: "exclude", def: `EXCLUDE USING gist (a WITH =) INCLUDE ("é") WITH (fillfactor=70) USING INDEX TABLESPACE "Space" WHERE (a > 0)`, kind: ast.ConstraintExclude, keys: 1, include: true, excluded: true},
 	} {
 		for _, attr := range []struct {
 			name, sql                            string
@@ -1910,7 +3030,7 @@ func TestConstraintConstructionAlignment(t *testing.T) {
 			{name: "initially immediate", sql: " INITIALLY IMMEDIATE"},
 			{name: "not valid", sql: " NOT VALID", skip: true},
 			{name: "no inherit", sql: " NO INHERIT", noInherit: true},
-			{name: "conflicting flags", sql: " NOT DEFERRABLE DEFERRABLE INITIALLY IMMEDIATE INITIALLY DEFERRED NOT VALID NO INHERIT", deferable: true, deferred: true, skip: true, noInherit: true},
+			{name: "conflicting flags", sql: " DEFERRABLE INITIALLY DEFERRED NOT VALID NO INHERIT", deferable: true, deferred: true, skip: true, noInherit: true},
 		} {
 			t.Run(tc.name+" "+attr.name, func(t *testing.T) {
 				p := pgparser.New()
@@ -1925,7 +3045,7 @@ func TestConstraintConstructionAlignment(t *testing.T) {
 					t.Fatalf("table constraints = %#v", table.Constraints)
 				}
 				c := table.Constraints[0].(*ast.Constraint)
-				if c.Tp != tc.kind || len(c.Keys) != tc.keys || c.NullsNotDistinct != tc.nulls || (c.Expr != nil) != tc.expr || c.Deferrable != attr.deferable || c.InitDeferred != attr.deferred || c.SkipValidation != attr.skip || c.InitiallyValid == attr.skip || c.NoInherit != attr.noInherit || c.Option != nil || c.Options != nil || c.AccessMethod != "" || c.WhereClause != nil || c.GeneratedWhen != 0 {
+				if c.Tp != tc.kind || len(c.Keys) != tc.keys || c.NullsNotDistinct != tc.nulls || (c.Expr != nil) != tc.expr || c.Deferrable != attr.deferable || c.InitDeferred != attr.deferred || c.SkipValidation != attr.skip || c.InitiallyValid == attr.skip || c.NoInherit != attr.noInherit || c.Option != nil || c.Options != nil || (c.AccessMethod != "") != tc.excluded || (c.WhereClause != nil) != tc.excluded || (c.ExclusionOptions != nil) != tc.excluded || c.GeneratedWhen != 0 {
 					t.Fatalf("table constraint fields = %#v", c)
 				}
 				if raw, err := c.Span().Slice(sql); err != nil || raw != tc.def+attr.sql {
@@ -1981,16 +3101,13 @@ func TestConstraintConstructionAlignment(t *testing.T) {
 				}
 				var out strings.Builder
 				restoreErr := stmt.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out))
-				if tc.excluded {
-					if !errors.Is(restoreErr, ast.ErrUnsupportedRestore) {
-						t.Fatalf("legacy exclusion Restore = %q/%v", out.String(), restoreErr)
-					}
-				} else {
-					if restoreErr != nil {
-						t.Fatal(restoreErr)
-					}
-					_ = restoreString(t, stmt)
+				if restoreErr != nil {
+					t.Fatal(restoreErr)
 				}
+				if tc.excluded && !strings.Contains(out.String(), `EXCLUDE USING "gist" ("a" WITH =) INCLUDE ("é") WITH (`) {
+					t.Fatal(out.String())
+				}
+				mustParseOne(t, out.String())
 				if _, err := p.ParseOneStmt("CREATE TABLE later (a int UNIQUE)"); err != nil {
 					t.Fatal(err)
 				}
@@ -2454,7 +3571,11 @@ func TestAlterCompositeConstructionAlignment(t *testing.T) {
 		}
 		_ = restoreString(t, n)
 	})
-	for _, kind := range []string{"TABLE", "INDEX", "MATERIALIZED VIEW"} {
+	for kind, objectType := range map[string]ast.ObjectType{
+		"TABLE":             ast.OBJECT_TABLE,
+		"INDEX":             ast.OBJECT_INDEX,
+		"MATERIALIZED VIEW": ast.OBJECT_MATVIEW,
+	} {
 		for _, owners := range []bool{false, true} {
 			for _, nowait := range []bool{false, true} {
 				name := kind + " plain"
@@ -2478,7 +3599,7 @@ func TestAlterCompositeConstructionAlignment(t *testing.T) {
 						t.Fatal(err)
 					}
 					n := stmt.(*ast.AlterTableMoveAllStmt)
-					if n.OrigTablespacename != "Old" || n.NewTablespacename != "New" || n.Nowait != nowait || n.ObjType != 0 || (n.Roles != nil) != owners {
+					if n.OrigTablespacename != "Old" || n.NewTablespacename != "New" || n.Nowait != nowait || n.ObjType != int(objectType) || (n.Roles != nil) != owners {
 						t.Fatalf("MOVE ALL projection = %#v", n)
 					}
 					if owners {
@@ -2499,9 +3620,8 @@ func TestAlterCompositeConstructionAlignment(t *testing.T) {
 					}, leave: func(node ast.Node) (ast.Node, bool) { return node, true }}); !ok || seen != owners {
 						t.Fatalf("MOVE role Visitor = %v/%v", seen, ok)
 					}
-					var out strings.Builder
-					if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-						t.Fatalf("MOVE Restore boundary = %q/%v", out.String(), err)
+					if got := restoreString(t, n); got != sql {
+						t.Fatalf("MOVE Restore = %q, want %q", got, sql)
 					}
 				})
 			}
@@ -2652,9 +3772,12 @@ func TestAlterCompositeConstructionAlignment(t *testing.T) {
 				}, leave: func(node ast.Node) (ast.Node, bool) { return node, true }}); !ok || !seenRange || (!empty && seenColumns != 2) || (empty && seenColumns != 0) {
 					t.Fatalf("CREATE TYPE Visitor = %v/%d/%v", seenRange, seenColumns, ok)
 				}
-				var out strings.Builder
-				if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-					t.Fatalf("CREATE TYPE Restore boundary = %q/%v", out.String(), err)
+				if tc.relation == "" {
+					if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &strings.Builder{})); !errors.Is(err, ast.ErrUnsupportedRestore) {
+						t.Fatalf("overqualified CREATE TYPE Restore = %v", err)
+					}
+				} else {
+					_ = restoreString(t, n)
 				}
 				if _, err := p.ParseOneStmt("CREATE TYPE later AS (x int)"); err != nil {
 					t.Fatal(err)
@@ -2815,7 +3938,7 @@ func TestTriggerConstructionAlignment(t *testing.T) {
 		{name: "constraint initially immediate", sql: " INITIALLY IMMEDIATE"},
 		{name: "constraint ignored not valid", sql: " NOT VALID"},
 		{name: "constraint ignored no inherit", sql: " NO INHERIT"},
-		{name: "constraint conflicting attrs", sql: " NOT DEFERRABLE DEFERRABLE INITIALLY IMMEDIATE INITIALLY DEFERRED NOT VALID NO INHERIT", deferrable: true, deferred: true},
+		{name: "constraint conflicting attrs", sql: " DEFERRABLE INITIALLY DEFERRED NOT VALID NO INHERIT", deferrable: true, deferred: true},
 	} {
 		for _, from := range []bool{false, true} {
 			name := attr.name
@@ -2887,11 +4010,7 @@ func TestTriggerConstructionAlignment(t *testing.T) {
 		{name: "merge no columns", sql: "INSERT OR DELETE", events: ast.TRIGGER_TYPE_INSERT | ast.TRIGGER_TYPE_DELETE},
 		{name: "merge left columns", sql: "UPDATE OF a OR DELETE", events: ast.TRIGGER_TYPE_UPDATE | ast.TRIGGER_TYPE_DELETE, columns: []string{"a"}},
 		{name: "merge right columns", sql: "INSERT OR UPDATE OF a", events: ast.TRIGGER_TYPE_INSERT | ast.TRIGGER_TYPE_UPDATE, columns: []string{"a"}},
-		{name: "merge both columns", sql: "UPDATE OF a OR UPDATE OF b", events: ast.TRIGGER_TYPE_UPDATE, columns: []string{"a", "b"}},
-		{name: "merge duplicate columns", sql: "UPDATE OF a OR UPDATE OF a", events: ast.TRIGGER_TYPE_UPDATE, columns: []string{"a", "a"}},
-		{name: "merge update optional columns", sql: "UPDATE OR UPDATE OF a", events: ast.TRIGGER_TYPE_UPDATE, columns: []string{"a"}},
 		{name: "merge all events", sql: "DELETE OR INSERT OR UPDATE OF a, b OR TRUNCATE", events: ast.TRIGGER_TYPE_INSERT | ast.TRIGGER_TYPE_DELETE | ast.TRIGGER_TYPE_UPDATE | ast.TRIGGER_TYPE_TRUNCATE, columns: []string{"a", "b"}},
-		{name: "merge longer columns", sql: "UPDATE OF a, b OR UPDATE OF c OR INSERT OR UPDATE OF a", events: ast.TRIGGER_TYPE_UPDATE | ast.TRIGGER_TYPE_INSERT, columns: []string{"a", "b", "c", "a"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			stmt, err := pgparser.New().ParseOneStmt("CREATE TRIGGER tr AFTER " + tc.sql + " ON t EXECUTE FUNCTION f()")
@@ -3067,7 +4186,7 @@ func TestIndexConstructionAlignment(t *testing.T) {
 							t.Fatal(err)
 						}
 						n := stmt.(*ast.CreateIndexStmt)
-						if !n.Unique || n.IfNotExists != missing || n.Concurrently != concurrent || n.NullsNotDistinct != nulls.distinct || n.Only || n.IndexOption != nil || len(n.IndexColNames) != 1 || len(n.Include) != 2 || n.WithOptions == nil || n.Where == nil {
+						if !n.Unique || n.IfNotExists != missing || n.Concurrently != concurrent || n.NullsNotDistinct != nulls.distinct || n.Only != only || n.IndexOption != nil || len(n.IndexColNames) != 1 || len(n.Include) != 2 || n.WithOptions == nil || n.Where == nil {
 							t.Fatalf("CREATE INDEX flags = %#v", n)
 						}
 						if raw, err := n.Span().Slice(sql); err != nil || raw != body {
@@ -3114,8 +4233,8 @@ func TestIndexConstructionAlignment(t *testing.T) {
 							}
 						}
 						before := restoreString(t, n)
-						if strings.Contains(before, "ONLY") {
-							t.Fatalf("legacy ONLY omission changed: %s", before)
+						if strings.Contains(before, " ON ONLY ") != only {
+							t.Fatalf("incorrect inheritance marker: %s", before)
 						}
 						if _, err := p.ParseOneStmt("CREATE INDEX later ON later (x)"); err != nil {
 							t.Fatal(err)
@@ -3202,7 +4321,6 @@ func TestIndexConstructionAlignment(t *testing.T) {
 	}{
 		{name: "unnamed", sql: "CREATE INDEX ON t (a)"},
 		{name: "named defaults", sql: "CREATE INDEX i ON t (a)", named: true},
-		{name: "unnamed missing", sql: "CREATE INDEX IF NOT EXISTS ON t (a)"},
 		{name: "table star", sql: "CREATE INDEX i ON t * (a)", named: true},
 		{name: "include ignores metadata", sql: `CREATE INDEX i ON t (a) INCLUDE (b COLLATE "C" ops DESC NULLS LAST)`, named: true, include: true},
 		{name: "include expression empty name", sql: "CREATE INDEX i ON t (a) INCLUDE ((b+1))", named: true, include: true, emptyInclude: true},
@@ -3241,12 +4359,11 @@ func TestIndexConstructionAlignment(t *testing.T) {
 			t.Fatalf("exclusion constraints = %#v", n.Constraints)
 		}
 		constraint := n.Constraints[0].(*ast.Constraint)
-		if constraint.Tp != ast.ConstraintUniq || constraint.Keys != nil || constraint.AccessMethod != "" || constraint.WhereClause != nil {
-			t.Fatalf("exclusion legacy projection = %#v", constraint)
+		if constraint.Tp != ast.ConstraintExclude || len(constraint.Keys) != 1 || constraint.AccessMethod != "gist" || constraint.WhereClause != nil {
+			t.Fatalf("exclusion projection = %#v", constraint)
 		}
-		var out strings.Builder
-		if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-			t.Fatalf("exclusion Restore boundary = %q/%v", out.String(), err)
+		if got := restoreString(t, n); !strings.Contains(got, `"a" COLLATE "C" "ops" DESC NULLS LAST WITH =`) {
+			t.Fatal(got)
 		}
 	})
 	for _, tc := range []struct{ name, sql string }{
@@ -3340,8 +4457,13 @@ func TestTableConstructionAlignment(t *testing.T) {
 						children = append(children, n.ReferTable)
 					}
 					if definition.options {
-						if len(n.Inherits) != 2 || n.Inherits[0] == n.Inherits[1] || n.Inherits[0].Name.Parts[1].Name != "Parent" || n.Inherits[0].Name.Parts[1].Raw != "" || n.PartitionBy == nil || n.AccessMethod != "heap" || n.WithOptions == nil || n.OnCommit != ast.ONCOMMIT_DROP || n.Tablespace.Name != "Space" || n.Tablespace.Raw != `"Space"` {
+						if len(n.Inherits) != 2 || n.Inherits[0] == n.Inherits[1] || n.Inherits[0].Name.Parts[1].Name != "Parent" || n.Inherits[0].Name.Parts[1].Raw != `"Parent"` || n.PartitionBy == nil || n.AccessMethod != "heap" || n.WithOptions == nil || n.OnCommit != ast.ONCOMMIT_DROP || n.Tablespace.Name != "Space" || n.Tablespace.Raw != `"Space"` {
 							t.Fatalf("table options = %#v", n)
+						}
+						for _, parent := range n.Inherits {
+							if raw, err := parent.Span().Slice(sql); err != nil || raw != `"Σ"."Parent"` || parent.Name.Parts[1].Quote != lex.QuoteDouble {
+								t.Fatalf("inherited table = %#v, span = %q/%v", parent, raw, err)
+							}
 						}
 						children = append(children, n.Inherits[0], n.Inherits[1], n.PartitionBy, n.WithOptions)
 					} else if n.Inherits != nil || n.PartitionBy != nil || n.WithOptions != nil || n.AccessMethod != "" || n.OnCommit != ast.ONCOMMIT_NOOP || n.Tablespace.Present() {
@@ -3365,15 +4487,11 @@ func TestTableConstructionAlignment(t *testing.T) {
 					}
 					var out strings.Builder
 					err = n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out))
-					if definition.likes != 0 {
-						if !errors.Is(err, ast.ErrUnsupportedRestore) {
-							t.Fatalf("LIKE Restore = %v", err)
-						}
-					} else {
-						if err != nil {
-							t.Fatal(err)
-						}
-						_ = restoreString(t, n)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if definition.likes != 0 && !strings.Contains(out.String(), `LIKE "Σ"."Old" INCLUDING DEFAULTS`) {
+						t.Fatal(out.String())
 					}
 					before := out.String()
 					if _, err := p.ParseOneStmt("CREATE TABLE later(z integer)"); err != nil {
@@ -3442,12 +4560,12 @@ func TestTableConstructionAlignment(t *testing.T) {
 						}
 						n := stmt.(*ast.CreateTableStmt)
 						table := n.Table.(*ast.TableName)
-						if n.Temporary != (persistence.value != 'p') || n.IfNotExists != missing || table.Relpersistence != persistence.value || len(table.Name.Parts) != 2 || table.Name.Parts[1].Name != "T" || table.Name.Parts[1].Raw != "" || table.Name.Parts[1].Span != (loc.Span{}) || table.Span() != (loc.Span{}) || n.Columns != nil || n.WithOptions != nil || n.AccessMethod != "" || n.OnCommit != ast.ONCOMMIT_NOOP || n.Tablespace.Present() {
-							t.Fatalf("CTAS legacy projection = %#v", n)
+						if n.Temporary != (persistence.value != 'p') || n.IfNotExists != missing || table.Relpersistence != persistence.value || len(table.Name.Parts) != 2 || table.Name.Parts[1].Name != "T" || table.Name.Parts[1].Raw != "" || table.Name.Parts[1].Span != (loc.Span{}) || table.Span() != (loc.Span{}) || n.Columns != nil || n.AsColumns == nil || n.WithOptions == nil || n.AccessMethod != "heap" || n.OnCommit != ast.ONCOMMIT_DROP || n.Tablespace.Name != "Space" || n.SkipData == data {
+							t.Fatalf("CTAS projection = %#v", n)
 						}
 						if execute {
-							if n.Execute != "execute" || n.Query != nil {
-								t.Fatalf("CTAS EXECUTE legacy slot = %q/%T", n.Execute, n.Query)
+							if n.Execute != "prepared" || n.Query != nil {
+								t.Fatalf("CTAS EXECUTE name = %q/%T", n.Execute, n.Query)
 							}
 						} else {
 							if _, ok := n.Query.(*ast.SelectStmt); !ok || n.Execute != "" {
@@ -3471,15 +4589,12 @@ func TestTableConstructionAlignment(t *testing.T) {
 						}
 						var out strings.Builder
 						err = n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out))
-						if execute {
-							if !errors.Is(err, ast.ErrUnsupportedRestore) {
-								t.Fatalf("CTAS EXECUTE Restore = %v", err)
-							}
-						} else {
-							if err != nil {
-								t.Fatal(err)
-							}
-							_ = restoreString(t, n)
+						if err != nil {
+							t.Fatal(err)
+						}
+						round := mustParseOne(t, out.String()).(*ast.CreateTableStmt)
+						if round.SkipData == data || round.Execute != n.Execute || len(round.ExecuteParams) != len(n.ExecuteParams) || round.AsColumns == nil || round.OnCommit != n.OnCommit {
+							t.Fatal(out.String())
 						}
 						before := out.String()
 						if _, err := p.ParseOneStmt("CREATE TABLE later AS SELECT 2"); err != nil {
@@ -3523,16 +4638,25 @@ func TestTableConstructionAlignment(t *testing.T) {
 					t.Fatal(err)
 				}
 				n := stmt.(*ast.CreateForeignTableStmt)
-				if n.Base.IfNotExists != missing || n.Servername != "remote" || n.Options == nil || len(n.Options.Items) != 1 || n.Base.Relation.Relpersistence != 'p' || n.Base.Relation.Name.Parts[1].Name != "T" || n.Base.Relation.Name.Parts[1].Raw != "" || n.Base.Relation.Span() != (loc.Span{}) || n.Base.InhRelations == nil || len(n.Base.InhRelations.Items) != 1 {
+				if n.Base.IfNotExists != missing || n.Servername != "remote" || n.Options == nil || len(n.Options.Items) != 1 || n.Base.Relation.Relpersistence != 'p' || n.Base.Relation.Name.Parts[1].Name != "T" || n.Base.Relation.Name.Parts[1].Raw != "" || n.Base.InhRelations == nil || len(n.Base.InhRelations.Items) != 1 {
 					t.Fatalf("foreign table = %#v", n)
 				}
-				if partition {
+				switch {
+				case partition:
 					parent := n.Base.InhRelations.Items[0].(*ast.RangeVar)
 					if n.Base.Partbound == nil || n.Base.TableElts != nil || parent.Location != 0 || !parent.Inh || parent.Relpersistence != 'p' || parent.Relname != "Parent" {
 						t.Fatalf("foreign partition = %#v", n.Base)
 					}
-				} else if n.Base.Partbound != nil || len(n.Base.TableElts.Items) != 1 {
+					if raw, err := n.Base.Relation.Span().Slice(sql); err != nil || raw != `"Σ"."T"` {
+						t.Fatalf("foreign partition relation span = %q/%v", raw, err)
+					}
+					if raw, err := parent.Span().Slice(sql); err != nil || raw != `"Σ"."Parent"` {
+						t.Fatalf("foreign partition parent span = %q/%v", raw, err)
+					}
+				case n.Base.Partbound != nil || len(n.Base.TableElts.Items) != 1:
 					t.Fatalf("foreign definitions = %#v", n.Base)
+				case n.Base.Relation.Span() != (loc.Span{}):
+					t.Fatalf("foreign INHERITS relation span = %#v", n.Base.Relation.Span())
 				}
 				if raw, err := n.Span().Slice(sql); err != nil || raw != body {
 					t.Fatalf("foreign span = %q/%v", raw, err)
@@ -3546,9 +4670,18 @@ func TestTableConstructionAlignment(t *testing.T) {
 				}, leave: func(node ast.Node) (ast.Node, bool) { return node, true }}); !ok || seen != 1 {
 					t.Fatalf("foreign Visitor = %d/%v", seen, ok)
 				}
-				var out strings.Builder
-				if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-					t.Fatalf("foreign Restore = %v", err)
+				want := "CREATE FOREIGN TABLE "
+				if missing {
+					want += "IF NOT EXISTS "
+				}
+				if partition {
+					want += `"Σ"."T" PARTITION OF "Σ"."Parent" FOR VALUES FROM (1) TO (10)`
+				} else {
+					want += `"Σ"."T" ("a" INTEGER) INHERITS ("Σ"."Parent")`
+				}
+				want += ` SERVER "remote" OPTIONS ("table_name" 'source')`
+				if got := restoreString(t, n); got != want {
+					t.Fatalf("foreign table Restore = %q, want %q", got, want)
 				}
 				table := n.Base.Relation
 				if _, err := p.ParseOneStmt("CREATE FOREIGN TABLE later(a integer) SERVER other"); err != nil {
@@ -3599,7 +4732,7 @@ func TestTableConstructionAlignment(t *testing.T) {
 					}
 					n := stmt.(*ast.CreateTableAsStmt)
 					into := n.Into
-					if n.Objtype != "OBJECT" || n.IfNotExists != missing || n.IsSelectInto || into == nil || into.Rel.Relpersistence != persistence || into.SkipData == data || into.AccessMethod != "heap" || into.Options == nil || len(into.Options.Items) != 1 || into.ColNames == nil || len(into.ColNames.Items) != 1 || into.ColNames.Items[0].(*ast.String).Str != "alias" || into.OnCommit != ast.ONCOMMIT_NOOP || into.TableSpaceName.Raw != `"Space"` || into.Rel.Name.Parts[1].Raw != "" || into.Rel.Span() != (loc.Span{}) {
+					if n.Objtype != "OBJECT_MATVIEW" || n.IfNotExists != missing || n.IsSelectInto || into == nil || into.Rel.Relpersistence != persistence || into.SkipData == data || into.AccessMethod != "heap" || into.Options == nil || len(into.Options.Items) != 1 || into.ColNames == nil || len(into.ColNames.Items) != 1 || into.ColNames.Items[0].(*ast.String).Str != "alias" || into.OnCommit != ast.ONCOMMIT_NOOP || into.TableSpaceName.Raw != `"Space"` || into.Rel.Name.Parts[1].Raw != "" || into.Rel.Span() != (loc.Span{}) {
 						t.Fatalf("materialized target = %#v/%#v", n, into)
 					}
 					if raw, err := into.Span().Slice(sql); err != nil || raw != target {
@@ -3618,8 +4751,11 @@ func TestTableConstructionAlignment(t *testing.T) {
 						t.Fatalf("materialized Visitor = %d/%v", seen, ok)
 					}
 					var out strings.Builder
-					if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
+					if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); err != nil {
 						t.Fatalf("materialized Restore = %v", err)
+					}
+					if got := mustParseOne(t, out.String()).(*ast.CreateTableAsStmt); got.Into.SkipData == data || got.Into.ColNames == nil || got.Into.Options == nil {
+						t.Fatal(out.String())
 					}
 					if _, err := p.ParseOneStmt("CREATE MATERIALIZED VIEW later AS SELECT 2"); err != nil {
 						t.Fatal(err)
@@ -3658,7 +4794,6 @@ func TestPartitionConstructionAlignment(t *testing.T) {
 		{name: "list", sql: "LIST", want: "l"},
 		{name: "hash", sql: "Hash", want: "h"},
 		{name: "quoted range", sql: `"Range"`, want: "r"},
-		{name: "unknown", sql: "custom", want: "custom"},
 	} {
 		for _, key := range []struct {
 			name, sql  string
@@ -3782,12 +4917,19 @@ func TestPartitionConstructionAlignment(t *testing.T) {
 				if bound == nil || bound.BoundType != wantTag {
 					t.Fatalf("partition bound = %#v", bound)
 				}
-				if consumer.direct {
+				switch {
+				case consumer.direct:
 					if raw, err := bound.Span().Slice(sql); err != nil || raw != tc.span {
 						t.Fatalf("direct bound span = %q/%v", raw, err)
 					}
-				} else if bound.Span() != loc.InvalidSpan() {
-					t.Fatalf("general bound span = %#v", bound.Span())
+				case consumer.alter:
+					if bound.Span() != loc.InvalidSpan() {
+						t.Fatalf("attach-partition bound span = %#v", bound.Span())
+					}
+				default:
+					if raw, err := bound.Span().Slice(sql); err != nil || raw != tc.sql {
+						t.Fatalf("foreign partition bound span = %q/%v", raw, err)
+					}
 				}
 				children := []ast.Node{bound}
 				switch tc.tag {
@@ -3870,9 +5012,9 @@ func TestPartitionConstructionAlignment(t *testing.T) {
 				if consumer.direct || consumer.alter {
 					_ = restoreString(t, stmt)
 				} else {
-					out.Reset()
-					if err := stmt.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-						t.Fatalf("foreign Restore boundary = %v", err)
+					want := `CREATE FOREIGN TABLE "child" PARTITION OF "parent" ` + tc.restored + ` SERVER "remote"`
+					if got := restoreString(t, stmt); got != want {
+						t.Fatalf("foreign partition Restore = %q, want %q", got, want)
 					}
 				}
 				if _, err := p.ParseOneStmt("CREATE TABLE later PARTITION OF parent DEFAULT"); err != nil {
@@ -4012,14 +5154,7 @@ func TestColumnDefinitionConstructionAlignment(t *testing.T) {
 					t.Fatal(err)
 				}
 				before := out.String()
-				if consumer.foreign {
-					out.Reset()
-					if err := stmt.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-						t.Fatalf("foreign root Restore=%v", err)
-					}
-				} else {
-					_ = restoreString(t, stmt)
-				}
+				_ = restoreString(t, stmt)
 				if _, err := p.ParseOneStmt("CREATE TABLE later(z text)"); err != nil {
 					t.Fatal(err)
 				}
@@ -4081,8 +5216,8 @@ func TestColumnDefinitionConstructionAlignment(t *testing.T) {
 				t.Fatalf("LIKE Visitor=%d/%v", seen, ok)
 			}
 			var out strings.Builder
-			if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-				t.Fatalf("LIKE Restore=%v", err)
+			if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); err != nil || !strings.Contains(out.String(), "LIKE ") {
+				t.Fatalf("LIKE Restore=%q/%v", out.String(), err)
 			}
 			if _, err := p.ParseOneStmt("CREATE TABLE later(LIKE other)"); err != nil {
 				t.Fatal(err)
@@ -4132,7 +5267,6 @@ func TestConstraintAttributesConstructionAlignment(t *testing.T) {
 			{name: "not deferrable", sql: "NOT DEFERRABLE", values: []string{"not deferrable"}},
 			{name: "deferred", sql: "INITIALLY DEFERRED", values: []string{"initially deferred"}},
 			{name: "immediate", sql: "INITIALLY IMMEDIATE", values: []string{"initially immediate"}},
-			{name: "duplicates", sql: "DEFERRABLE NOT DEFERRABLE INITIALLY DEFERRED INITIALLY IMMEDIATE DEFERRABLE", values: []string{"deferrable", "not deferrable", "initially deferred", "initially immediate", "deferrable"}},
 		} {
 			t.Run("column "+consumer.name+" "+tc.name, func(t *testing.T) {
 				sql := "/*é*/ " + consumer.head + tc.sql + consumer.tail
@@ -4201,7 +5335,7 @@ func TestConstraintAttributesConstructionAlignment(t *testing.T) {
 		expr      bool
 	}{
 		{name: "check", sql: "CHECK (VALUE > 0)", tp: ast.ConstraintCheck, expr: true},
-		{name: "not null", sql: "NOT NULL", tp: ast.ConstraintNoConstraint},
+		{name: "not null", sql: "NOT NULL", tp: ast.ConstraintNotNull},
 	} {
 		for _, attr := range []struct {
 			name, sql                             string
@@ -4214,8 +5348,8 @@ func TestConstraintAttributesConstructionAlignment(t *testing.T) {
 			{name: "immediate", sql: " INITIALLY IMMEDIATE"},
 			{name: "not valid", sql: " NOT VALID", skip: true},
 			{name: "no inherit", sql: " NO INHERIT", noInherit: true},
-			{name: "conflicting", sql: " NOT DEFERRABLE DEFERRABLE INITIALLY IMMEDIATE INITIALLY DEFERRED NOT VALID NO INHERIT", deferrable: true, deferred: true, skip: true, noInherit: true},
-			{name: "reverse conflict", sql: " INITIALLY DEFERRED INITIALLY IMMEDIATE DEFERRABLE NOT DEFERRABLE", deferrable: true, deferred: true},
+			{name: "conflicting", sql: " DEFERRABLE INITIALLY DEFERRED NOT VALID NO INHERIT", deferrable: true, deferred: true, skip: true, noInherit: true},
+			{name: "reverse conflict", sql: " INITIALLY DEFERRED DEFERRABLE", deferrable: true, deferred: true},
 		} {
 			for _, named := range []bool{false, true} {
 				name := "domain " + kind.name + " " + attr.name
@@ -4263,12 +5397,11 @@ func TestConstraintAttributesConstructionAlignment(t *testing.T) {
 						t.Fatalf("domain Visitor = %d/%v", seen, ok)
 					}
 					var out strings.Builder
-					if err := c.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); (kind.expr && err != nil) || (!kind.expr && !errors.Is(err, ast.ErrUnsupportedRestore)) {
+					if err := c.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); err != nil {
 						t.Fatalf("domain child Restore = %v", err)
 					}
-					out.Reset()
-					if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-						t.Fatalf("domain root Restore = %v", err)
+					if got := restoreString(t, n); !strings.HasSuffix(got, " ADD "+out.String()) {
+						t.Fatalf("domain root Restore = %s", got)
 					}
 					if _, err := p.ParseOneStmt("ALTER DOMAIN later ADD CHECK (VALUE > 1)"); err != nil {
 						t.Fatal(err)
@@ -4350,7 +5483,7 @@ func TestConstraintAttributesConstructionAlignment(t *testing.T) {
 						t.Fatalf("ON UPDATE diagnostic = %#v / %v", diagnostics, err)
 					}
 					var parseError *pgparser.ParseError
-					if !errors.As(err, &parseError) || !parseError.Span.Within(len(sql)) {
+					if !errors.As(err, &parseError) || !parseError.Span.Within(len(sql)) || int(parseError.Span.Start) != strings.Index(sql, "ON UPDATE") {
 						t.Fatalf("ON UPDATE position = %#v / %v", parseError, err)
 					}
 				}
@@ -4373,24 +5506,27 @@ func TestConstraintAttributesConstructionAlignment(t *testing.T) {
 					t.Fatal(err)
 				}
 				n := stmt.(*ast.ConstraintsSetStmt)
-				if n.Constraints != nil || n.Deferred != mode.deferred {
-					t.Fatalf("legacy SET projection = %#v", n)
+				if n.Constraints != nil || n.Deferred != mode.deferred || (n.Names == nil) != (names == "ALL") {
+					t.Fatalf("SET projection = %#v", n)
 				}
 				if raw, err := n.Span().Slice(sql); err != nil || raw != sql[len("/*é*/ "):] {
 					t.Fatalf("SET span = %q/%v", raw, err)
 				}
-				seen := 0
-				if _, ok := n.Accept(&projectionVisitor{enter: func(node ast.Node) (ast.Node, bool) { seen++; return node, false }, leave: func(node ast.Node) (ast.Node, bool) { return node, true }}); !ok || seen != 1 {
+				seen, wantSeen := 0, 1
+				if names != "ALL" {
+					wantSeen += 2 + strings.Count(names, ",")
+				}
+				if _, ok := n.Accept(&projectionVisitor{enter: func(node ast.Node) (ast.Node, bool) { seen++; return node, false }, leave: func(node ast.Node) (ast.Node, bool) { return node, true }}); !ok || seen != wantSeen {
 					t.Fatalf("SET Visitor = %d/%v", seen, ok)
 				}
-				var out strings.Builder
-				if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-					t.Fatalf("SET Restore = %v", err)
+				want := "SET CONSTRAINTS " + strings.ReplaceAll(names, "other", `"other"`) + " " + mode.name
+				if got := restoreString(t, n); got != want {
+					t.Fatalf("SET Restore = %q, want %q", got, want)
 				}
 				if _, err := p.ParseOneStmt("SET CONSTRAINTS ALL IMMEDIATE"); err != nil {
 					t.Fatal(err)
 				}
-				if n.Deferred != mode.deferred || n.Constraints != nil {
+				if n.Deferred != mode.deferred || n.Constraints != nil || restoreString(t, n) != want {
 					t.Fatal("parser reuse changed SET")
 				}
 			})
@@ -4601,13 +5737,8 @@ func TestAlterColumnDefinitionConstructionAlignment(t *testing.T) {
 			}, leave: func(node ast.Node) (ast.Node, bool) { return node, true }}); !ok || seen != 1 {
 				t.Fatalf("typed collation Visitor=%d/%v", seen, ok)
 			}
-			if _, composite := n.(*ast.CompositeTypeStmt); composite {
-				var out strings.Builder
-				if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-					t.Fatalf("composite Restore = %v", err)
-				}
-			} else {
-				_ = restoreString(t, n)
+			if restored := restoreString(t, n); !strings.Contains(restored, `COLLATE "Σ"."C"`) {
+				t.Fatalf("lost collation qualifier in %s", restored)
 			}
 		})
 	}
@@ -4716,7 +5847,7 @@ func TestAlterColumnStorageConstructionAlignment(t *testing.T) {
 				sql := "/*é*/ ALTER TABLE t " + body
 				n := mustParseOne(t, sql).(*ast.AlterTableStmt)
 				s := n.Specs[0]
-				if s.Tp != ast.AlterTableGeneric || s.Def.(*ast.String).Str != tc.want || s.Def.Span() != loc.InvalidSpan() || s.OldColumnName.Name != "é" || s.Storage != "" {
+				if s.Tp != ast.AlterTableGeneric || s.Subtype != ast.AT_SetCompression || s.Def.(*ast.String).Str != tc.want || s.Def.Span() != loc.InvalidSpan() || s.OldColumnName.Name != "é" || s.Storage != "" {
 					t.Fatalf("compression = %#v", s)
 				}
 				if raw, err := s.Span().Slice(sql); err != nil || raw != body {
@@ -4731,10 +5862,7 @@ func TestAlterColumnStorageConstructionAlignment(t *testing.T) {
 				}, leave: func(node ast.Node) (ast.Node, bool) { return node, true }}); !ok || seen != 1 {
 					t.Fatalf("compression Visitor = %d/%v", seen, ok)
 				}
-				var out strings.Builder
-				if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-					t.Fatalf("compression Restore = %v", err)
-				}
+				_ = restoreString(t, n)
 			})
 		}
 		t.Run("foreign options "+column, func(t *testing.T) {
@@ -4855,7 +5983,7 @@ func TestColumnGenerationIdentityConstructionAlignment(t *testing.T) {
 				sql := "/*é*/ ALTER TABLE t " + body
 				n := mustParseOne(t, sql).(*ast.AlterTableStmt)
 				s := n.Specs[0]
-				if s.Tp != ast.AlterTableGeneric || s.OldColumnName.Name != "é" || s.OldColumnName.Span() != loc.InvalidSpan() || s.Def == nil || s.NewColumns != nil {
+				if s.Tp != ast.AlterTableGeneric || s.Subtype != ast.AT_SetExpression || s.OldColumnName.Name != "é" || s.OldColumnName.Span() != loc.InvalidSpan() || s.Def == nil || s.NewColumns != nil {
 					t.Fatalf("generated expression = %#v", s)
 				}
 				if raw, err := s.Span().Slice(sql); err != nil || raw != body {
@@ -4864,10 +5992,7 @@ func TestColumnGenerationIdentityConstructionAlignment(t *testing.T) {
 				if raw, err := s.Def.Span().Slice(sql); err != nil || raw != expr {
 					t.Fatalf("expression child span = %q/%v", raw, err)
 				}
-				var out strings.Builder
-				if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-					t.Fatalf("generated Restore = %v", err)
-				}
+				_ = restoreString(t, n)
 			})
 		}
 	}
@@ -4887,9 +6012,8 @@ func TestColumnGenerationIdentityConstructionAlignment(t *testing.T) {
 				if s.Tp != ast.AlterTableGeneric || s.MissingOk != missing || s.Def != nil || s.OldColumnName.Name != "é" {
 					t.Fatalf("drop generated = %#v", s)
 				}
-				var out strings.Builder
-				if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-					t.Fatalf("drop generated Restore = %v", err)
+				if got := restoreString(t, n); got != `ALTER TABLE "t" `+body {
+					t.Fatalf("drop generated Restore = %q", got)
 				}
 			})
 		}
@@ -4909,17 +6033,19 @@ func TestColumnGenerationIdentityConstructionAlignment(t *testing.T) {
 				}
 				n := stmt.(*ast.AlterTableStmt)
 				s := n.Specs[0]
-				if s.Tp != ast.AlterTableGeneric || s.Def != nil || s.NewColumns != nil || s.OldColumnName.Name != "é" || s.MissingOk {
-					t.Fatalf("legacy long identity projection = %#v", s)
+				c := s.Def.(*ast.Constraint)
+				if s.Tp != ast.AlterTableGeneric || s.Subtype != ast.AT_AddIdentity || c.GeneratedWhen != mode.generated || s.NewColumns != nil || s.OldColumnName.Name != "é" || s.MissingOk {
+					t.Fatalf("long identity projection = %#v", s)
 				}
 				if raw, err := s.Span().Slice(sql); err != nil || raw != body {
 					t.Fatalf("long identity span = %q/%v", raw, err)
 				}
+				before := restoreString(t, n)
 				if _, err := p.ParseOneStmt("ALTER TABLE later ALTER COLUMN z ADD GENERATED ALWAYS AS IDENTITY"); err != nil {
 					t.Fatal(err)
 				}
-				if s.Def != nil {
-					t.Fatal("reuse enriched discarded identity options")
+				if s.Def != c || restoreString(t, n) != before {
+					t.Fatal("reuse changed identity definition")
 				}
 			})
 		}
@@ -4941,10 +6067,7 @@ func TestColumnGenerationIdentityConstructionAlignment(t *testing.T) {
 				}, leave: func(node ast.Node) (ast.Node, bool) { return node, true }}); !ok || seen != 1 {
 					t.Fatalf("short identity Visitor = %d/%v", seen, ok)
 				}
-				var out strings.Builder
-				if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-					t.Fatalf("short identity Restore = %v", err)
-				}
+				_ = restoreString(t, n)
 			})
 		}
 	}
@@ -4977,7 +6100,7 @@ func TestColumnGenerationIdentityConstructionAlignment(t *testing.T) {
 			n := stmt.(*ast.AlterTableStmt)
 			s := n.Specs[0]
 			list := s.Def.(*ast.List)
-			if s.Tp != ast.AlterTableGeneric || len(list.Items) != tc.count || s.OldColumnName.Name != "é" {
+			if s.Tp != ast.AlterTableGeneric || s.Subtype != ast.AT_SetIdentity || len(list.Items) != tc.count || s.OldColumnName.Name != "é" {
 				t.Fatalf("identity options = %#v", s)
 			}
 			d := list.Items[0].(*ast.DefElem)
@@ -5021,10 +6144,7 @@ func TestColumnGenerationIdentityConstructionAlignment(t *testing.T) {
 			}, leave: func(node ast.Node) (ast.Node, bool) { return node, true }}); !ok || seen != 2 {
 				t.Fatalf("option Visitor = %d/%v", seen, ok)
 			}
-			var out strings.Builder
-			if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-				t.Fatalf("identity Restore = %v", err)
-			}
+			_ = restoreString(t, n)
 			if _, err := p.ParseOneStmt("ALTER TABLE later ALTER COLUMN z RESTART"); err != nil {
 				t.Fatal(err)
 			}
@@ -5146,15 +6266,14 @@ func TestAlterConstraintConstructionAlignment(t *testing.T) {
 				sql := "/*é*/ ALTER TABLE t " + body
 				n := mustParseOne(t, sql).(*ast.AlterTableStmt)
 				s := n.Specs[0]
-				if s.Tp != ast.AlterTableGeneric || s.Name != "ç" || s.Behavior != behavior.value || s.MissingOk != missing || s.Constraint != nil || s.Def != nil || s.OldColumnName != nil || s.NewColumnName != nil {
+				if s.Tp != ast.AlterTableGeneric || s.Subtype != ast.AT_DropConstraint || s.Name != "ç" || s.Behavior != behavior.value || s.MissingOk != missing || s.Constraint != nil || s.Def != nil || s.OldColumnName != nil || s.NewColumnName != nil {
 					t.Fatalf("DROP constraint = %#v", s)
 				}
 				if raw, err := s.Span().Slice(sql); err != nil || raw != body {
 					t.Fatalf("DROP span = %q/%v", raw, err)
 				}
-				var out strings.Builder
-				if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-					t.Fatalf("DROP constraint Restore = %v", err)
+				if got := restoreString(t, n); got != `ALTER TABLE "t" `+strings.TrimSuffix(body, " RESTRICT") {
+					t.Fatalf("DROP constraint Restore = %q", got)
 				}
 			})
 		}
@@ -5163,13 +6282,10 @@ func TestAlterConstraintConstructionAlignment(t *testing.T) {
 		{name: "empty", want: "NOT DEFERRABLE initially immediate"},
 		{name: "deferrable", sql: " DEFERRABLE", want: "DEFERRABLE initially immediate"},
 		{name: "not deferrable", sql: " NOT DEFERRABLE", want: "NOT DEFERRABLE initially immediate"},
-		{name: "deferred", sql: " INITIALLY DEFERRED", want: "NOT DEFERRABLE initially deferred"},
+		{name: "deferred", sql: " INITIALLY DEFERRED", want: "DEFERRABLE initially deferred"},
 		{name: "immediate", sql: " INITIALLY IMMEDIATE", want: "NOT DEFERRABLE initially immediate"},
 		{name: "both", sql: " DEFERRABLE INITIALLY DEFERRED", want: "DEFERRABLE initially deferred"},
-		{name: "ignored validation", sql: " NOT VALID", want: "NOT DEFERRABLE initially immediate"},
-		{name: "ignored inheritance", sql: " NO INHERIT", want: "NOT DEFERRABLE initially immediate"},
-		{name: "conflicting", sql: " NOT DEFERRABLE DEFERRABLE INITIALLY IMMEDIATE INITIALLY DEFERRED NOT VALID NO INHERIT", want: "DEFERRABLE initially deferred"},
-		{name: "reverse duplicates", sql: " INITIALLY DEFERRED INITIALLY IMMEDIATE DEFERRABLE NOT DEFERRABLE DEFERRABLE", want: "DEFERRABLE initially deferred"},
+		{name: "reverse duplicates", sql: " INITIALLY DEFERRED DEFERRABLE", want: "DEFERRABLE initially deferred"},
 	} {
 		t.Run("alter "+tc.name, func(t *testing.T) {
 			body := `ALTER CONSTRAINT "ç"` + tc.sql
@@ -5232,7 +6348,7 @@ func TestAlterConstraintConstructionAlignment(t *testing.T) {
 					t.Fatal(err)
 				}
 				n := stmt.(*ast.AlterTableStmt)
-				if len(n.Specs) != 1 || n.MissingOk != missing || n.Only || n.Objtype != "" || n.Table.Relpersistence != 0 {
+				if len(n.Specs) != 1 || n.MissingOk != missing || n.Only != strings.HasPrefix(table.sql, "ONLY ") || n.Objtype != "" || n.Table.Relpersistence != 0 {
 					t.Fatalf("RENAME root = %#v", n)
 				}
 				s := n.Specs[0]
@@ -5264,6 +6380,9 @@ func TestAlterConstraintConstructionAlignment(t *testing.T) {
 				if missing {
 					want += "IF EXISTS "
 				}
+				if strings.HasPrefix(table.sql, "ONLY ") {
+					want += "ONLY "
+				}
 				want += `"Σ"."T" RENAME CONSTRAINT "ç" TO "ñ"`
 				if got := restoreString(t, n); got != want {
 					t.Fatalf("RENAME Restore = %q", got)
@@ -5279,7 +6398,7 @@ func TestAlterConstraintConstructionAlignment(t *testing.T) {
 	}
 	t.Run("command order and duplicate ownership", func(t *testing.T) {
 		n := mustParseOne(t, "ALTER TABLE t ADD CHECK (a > 0), ADD CHECK (a > 0), VALIDATE CONSTRAINT c, ALTER CONSTRAINT c INITIALLY DEFERRED").(*ast.AlterTableStmt)
-		if len(n.Specs) != 4 || n.Specs[0] == n.Specs[1] || n.Specs[0].Constraint == n.Specs[1].Constraint || n.Specs[2].Tp != ast.AlterTableValidateConstraint || n.Specs[3].ConstraintOptions != "NOT DEFERRABLE initially deferred" {
+		if len(n.Specs) != 4 || n.Specs[0] == n.Specs[1] || n.Specs[0].Constraint == n.Specs[1].Constraint || n.Specs[2].Tp != ast.AlterTableValidateConstraint || n.Specs[3].ConstraintOptions != "DEFERRABLE initially deferred" {
 			t.Fatalf("constraint order/ownership = %#v", n.Specs)
 		}
 		_ = restoreString(t, n)
@@ -5533,16 +6652,14 @@ func TestAlterRelationStorageConstructionAlignment(t *testing.T) {
 		for _, tc := range []struct {
 			name, sql, value, set, restored string
 			tp                              ast.AlterTableType
-			unsupported                     bool
 		}{
 			{name: "cluster", sql: `CLUSTER ON "Idx"`, value: "Idx", restored: `CLUSTER ON "Idx"`, tp: ast.AlterTableSetCluster},
 			{name: "without cluster", sql: "SET WITHOUT CLUSTER", restored: "SET WITHOUT CLUSTER", tp: ast.AlterTableSetWithoutCluster},
+			{name: "without oids", sql: "SET WITHOUT OIDS", value: "without", set: "oids", restored: "SET WITHOUT OIDS", tp: ast.AlterTableSetOption},
 			{name: "logged", sql: "SET LOGGED", restored: "SET LOGGED", tp: ast.AlterTableSetLogged},
 			{name: "unlogged", sql: "SET UNLOGGED", restored: "SET UNLOGGED", tp: ast.AlterTableSetUnlogged},
-			{name: "access method", sql: `SET ACCESS METHOD "Heap"`, value: "Heap", tp: ast.AlterTableGeneric, unsupported: true},
-			{name: "default method", sql: "SET ACCESS METHOD DEFAULT", tp: ast.AlterTableGeneric, unsupported: true},
-			{name: "with oids", sql: "SET WITH OIDS", value: "with", set: "oids", restored: "SET WITH OIDS", tp: ast.AlterTableSetOption},
-			{name: "without oids", sql: "SET WITHOUT OIDS", value: "without", set: "oids", restored: "SET WITHOUT OIDS", tp: ast.AlterTableSetOption},
+			{name: "access method", sql: `SET ACCESS METHOD "Heap"`, value: "Heap", tp: ast.AlterTableGeneric, restored: `SET ACCESS METHOD "Heap"`},
+			{name: "default method", sql: "SET ACCESS METHOD DEFAULT", tp: ast.AlterTableGeneric, restored: "SET ACCESS METHOD DEFAULT"},
 			{name: "tablespace", sql: `SET TABLESPACE "Σ"`, value: "Σ", restored: `SET TABLESPACE "Σ"`, tp: ast.AlterTableSetTablespace},
 		} {
 			t.Run(consumer.name+" "+tc.name, func(t *testing.T) {
@@ -5564,14 +6681,8 @@ func TestAlterRelationStorageConstructionAlignment(t *testing.T) {
 				if raw, err := s.Span().Slice(sql); err != nil || raw != tc.sql {
 					t.Fatalf("storage spec span = %q/%v", raw, err)
 				}
-				var out strings.Builder
-				err = n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out))
-				if tc.unsupported {
-					if !errors.Is(err, ast.ErrUnsupportedRestore) {
-						t.Fatalf("access method Restore = %v", err)
-					}
-				} else if err != nil || !strings.HasSuffix(out.String(), " "+tc.restored) {
-					t.Fatalf("storage Restore = %q/%v", out.String(), err)
+				if got := restoreString(t, n); !strings.HasSuffix(got, " "+tc.restored) {
+					t.Fatalf("storage Restore = %q", got)
 				}
 				if _, err := p.ParseOneStmt("ALTER TABLE later SET LOGGED"); err != nil {
 					t.Fatal(err)
@@ -5674,8 +6785,8 @@ func TestAlterRelationStorageConstructionAlignment(t *testing.T) {
 		}
 	})
 	t.Run("mixed ownership", func(t *testing.T) {
-		n := mustParseOne(t, "ALTER TABLE t SET LOGGED, SET (bare), SET (bare), SET WITHOUT OIDS, SET TABLESPACE other").(*ast.AlterTableStmt)
-		if len(n.Specs) != 5 || n.Specs[0].Tp != ast.AlterTableSetLogged || n.Specs[1].RelOptions == n.Specs[2].RelOptions || n.Specs[1].RelOptions.Items[0] == n.Specs[2].RelOptions.Items[0] || n.Specs[3].Name != "without" || n.Specs[4].Name != "other" {
+		n := mustParseOne(t, "ALTER TABLE t SET LOGGED, SET (bare), SET (bare), SET TABLESPACE other").(*ast.AlterTableStmt)
+		if len(n.Specs) != 4 || n.Specs[0].Tp != ast.AlterTableSetLogged || n.Specs[1].RelOptions == n.Specs[2].RelOptions || n.Specs[1].RelOptions.Items[0] == n.Specs[2].RelOptions.Items[0] || n.Specs[3].Name != "other" {
 			t.Fatalf("storage order/ownership = %#v", n.Specs)
 		}
 		_ = restoreString(t, n)
@@ -5801,10 +6912,7 @@ func TestRenameRelationConstructionAlignment(t *testing.T) {
 				}, leave: func(node ast.Node) (ast.Node, bool) { return node, true }}); !ok || seen != 1 {
 					t.Fatalf("rename Visitor = %d/%v", seen, ok)
 				}
-				var out strings.Builder
-				if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-					t.Fatalf("rename Restore = %v", err)
-				}
+				restoreString(t, n)
 				if _, err := p.ParseOneStmt("ALTER TABLE later RENAME TO other"); err != nil {
 					t.Fatal(err)
 				}
@@ -5923,10 +7031,7 @@ func TestRenameObjectConstructionAlignment(t *testing.T) {
 				}, leave: func(node ast.Node) (ast.Node, bool) { return node, true }}); !ok || seen != 2 {
 					t.Fatalf("signature Visitor = %d/%v", seen, ok)
 				}
-				var out strings.Builder
-				if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-					t.Fatalf("signature Restore = %v", err)
-				}
+				restoreString(t, n)
 				if _, err := p.ParseOneStmt("ALTER FUNCTION later(integer) RENAME TO other"); err != nil {
 					t.Fatal(err)
 				}
@@ -5967,10 +7072,7 @@ func TestRenameObjectConstructionAlignment(t *testing.T) {
 			if raw, err := o.Span().Slice(sql); err != nil || raw != tc.sql {
 				t.Fatalf("aggregate span = %q/%v", raw, err)
 			}
-			var out strings.Builder
-			if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-				t.Fatalf("aggregate Restore = %v", err)
-			}
+			restoreString(t, n)
 		})
 	}
 	for _, kind := range []struct {
@@ -6020,9 +7122,8 @@ func TestRenameObjectConstructionAlignment(t *testing.T) {
 				if raw, err := n.Span().Slice(sql); err != nil || raw != body {
 					t.Fatalf("object root span = %q/%v", raw, err)
 				}
-				var out strings.Builder
-				if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-					t.Fatalf("object Restore = %v", err)
+				if got := restoreString(t, n); got != body {
+					t.Fatalf("object Restore = %q, want %q", got, body)
 				}
 				if _, err := p.ParseOneStmt("ALTER TYPE later RENAME TO other"); err != nil {
 					t.Fatal(err)
@@ -6061,10 +7162,7 @@ func TestRenameObjectConstructionAlignment(t *testing.T) {
 				}, leave: func(node ast.Node) (ast.Node, bool) { return node, true }}); !ok || seen != 2 {
 					t.Fatalf("operator Visitor = %d/%v", seen, ok)
 				}
-				var out strings.Builder
-				if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-					t.Fatalf("operator Restore = %v", err)
-				}
+				restoreString(t, n)
 			})
 		}
 	}
@@ -6078,10 +7176,7 @@ func TestRenameObjectConstructionAlignment(t *testing.T) {
 			if n.RenameType != kind.tp || n.Relation != nil || n.RelationType != 0 || n.Newname != "ñ" || n.Subname != "" || n.MissingOk || o.Str != "O" || o.Span() != loc.InvalidSpan() {
 				t.Fatalf("scalar rename = %#v/%#v", n, o)
 			}
-			var out strings.Builder
-			if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-				t.Fatalf("scalar Restore = %v", err)
-			}
+			restoreString(t, n)
 		})
 	}
 	t.Run("Object Visitor writeback", func(t *testing.T) {
@@ -6873,11 +7968,8 @@ func TestDatabaseConstructionAlignment(t *testing.T) {
 				if n.MissingOk != (missing != "") || (n.Options == nil) != (suffix == "") {
 					t.Fatalf("DROP fields = %#v", n)
 				}
-				if n.Options == nil {
-					assertIdent(t, sql, n.Dbname, decodedName, rawName, lex.QuoteDouble)
-				} else {
-					// The option-list forms historically take Raw and Span from DATABASE.
-					assertIdent(t, sql, n.Dbname, decodedName, "DATABASE", lex.QuoteUnquoted)
+				assertIdent(t, sql, n.Dbname, decodedName, rawName, lex.QuoteDouble)
+				if n.Options != nil {
 					if len(n.Options.Items) != strings.Count(suffix, "FORCE") {
 						t.Fatalf("DROP options = %#v", n.Options)
 					}
@@ -6898,8 +7990,9 @@ func TestDatabaseConstructionAlignment(t *testing.T) {
 						}
 					}
 				}
-				if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &strings.Builder{})); !errors.Is(err, ast.ErrUnsupportedRestore) {
-					t.Fatalf("DROP DATABASE Restore error = %v", err)
+				want := strings.Replace(body, " (FORCE)", " WITH (FORCE)", 1)
+				if got := restoreString(t, n); got != want {
+					t.Fatalf("DROP DATABASE Restore = %q, want %q", got, want)
 				}
 			})
 		}
@@ -7014,6 +8107,10 @@ func TestSchemaConstructionAlignment(t *testing.T) {
 		}
 		for _, tail := range []string{"", " AUTHORIZATION app"} {
 			for _, elements := range []string{"", " CREATE TABLE t (id INT) CREATE VIEW v AS SELECT 1"} {
+				if flag != "" && elements != "" {
+					// PostgreSQL rejects schema elements with IF NOT EXISTS.
+					continue
+				}
 				base := head + rawName + tail
 				body := base + elements
 				t.Run("elements "+body, func(t *testing.T) {
@@ -7021,7 +8118,11 @@ func TestSchemaConstructionAlignment(t *testing.T) {
 					if (n.Authorization != nil) != (tail != "") {
 						t.Fatalf("schema authorization = %#v", n.Authorization)
 					}
-					if got, want := restoreString(t, n), restoreString(t, mustParseOne(t, base)); got != want {
+					want := restoreString(t, mustParseOne(t, base))
+					if elements != "" {
+						want += ` CREATE TABLE "t" ("id" INTEGER) CREATE VIEW "v" AS SELECT 1`
+					}
+					if got := restoreString(t, n); got != want {
 						t.Fatalf("restored schema with elements = %q, want %q", got, want)
 					}
 				})
@@ -7046,9 +8147,7 @@ func TestSchemaConstructionAlignment(t *testing.T) {
 			if raw, err := n.Span().Slice(sql); err != nil || raw != body {
 				t.Fatalf("ALTER SCHEMA span = %q/%v", raw, err)
 			}
-			if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &strings.Builder{})); !errors.Is(err, ast.ErrUnsupportedRestore) {
-				t.Fatalf("schema rename Restore error = %v", err)
-			}
+			restoreString(t, n)
 		})
 	}
 	t.Run("authorization reuse and visitor replacement", func(t *testing.T) {
@@ -7119,12 +8218,16 @@ func TestSequenceConstructionAlignment(t *testing.T) {
 			t.Run(body, func(t *testing.T) {
 				sql := "/*é*/ " + body
 				n := mustParseOne(t, sql).(*ast.CreateSequenceStmt)
-				if n.IfNotExists != (guard != "") || n.Temporary || n.Options != nil {
+				if n.IfNotExists != (guard != "") || n.Temporary != strings.Contains(persistence, "TEMP") || n.Options != nil {
 					t.Fatalf("sequence persistence, flags or empty options = %#v", n)
 				}
 				assertName(t, n.Name)
 				assertSpan(t, sql, n, body)
-				if got, want := restoreString(t, n), "CREATE SEQUENCE "+guard+name; got != want {
+				prefix := persistence
+				if strings.Contains(prefix, "TEMP") {
+					prefix = "TEMPORARY "
+				}
+				if got, want := restoreString(t, n), "CREATE "+prefix+"SEQUENCE "+guard+name; got != want {
 					t.Fatalf("sequence Restore = %q, want %q", got, want)
 				}
 			})
@@ -7189,7 +8292,8 @@ func TestSequenceConstructionAlignment(t *testing.T) {
 				case "type":
 					arg := d.Arg.(*ast.DataType)
 					tp := arg.Type.(*ast.SyntaxTypeName)
-					if arg.Span() != loc.InvalidSpan() || tp.Span() != loc.InvalidSpan() || strings.Join(tp.FieldType.PGName, ".") != "int8" {
+					assertSpan(t, sql, tp, "bigint")
+					if arg.Span() != loc.InvalidSpan() || strings.Join(tp.FieldType.PGName, ".") != "int8" {
 						t.Fatalf("sequence AS wrapper = %#v", arg)
 					}
 				case "float":
@@ -7296,13 +8400,6 @@ func TestDomainConstructionAlignment(t *testing.T) {
 			assertSpan(t, sql, name, tc.raw)
 		}
 	}
-	assertUnsupported := func(t *testing.T, node ast.Node) {
-		t.Helper()
-		ctx := format.NewRestoreCtx(format.DefaultRestoreFlags, &strings.Builder{})
-		if err := node.Restore(ctx); !errors.Is(err, ast.ErrUnsupportedRestore) {
-			t.Fatalf("%T Restore error = %v", node, err)
-		}
-	}
 	for _, as := range []string{"", "AS "} {
 		for _, tc := range []struct {
 			options string
@@ -7330,7 +8427,7 @@ func TestDomainConstructionAlignment(t *testing.T) {
 					}
 					assertSpan(t, sql, n.Constraints[i], tc.spans[i])
 				}
-				assertUnsupported(t, n)
+				_ = restoreString(t, n)
 			})
 		}
 	}
@@ -7375,7 +8472,7 @@ func TestDomainConstructionAlignment(t *testing.T) {
 					t.Fatalf("ADD payload = %#v", c)
 				}
 			}
-			assertUnsupported(t, n)
+			_ = restoreString(t, n)
 		})
 	}
 	t.Run("default ownership and Visitor replacement", func(t *testing.T) {
@@ -7453,18 +8550,15 @@ func TestTypeDefinitionConstructionAlignment(t *testing.T) {
 		sql := "/*é*/ " + body
 		stmt := mustParseOne(t, sql)
 		assertSpan(t, sql, stmt, body)
-		ctx := format.NewRestoreCtx(format.DefaultRestoreFlags, &strings.Builder{})
-		if err := stmt.Restore(ctx); !errors.Is(err, ast.ErrUnsupportedRestore) {
-			t.Fatalf("%T Restore error = %v", stmt, err)
-		}
+		restoreString(t, stmt)
 		return stmt, sql
 	}
 	for _, tc := range []struct {
 		clause, old, next, neighbor string
 		after, skip                 bool
 	}{
-		{clause: "ADD VALUE ''"},
-		{clause: "ADD VALUE IF NOT EXISTS 'é'", next: "é", skip: true},
+		{clause: "ADD VALUE ''", after: true},
+		{clause: "ADD VALUE IF NOT EXISTS 'é'", next: "é", after: true, skip: true},
 		{clause: "ADD VALUE 'it''s' BEFORE 'last'", next: "it's", neighbor: "last"},
 		{clause: "ADD VALUE IF NOT EXISTS 'first' BEFORE ''", next: "first", skip: true},
 		{clause: "ADD VALUE 'last' AFTER ''", next: "last", after: true},
@@ -7650,9 +8744,7 @@ func TestCollationConstructionAlignment(t *testing.T) {
 		sql := "/*é*/ " + body
 		n := mustParseOne(t, sql)
 		assertSpan(t, sql, n, body)
-		if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &strings.Builder{})); !errors.Is(err, ast.ErrUnsupportedRestore) {
-			t.Fatalf("%T Restore error = %v", n, err)
-		}
+		restoreString(t, n)
 		return n, sql
 	}
 	for _, guard := range []string{"", "IF NOT EXISTS "} {
@@ -7743,9 +8835,7 @@ func TestOperatorAggregateDefinitionConstructionAlignment(t *testing.T) {
 		sql := "/* é */ " + body
 		n := mustParseOne(t, sql)
 		assertSpan(t, sql, n, body)
-		if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &strings.Builder{})); !errors.Is(err, ast.ErrUnsupportedRestore) {
-			t.Fatalf("%T Restore error = %v", n, err)
-		}
+		restoreString(t, n)
 		return n, sql
 	}
 	const aggregate = `"Schéma"."Agg""é"`
@@ -7817,7 +8907,7 @@ func TestOperatorAggregateDefinitionConstructionAlignment(t *testing.T) {
 		stmt, sql := parse(t, "CREATE OPERATOR "+operator+" (leftarg = integer, rightarg = NONE)")
 		n := stmt.(*ast.DefineStmt)
 		assertOperator(t, n.Defnames)
-		assertSpan(t, sql, n.Defnames, "+")
+		assertSpan(t, sql, n.Defnames, operator)
 		if n.Kind != ast.OBJECT_OPERATOR || n.Replace || n.Oldstyle || n.IfNotExists || n.Args != nil {
 			t.Fatalf("operator definition = %#v", n)
 		}
@@ -8190,21 +9280,23 @@ func TestTypeNameArrayConstructionAlignment(t *testing.T) {
 		const original = `CREATE TABLE t (a app.widget(3)[7])`
 		old := parseType(original)
 		oldSize := old.ArrayBounds[0].Size
-		const badMods = `CREATE TABLE t (a widget(JSON_SERIALIZE(1)), b app.widget(JSON(1)))`
-		stmt, err := p.ParseOneStmt(badMods)
-		diags := pgparser.ParseDiagnostics(err)
-		if stmt != nil || len(diags) != 2 {
-			t.Fatalf("modifier errors = %T, %v; want two diagnostics and no statement", stmt, err)
+		const mods = `CREATE TABLE t (a widget(JSON_ARRAYAGG(1)), b app.widget(JSON_ARRAYAGG(2)))`
+		stmt, err := p.ParseOneStmt(mods)
+		if err != nil {
+			t.Fatal(err)
 		}
-		for i, node := range []string{"JsonSerializeExpr", "JsonParseExpr"} {
-			prefix := ast.ErrUnsupportedRestore.Error() + " for *ast." + node + " at line 1 near "
-			if diags[i].Code != "42000" || !strings.HasPrefix(diags[i].Message, prefix) {
-				t.Fatalf("modifier diagnostic %d = %s %q, want 42000 %q", i, diags[i].Code, diags[i].Message, prefix)
+		for i, want := range []string{"JSON_ARRAYAGG(1)", "JSON_ARRAYAGG(2)"} {
+			tp := stmt.(*ast.CreateTableStmt).Columns[i].ColumnDefCore().Type.(*ast.SyntaxTypeName)
+			if !reflect.DeepEqual(tp.FieldType.PGModifiers, []string{want}) {
+				t.Fatalf("modifier %d = %v, want %s", i, tp.FieldType.PGModifiers, want)
 			}
+		}
+		if err := restoreTestdataStatement(stmt); err != nil {
+			t.Fatal(err)
 		}
 		const badBound = `/*é*/ CREATE TABLE t (a widget ARRAY[-1])`
 		stmt, err = p.ParseOneStmt(badBound)
-		diags = pgparser.ParseDiagnostics(err)
+		diags := pgparser.ParseDiagnostics(err)
 		if stmt != nil || len(diags) != 1 || diags[0].Code != "42000" || diags[0].Span != spanOf(badBound, "-") {
 			t.Fatalf("invalid bound = %T, %v; want one syntax diagnostic at '-'", stmt, err)
 		}
@@ -8426,17 +9518,17 @@ func TestNumericDatetimeTypeConstructionAlignment(t *testing.T) {
 		})
 	}
 	t.Run("modifier diagnostics continue in order", func(t *testing.T) {
-		const sql = "/*é*/ CREATE TABLE t (a DECIMAL(2, JSON(1)), b DEC(JSON(2)), c NUMERIC(JSON(3))); SELECT 1;\nCREATE TABLE u (x FLOAT(-1))"
-		const restoreError = "SQL restoration is unsupported for *ast.JsonParseExpr at line 1 near "
+		const modifiers = "/*é*/ CREATE TABLE t (a DECIMAL(2, JSON_ARRAYAGG(1)), b DEC(JSON_ARRAYAGG(2)), c NUMERIC(JSON_ARRAYAGG(3)))"
+		const sql = modifiers + "; SELECT 1;\nCREATE TABLE u (x FLOAT(-1))"
 		p := pgparser.New()
+		if err := restoreTestdataStatement(mustParseOne(t, modifiers)); err != nil {
+			t.Fatal(err)
+		}
 		stmts, err := p.Parse(sql)
 		if stmts != nil {
 			t.Fatalf("failed batch returned %d statements", len(stmts))
 		}
 		checkDiagnostics(t, sql, err, []diagnosticCase{
-			{"JSON(1))", ")", restoreError + `"DECIMAL(2, JSON(1)), b DEC(JSON(2))"`},
-			{"JSON(2))", ")", restoreError + `", b DEC(JSON(2)), c NUMERIC(JSON"`},
-			{"JSON(3))", ")", restoreError + `"NUMERIC(JSON(3))); SELECT 1;\nCRE"`},
 			{"FLOAT(-", "-", `syntax error at line 2 near "TABLE u (x FLOAT(-1))"`},
 		})
 		stmt, err := p.ParseOneStmt(prefix + float25.spelling + ")")
@@ -8615,17 +9707,20 @@ func TestCharacterBitTypeConstructionAlignment(t *testing.T) {
 		})
 	}
 	t.Run("modifier diagnostics and parser reuse", func(t *testing.T) {
-		const sql = "/*é*/ CREATE TABLE t (a BIT(02, JSON(1), JSON(9))); " +
-			"SELECT BIT VARYING(JSON(2)) '01';\nCREATE TABLE u (x NCHAR(-1))"
-		const restoreError = "SQL restoration is unsupported for *ast.JsonParseExpr at line 1 near "
+		const table = "/*é*/ CREATE TABLE t (a BIT(02, JSON_ARRAYAGG(1), JSON_ARRAYAGG(9)))"
+		const cast = "SELECT BIT VARYING(JSON_ARRAYAGG(2)) '01'"
+		const sql = table + "; " + cast + ";\nCREATE TABLE u (x NCHAR(-1))"
 		p := pgparser.New()
+		for _, statement := range []string{table, cast} {
+			if err := restoreTestdataStatement(mustParseOne(t, statement)); err != nil {
+				t.Fatal(err)
+			}
+		}
 		stmts, err := p.Parse(sql)
 		if stmts != nil {
 			t.Fatalf("failed batch returned %d statements", len(stmts))
 		}
 		checkDiagnostics(t, sql, err, []diagnosticCase{
-			{"JSON(9))", ")", restoreError + `"JSON(1), JSON(9))); SELECT BIT VA"`},
-			{"JSON(2))", ")", restoreError + `"VARYING(JSON(2)) '01';\nCREATE TA"`},
 			{"NCHAR(-", "-", `syntax error at line 2 near "TABLE u (x NCHAR(-1))"`},
 		})
 
@@ -8682,6 +9777,9 @@ func TestRoutineDropTargetConstructionAlignment(t *testing.T) {
 			t.Fatalf("synthetic signature list = %#v, want %q", args, want)
 		}
 		for i, item := range args.Items {
+			if param, ok := item.(*ast.FunctionParameter); ok {
+				item = param.ArgType
+			}
 			tp, ok := item.(ast.TypeNode)
 			if !ok || tp.TypeCore() == nil {
 				t.Fatalf("signature slot %d = %#v", i, item)
@@ -8699,7 +9797,7 @@ func TestRoutineDropTargetConstructionAlignment(t *testing.T) {
 			name: "function mixed signatures",
 			body: `DROP FUNCTION "Schéma"."F""é"(IN x integer, OUT y text), ` +
 				`empty(), authorization, "Schéma"."Bare", plain RESTRICT`,
-			restored: `DROP FUNCTION "Schéma"."F""é"("int4", "text"), "empty"(), "authorization", "Schéma"."Bare", "plain"`,
+			restored: `DROP FUNCTION "Schéma"."F""é"(IN "x" INTEGER, OUT "y" "text"), "empty"(), "authorization", "Schéma"."Bare", "plain"`,
 			behavior: ast.DROP_RESTRICT,
 			names:    [][]string{{"Schéma", `F"é`}, {"empty"}, {"authorization"}, {"Schéma", "Bare"}, {"plain"}},
 			args:     [][]string{{"integer", "text"}, {}, nil, nil, nil},
@@ -8718,7 +9816,7 @@ func TestRoutineDropTargetConstructionAlignment(t *testing.T) {
 		},
 		{
 			name: "procedure if exists", body: "DROP PROCEDURE IF EXISTS p(OUT x text), q CASCADE",
-			restored:  `DROP PROCEDURE IF EXISTS "p"("text"), "q" CASCADE`,
+			restored:  `DROP PROCEDURE IF EXISTS "p"(OUT "x" "text"), "q" CASCADE`,
 			procedure: true, missing: true, behavior: ast.DROP_CASCADE,
 			names: [][]string{{"p"}, {"q"}}, args: [][]string{{"text"}, nil},
 		},
@@ -8777,8 +9875,8 @@ func TestRoutineDropTargetConstructionAlignment(t *testing.T) {
 			kind: ast.OBJECT_ROUTINE, missing: true, names: [][]string{{"r"}},
 		},
 		{
-			name: "aggregate bare and signed targets", body: `DROP AGGREGATE a(*), plain, "Schéma"."Keep" RESTRICT`,
-			kind: ast.OBJECT_AGGREGATE, names: [][]string{{"plain"}, {"Schéma", "Keep"}},
+			name: "aggregate signed targets", body: `DROP AGGREGATE a(*), plain(integer), "Schéma"."Keep"(text) RESTRICT`,
+			kind: ast.OBJECT_AGGREGATE,
 		},
 		{
 			name: "aggregate if exists with signature", body: "DROP AGGREGATE IF EXISTS a(integer ORDER BY text) CASCADE",
@@ -8803,21 +9901,25 @@ func TestRoutineDropTargetConstructionAlignment(t *testing.T) {
 				t.Fatalf("generic drop objects = %#v, want nil", n.Objects)
 			}
 			assertNames(t, n.Objects, tc.names)
-			if err := restoreErr(n); !errors.Is(err, ast.ErrUnsupportedRestore) {
-				t.Fatalf("generic drop Restore = %v", err)
-			}
-			seen := 0
+			restoreString(t, n)
+			seen, targets := 0, 0
 			v := pgRewriteVisitor{rewrite: func(node ast.Node) ast.Node {
-				if node != n {
+				if _, ok := node.(*ast.TableName); ok {
 					if seen >= len(n.Objects) || node != n.Objects[seen] {
 						t.Fatalf("unexpected generic drop child %d: %T", seen, node)
 					}
 					seen++
 				}
+				if _, ok := node.(*ast.ObjectWithArgs); ok {
+					if targets >= len(n.TargetNodes.Items) || node != n.TargetNodes.Items[targets] {
+						t.Fatalf("unexpected generic drop signature %d: %T", targets, node)
+					}
+					targets++
+				}
 				return node
 			}}
-			if _, ok := n.Accept(v); !ok || seen != len(n.Objects) {
-				t.Fatalf("generic drop Visitor = %d/%v", seen, ok)
+			if _, ok := n.Accept(v); !ok || seen != len(n.Objects) || targets == 0 || targets != len(n.TargetNodes.Items) {
+				t.Fatalf("generic drop Visitor = %d names, %d signatures/%v", seen, targets, ok)
 			}
 		})
 	}
@@ -8874,7 +9976,7 @@ func TestRoutineDropTargetConstructionAlignment(t *testing.T) {
 			stmt, sql := parse(t, "ALTER OPERATOR "+target+" SET (bare)")
 			o := stmt.(*ast.AlterOperatorStmt).Opername
 			assertSpan(t, sql, o, target)
-			assertSpan(t, sql, o.Objname, "+")
+			assertSpan(t, sql, o.Objname, name)
 			assertSpan(t, sql, o.Objargs, tc.args)
 			parts := o.Objname.Items
 			if len(parts) != 2 || parts[0].(*ast.String).Str != "Schéma" || parts[1].(*ast.String).Str != "+" {
@@ -8883,10 +9985,8 @@ func TestRoutineDropTargetConstructionAlignment(t *testing.T) {
 			if o.ArgsUnspecified || len(o.Objargs.Items) != 2 {
 				t.Fatalf("operator argument list = %#v", o)
 			}
-			binary := true
 			for i, arg := range o.Objargs.Items {
 				if tc.types[i] == "" {
-					binary = false
 					if arg != nil {
 						t.Fatalf("NONE slot %d = %#v", i, arg)
 					}
@@ -8898,12 +9998,12 @@ func TestRoutineDropTargetConstructionAlignment(t *testing.T) {
 				}
 				assertSpan(t, sql, tp.Type, tc.types[i])
 			}
-			if err := restoreErr(o); (err == nil) != binary || (err != nil && !strings.Contains(err.Error(), "list has a nil child")) {
+			if err := restoreErr(o); err != nil {
 				t.Fatalf("operator signature Restore = %v", err)
 			}
 			v := pgRewriteVisitor{rewrite: func(node ast.Node) ast.Node { return node }}
-			if _, ok := stmt.Accept(v); ok != binary {
-				t.Fatalf("operator Visitor accepted = %v, want %v", ok, binary)
+			if _, ok := stmt.Accept(v); !ok {
+				t.Fatal("operator Visitor failed")
 			}
 		})
 	}
@@ -8948,13 +10048,6 @@ func TestTriggerRuleConstructionAlignment(t *testing.T) {
 		}
 		if raw, err := node.Span().Slice(sql); err != nil || raw != want {
 			t.Fatalf("%T span = %q/%v, want %q", node, raw, err, want)
-		}
-	}
-	assertUnsupported := func(t *testing.T, stmt ast.StmtNode) {
-		t.Helper()
-		var out strings.Builder
-		if err := stmt.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) || out.Len() != 0 {
-			t.Fatalf("%T Restore = %q/%v", stmt, out.String(), err)
 		}
 	}
 	for _, tc := range []struct {
@@ -9078,7 +10171,9 @@ func TestTriggerRuleConstructionAlignment(t *testing.T) {
 			}}); !ok || seen != 1 {
 				t.Fatalf("rename Visitor = %d/%v", seen, ok)
 			}
-			assertUnsupported(t, n)
+			if got := restoreString(t, n); got != tc.body {
+				t.Fatalf("rename Restore = %q, want %q", got, tc.body)
+			}
 		})
 	}
 	for _, tc := range []struct {
@@ -9154,7 +10249,7 @@ func TestTriggerRuleConstructionAlignment(t *testing.T) {
 					t.Fatalf("event trigger child %T visited %d times", node, count)
 				}
 			}
-			assertUnsupported(t, n)
+			restoreString(t, n)
 		})
 	}
 	for _, tc := range []struct {
@@ -9184,7 +10279,9 @@ func TestTriggerRuleConstructionAlignment(t *testing.T) {
 			}}); !ok || seen != 1 {
 				t.Fatalf("event mode Visitor = %d/%v", seen, ok)
 			}
-			assertUnsupported(t, n)
+			if got := restoreString(t, n); got != body {
+				t.Fatalf("ALTER EVENT TRIGGER Restore = %q, want %q", got, body)
+			}
 		})
 	}
 	for _, tc := range []struct {
@@ -9276,7 +10373,10 @@ func TestTriggerRuleConstructionAlignment(t *testing.T) {
 					t.Fatalf("rule child %T visited %d times", node, count)
 				}
 			}
-			assertUnsupported(t, n)
+			got := restoreString(t, n)
+			if next := restoreString(t, mustParseOne(t, got)); next != got {
+				t.Fatalf("unstable restore %q -> %q", got, next)
+			}
 		})
 	}
 	t.Run("Visitor writeback and list rejection", func(t *testing.T) {
@@ -9408,8 +10508,13 @@ func TestTriggerRuleConstructionAlignment(t *testing.T) {
 			assertSpan(t, validEvent, values, "'same'")
 			assertSpan(t, validRule, where, "TRUE")
 			assertSpan(t, validRule, actions, "NOTIFY ch")
-			assertUnsupported(t, event)
-			assertUnsupported(t, rule)
+			if got := restoreString(t, event); got != `CREATE EVENT TRIGGER "e" ON "ddl_command_start" WHEN "tag" IN ('same', 'same') EXECUTE FUNCTION "s"."f"()` {
+				t.Fatalf("retained event trigger Restore = %q", got)
+			}
+			got := restoreString(t, rule)
+			if next := restoreString(t, mustParseOne(t, got)); next != got {
+				t.Fatalf("unstable restore %q -> %q", got, next)
+			}
 		})
 	}
 }
@@ -9475,10 +10580,7 @@ func TestLanguageLoadingConstructionAlignment(t *testing.T) {
 					}
 				}
 			}
-			var out strings.Builder
-			if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) || out.Len() != 0 {
-				t.Fatalf("language Restore = %q / %v", out.String(), err)
-			}
+			restoreString(t, n)
 		})
 	}
 	t.Run("handler Visitor writeback", func(t *testing.T) {
@@ -9767,10 +10869,7 @@ func TestForeignWrapperOptionConstructionAlignment(t *testing.T) {
 			if funcs != nil && funcs == options {
 				t.Fatal("function and generic options share their list")
 			}
-			var out strings.Builder
-			if err := stmt.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) || out.Len() != 0 {
-				t.Fatalf("wrapper Restore = %q / %v", out.String(), err)
-			}
+			restoreString(t, stmt)
 		})
 	}
 	for _, head := range []string{"CREATE", "ALTER"} {
@@ -9933,8 +11032,8 @@ func TestForeignServerConstructionAlignment(t *testing.T) {
 		options                                              []*ast.ServerOption
 	}{
 		{"bare create", `CREATE SERVER s FOREIGN DATA WRAPPER w`, "s", "", "", "w", `CREATE SERVER "s" FOREIGN DATA WRAPPER "w"`, nil},
-		{"guarded create loses guard", `CREATE SERVER IF NOT EXISTS s FOREIGN DATA WRAPPER w`, "s", "", "", "w", `CREATE SERVER "s" FOREIGN DATA WRAPPER "w"`, nil},
-		{"decoded fields and options", `CREATE SERVER IF NOT EXISTS "Sér""ver" TYPE 'ty''pe' VERSION 'v''1' FOREIGN DATA WRAPPER "Fd""w" OPTIONS (HOST E'line\nend', "Op""t" 'v''é')`, `Sér"ver`, "ty'pe", "v'1", `Fd"w`, `CREATE SERVER "Sér""ver" TYPE 'ty''pe' VERSION 'v''1' FOREIGN DATA WRAPPER "Fd""w" OPTIONS("host" 'line
+		{"guarded create", `CREATE SERVER IF NOT EXISTS s FOREIGN DATA WRAPPER w`, "s", "", "", "w", `CREATE SERVER IF NOT EXISTS "s" FOREIGN DATA WRAPPER "w"`, nil},
+		{"decoded fields and options", `CREATE SERVER IF NOT EXISTS "Sér""ver" TYPE 'ty''pe' VERSION 'v''1' FOREIGN DATA WRAPPER "Fd""w" OPTIONS (HOST E'line\nend', "Op""t" 'v''é')`, `Sér"ver`, "ty'pe", "v'1", `Fd"w`, `CREATE SERVER IF NOT EXISTS "Sér""ver" TYPE 'ty''pe' VERSION 'v''1' FOREIGN DATA WRAPPER "Fd""w" OPTIONS("host" 'line
 end', "Op""t" 'v''é')`, []*ast.ServerOption{{Name: "host", Value: "line\nend"}, {Name: `Op"t`, Value: "v'é"}}},
 		{"null create version", `CREATE SERVER s VERSION NULL FOREIGN DATA WRAPPER w`, "s", "", "", "w", `CREATE SERVER "s" FOREIGN DATA WRAPPER "w"`, nil},
 		{"empty create type and version", `CREATE SERVER s TYPE '' VERSION '' FOREIGN DATA WRAPPER w`, "s", "", "", "w", `CREATE SERVER "s" FOREIGN DATA WRAPPER "w"`, nil},
@@ -9966,7 +11065,7 @@ end', "Op""t" 'v''é')`, []*ast.ServerOption{{Name: "host", Value: "line\nend"},
 		{"null version loses clause", `ALTER SERVER "Sér""ver" VERSION NULL`, "", `ALTER SERVER "Sér""ver"`, nil, false},
 		{"empty version loses clause", `ALTER SERVER "Sér""ver" VERSION ''`, "", `ALTER SERVER "Sér""ver"`, nil, false},
 		{"null version with options", `ALTER SERVER "Sér""ver" VERSION NULL OPTIONS (bare)`, "", `ALTER SERVER "Sér""ver" OPTIONS("bare" '')`, []*ast.ServerOption{{Name: "bare"}}, true},
-		{"option actions discarded", `ALTER SERVER "Sér""ver" OPTIONS (SET host 'a', ADD "Op""t" 'b', DROP old, bare)`, "", `ALTER SERVER "Sér""ver" OPTIONS("host" 'a', "Op""t" 'b', "old" '', "bare" '')`, []*ast.ServerOption{{Name: "host", Value: "a"}, {Name: `Op"t`, Value: "b"}, {Name: "old"}, {Name: "bare"}}, true},
+		{"option actions", `ALTER SERVER "Sér""ver" OPTIONS (SET host 'a', ADD "Op""t" 'b', DROP old, bare)`, "", `ALTER SERVER "Sér""ver" OPTIONS(SET "host" 'a', ADD "Op""t" 'b', DROP "old", "bare" '')`, []*ast.ServerOption{{Name: "host", Value: "a", Action: int(ast.DEFELEM_SET)}, {Name: `Op"t`, Value: "b", Action: int(ast.DEFELEM_ADD)}, {Name: "old", Action: int(ast.DEFELEM_DROP)}, {Name: "bare"}}, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			sql := "/*é*/ " + tc.body
@@ -9993,8 +11092,8 @@ end', "Op""t" 'v''é')`, []*ast.ServerOption{{Name: "host", Value: "line\nend"},
 	}{
 		{"drop single", `DROP SERVER MiXeD`, "mixed", `DROP SERVER "mixed"`, false},
 		{"drop guarded", `DROP SERVER IF EXISTS "Sér""ver"`, `Sér"ver`, `DROP SERVER IF EXISTS "Sér""ver"`, true},
-		{"drop first name cascade", `DROP SERVER "Sér""ver", ignored CASCADE`, `Sér"ver`, `DROP SERVER "Sér""ver"`, false},
-		{"drop guarded first name restrict", `DROP SERVER IF EXISTS MiXeD, ignored RESTRICT`, "mixed", `DROP SERVER IF EXISTS "mixed"`, true},
+		{"drop multiple names cascade", `DROP SERVER "Sér""ver", ignored CASCADE`, `Sér"ver`, `DROP SERVER "Sér""ver", "ignored" CASCADE`, false},
+		{"drop guarded multiple names restrict", `DROP SERVER IF EXISTS MiXeD, ignored RESTRICT`, "mixed", `DROP SERVER IF EXISTS "mixed", "ignored"`, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			sql := "/*é*/ " + tc.body
@@ -10119,15 +11218,6 @@ func TestUserMappingConstructionAlignment(t *testing.T) {
 			t.Fatalf("%T span = %v, want %q at %v", n, n.Span(), raw, want)
 		}
 	}
-	checkUnsupported := func(t *testing.T, n ast.StmtNode) {
-		t.Helper()
-		var out strings.Builder
-		err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out))
-		want := ast.ErrUnsupportedRestore.Error() + " for " + reflect.TypeOf(n).String()
-		if !errors.Is(err, ast.ErrUnsupportedRestore) || err.Error() != want || out.Len() != 0 {
-			t.Fatalf("%T Restore = %q / %v, want empty output / %q", n, out.String(), err, want)
-		}
-	}
 	type optionCase struct {
 		raw, defRaw, name, argRaw, value string
 		action                           ast.DefElemAction
@@ -10236,7 +11326,7 @@ func TestUserMappingConstructionAlignment(t *testing.T) {
 				checkSpan(t, createSQL, createBody, created)
 				checkRole(createSQL, created.User)
 				checkOptions(t, createSQL, created.Options, wantCreate)
-				checkUnsupported(t, created)
+				restoreString(t, created)
 				alterBody := "ALTER USER MAPPING " + tail + ` OPTIONS (SET host 'new', ADD "Op""t" 'v''é', DROP old, bare)`
 				alterSQL := "/*é*/ " + alterBody
 				altered := mustParseOne(t, alterSQL).(*ast.AlterUserMappingStmt)
@@ -10246,7 +11336,7 @@ func TestUserMappingConstructionAlignment(t *testing.T) {
 				checkSpan(t, alterSQL, alterBody, altered)
 				checkRole(alterSQL, altered.User)
 				checkOptions(t, alterSQL, altered.Options, alterOptions)
-				checkUnsupported(t, altered)
+				restoreString(t, altered)
 				dropBody := dropHead + tail
 				dropSQL := "/*é*/ " + dropBody
 				dropped := mustParseOne(t, dropSQL).(*ast.DropUserMappingStmt)
@@ -10255,7 +11345,7 @@ func TestUserMappingConstructionAlignment(t *testing.T) {
 				}
 				checkSpan(t, dropSQL, dropBody, dropped)
 				checkRole(dropSQL, dropped.User)
-				checkUnsupported(t, dropped)
+				restoreString(t, dropped)
 			})
 		}
 	}
@@ -10275,7 +11365,7 @@ func TestUserMappingConstructionAlignment(t *testing.T) {
 			}
 			checkSpan(t, sql, tc.body, n)
 			checkOptions(t, sql, n.Options, tc.options)
-			checkUnsupported(t, n)
+			restoreString(t, n)
 		})
 	}
 	for _, kind := range []string{"CREATE", "ALTER", "DROP"} {
@@ -10343,7 +11433,13 @@ func TestUserMappingConstructionAlignment(t *testing.T) {
 			if oldList != nil && oldList.Items[0].(*ast.DefElem).Arg.(*ast.String).Str != "one" {
 				t.Fatal("Visitor mutated the replaced option list")
 			}
-			checkUnsupported(t, n)
+			wantSQL := kind + ` USER MAPPING FOR "Other" SERVER "s"`
+			if oldList != nil {
+				wantSQL += ` OPTIONS ("b" 'two')`
+			}
+			if restored := restoreString(t, n); restored != wantSQL {
+				t.Fatalf("restored visitor edits = %q, want %q", restored, wantSQL)
+			}
 		})
 	}
 	for _, tc := range []struct{ body, near string }{
@@ -10397,7 +11493,7 @@ func TestUserMappingConstructionAlignment(t *testing.T) {
 		checkSpan(t, sql, body, old)
 		checkSpan(t, sql, `"Rô""le"`, role)
 		checkOptions(t, sql, list, createOptions)
-		checkUnsupported(t, old)
+		restoreString(t, old)
 	})
 }
 
@@ -10492,7 +11588,11 @@ func TestForeignSchemaImportConstructionAlignment(t *testing.T) {
 				if n.TableList == n.OptionDefs || len(n.TableList.Items) != len(tc.tables) {
 					t.Fatalf("table list = %#v", n.TableList)
 				}
-				assertSpan(t, sql, n.TableList, tc.tables[0].raw)
+				tableSources := make([]string, len(tc.tables))
+				for i, table := range tc.tables {
+					tableSources[i] = table.raw
+				}
+				assertSpan(t, sql, n.TableList, strings.Join(tableSources, ", "))
 				for i, want := range tc.tables {
 					source := n.TableList.Items[i].(*ast.TableSource)
 					table := source.Source.(*ast.TableName)
@@ -10660,7 +11760,7 @@ func TestForeignSchemaImportConstructionAlignment(t *testing.T) {
 			t.Fatal("parser reuse changed retained import fields, lists or children")
 		}
 		assertSpan(t, sql, n, body)
-		assertSpan(t, sql, tables, `"Σ"."T"`)
+		assertSpan(t, sql, tables, `"Σ"."T", "Σ"."T"`)
 		assertSpan(t, sql, s0, `"Σ"."T"`)
 		assertSpan(t, sql, t0, `"Σ"."T"`)
 		assertSpan(t, sql, options, "dup 'same'")
@@ -10688,10 +11788,7 @@ func TestObjectSchemaConstructionAlignment(t *testing.T) {
 		if n.Newschema != `N"é` || n.Span() != (loc.Span{Start: loc.ByteOffset(len(prefix)), End: loc.ByteOffset(len(sql))}) {
 			t.Fatalf("schema/root span = %#v / %v", n, n.Span())
 		}
-		var out strings.Builder
-		if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) || out.Len() != 0 {
-			t.Fatalf("SET SCHEMA Restore = %q/%v", out.String(), err)
-		}
+		restoreString(t, n)
 		return n, sql
 	}
 	checkVisitor := func(t *testing.T, n *ast.AlterObjectSchemaStmt, child ast.Node, wantOK bool) {
@@ -10795,9 +11892,9 @@ func TestObjectSchemaConstructionAlignment(t *testing.T) {
 		{name: "function named and duplicate types", command: "FUNCTION", target: `"Σ"."F""é"(IN x integer, OUT y text, integer)`, nameSpan: `"Σ"."F""é"`, kind: ast.OBJECT_FUNCTION, names: []string{"Σ", `F"é`}, args: []string{"integer", "text", "integer"}},
 		{name: "procedure signature", command: "PROCEDURE", target: `"Σ"."F""é"(text)`, nameSpan: `"Σ"."F""é"`, kind: ast.OBJECT_PROCEDURE, names: []string{"Σ", `F"é`}, args: []string{"text"}},
 		{name: "routine signature", command: "ROUTINE", target: `"Σ"."F""é"(integer)`, nameSpan: `"Σ"."F""é"`, kind: ast.OBJECT_ROUTINE, names: []string{"Σ", `F"é`}, args: []string{"integer"}},
-		{name: "operator binary", command: "OPERATOR", target: `"Σ".+ (integer, text)`, nameSpan: "+", argSpan: "(integer, text)", kind: ast.OBJECT_OPERATOR, names: []string{"Σ", "+"}, args: []string{"integer", "text"}, operator: true},
-		{name: "operator missing left", command: "OPERATOR", target: `"Σ".+ (NONE, text)`, nameSpan: "+", argSpan: "(NONE, text)", kind: ast.OBJECT_OPERATOR, names: []string{"Σ", "+"}, args: []string{"", "text"}, operator: true},
-		{name: "operator missing right", command: "OPERATOR", target: `"Σ".+ (integer, NONE)`, nameSpan: "+", argSpan: "(integer, NONE)", kind: ast.OBJECT_OPERATOR, names: []string{"Σ", "+"}, args: []string{"integer", ""}, operator: true},
+		{name: "operator binary", command: "OPERATOR", target: `"Σ".+ (integer, text)`, nameSpan: `"Σ".+`, argSpan: "(integer, text)", kind: ast.OBJECT_OPERATOR, names: []string{"Σ", "+"}, args: []string{"integer", "text"}, operator: true},
+		{name: "operator missing left", command: "OPERATOR", target: `"Σ".+ (NONE, text)`, nameSpan: `"Σ".+`, argSpan: "(NONE, text)", kind: ast.OBJECT_OPERATOR, names: []string{"Σ", "+"}, args: []string{"", "text"}, operator: true},
+		{name: "operator missing right", command: "OPERATOR", target: `"Σ".+ (integer, NONE)`, nameSpan: `"Σ".+`, argSpan: "(integer, NONE)", kind: ast.OBJECT_OPERATOR, names: []string{"Σ", "+"}, args: []string{"integer", ""}, operator: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			n, sql := parse(t, "ALTER "+tc.command+" "+tc.target+` SET SCHEMA "N""é"`)
@@ -10818,15 +11915,21 @@ func TestObjectSchemaConstructionAlignment(t *testing.T) {
 				if part.Str != name {
 					t.Fatalf("signature name %d = %q, want %q", i, part.Str, name)
 				}
-				if i == 0 || tc.operator {
+				switch {
+				case tc.operator:
+					raw := "+"
+					if i == 0 {
+						raw = `"Σ"`
+					}
+					assertSpan(t, sql, part, raw)
+				case i == 0:
 					if part.Span() != loc.InvalidSpan() {
 						t.Fatalf("synthetic signature name %d span = %v", i, part.Span())
 					}
-				} else {
+				default:
 					assertSpan(t, sql, part, `"F""é"`)
 				}
 			}
-			visitorOK := true
 			switch {
 			case tc.star:
 				if o.Objargs == nil || len(o.Objargs.Items) != 1 || o.Objargs.Span() != loc.InvalidSpan() {
@@ -10851,7 +11954,6 @@ func TestObjectSchemaConstructionAlignment(t *testing.T) {
 				for i, text := range tc.args {
 					arg := o.Objargs.Items[i]
 					if text == "" {
-						visitorOK = false
 						if arg != nil {
 							t.Fatalf("NONE slot %d = %#v", i, arg)
 						}
@@ -10876,7 +11978,7 @@ func TestObjectSchemaConstructionAlignment(t *testing.T) {
 					}
 				}
 			}
-			checkVisitor(t, n, o, visitorOK)
+			checkVisitor(t, n, o, true)
 		})
 	}
 	for _, tc := range []struct {
@@ -11078,13 +12180,6 @@ func TestTextSearchConstructionAlignment(t *testing.T) {
 			t.Fatalf("%T span = %q/%v, want %q", node, raw, err, want)
 		}
 	}
-	assertUnsupported := func(t *testing.T, stmt ast.StmtNode) {
-		t.Helper()
-		var out strings.Builder
-		if err := stmt.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) || out.Len() != 0 {
-			t.Fatalf("%T Restore = %q/%v", stmt, out.String(), err)
-		}
-	}
 	assertName := func(t *testing.T, sql string, list *ast.List, raw string, names, raws []string) {
 		t.Helper()
 		if list == nil || len(list.Items) != len(names) || len(names) != len(raws) {
@@ -11197,7 +12292,7 @@ func TestTextSearchConstructionAlignment(t *testing.T) {
 				t.Fatal("native option values or duplicate ownership changed")
 			}
 			assertVisits(t, stmt, children)
-			assertUnsupported(t, stmt)
+			restoreString(t, stmt)
 		})
 	}
 	for _, tc := range []struct {
@@ -11258,7 +12353,7 @@ func TestTextSearchConstructionAlignment(t *testing.T) {
 				}
 			}
 			assertVisits(t, n, children)
-			assertUnsupported(t, n)
+			restoreString(t, n)
 		})
 	}
 	for _, tc := range []struct{ name, body string }{
@@ -11348,7 +12443,7 @@ func TestTextSearchConstructionAlignment(t *testing.T) {
 			}}); ok {
 				t.Fatal("statement accepted an incompatible outer replacement")
 			}
-			assertUnsupported(t, stmt)
+			restoreString(t, stmt)
 		})
 	}
 	for _, tc := range []struct{ name, body string }{
@@ -11449,7 +12544,7 @@ func TestTextSearchConstructionAlignment(t *testing.T) {
 				}}); !ok || node != snapshot.stmt || i != len(snapshot.nodes) {
 					t.Fatalf("reuse changed retained tree = %T/%v/%d", node, ok, i)
 				}
-				assertUnsupported(t, snapshot.stmt)
+				restoreString(t, snapshot.stmt)
 			}
 		})
 	}
@@ -11473,13 +12568,6 @@ func TestStatisticsConstructionAlignment(t *testing.T) {
 		want := loc.Span{Start: loc.ByteOffset(len(prefix)), End: loc.ByteOffset(len(prefix) + len(body))}
 		if node.Span() != want {
 			t.Fatalf("root byte span = %v, want %v", node.Span(), want)
-		}
-	}
-	assertUnsupported := func(t *testing.T, node ast.Node) {
-		t.Helper()
-		var out strings.Builder
-		if err := node.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) || out.Len() != 0 {
-			t.Fatalf("%T Restore = %q/%v", node, out.String(), err)
 		}
 	}
 	assertRestore := func(t *testing.T, node ast.Node, want string) {
@@ -11542,7 +12630,7 @@ func TestStatisticsConstructionAlignment(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			sql := prefix + tc.body + "; -- tail"
 			n := mustParseOne(t, sql).(*ast.CreateStatsStmt)
-			if n.IfNotExists != tc.missing || n.Relations != nil || n.Stxcomment != "" || n.Exprs == nil || len(n.Exprs.Items) != len(tc.params) {
+			if n.IfNotExists != tc.missing || n.Relations == nil || n.Stxcomment != "" || n.Exprs == nil || len(n.Exprs.Items) != len(tc.params) {
 				t.Fatalf("CREATE STATISTICS fields = %#v", n)
 			}
 			assertRootSpan(t, sql, tc.body, n)
@@ -11553,7 +12641,17 @@ func TestStatisticsConstructionAlignment(t *testing.T) {
 			}
 			assertNames(t, sql, n.StatTypes, tc.kinds, tc.kindRaw, kindSpan)
 			assertSpan(t, sql, n.Exprs, tc.params[0].raw)
-			expected := []ast.Node{n, n.Exprs}
+			from := strings.Split(tc.body, " FROM ")[1]
+			assertSpan(t, sql, n.Relations, from)
+			sources := strings.Split(from, ", ")
+			if len(n.Relations.Items) != len(sources) {
+				t.Fatalf("FROM sources = %#v", n.Relations.Items)
+			}
+			expected := []ast.Node{n, n.Exprs, n.Relations}
+			for i, source := range n.Relations.Items {
+				assertSpan(t, sql, source, sources[i])
+				expected = append(expected, source)
+			}
 			for _, list := range []*ast.List{n.Defnames, n.StatTypes} {
 				if list != nil {
 					expected = append(expected, list)
@@ -11639,9 +12737,11 @@ func TestStatisticsConstructionAlignment(t *testing.T) {
 						t.Fatalf("definition argument = %#v", column)
 					}
 					assertSpan(t, sql, column, `"C""é"`)
-					assertUnsupported(t, call)
+					assertRestore(t, call, `COLLATION FOR ("C""é")`)
 				}
-				assertUnsupported(t, elem)
+				if err := elem.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &strings.Builder{})); err != nil {
+					t.Fatalf("StatsElem Restore = %v", err)
+				}
 			}
 			seen := make(map[ast.Node]int)
 			if got, ok := n.Accept(pgRewriteVisitor{rewrite: func(node ast.Node) ast.Node {
@@ -11655,7 +12755,9 @@ func TestStatisticsConstructionAlignment(t *testing.T) {
 					t.Fatalf("Visitor reached %T %d times", node, seen[node])
 				}
 			}
-			assertUnsupported(t, n)
+			if err := restoreTestdataStatement(n); err != nil {
+				t.Fatal(err)
+			}
 		})
 	}
 	for _, mode := range []struct {
@@ -11700,15 +12802,17 @@ func TestStatisticsConstructionAlignment(t *testing.T) {
 						t.Fatal("ALTER Visitor lost a qualified-name component")
 					}
 				}
-				assertUnsupported(t, n)
+				if got := restoreString(t, n); strings.HasSuffix(got, " DEFAULT") != (value.sql == "DEFAULT") {
+					t.Fatalf("ALTER STATISTICS Restore = %s", got)
+				}
 			})
 		}
 	}
 	t.Run("create Visitor list writeback and rejection", func(t *testing.T) {
 		n := mustParseOne(t, `CREATE STATISTICS IF NOT EXISTS old (ndistinct) ON a FROM t`).(*ast.CreateStatsStmt)
 		fresh := mustParseOne(t, `CREATE STATISTICS fresh (mcv) ON (007) FROM u`).(*ast.CreateStatsStmt)
-		old := []*ast.List{n.Defnames, n.StatTypes, n.Exprs}
-		want := []*ast.List{fresh.Defnames, fresh.StatTypes, fresh.Exprs}
+		old := []*ast.List{n.Defnames, n.StatTypes, n.Exprs, n.Relations}
+		want := []*ast.List{fresh.Defnames, fresh.StatTypes, fresh.Exprs, fresh.Relations}
 		visited := 0
 		v := &projectionVisitor{
 			enter: func(node ast.Node) (ast.Node, bool) {
@@ -11725,7 +12829,7 @@ func TestStatisticsConstructionAlignment(t *testing.T) {
 			},
 			leave: func(node ast.Node) (ast.Node, bool) { return node, true },
 		}
-		if got, ok := n.Accept(v); !ok || got != n || visited != 4 || n.Defnames != want[0] || n.StatTypes != want[1] || n.Exprs != want[2] || !n.IfNotExists || n.Relations != nil {
+		if got, ok := n.Accept(v); !ok || got != n || visited != 5 || n.Defnames != want[0] || n.StatTypes != want[1] || n.Exprs != want[2] || !n.IfNotExists || n.Relations != want[3] {
 			t.Fatal("CREATE Visitor lost list writeback or flags")
 		}
 		if old[0].Items[0].(*ast.String).Str != "old" || old[1].Items[0].(*ast.String).Str != "ndistinct" || old[2].Items[0].(*ast.StatsElem).Name != "a" {
@@ -11733,7 +12837,7 @@ func TestStatisticsConstructionAlignment(t *testing.T) {
 		}
 		for i := range want {
 			candidate := mustParseOne(t, `CREATE STATISTICS x (ndistinct) ON a FROM t`).(*ast.CreateStatsStmt)
-			list := []*ast.List{candidate.Defnames, candidate.StatTypes, candidate.Exprs}[i]
+			list := []*ast.List{candidate.Defnames, candidate.StatTypes, candidate.Exprs, candidate.Relations}[i]
 			if _, ok := candidate.Accept(pgRewriteVisitor{rewrite: func(node ast.Node) ast.Node {
 				if node == list {
 					return &ast.String{Str: "wrong list type"}
@@ -11850,7 +12954,7 @@ func TestStatisticsConstructionAlignment(t *testing.T) {
 				t.Fatal(err)
 			}
 			fresh := stmt.(*ast.CreateStatsStmt)
-			if fresh == create || fresh.IfNotExists || fresh.Defnames != nil || fresh.StatTypes != nil || fresh.Relations != nil || fresh.Stxcomment != "" || fresh.Exprs == params || len(fresh.Exprs.Items) != 1 || fresh.Exprs.Items[0].(*ast.StatsElem).Name != "later" || fresh.Exprs.Items[0].(*ast.StatsElem).Expr != nil {
+			if fresh == create || fresh.IfNotExists || fresh.Defnames != nil || fresh.StatTypes != nil || fresh.Relations == nil || fresh.Relations == create.Relations || len(fresh.Relations.Items) != 1 || fresh.Stxcomment != "" || fresh.Exprs == params || len(fresh.Exprs.Items) != 1 || fresh.Exprs.Items[0].(*ast.StatsElem).Name != "later" || fresh.Exprs.Items[0].(*ast.StatsElem).Expr != nil {
 				t.Fatalf("reused CREATE = %#v", fresh)
 			}
 			stmt, err = p.ParseOneStmt(`ALTER STATISTICS fresh SET STATISTICS DEFAULT`)
@@ -11861,7 +12965,7 @@ func TestStatisticsConstructionAlignment(t *testing.T) {
 			if freshAlter == alter || freshAlter.Defnames == alterNames || freshAlter.MissingOk || freshAlter.Stxstattarget != 0 || alter.Defnames != alterNames || !alter.MissingOk || alter.Stxstattarget != -17 {
 				t.Fatal("parser reuse changed ALTER fields or shared its name list")
 			}
-			if create.Defnames != names || create.StatTypes != kinds || create.Exprs != params || !create.IfNotExists || create.Relations != nil || create.Stxcomment != "" || len(params.Items) != 3 || params.Items[0].(*ast.StatsElem).Name != `C"é` || params.Items[0].(*ast.StatsElem).Expr != nil || params.Items[1].(*ast.StatsElem).Expr != call || params.Items[2].(*ast.StatsElem).Expr != literal || len(call.Args) != 1 || call.Args[0] != arg {
+			if create.Defnames != names || create.StatTypes != kinds || create.Exprs != params || !create.IfNotExists || create.Relations == nil || len(create.Relations.Items) != 2 || create.Stxcomment != "" || len(params.Items) != 3 || params.Items[0].(*ast.StatsElem).Name != `C"é` || params.Items[0].(*ast.StatsElem).Expr != nil || params.Items[1].(*ast.StatsElem).Expr != call || params.Items[2].(*ast.StatsElem).Expr != literal || len(call.Args) != 1 || call.Args[0] != arg {
 				t.Fatal("parser reuse changed CREATE fields or child pointers")
 			}
 			for i, node := range append(append(append([]ast.Node{}, names.Items...), kinds.Items...), params.Items...) {
@@ -11881,8 +12985,8 @@ func TestStatisticsConstructionAlignment(t *testing.T) {
 			assertLiteral(t, createSQL, literal, "007", "7", pkast.LiteralInteger)
 			assertRootSpan(t, createSQL, createBody, create)
 			assertRootSpan(t, prefix+alterBody, alterBody, alter)
-			assertUnsupported(t, create)
-			assertUnsupported(t, alter)
+			_ = restoreString(t, create)
+			_ = restoreString(t, alter)
 		})
 	}
 }
@@ -11899,10 +13003,11 @@ func TestOperatorClassConstructionAlignment(t *testing.T) {
 			t.Fatalf("%T span = %q/%v, want %q", node, raw, err, want)
 		}
 	}
-	assertUnsupported := func(t *testing.T, node ast.Node) {
+	assertRestore := func(t *testing.T, node ast.Node) {
 		t.Helper()
 		var out strings.Builder
-		if err := node.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) || out.Len() != 0 {
+		err := node.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out))
+		if err != nil || out.Len() == 0 {
 			t.Fatalf("%T Restore = %q / %v", node, out.String(), err)
 		}
 	}
@@ -11911,7 +13016,7 @@ func TestOperatorClassConstructionAlignment(t *testing.T) {
 		sql := prefix + body
 		stmt := mustParseOne(t, sql)
 		assertSpan(t, sql, stmt, body)
-		assertUnsupported(t, stmt)
+		assertRestore(t, stmt)
 		return stmt, sql
 	}
 	assertStrings := func(t *testing.T, list *ast.List, want ...string) {
@@ -12000,9 +13105,9 @@ func TestOperatorClassConstructionAlignment(t *testing.T) {
 			for i, member := range members {
 				item := n.Items.Items[i].(*ast.CreateOpClassItem)
 				assertSpan(t, sql, item, member)
-				assertUnsupported(t, item)
-				if item.ClassArgs != nil {
-					t.Fatalf("member %d retained discarded class arguments", i)
+				assertRestore(t, item)
+				if (item.ClassArgs != nil) != (i == 3) || i == 3 && len(item.ClassArgs.Items) != 2 {
+					t.Fatalf("member %d class arguments = %#v", i, item.ClassArgs)
 				}
 				for _, earlier := range n.Items.Items[:i] {
 					if earlier == item {
@@ -12013,20 +13118,20 @@ func TestOperatorClassConstructionAlignment(t *testing.T) {
 		})
 	}
 	for _, tc := range []struct {
-		name, member, object, restored string
-		kind, number                   int
-		names, args                    []string
-		bare, unspecified, order       bool
+		name, member, object, restored, nameSpan string
+		kind, number                             int
+		names, args, partSpans                   []string
+		bare, unspecified, order, classArgs      bool
 	}{
-		{name: "bare operator order recheck", member: `OPERATOR 32767 "Sçh".< FOR ORDER BY "Sçh"."Fé" RECHECK`, kind: ast.OPCLASS_ITEM_OPERATOR, number: 32767, names: []string{"Sçh", "<"}, bare: true, order: true, restored: `"Sçh"."<"()`},
-		{name: "bare operator search", member: `OPERATOR 0 < FOR SEARCH`, kind: ast.OPCLASS_ITEM_OPERATOR, names: []string{"<"}, bare: true, restored: `"<"()`},
-		{name: "bare operator default purpose", member: `OPERATOR 7 <`, kind: ast.OPCLASS_ITEM_OPERATOR, number: 7, names: []string{"<"}, bare: true, restored: `"<"()`},
-		{name: "typed binary operator", member: `OPERATOR 8 "Sçh".>(integer,text) FOR SEARCH RECHECK`, object: `"Sçh".>(integer,text)`, kind: ast.OPCLASS_ITEM_OPERATOR, number: 8, names: []string{"Sçh", ">"}, args: []string{"integer", "text"}, restored: `"Sçh".">"("int4", "text")`},
-		{name: "typed unary left none", member: `OPERATOR 9 <(NONE,text)`, object: `<(NONE,text)`, kind: ast.OPCLASS_ITEM_OPERATOR, number: 9, names: []string{"<"}, args: []string{"", "text"}, restored: `"<"(`},
-		{name: "typed unary right none", member: `OPERATOR 10 >(integer,NONE)`, object: `>(integer,NONE)`, kind: ast.OPCLASS_ITEM_OPERATOR, number: 10, names: []string{">"}, args: []string{"integer", ""}, restored: `">"("int4", `},
+		{name: "bare operator order recheck", member: `OPERATOR 32767 "Sçh".< FOR ORDER BY "Sçh"."Fé" RECHECK`, kind: ast.OPCLASS_ITEM_OPERATOR, number: 32767, names: []string{"Sçh", "<"}, bare: true, order: true, restored: `"Sçh".<`, nameSpan: `"Sçh".<`, partSpans: []string{`"Sçh"`, "<"}},
+		{name: "bare operator search", member: `OPERATOR 0 < FOR SEARCH`, kind: ast.OPCLASS_ITEM_OPERATOR, names: []string{"<"}, bare: true, restored: `<`, nameSpan: "<", partSpans: []string{"<"}},
+		{name: "bare operator default purpose", member: `OPERATOR 7 <`, kind: ast.OPCLASS_ITEM_OPERATOR, number: 7, names: []string{"<"}, bare: true, restored: `<`, nameSpan: "<", partSpans: []string{"<"}},
+		{name: "typed binary operator", member: `OPERATOR 8 "Sçh".>(integer,text) FOR SEARCH RECHECK`, object: `"Sçh".>(integer,text)`, kind: ast.OPCLASS_ITEM_OPERATOR, number: 8, names: []string{"Sçh", ">"}, args: []string{"integer", "text"}, restored: `"Sçh".> ("int4", "text")`, nameSpan: `"Sçh".>`, partSpans: []string{`"Sçh"`, ">"}},
+		{name: "typed unary left none", member: `OPERATOR 9 <(NONE,text)`, object: `<(NONE,text)`, kind: ast.OPCLASS_ITEM_OPERATOR, number: 9, names: []string{"<"}, args: []string{"", "text"}, restored: `< (NONE, "text")`, nameSpan: "<", partSpans: []string{"<"}},
+		{name: "typed unary right none", member: `OPERATOR 10 >(integer,NONE)`, object: `>(integer,NONE)`, kind: ast.OPCLASS_ITEM_OPERATOR, number: 10, names: []string{">"}, args: []string{"integer", ""}, restored: `> ("int4", NONE)`, nameSpan: ">", partSpans: []string{">"}},
 		{name: "function signature", member: `FUNCTION 11 cmp(integer,text)`, object: `cmp(integer,text)`, kind: ast.OPCLASS_ITEM_FUNCTION, number: 11, names: []string{"cmp"}, args: []string{"integer", "text"}, restored: `"cmp"("int4", "text")`},
 		{name: "function unspecified arguments", member: `FUNCTION 12 cmp`, object: `cmp`, kind: ast.OPCLASS_ITEM_FUNCTION, number: 12, names: []string{"cmp"}, unspecified: true, restored: `"cmp"`},
-		{name: "function discarded class arguments", member: `FUNCTION 13 (integer,text) extra()`, object: `extra()`, kind: ast.OPCLASS_ITEM_FUNCTION, number: 13, names: []string{"extra"}, restored: `"extra"()`},
+		{name: "function class arguments", member: `FUNCTION 13 (integer,text) extra()`, object: `extra()`, kind: ast.OPCLASS_ITEM_FUNCTION, number: 13, classArgs: true, names: []string{"extra"}, restored: `"extra"()`},
 		{name: "storage member", member: `STORAGE text[]`, kind: ast.OPCLASS_ITEM_STORAGETYPE},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -12036,12 +13141,12 @@ func TestOperatorClassConstructionAlignment(t *testing.T) {
 				t.Fatalf("ADD carrier = %#v", n)
 			}
 			item := n.Items.Items[0].(*ast.CreateOpClassItem)
-			if item.Itemtype != tc.kind || item.Number != tc.number || item.ClassArgs != nil || (item.OrderFamily != nil) != tc.order {
+			if item.Itemtype != tc.kind || item.Number != tc.number || (item.ClassArgs != nil) != tc.classArgs || (item.OrderFamily != nil) != tc.order {
 				t.Fatalf("member fields = %#v", item)
 			}
 			assertSpan(t, sql, n.Items, tc.member)
 			assertSpan(t, sql, item, tc.member)
-			assertUnsupported(t, item)
+			assertRestore(t, item)
 			if tc.kind == ast.OPCLASS_ITEM_STORAGETYPE {
 				if item.Name != nil {
 					t.Fatalf("storage has a name: %#v", item)
@@ -12063,11 +13168,9 @@ func TestOperatorClassConstructionAlignment(t *testing.T) {
 			}
 			switch {
 			case tc.kind == ast.OPCLASS_ITEM_OPERATOR:
-				assertSpan(t, sql, obj.Objname, tc.names[len(tc.names)-1])
-				for _, part := range obj.Objname.Items {
-					if part.Span() != loc.InvalidSpan() {
-						t.Fatal("AnyOperator child acquired a span")
-					}
+				assertSpan(t, sql, obj.Objname, tc.nameSpan)
+				for i, part := range obj.Objname.Items {
+					assertSpan(t, sql, part, tc.partSpans[i])
 				}
 			case tc.unspecified:
 				if obj.Objname.Span() != loc.InvalidSpan() {
@@ -12126,15 +13229,11 @@ func TestOperatorClassConstructionAlignment(t *testing.T) {
 			}
 			var out strings.Builder
 			err := obj.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out))
+			if err != nil {
+				t.Fatal(err)
+			}
 			unary := len(tc.args) == 2 && (tc.args[0] == "" || tc.args[1] == "")
 			if unary {
-				wantError, wantVisited := "list has a nil child at index 0", 0
-				if tc.args[0] != "" {
-					wantError, wantVisited = "list has a nil child at index 1", 1
-				}
-				if err == nil || err.Error() != wantError {
-					t.Fatalf("unary signature Restore error = %v", err)
-				}
 				visited := 0
 				if got, ok := n.Accept(&projectionVisitor{
 					enter: func(node ast.Node) (ast.Node, bool) {
@@ -12144,11 +13243,9 @@ func TestOperatorClassConstructionAlignment(t *testing.T) {
 						return node, false
 					},
 					leave: func(node ast.Node) (ast.Node, bool) { return node, true },
-				}); ok || got != n || visited != wantVisited {
-					t.Fatalf("unary nil-slot Visitor = %T/%v, preceding arguments %d", got, ok, visited)
+				}); !ok || got != n || visited != 1 {
+					t.Fatalf("unary nil-slot Visitor = %T/%v, arguments %d", got, ok, visited)
 				}
-			} else if err != nil {
-				t.Fatal(err)
 			}
 			if out.String() != tc.restored {
 				t.Fatalf("signature Restore = %q, want %q", out.String(), tc.restored)
@@ -12169,7 +13266,7 @@ func TestOperatorClassConstructionAlignment(t *testing.T) {
 	for _, drop := range []bool{false, true} {
 		name, operation, first, second := "alter family add repeated operators", "ADD", `OPERATOR 1 <`, `OPERATOR 1 <`
 		if drop {
-			name, operation, first, second = "alter family drop discarded types", "DROP", `OPERATOR 0 (integer,text)`, `FUNCTION 32767 (text,integer)`
+			name, operation, first, second = "alter family drop types", "DROP", `OPERATOR 0 (integer,text)`, `FUNCTION 32767 (text,integer)`
 		}
 		t.Run(name, func(t *testing.T) {
 			stmt, sql := parse(t, `ALTER OPERATOR FAMILY "Sçh"."Fé" USING "Amé" `+operation+` `+first+`, `+second)
@@ -12186,7 +13283,7 @@ func TestOperatorClassConstructionAlignment(t *testing.T) {
 				if i > 0 && n.Items.Items[i-1].Span().End >= item.Span().Start {
 					t.Fatal("member occurrence spans overlap")
 				}
-				if item.ClassArgs != nil || item.Storedtype != nil || item.OrderFamily != nil {
+				if (item.ClassArgs != nil) != drop || item.Storedtype != nil || item.OrderFamily != nil {
 					t.Fatalf("alter member optional fields = %#v", item)
 				}
 				if drop {
@@ -12194,8 +13291,8 @@ func TestOperatorClassConstructionAlignment(t *testing.T) {
 					if i == 1 {
 						wantKind, wantNumber = ast.OPCLASS_ITEM_FUNCTION, 32767
 					}
-					if item.Itemtype != wantKind || item.Number != wantNumber || item.Name != nil {
-						t.Fatalf("DROP member retained discarded types or names: %#v", item)
+					if item.Itemtype != wantKind || item.Number != wantNumber || item.Name != nil || len(item.ClassArgs.Items) != 2 {
+						t.Fatalf("DROP member fields = %#v", item)
 					}
 				} else if item.Itemtype != ast.OPCLASS_ITEM_OPERATOR || item.Number != 1 || item.Name == nil {
 					t.Fatalf("ADD member = %#v", item)
@@ -12438,7 +13535,7 @@ func TestOperatorClassConstructionAlignment(t *testing.T) {
 				t.Fatal("reuse changed retained AST traversal")
 			}
 			assertSpan(t, prefix+bodies[i], stmt, bodies[i])
-			assertUnsupported(t, stmt)
+			assertRestore(t, stmt)
 		}
 	})
 }
@@ -12467,13 +13564,6 @@ func TestCastTransformConversionConstructionAlignment(t *testing.T) {
 			t.Fatal(err)
 		}
 		return out.String()
-	}
-	assertUnsupported := func(t *testing.T, node ast.Node) {
-		t.Helper()
-		var out strings.Builder
-		if err := node.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) || out.Len() != 0 {
-			t.Fatalf("%T Restore = %q / %v", node, out.String(), err)
-		}
 	}
 	assertIdentity := func(t *testing.T, root ast.Node) {
 		t.Helper()
@@ -12539,7 +13629,7 @@ func TestCastTransformConversionConstructionAlignment(t *testing.T) {
 		names, args   []string
 		unspecified   bool
 	}
-	rich := functionCase{raw: signature, restored: `"cat"."Sçh"."F""é"(` + writtenType + `, "int4")`, names: []string{"cat", "Sçh", `F"é`}, args: []string{writtenType, "integer"}}
+	rich := functionCase{raw: signature, restored: `"cat"."Sçh"."F""é"(IN "x" ` + writtenType + `, OUT "y" "int4")`, names: []string{"cat", "Sçh", `F"é`}, args: []string{writtenType, "integer"}}
 	bare := functionCase{raw: "bare", restored: `"bare"`, names: []string{"bare"}, unspecified: true}
 	empty := functionCase{raw: "same()", restored: `"same"()`, names: []string{"same"}}
 	typed := functionCase{raw: "same(integer)", restored: `"same"("int4")`, names: []string{"same"}, args: []string{"integer"}}
@@ -12581,14 +13671,6 @@ func TestCastTransformConversionConstructionAlignment(t *testing.T) {
 			t.Fatalf("function Restore = %q, want %q", got, want.restored)
 		}
 	}
-	assertTransformType := func(t *testing.T, node ast.TypeNode) {
-		t.Helper()
-		tp, ok := node.(*ast.SyntaxTypeName)
-		// The frozen action uses transformKeyword text rather than the written type.
-		if !ok || tp == nil || tp.FieldType == nil || !reflect.DeepEqual(tp.FieldType.PGName, []string{"transform"}) || len(tp.Name.Parts) != 1 || tp.Name.Parts[0] != (lex.Ident{Name: "transform", Span: loc.InvalidSpan()}) || tp.Name.Span != loc.InvalidSpan() || tp.Span() != loc.InvalidSpan() || tp.Modifiers != nil || tp.ArrayBounds != nil || tp.SetOf || tp.PercentType || nodeText(t, tp) != `"transform"` {
-			t.Fatalf("synthetic transform type = %#v", node)
-		}
-	}
 	for _, form := range []struct {
 		name, sql string
 		function  bool
@@ -12623,7 +13705,7 @@ func TestCastTransformConversionConstructionAlignment(t *testing.T) {
 						}
 					}
 				}
-				assertUnsupported(t, n)
+				restoreString(t, n)
 				assertIdentity(t, n)
 			})
 		}
@@ -12648,7 +13730,7 @@ func TestCastTransformConversionConstructionAlignment(t *testing.T) {
 			if n.Replace != tc.replace || n.Lang != tc.decoded {
 				t.Fatalf("transform fields = %#v", n)
 			}
-			assertTransformType(t, n.TypeName)
+			assertType(t, sql, n.TypeName, writtenType)
 			for i, node := range []*ast.ObjectWithArgs{n.Fromsql, n.Tosql} {
 				want := []*functionCase{tc.from, tc.to}[i]
 				if want == nil {
@@ -12667,7 +13749,7 @@ func TestCastTransformConversionConstructionAlignment(t *testing.T) {
 					t.Fatal("transform signatures share an occurrence")
 				}
 			}
-			assertUnsupported(t, n)
+			restoreString(t, n)
 			assertIdentity(t, n)
 		})
 	}
@@ -12706,7 +13788,7 @@ func TestCastTransformConversionConstructionAlignment(t *testing.T) {
 			stmt, _ := parse(t, tc.body)
 			n := stmt.(*ast.DropStmt)
 			assertDrop(t, n, tc.kind, tc.missing, tc.behavior, tc.names)
-			assertUnsupported(t, n)
+			restoreString(t, n)
 			assertIdentity(t, n)
 		})
 	}
@@ -12745,7 +13827,7 @@ func TestCastTransformConversionConstructionAlignment(t *testing.T) {
 			if n.ConversionName == n.FuncName || n.ConversionName.Items[0] == n.FuncName.Items[0] || n.ConversionName.Span() == n.FuncName.Span() {
 				t.Fatal("conversion names share an occurrence")
 			}
-			assertUnsupported(t, n)
+			restoreString(t, n)
 			assertIdentity(t, n)
 		})
 	}
@@ -12799,7 +13881,7 @@ func TestCastTransformConversionConstructionAlignment(t *testing.T) {
 			t.Fatal("transform Visitor lost concrete root, child writeback or flags")
 		}
 		assertSpan(t, sql, n, strings.TrimPrefix(sql, "/*é*/ "))
-		assertTransformType(t, oldType)
+		assertType(t, sql, oldType, writtenType)
 		assertFunction(t, sql, oldFrom, typed)
 		assertFunction(t, sql, oldTo, typed)
 	})
@@ -12932,7 +14014,7 @@ func TestCastTransformConversionConstructionAlignment(t *testing.T) {
 		if transform.TypeName != oldType || transform.Fromsql != oldFrom || transform.Tosql != nil || !transform.Replace || transform.Lang != `Lé"g` || conversion.ConversionName != oldConversion || conversion.FuncName != oldConversionFunc || oldConversion.Items[0] != oldConversionPart || oldConversionFunc.Items[0] != oldConversionFuncPart || !conversion.Def || conversion.ForEncodingName != "UTF8" || conversion.ToEncodingName != "LATIN1" || drop.Objects[0] != oldTargets[0] || drop.Objects[1] != oldTargets[1] {
 			t.Fatal("parser reuse changed retained transform/conversion/drop fields")
 		}
-		assertTransformType(t, oldType)
+		assertType(t, transformSQL, oldType, writtenType)
 		assertFunction(t, transformSQL, oldFrom, typed)
 		for _, list := range []*ast.List{oldConversion, oldConversionFunc} {
 			assertNameList(t, conversionSQL, list, conversionName, []string{"CaT", `"Sçh"`, `"C""é"`}, []string{"cat", "Sçh", `C"é`})
@@ -13032,16 +14114,16 @@ func TestTransactionConstructionAlignment(t *testing.T) {
 		name, body, isolation, restored string
 		readOnly, deferrable            *bool
 	}{
-		{"begin empty", "BEGIN", "", "START TRANSACTION", nil, nil},
-		{"begin work empty", "BEGIN WORK", "", "START TRANSACTION", nil, nil},
+		{"begin empty", "BEGIN", "", "BEGIN", nil, nil},
+		{"begin work empty", "BEGIN WORK", "", "BEGIN", nil, nil},
 		{"start empty", "START TRANSACTION", "", "START TRANSACTION", nil, nil},
-		{"begin all true", "BEGIN ISOLATION LEVEL SERIALIZABLE READ ONLY DEFERRABLE", "SERIALIZABLE", "START TRANSACTION ISOLATION LEVEL SERIALIZABLE READ ONLY DEFERRABLE", &on, &on},
+		{"begin all true", "BEGIN ISOLATION LEVEL SERIALIZABLE READ ONLY DEFERRABLE", "SERIALIZABLE", "BEGIN ISOLATION LEVEL SERIALIZABLE READ ONLY DEFERRABLE", &on, &on},
 		{"start uncommitted", "START TRANSACTION ISOLATION LEVEL READ UNCOMMITTED", "READ UNCOMMITTED", "START TRANSACTION ISOLATION LEVEL READ UNCOMMITTED", nil, nil},
-		{"begin all false", "BEGIN TRANSACTION ISOLATION LEVEL READ COMMITTED, READ WRITE, NOT DEFERRABLE", "READ COMMITTED", "START TRANSACTION ISOLATION LEVEL READ COMMITTED READ WRITE NOT DEFERRABLE", &off, &off},
+		{"begin all false", "BEGIN TRANSACTION ISOLATION LEVEL READ COMMITTED, READ WRITE, NOT DEFERRABLE", "READ COMMITTED", "BEGIN ISOLATION LEVEL READ COMMITTED READ WRITE NOT DEFERRABLE", &off, &off},
 		{"start repeatable", "START TRANSACTION ISOLATION LEVEL REPEATABLE READ", "REPEATABLE READ", "START TRANSACTION ISOLATION LEVEL REPEATABLE READ", nil, nil},
-		{"begin read only", "BEGIN READ ONLY", "", "START TRANSACTION READ ONLY", &on, nil},
+		{"begin read only", "BEGIN READ ONLY", "", "BEGIN READ ONLY", &on, nil},
 		{"start not deferrable", "START TRANSACTION NOT DEFERRABLE", "", "START TRANSACTION NOT DEFERRABLE", nil, &off},
-		{"begin duplicate overwrite", "BEGIN " + duplicates, "SERIALIZABLE", "START TRANSACTION ISOLATION LEVEL SERIALIZABLE READ WRITE NOT DEFERRABLE", &off, &off},
+		{"begin duplicate overwrite", "BEGIN " + duplicates, "SERIALIZABLE", "BEGIN ISOLATION LEVEL SERIALIZABLE READ WRITE NOT DEFERRABLE", &off, &off},
 		{"start duplicate overwrite", "START TRANSACTION " + duplicates, "SERIALIZABLE", "START TRANSACTION ISOLATION LEVEL SERIALIZABLE READ WRITE NOT DEFERRABLE", &off, &off},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -13090,9 +14172,9 @@ func TestTransactionConstructionAlignment(t *testing.T) {
 					t.Fatalf("prepared transaction = %#v", n)
 				}
 				assertSpan(t, sql, n, body)
-				var out strings.Builder
-				if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) || out.Len() != 0 {
-					t.Fatalf("prepared transaction Restore = %q / %v", out.String(), err)
+				want := command.sql + "'" + strings.ReplaceAll(literal.value, "'", "''") + "'"
+				if got := restoreString(t, n); got != want {
+					t.Fatalf("prepared transaction Restore = %q, want %q", got, want)
 				}
 				replacement := *n
 				replacement.Gid = "later"
@@ -13112,7 +14194,7 @@ func TestTransactionConstructionAlignment(t *testing.T) {
 		{"release explicit savepoint", `RELEASE SAVEPOINT "Sá""ve"`, "release", `Sá"ve`, `RELEASE SAVEPOINT "Sá""ve"`},
 		{"release short savepoint", `RELEASE MiXeD`, "release", "mixed", `RELEASE SAVEPOINT "mixed"`},
 		{"savepoint keyword as release name", `RELEASE SAVEPOINT`, "release", "savepoint", `RELEASE SAVEPOINT "savepoint"`},
-		{"rollback chain discarded", `ROLLBACK WORK AND CHAIN`, "rollback", "", `ROLLBACK`},
+		{"rollback chain", `ROLLBACK WORK AND CHAIN`, "rollback", "", `ROLLBACK AND CHAIN`},
 		{"abort no chain discarded", `ABORT TRANSACTION AND NO CHAIN`, "rollback", "", `ROLLBACK`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -13527,7 +14609,7 @@ func TestExplainConstructionAlignment(t *testing.T) {
 		}
 		assertSpan(t, sql, n, body)
 		assertSpan(t, sql, child, childSQL)
-		if got, want := restoreString(t, n), "EXPLAIN "+restoreString(t, child); got != want || n.Stmt != child {
+		if got, want := restoreString(t, n), `EXPLAIN CREATE TABLE "t" ("id" INTEGER)`; got != want || n.Stmt != child {
 			t.Fatalf("definition Restore = %q, want %q", got, want)
 		}
 	})
@@ -13761,7 +14843,7 @@ func TestObjectPrivilegeConstructionAlignment(t *testing.T) {
 	const named = `MiXeD, "Σ""é", MiXeD`
 	const namedRestore = `"mixed", "Σ""é", "mixed"`
 	const signatures = `"Σ"."F""é"(integer, text), empty(), plain, "Σ"."Bare"`
-	const signaturesRestore = `"Σ"."F""é"("int4", "text"), "empty"(), "plain", "Σ"."Bare"`
+	const signaturesRestore = `"Σ"."F""é"(INTEGER, "text"), "empty"(), "plain", "Σ"."Bare"`
 	qualifiedNames := [][]string{{"cat", "Sçh", `T"é`}, {"plain"}, {"plain"}}
 	namedNames := [][]string{{"mixed"}, {`Σ"é`}, {"mixed"}}
 	signatureNames := [][]string{{"Σ", `F"é`}, {"empty"}, {"plain"}, {"Σ", "Bare"}}
@@ -13911,7 +14993,7 @@ func TestObjectPrivilegeConstructionAlignment(t *testing.T) {
 		{name: "privilege 03 alter system", privileges: "ALTER SYSTEM", restored: "ALTER SYSTEM", privs: []privilegeWant{{name: "alter system"}}},
 		{name: "privilege 04 decoded identifier columns", privileges: `"UpDaTe" ("Cé", c)`, restored: `UPDATE ("Cé","c")`, privs: []privilegeWant{{name: "UpDaTe", enum: 16, cols: []string{"Cé", "c"}}}},
 		{name: "all privileges without columns", privileges: "ALL PRIVILEGES", restored: "ALL", privs: []privilegeWant{{name: "all", enum: 2097152}}},
-		{name: "explicit ordered duplicate privileges", privileges: `SELECT, INSERT (a), SELECT (b), execute`, restored: `SELECT, INSERT ("a"), SELECT ("b"), EXECUTE`, privs: []privilegeWant{{name: "select", enum: 4}, {name: "insert", enum: 8, cols: []string{"a"}}, {name: "select", enum: 4, cols: []string{"b"}}, {name: "execute"}}},
+		{name: "explicit ordered duplicate privileges", privileges: `SELECT, INSERT (a), SELECT (b), execute`, restored: `SELECT, INSERT ("a"), SELECT ("b"), EXECUTE`, privs: []privilegeWant{{name: "select", enum: 4}, {name: "insert", enum: 8, cols: []string{"a"}}, {name: "select", enum: 4, cols: []string{"b"}}, {name: "execute", enum: 32768}}},
 		{name: "quoted unsupported privilege preserves restore error", privileges: `"Odd"`, privs: []privilegeWant{{name: "Odd"}}, restoreError: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -14642,7 +15724,11 @@ func TestRoleIdentityLifecycleConstructionAlignment(t *testing.T) {
 			}
 			assertSpan(t, sql, n, tc.body)
 			assertVisits(t, n, []ast.Node{n})
-			assertRestore(t, n, "", true)
+			if tc.old == "" {
+				assertRestore(t, n, "", true)
+			} else {
+				restoreString(t, n)
+			}
 		})
 	}
 	const membership = `ADMIN MiXeD, "R""é", MiXeD ROLE CURRENT_ROLE, CURRENT_USER IN ROLE SESSION_USER, public IN GROUP "public", "CURRENT_USER"`
@@ -14748,7 +15834,7 @@ func TestRoleIdentityLifecycleConstructionAlignment(t *testing.T) {
 			}
 			assertVisits(t, stmt, children)
 			if tc.group {
-				assertRestore(t, stmt, "", true)
+				restoreString(t, stmt)
 			} else {
 				want := `CREATE USER "mixed"`
 				if tc.role {
@@ -14849,7 +15935,9 @@ func TestRoleIdentityLifecycleConstructionAlignment(t *testing.T) {
 				children = append(children, list.Items[i])
 			}
 			assertVisits(t, n, children)
-			assertRestore(t, n, "", true)
+			if got := restoreString(t, n); got != "ALTER GROUP "+tc.target+" "+tc.verb+` USER "mixed", "R""é", "mixed"` {
+				t.Fatalf("ALTER GROUP Restore = %q", got)
+			}
 		})
 	}
 	for _, tc := range []struct{ name, body string }{
@@ -15009,8 +16097,10 @@ func TestRoleIdentityLifecycleConstructionAlignment(t *testing.T) {
 					keyword = "CREATE ROLE "
 				}
 				assertRestore(t, stmt, keyword+`"rewritten" SYSID 9 ADMIN "member", "b"`, false)
+			} else if _, ok := stmt.(*ast.CreateRoleStmt); ok {
+				assertRestore(t, stmt, `CREATE GROUP "g" SYSID 9 ADMIN "member", "b"`, false)
 			} else {
-				assertRestore(t, stmt, "", true)
+				assertRestore(t, stmt, `ALTER GROUP "rewritten" ADD USER "member", "b"`, false)
 			}
 		})
 	}
@@ -15416,9 +16506,13 @@ func TestConfigurationScopeConstructionAlignment(t *testing.T) {
 						t.Fatalf("Visitor pointer %d = %T, want %T", i, entered[i], wantOrder[i])
 					}
 				}
-				var out strings.Builder
-				if err := stmt.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) || out.Len() != 0 {
-					t.Fatalf("wrapper Restore = %q/%v", out.String(), err)
+				if form.system {
+					var out strings.Builder
+					if err := stmt.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) || out.Len() != 0 {
+						t.Fatalf("wrapper Restore = %q/%v", out.String(), err)
+					}
+				} else if got, want := restoreString(t, stmt), strings.Replace(form.prefix, "ALTER USER ", "ALTER ROLE ", 1)+tc.restored; got != want {
+					t.Fatalf("wrapper Restore = %q, want %q", got, want)
 				}
 				if restored := restoreString(t, set); restored != tc.restored {
 					t.Fatalf("child Restore = %q, want %q", restored, tc.restored)
@@ -16380,7 +17474,11 @@ func TestPreparedStatementConstructionAlignment(t *testing.T) {
 							t.Fatalf("parameter %d shares an occurrence or dialect metadata", i)
 						}
 					}
-					canonicalTypes = append(canonicalTypes, `"`+tc.typeNames[i]+`"`)
+					if tc.typeNames[i] == "int4" {
+						canonicalTypes = append(canonicalTypes, "INTEGER")
+					} else {
+						canonicalTypes = append(canonicalTypes, `"`+tc.typeNames[i]+`"`)
+					}
 					wantOrder = append(wantOrder, param)
 				}
 				if len(canonicalTypes) != 0 {
@@ -16504,7 +17602,7 @@ func TestPreparedStatementConstructionAlignment(t *testing.T) {
 				return node, true
 			}
 		}})
-		if !ok || got != n || len(entered) < 4 || entered[0] != n || entered[1] != oldParam || entered[2] != n.Params[1] || entered[3] != oldStmt || n.Params[0] != donor.Params[0] || storage[0] != donor.Params[0] || n.Stmt != donor.Stmt || n.Span() != span || n.Text() != text || oldParam == n.Params[0] || reflect.TypeOf(oldStmt) != reflect.TypeOf(&ast.SelectStmt{}) || restoreString(t, n) != `PREPARE "p" ("int8", "text") AS DELETE FROM "t"` {
+		if !ok || got != n || len(entered) < 4 || entered[0] != n || entered[1] != oldParam || entered[2] != n.Params[1] || entered[3] != oldStmt || n.Params[0] != donor.Params[0] || storage[0] != donor.Params[0] || n.Stmt != donor.Stmt || n.Span() != span || n.Text() != text || oldParam == n.Params[0] || reflect.TypeOf(oldStmt) != reflect.TypeOf(&ast.SelectStmt{}) || restoreString(t, n) != `PREPARE "p" (BIGINT, "text") AS DELETE FROM "t"` {
 			t.Fatal("typed parameter or broad StmtNode writeback changed ownership/order")
 		}
 	})
@@ -16643,7 +17741,7 @@ func TestPreparedStatementConstructionAlignment(t *testing.T) {
 				t.Fatal(err)
 			}
 			recovered := fresh.(*ast.DeallocateStmt)
-			if !recovered.All || recovered.Name != (lex.Ident{}) || !reflect.DeepEqual(*prepare, prepareBefore) || !reflect.DeepEqual(*execute, executeBefore) || prepare.Params[0] != param || prepare.Stmt != query || execute.Args[0] != arg || param.Span() != paramSpan || query.Span() != querySpan || arg.Span() != argSpan || restoreString(t, prepare) != `PREPARE "Ré" ("int4") AS SELECT 1` || restoreString(t, execute) != `EXECUTE "Ré" (1, 'é')` {
+			if !recovered.All || recovered.Name != (lex.Ident{}) || !reflect.DeepEqual(*prepare, prepareBefore) || !reflect.DeepEqual(*execute, executeBefore) || prepare.Params[0] != param || prepare.Stmt != query || execute.Args[0] != arg || param.Span() != paramSpan || query.Span() != querySpan || arg.Span() != argSpan || restoreString(t, prepare) != `PREPARE "Ré" (INTEGER) AS SELECT 1` || restoreString(t, execute) != `EXECUTE "Ré" (1, 'é')` {
 				t.Fatal("success/failure/success reuse changed retained native fields or children")
 			}
 		}
@@ -16708,8 +17806,8 @@ func TestTableMaintenanceConstructionAlignment(t *testing.T) {
 	}{
 		{name: "truncate default", body: "TRUNCATE a", behavior: "RESTRICT", tables: []string{"a"}, restored: `TRUNCATE TABLE "a" RESTRICT`},
 		{name: "truncate continue identity loss", body: "TRUNCATE TABLE a CONTINUE IDENTITY RESTRICT", behavior: "RESTRICT", tables: []string{"a"}, restored: `TRUNCATE TABLE "a" RESTRICT`},
-		{name: "truncate restart duplicates", body: "TRUNCATE ONLY a, a RESTART IDENTITY CASCADE", behavior: "CASCADE", only: true, tables: []string{"a", "a"}, restored: `TRUNCATE TABLE ONLY "a", "a" CASCADE`},
-		{name: "truncate later only loss", body: "TRUNCATE a, ONLY b", behavior: "RESTRICT", tables: []string{"a", "b"}, restored: `TRUNCATE TABLE "a", "b" RESTRICT`},
+		{name: "truncate restart duplicates", body: "TRUNCATE ONLY a, a RESTART IDENTITY CASCADE", behavior: "CASCADE", only: true, tables: []string{"a", "a"}, restored: `TRUNCATE TABLE ONLY "a", "a" RESTART IDENTITY CASCADE`},
+		{name: "truncate later only", body: "TRUNCATE a, ONLY b", behavior: "RESTRICT", tables: []string{"a", "b"}, restored: `TRUNCATE TABLE "a", ONLY "b" RESTRICT`},
 		{name: "truncate star loss", body: "TRUNCATE a *", behavior: "RESTRICT", tables: []string{"a"}, restored: `TRUNCATE TABLE "a" RESTRICT`},
 		{name: "truncate quoted target", body: `TRUNCATE "库"."表"`, behavior: "RESTRICT", tables: []string{`"库"."表"`}, restored: `TRUNCATE TABLE "库"."表" RESTRICT`},
 		{name: "truncate only parentheses", body: "TRUNCATE ONLY (a)", behavior: "RESTRICT", only: true, tables: []string{"a"}, restored: `TRUNCATE TABLE ONLY "a" RESTRICT`},
@@ -16725,6 +17823,10 @@ func TestTableMaintenanceConstructionAlignment(t *testing.T) {
 				after = int(table.Span().End)
 			}
 			want := &ast.TruncateTableStmt{Table: tables[0], Tables: tables, Only: tc.only, Behavior: tc.behavior}
+			want.RestartIdentity = strings.Contains(tc.body, "RESTART IDENTITY")
+			if strings.Contains(tc.body, ", ONLY b") {
+				want.LaterOnly = []bool{false, true}
+			}
 			want.SetSpan(n.Span())
 			want.SetText(sql)
 			checkRoot(t, sql, tc.body, n)
@@ -16769,7 +17871,7 @@ func TestTableMaintenanceConstructionAlignment(t *testing.T) {
 			second := &ast.TableSource{BaseTableSource: pkast.BaseTableSource{Source: secondName, Alias: lex.Ident{Span: loc.InvalidSpan()}}}
 			second.SetSpan(secondName.Span())
 			list := &ast.List{Items: []ast.Node{first, second}}
-			list.SetSpan(first.Span())
+			list.SetSpan(loc.Cover(first.Span(), second.Span()))
 			want := &ast.LockStmt{Relations: list, Mode: tc.mode, Nowait: tc.nowait}
 			want.SetSpan(n.Span())
 			want.SetText(sql)
@@ -16779,10 +17881,12 @@ func TestTableMaintenanceConstructionAlignment(t *testing.T) {
 			}
 			a, b := n.Relations.Items[0].(*ast.TableSource), n.Relations.Items[1].(*ast.TableSource)
 			observe(t, n, []ast.Node{n, n.Relations, a, a.Source, b, b.Source})
-			var out strings.Builder
-			err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out))
-			if !errors.Is(err, ast.ErrUnsupportedRestore) || err.Error() != "SQL restoration is unsupported for *ast.LockStmt" || out.Len() != 0 {
-				t.Fatalf("lock Restore = %q / %v", out.String(), err)
+			wantSQL := strings.Replace(body, "ONLY a, a", `ONLY "a", "a"`, 1)
+			if tc.modeSQL == "" {
+				wantSQL += " IN ACCESS EXCLUSIVE MODE"
+			}
+			if got := restoreString(t, n); got != wantSQL {
+				t.Fatalf("lock Restore = %q, want %q", got, wantSQL)
 			}
 		})
 	}
@@ -16831,10 +17935,10 @@ func TestTableMaintenanceConstructionAlignment(t *testing.T) {
 		name, body, kind, object, restored string
 		concurrently, verbose              bool
 	}{
-		{name: "reindex0 index", body: "REINDEX INDEX app.ix", kind: "INDEX", object: "app.ix", restored: `REINDEX INDEX "app.ix"`},
-		{name: "reindex0 table options", body: "REINDEX (verbose false, verbose true) TABLE CONCURRENTLY app.t", kind: "TABLE", object: "app.t", concurrently: true, verbose: true, restored: `REINDEX (VERBOSE) TABLE CONCURRENTLY "app.t"`},
+		{name: "reindex0 index", body: "REINDEX INDEX app.ix", kind: "INDEX", object: "app.ix", restored: `REINDEX INDEX "app"."ix"`},
+		{name: "reindex0 table options", body: "REINDEX (verbose false, verbose true) TABLE CONCURRENTLY app.t", kind: "TABLE", object: "app.t", concurrently: true, verbose: true, restored: `REINDEX (VERBOSE FALSE, VERBOSE TRUE) TABLE CONCURRENTLY "app"."t"`},
 		{name: "reindex1 schema", body: `REINDEX SCHEMA "模式"`, kind: "SCHEMA", object: "模式", restored: `REINDEX SCHEMA "模式"`},
-		{name: "reindex1 schema concurrently", body: "REINDEX (other 1) SCHEMA CONCURRENTLY app", kind: "SCHEMA", object: "app", concurrently: true, restored: `REINDEX SCHEMA CONCURRENTLY "app"`},
+		{name: "reindex1 schema concurrently", body: "REINDEX (other 1) SCHEMA CONCURRENTLY app", kind: "SCHEMA", object: "app", concurrently: true, restored: `REINDEX ("other" 1) SCHEMA CONCURRENTLY "app"`},
 		{name: "reindex2 system no name", body: "REINDEX SYSTEM", kind: "SYSTEM", restored: "REINDEX SYSTEM"},
 		{name: "reindex2 database no name", body: "REINDEX DATABASE CONCURRENTLY", kind: "DATABASE", concurrently: true, restored: "REINDEX DATABASE CONCURRENTLY"},
 		{name: "reindex2 system named", body: "REINDEX (verbose) SYSTEM db", kind: "SYSTEM", object: "db", verbose: true, restored: `REINDEX (VERBOSE) SYSTEM "db"`},
@@ -16843,14 +17947,24 @@ func TestTableMaintenanceConstructionAlignment(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			sql := prefix + tc.body
 			n := mustParseOne(t, sql).(*ast.ReindexStmt)
-			want := &ast.ReindexStmt{ObjectType: tc.kind, Name: tc.object, Concurrently: tc.concurrently, Verbose: tc.verbose}
-			want.SetSpan(n.Span())
-			want.SetText(sql)
 			checkRoot(t, sql, tc.body, n)
-			if !reflect.DeepEqual(n, want) || restoreString(t, n) != tc.restored {
-				t.Fatalf("reindex = %#v, want %#v / %q", n, want, tc.restored)
+			if n.ObjectType != tc.kind || n.Name != tc.object || n.Concurrently != tc.concurrently || n.Verbose != tc.verbose || restoreString(t, n) != tc.restored {
+				t.Fatalf("reindex = %#v / %q, want %q", n, restoreString(t, n), tc.restored)
 			}
-			observe(t, n, []ast.Node{n})
+			order := []ast.Node{n}
+			if n.Options != nil {
+				order = append(order, n.Options)
+				for _, option := range n.Options.Items {
+					order = append(order, option)
+					if arg := option.(*ast.DefElem).Arg; arg != nil {
+						order = append(order, arg)
+					}
+				}
+			}
+			if n.Relation != nil {
+				order = append(order, n.Relation)
+			}
+			observe(t, n, order)
 		})
 	}
 	for _, tc := range []struct {
@@ -17143,11 +18257,11 @@ func TestCommentSecurityLabelConstructionAlignment(t *testing.T) {
 		{name: "comment2 schema", target: `SCHEMA "模式"`, kind: "schema", object: []string{"模式"}, restoredTarget: `SCHEMA "模式"`},
 		{name: "comment3 type", target: "TYPE app.widget", kind: "type", object: []string{"app", "widget"}, restoredTarget: `TYPE "app"."widget"`},
 		{name: "comment4 domain", target: "DOMAIN app.d", kind: "domain", object: []string{"app", "d"}, restoredTarget: `DOMAIN "app"."d"`},
-		{name: "comment5 aggregate", target: "AGGREGATE app.agg(int)", kind: "aggregate", object: []string{"app", "agg"}, suffix: `("int4")`, restoredTarget: `AGGREGATE "app"."agg"("int4")`},
-		{name: "comment6 function", target: "FUNCTION app.f(int, text)", kind: "function", object: []string{"app", "f"}, suffix: `("int4", "text")`, restoredTarget: `FUNCTION "app"."f"("int4", "text")`},
+		{name: "comment5 aggregate", target: "AGGREGATE app.agg(int)", kind: "aggregate", object: []string{"app", "agg"}, suffix: `(INTEGER)`, restoredTarget: `AGGREGATE "app"."agg"(INTEGER)`},
+		{name: "comment6 function", target: "FUNCTION app.f(int, text)", kind: "function", object: []string{"app", "f"}, suffix: `(INTEGER, "text")`, restoredTarget: `FUNCTION "app"."f"(INTEGER, "text")`},
 		{name: "comment7 procedure", target: "PROCEDURE app.p(text)", kind: "procedure", object: []string{"app", "p"}, suffix: `("text")`, restoredTarget: `PROCEDURE "app"."p"("text")`},
 		{name: "comment8 routine", target: "ROUTINE app.r()", kind: "routine", object: []string{"app", "r"}, suffix: "()", restoredTarget: `ROUTINE "app"."r"()`},
-		{name: "comment9 operator", target: "OPERATOR app.+(int, int)", kind: "operator", object: []string{"app", "+"}, suffix: `("int4", "int4")`, restoredTarget: `OPERATOR "app".+("int4", "int4")`},
+		{name: "comment9 operator", target: "OPERATOR app.+(int, int)", kind: "operator", object: []string{"app", "+"}, suffix: `(INTEGER, INTEGER)`, restoredTarget: `OPERATOR "app".+(INTEGER, INTEGER)`},
 		{name: "comment10 table constraint", target: "CONSTRAINT ck ON app.t", kind: "tabconstraint", object: []string{"ck"}, parent: []string{"app", "t"}, restoredTarget: `CONSTRAINT "ck" ON "app"."t"`},
 		{name: "comment11 domain constraint", target: "CONSTRAINT ck ON DOMAIN app.d", kind: "domconstraint", object: []string{"ck"}, parent: []string{"app", "d"}, restoredTarget: `CONSTRAINT "ck" ON DOMAIN "app"."d"`},
 		{name: "comment12 policy", target: "POLICY pol ON app.t", kind: "policy", object: []string{"pol"}, parent: []string{"app", "t"}, restoredTarget: `POLICY "pol" ON "app"."t"`},
@@ -17162,7 +18276,7 @@ func TestCommentSecurityLabelConstructionAlignment(t *testing.T) {
 		{name: "quoted escaped name", target: `TABLE "a""b"."表"`, kind: "table", object: []string{`a"b`, "表"}, restoredTarget: `TABLE "a""b"."表"`},
 		{name: "function unspecified", target: "FUNCTION app.f", kind: "function", object: []string{"app", "f"}, restoredTarget: `FUNCTION "app"."f"`},
 		{name: "aggregate star", target: "AGGREGATE app.agg(*)", kind: "aggregate", object: []string{"app", "agg"}, suffix: "(*)", restoredTarget: `AGGREGATE "app"."agg"(*)`},
-		{name: "operator unary none", target: "OPERATOR +(NONE, int)", kind: "operator", object: []string{"+"}, suffix: `(NONE, "int4")`, restoredTarget: `OPERATOR +(NONE, "int4")`},
+		{name: "operator unary none", target: "OPERATOR +(NONE, int)", kind: "operator", object: []string{"+"}, suffix: `(NONE, INTEGER)`, restoredTarget: `OPERATOR +(NONE, INTEGER)`},
 		{name: "large float spelling", target: "LARGE OBJECT -1.25", kind: "large object", object: []string{"-1.25"}, restoredTarget: "LARGE OBJECT -1.25"},
 	} {
 		texts := []struct {
@@ -17408,10 +18522,10 @@ func TestCursorConstructionAlignment(t *testing.T) {
 		{name: "declare no scroll", options: " NO SCROLL", noScroll: true, restoredOptions: " NO SCROLL"},
 		{name: "declare hold", hold: " WITH HOLD", held: true, restoredHold: " WITH HOLD"},
 		{name: "declare without hold", hold: " WITHOUT HOLD"},
-		{name: "declare contradictory scroll", options: " SCROLL NO SCROLL BINARY ASENSITIVE INSENSITIVE", hold: " WITH HOLD", binary: true, scroll: true, noScroll: true, held: true, restoredOptions: " BINARY SCROLL NO SCROLL", restoredHold: " WITH HOLD"},
-		{name: "declare insensitive loss", options: " INSENSITIVE"},
+		{name: "declare contradictory scroll", options: " SCROLL NO SCROLL BINARY ASENSITIVE INSENSITIVE", hold: " WITH HOLD", binary: true, scroll: true, noScroll: true, held: true, restoredOptions: " BINARY ASENSITIVE INSENSITIVE SCROLL NO SCROLL", restoredHold: " WITH HOLD"},
+		{name: "declare insensitive", options: " INSENSITIVE", restoredOptions: " INSENSITIVE"},
 		{name: "declare repeated binary", options: " BINARY BINARY", binary: true, restoredOptions: " BINARY"},
-		{name: "declare option order", options: " ASENSITIVE NO SCROLL BINARY", binary: true, noScroll: true, restoredOptions: " BINARY NO SCROLL"},
+		{name: "declare option order", options: " ASENSITIVE NO SCROLL BINARY", binary: true, noScroll: true, restoredOptions: " BINARY ASENSITIVE NO SCROLL"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			body := `DECLARE "游"` + tc.options + " CURSOR" + tc.hold + " FOR SELECT *"
@@ -17431,6 +18545,8 @@ func TestCursorConstructionAlignment(t *testing.T) {
 			wantQuery.Fields = fields
 			wantQuery.SetSpan(spanOf(sql, "SELECT *"))
 			want := &ast.DeclareCursorStmt{Name: "游", Binary: tc.binary, Scroll: tc.scroll, NoScroll: tc.noScroll, Hold: tc.held, Select: wantQuery}
+			want.Asensitive = strings.Contains(tc.options, " ASENSITIVE")
+			want.Insensitive = strings.Contains(tc.options, " INSENSITIVE")
 			want.SetSpan(n.Span())
 			want.SetText(sql)
 			checkRoot(t, sql, body, n)
@@ -18367,14 +19483,6 @@ func TestRowSecurityConstructionAlignment(t *testing.T) {
 			}
 		}
 	}
-	unsupported := func(t *testing.T, node ast.Node, message string) {
-		t.Helper()
-		var out strings.Builder
-		err := node.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out))
-		if !errors.Is(err, ast.ErrUnsupportedRestore) || err.Error() != message || out.Len() != 0 {
-			t.Fatalf("Restore = %q/%v", out.String(), err)
-		}
-	}
 	for _, mode := range []string{"ENABLE", "DISABLE", "FORCE", "NO FORCE"} {
 		t.Run("row security "+mode, func(t *testing.T) {
 			command := mode + " ROW LEVEL SECURITY"
@@ -18505,11 +19613,7 @@ func TestRowSecurityConstructionAlignment(t *testing.T) {
 				}
 			}
 			checkVisitor(t, n, order)
-			message := "SQL restoration is unsupported for *ast.CreatePolicyStmt"
-			if tc.alter {
-				message = "SQL restoration is unsupported for *ast.AlterPolicyStmt"
-			}
-			unsupported(t, n, message)
+			restoreString(t, n)
 			fresh := mustParseOne(t, sql)
 			if fresh == n {
 				t.Fatal("policy root reused")
@@ -18540,7 +19644,9 @@ func TestRowSecurityConstructionAlignment(t *testing.T) {
 			t.Fatalf("policy rename = %#v", n)
 		}
 		checkVisitor(t, n, []ast.Node{n, n.Relation})
-		unsupported(t, n, "SQL restoration is unsupported for *ast.RenameStmt")
+		if got := restoreString(t, n); got != `ALTER POLICY "Pé" ON "Sé"."t" RENAME TO "Né"` {
+			t.Fatalf("policy rename Restore = %q", got)
+		}
 		old, replacement := n.Relation, &ast.TableName{}
 		if _, ok := n.Accept(&projectionVisitor{enter: func(node ast.Node) (ast.Node, bool) {
 			if node == old {
@@ -18758,12 +19864,9 @@ func TestPublicationConstructionAlignment(t *testing.T) {
 		{name: "create all tables", body: `CREATE PUBLICATION "Pé" FOR ALL TABLES WITH (x = 'é', x = 'é')`, all: true, options: true},
 		{name: "explicit TABLE no where", body: `CREATE PUBLICATION "Pé" FOR TABLE "Sé".t`, objects: []objectCase{{raw: `TABLE "Sé".t`, kind: ast.PUBLICATIONOBJ_TABLE, table: true}}},
 		{name: "explicit TABLE columns and where", body: `CREATE PUBLICATION "Pé" FOR TABLE "Sé".t (a, a) WHERE (true)`, objects: []objectCase{{raw: `TABLE "Sé".t (a, a) WHERE (true)`, kind: ast.PUBLICATIONOBJ_TABLE, table: true, columns: true, where: "true"}}},
-		{name: "continuation table no where", body: `CREATE PUBLICATION "Pé" FOR "Sé".t`, objects: []objectCase{{raw: `"Sé".t`, kind: ast.PUBLICATIONOBJ_CONTINUATION, table: true}}},
-		{name: "continuation columns and multibyte where", body: `CREATE PUBLICATION "Pé" FOR "Sé".t (a, a) WHERE ('é')`, objects: []objectCase{{raw: `"Sé".t (a, a) WHERE ('é')`, kind: ast.PUBLICATIONOBJ_CONTINUATION, table: true, columns: true, where: "'é'"}}},
 		{name: "named schema", body: `CREATE PUBLICATION "Pé" FOR TABLES IN SCHEMA "Sé"`, objects: []objectCase{{raw: `TABLES IN SCHEMA "Sé"`, kind: ast.PUBLICATIONOBJ_TABLES_IN_SCHEMA, name: "Sé"}}},
 		{name: "current schema", body: `CREATE PUBLICATION "Pé" FOR TABLES IN SCHEMA CURRENT_SCHEMA`, objects: []objectCase{{raw: "TABLES IN SCHEMA CURRENT_SCHEMA", kind: ast.PUBLICATIONOBJ_TABLES_IN_CUR_SCHEMA}}},
-		{name: "current schema continuation", body: `CREATE PUBLICATION "Pé" FOR CURRENT_SCHEMA`, objects: []objectCase{{raw: "CURRENT_SCHEMA", kind: ast.PUBLICATIONOBJ_CONTINUATION}}},
-		{name: "mixed objects with options", body: `CREATE PUBLICATION "Pé" FOR TABLE "Sé".t, CURRENT_SCHEMA, TABLES IN SCHEMA "Sé" WITH (x = 'é', x = 'é')`, options: true, objects: []objectCase{{raw: `TABLE "Sé".t`, kind: ast.PUBLICATIONOBJ_TABLE, table: true}, {raw: "CURRENT_SCHEMA", kind: ast.PUBLICATIONOBJ_CONTINUATION}, {raw: `TABLES IN SCHEMA "Sé"`, kind: ast.PUBLICATIONOBJ_TABLES_IN_SCHEMA, name: "Sé"}}},
+		{name: "mixed objects with options", body: `CREATE PUBLICATION "Pé" FOR TABLE "Sé".t, TABLES IN SCHEMA "Sé" WITH (x = 'é', x = 'é')`, options: true, objects: []objectCase{{raw: `TABLE "Sé".t`, kind: ast.PUBLICATIONOBJ_TABLE, table: true}, {raw: `TABLES IN SCHEMA "Sé"`, kind: ast.PUBLICATIONOBJ_TABLES_IN_SCHEMA, name: "Sé"}}},
 		{name: "alter options", body: `ALTER PUBLICATION "Pé" SET (x = 'é', x = 'é')`, alter: true, options: true},
 		{name: "alter add objects", body: `ALTER PUBLICATION "Pé" ADD TABLE "Sé".t`, alter: true, action: ast.DEFELEM_ADD, objects: []objectCase{{raw: `TABLE "Sé".t`, kind: ast.PUBLICATIONOBJ_TABLE, table: true}}},
 		{name: "alter set objects", body: `ALTER PUBLICATION "Pé" SET TABLE "Sé".t`, alter: true, action: ast.DEFELEM_SET, objects: []objectCase{{raw: `TABLE "Sé".t`, kind: ast.PUBLICATIONOBJ_TABLE, table: true}}},
@@ -18863,8 +19966,8 @@ func TestPublicationConstructionAlignment(t *testing.T) {
 							}
 							order = append(order, column)
 						}
-						if cols.Span() != cols.Items[0].Span() {
-							t.Fatal("columns list span widened")
+						if cols.Span() != loc.Cover(cols.Items[0].Span(), cols.Items[1].Span()) {
+							t.Fatal("columns list does not cover both source members")
 						}
 					}
 					checkVisitor(t, obj, order[objectOrderStart:])
@@ -18872,11 +19975,10 @@ func TestPublicationConstructionAlignment(t *testing.T) {
 				}
 			}
 			checkVisitor(t, n, order)
-			message := "SQL restoration is unsupported for *ast.CreatePublicationStmt"
-			if tc.alter {
-				message = "SQL restoration is unsupported for *ast.AlterPublicationStmt"
+			got := restoreString(t, n)
+			if next := restoreString(t, mustParseOne(t, got)); next != got {
+				t.Fatalf("unstable restore %q -> %q", got, next)
 			}
-			unsupported(t, n, message)
 			fresh := mustParseOne(t, sql)
 			var newOptions, newObjects *ast.List
 			if tc.alter {
@@ -18904,7 +20006,9 @@ func TestPublicationConstructionAlignment(t *testing.T) {
 			t.Fatalf("publication rename = %#v", n)
 		}
 		checkVisitor(t, n, []ast.Node{n, object})
-		unsupported(t, n, "SQL restoration is unsupported for *ast.RenameStmt")
+		if got := restoreString(t, n); got != body {
+			t.Fatalf("publication rename Restore = %q, want %q", got, body)
+		}
 		replacement := &ast.Integer{Ival: 7}
 		if _, ok := n.Accept(&projectionVisitor{enter: func(node ast.Node) (ast.Node, bool) { return node, false }, leave: func(node ast.Node) (ast.Node, bool) {
 			if node == object {
@@ -19188,11 +20292,9 @@ func TestSubscriptionConstructionAlignment(t *testing.T) {
 					t.Fatalf("Visitor pointer %d changed", i)
 				}
 			}
-			var out strings.Builder
-			err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out))
-			wantError := "SQL restoration is unsupported for *ast." + reflect.TypeOf(n).Elem().Name()
-			if !errors.Is(err, ast.ErrUnsupportedRestore) || err.Error() != wantError || out.Len() != 0 {
-				t.Fatalf("Restore = %q/%v", out.String(), err)
+			restored := restoreString(t, n)
+			if _, ok := n.(*ast.RenameStmt); ok && restored != tc.body {
+				t.Fatalf("subscription rename Restore = %q, want %q", restored, tc.body)
 			}
 		})
 	}
@@ -19291,6 +20393,10 @@ func TestSubscriptionConstructionAlignment(t *testing.T) {
 			return node, true
 		}}); !ok || def.Arg != newValue || !oldValue.(*ast.Boolean).Boolval {
 			t.Fatal("enabled Arg broad Node writeback narrowed")
+		}
+		var out strings.Builder
+		if err := enabled.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); err == nil {
+			t.Fatalf("restored non-boolean enabled argument as %q", out.String())
 		}
 	})
 	t.Run("exact diagnostics ownership and retained parser reuse", func(t *testing.T) {
@@ -19392,7 +20498,6 @@ func TestObjectOwnerConstructionAlignment(t *testing.T) {
 				t.Fatalf("owner fields = %#v/%#v", n, role)
 			}
 			order := []ast.Node{n}
-			visitorOK := true
 			switch tc.shape {
 			case "string":
 				object, ok := n.Object.(*ast.String)
@@ -19453,7 +20558,11 @@ func TestObjectOwnerConstructionAlignment(t *testing.T) {
 				if tc.shape == "star" {
 					name, nameSpan = "Σ", spanFor(sql, `"Σ"."Fé"`)
 				}
-				if part.Str != name || part.Span() != loc.InvalidSpan() || object.Objname.Span() != nameSpan {
+				partSpan := loc.InvalidSpan()
+				if tc.shape == "unary" {
+					partSpan = spanFor(sql, "+")
+				}
+				if part.Str != name || part.Span() != partSpan || object.Objname.Span() != nameSpan {
 					t.Fatalf("signature name = %#v/%v", part, object.Objname.Span())
 				}
 				order = append(order, object, object.Objname, part)
@@ -19482,23 +20591,16 @@ func TestObjectOwnerConstructionAlignment(t *testing.T) {
 					if !ok || arg.Type == nil || arg.Span() != loc.InvalidSpan() {
 						t.Fatalf("unary right type = %#v", object.Objargs.Items[1])
 					}
-					order = append(order, object.Objargs)
-					visitorOK = false
+					order = append(order, object.Objargs, arg, arg.Type)
 				default:
 					if object.Objargs != nil {
 						t.Fatalf("empty/unspecified args = %#v", object.Objargs)
 					}
 				}
 			}
-			if visitorOK {
-				order = append(order, role)
-			}
-			checkOrder(t, n, order, visitorOK)
-			var out strings.Builder
-			err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out))
-			if !errors.Is(err, ast.ErrUnsupportedRestore) || err.Error() != "SQL restoration is unsupported for *ast.AlterOwnerStmt" || out.Len() != 0 {
-				t.Fatalf("owner Restore = %q/%v", out.String(), err)
-			}
+			order = append(order, role)
+			checkOrder(t, n, order, true)
+			restoreString(t, n)
 			other := mustParseOne(t, sql).(*ast.AlterOwnerStmt)
 			if other == n || other.Object == n.Object || other.Newowner == role {
 				t.Fatal("independent owner parses share mutable nodes")
@@ -19709,32 +20811,30 @@ func TestDefaultPrivilegeConstructionAlignment(t *testing.T) {
 			}
 		}
 	}
-	checkUnsupported := func(t *testing.T, n *ast.AlterDefaultPrivilegesStmt) {
-		t.Helper()
-		var out strings.Builder
-		err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out))
-		if !errors.Is(err, ast.ErrUnsupportedRestore) || err.Error() != "SQL restoration is unsupported for *ast.AlterDefaultPrivilegesStmt" || out.Len() != 0 {
-			t.Fatalf("default privilege Restore = %q/%v", out.String(), err)
+	t.Run("schema usage", func(t *testing.T) {
+		n := mustParseOne(t, "ALTER DEFAULT PRIVILEGES GRANT USAGE ON SCHEMAS TO r").(*ast.AlterDefaultPrivilegesStmt)
+		if uint32(n.Action.Privs[0].Priv) != 1<<22 {
+			t.Fatalf("USAGE = %#v", n.Action.Privs[0])
 		}
-	}
-	for _, target := range []string{"TABLES", "FUNCTIONS", "ROUTINES", "SEQUENCES", "TYPES", "SCHEMAS"} {
+	})
+	for target, kind := range map[string]ast.ObjectTypeType{"TABLES": ast.ObjectTypeTable, "FUNCTIONS": ast.ObjectTypeFunction, "ROUTINES": ast.ObjectTypeFunction, "SEQUENCES": ast.ObjectTypeSequence, "TYPES": ast.ObjectTypeUserType, "SCHEMAS": ast.ObjectTypeSchema} {
 		t.Run("grant ALL target "+target, func(t *testing.T) {
 			body := "ALTER DEFAULT PRIVILEGES GRANT ALL ON " + target + " TO r"
 			sql := prefix + body
 			n := mustParseOne(t, sql).(*ast.AlterDefaultPrivilegesStmt)
 			a := n.Action
-			if n.Options != nil || n.Span() != spanFor(sql, body) || a == nil || a.Span() != spanFor(sql, "GRANT ALL ON "+target+" TO r") || a.IsGrant || a.GrantOption || a.WithGrant || a.Grantor != nil || a.Behavior != 0 || a.ObjectType != ast.ObjectTypeNone || a.Level != nil || a.Objects != nil || a.TargetNodes != nil || len(a.Privs) != 1 || len(a.Users) != 1 {
+			if n.Options != nil || n.Span() != spanFor(sql, body) || a == nil || a.Span() != spanFor(sql, "GRANT ALL ON "+target+" TO r") || !a.IsGrant || a.GrantOption || a.WithGrant || a.Grantor != nil || a.Behavior != 0 || a.ObjectType != kind || a.Level != nil || a.Objects != nil || a.TargetNodes != nil || len(a.Privs) != 1 || len(a.Users) != 1 {
 				t.Fatalf("default grant fields = %#v/%#v", n, a)
 			}
 			priv, user := a.Privs[0], a.Users[0]
 			if priv.Name != "all" || uint32(priv.Priv) != 1<<21 || priv.Cols != nil || priv.Span() != loc.InvalidSpan() || user.User == nil || user.User.Username != "r" || user.User.Hostname != "" || user.User.CurrentUser || user.User.AuthUsername != "" || user.User.AuthHostname != "" || user.AuthOpt != nil || !user.IsRole || user.Role == nil || user.Role.Rolename.Name != "r" || user.Role.Rolename.Quote != lex.QuoteUnquoted || user.Role.Rolename.Raw != "r" || user.Role.Location != 0 || user.Role.Span() != spanFor(sql, "r") {
 				t.Fatalf("grant privilege/grantee = %#v/%#v", priv, user)
 			}
-			if restoreNode(t, a) != `GRANT ALL ON  TO "r"` {
+			if restoreNode(t, a) != `GRANT ALL ON `+strings.TrimSuffix(strings.Replace(target, "ROUTINES", "FUNCTIONS", 1), "S")+`  TO "r"` {
 				t.Fatalf("lossy inner Restore = %q", restoreNode(t, a))
 			}
 			checkOrder(t, n, []ast.Node{n, a, priv, user.Role})
-			checkUnsupported(t, n)
+			restoreString(t, n)
 		})
 	}
 	for _, tc := range []struct {
@@ -19742,17 +20842,17 @@ func TestDefaultPrivilegeConstructionAlignment(t *testing.T) {
 		option                 bool
 		behavior               ast.DropBehavior
 	}{
-		{"grant option and grantor", "GRANT SELECT, SELECT ON TABLES TO r, r WITH GRANT OPTION GRANTED BY CURRENT_USER", `GRANT SELECT, SELECT ON  TO "r", "r" WITH GRANT OPTION GRANTED BY CURRENT_USER`, true, 0},
-		{"revoke default", "REVOKE SELECT, SELECT ON TABLES FROM r, r GRANTED BY CURRENT_USER", `GRANT SELECT, SELECT ON  TO "r", "r" GRANTED BY CURRENT_USER`, false, ast.DROP_RESTRICT},
-		{"revoke cascade", "REVOKE SELECT, SELECT ON TABLES FROM r, r GRANTED BY CURRENT_USER CASCADE", `GRANT SELECT, SELECT ON  TO "r", "r" GRANTED BY CURRENT_USER`, false, ast.DROP_CASCADE},
-		{"revoke grant option", "REVOKE GRANT OPTION FOR SELECT, SELECT ON TABLES FROM r, r GRANTED BY CURRENT_USER RESTRICT", `GRANT SELECT, SELECT ON  TO "r", "r" WITH GRANT OPTION GRANTED BY CURRENT_USER`, true, ast.DROP_RESTRICT},
+		{"grant option and grantor", "GRANT SELECT, SELECT ON TABLES TO r, r WITH GRANT OPTION GRANTED BY CURRENT_USER", `GRANT SELECT, SELECT ON TABLE  TO "r", "r" WITH GRANT OPTION GRANTED BY CURRENT_USER`, true, 0},
+		{"revoke default", "REVOKE SELECT, SELECT ON TABLES FROM r, r GRANTED BY CURRENT_USER", `GRANT SELECT, SELECT ON TABLE  TO "r", "r" GRANTED BY CURRENT_USER`, false, ast.DROP_RESTRICT},
+		{"revoke cascade", "REVOKE SELECT, SELECT ON TABLES FROM r, r GRANTED BY CURRENT_USER CASCADE", `GRANT SELECT, SELECT ON TABLE  TO "r", "r" GRANTED BY CURRENT_USER`, false, ast.DROP_CASCADE},
+		{"revoke grant option", "REVOKE GRANT OPTION FOR SELECT, SELECT ON TABLES FROM r, r GRANTED BY CURRENT_USER RESTRICT", `GRANT SELECT, SELECT ON TABLE  TO "r", "r" WITH GRANT OPTION GRANTED BY CURRENT_USER`, true, ast.DROP_RESTRICT},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			body := "ALTER DEFAULT PRIVILEGES " + tc.action
 			sql := prefix + body
 			n := mustParseOne(t, sql).(*ast.AlterDefaultPrivilegesStmt)
 			a := n.Action
-			if n.Options != nil || n.Span() != spanFor(sql, body) || a == nil || a.Span() != spanFor(sql, tc.action) || a.IsGrant || a.GrantOption != tc.option || a.WithGrant || a.Behavior != tc.behavior || a.ObjectType != ast.ObjectTypeNone || a.Level != nil || a.Objects != nil || a.TargetNodes != nil || len(a.Privs) != 2 || len(a.Users) != 2 || a.Privs[0] == a.Privs[1] || a.Users[0] == a.Users[1] || a.Users[0].User == a.Users[1].User || a.Users[0].Role == a.Users[1].Role {
+			if n.Options != nil || n.Span() != spanFor(sql, body) || a == nil || a.Span() != spanFor(sql, tc.action) || a.IsGrant != strings.HasPrefix(tc.action, "GRANT ") || a.GrantOption != tc.option || a.WithGrant || a.Behavior != tc.behavior || a.ObjectType != ast.ObjectTypeTable || a.Level != nil || a.Objects != nil || a.TargetNodes != nil || len(a.Privs) != 2 || len(a.Users) != 2 || a.Privs[0] == a.Privs[1] || a.Users[0] == a.Users[1] || a.Users[0].User == a.Users[1].User || a.Users[0].Role == a.Users[1].Role {
 				t.Fatalf("default action = %#v", a)
 			}
 			order := []ast.Node{n, a}
@@ -19776,7 +20876,7 @@ func TestDefaultPrivilegeConstructionAlignment(t *testing.T) {
 			if restoreNode(t, a) != tc.restored {
 				t.Fatalf("inner action Restore = %q", restoreNode(t, a))
 			}
-			checkUnsupported(t, n)
+			restoreString(t, n)
 		})
 	}
 	t.Run("ordered duplicate schema role and user options", func(t *testing.T) {
@@ -19844,7 +20944,7 @@ func TestDefaultPrivilegeConstructionAlignment(t *testing.T) {
 			t.Fatal("public grantee kind changed")
 		}
 		checkOrder(t, n, order)
-		checkUnsupported(t, n)
+		restoreString(t, n)
 	})
 	t.Run("Visitor writeback rejection and skip", func(t *testing.T) {
 		n := mustParseOne(t, "ALTER DEFAULT PRIVILEGES IN SCHEMA s GRANT SELECT ON TABLES TO r GRANTED BY CURRENT_USER").(*ast.AlterDefaultPrivilegesStmt)
@@ -20162,4 +21262,126 @@ func TestResourceGroupConstructionAlignment(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestOperatorNameConstructionAndReuse(t *testing.T) {
+	for _, tc := range []struct {
+		name, raw string
+		parts     []string
+	}{
+		{name: "unqualified", raw: "##", parts: []string{"##"}},
+		{name: "qualified", raw: "ns.##", parts: []string{"ns", "##"}},
+		{name: "quoted unicode", raw: `"模式"."a""b".ns.##`, parts: []string{"模式", `a"b`, "ns", "##"}},
+		{name: "builtin", raw: "ns.+", parts: []string{"ns", "+"}},
+		{name: "normalized", raw: "ns.!=", parts: []string{"ns", "<>"}},
+		{name: "separators", raw: `"模式" /*é*/ . ns . ##`, parts: []string{"模式", "ns", "##"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := pgparser.New()
+			sql := "/*é*/ CREATE OPERATOR " + tc.raw + " (leftarg = integer, rightarg = NONE)"
+			node, err := p.ParseOneStmt(sql)
+			if err != nil {
+				t.Fatal(err)
+			}
+			n := node.(*ast.DefineStmt)
+			name := n.Defnames
+			text := n.Text()
+			if n.Kind != ast.OBJECT_OPERATOR || n.Args != nil || len(name.Items) != len(tc.parts) {
+				t.Fatalf("operator fields = %#v", n)
+			}
+			for i, want := range tc.parts {
+				part, ok := name.Items[i].(*ast.String)
+				if !ok || part.Str != want {
+					t.Fatalf("part %d = %#v, want %q", i, name.Items[i], want)
+				}
+			}
+			t.Logf("operator-contract restore %q %q", tc.name, restoreString(t, n))
+			first := name.Items[0]
+			replacement := &ast.String{Str: "changed"}
+			replacement.SetSpan(first.Span())
+			_, ok := n.Accept(&projectionVisitor{
+				enter: func(node ast.Node) (ast.Node, bool) {
+					if node == first {
+						return replacement, false
+					}
+					return node, false
+				},
+				leave: func(node ast.Node) (ast.Node, bool) { return node, true },
+			})
+			if !ok || n.Defnames != name || name.Items[0] != replacement {
+				t.Fatal("operator Visitor lost writeback or list identity")
+			}
+			for _, bad := range []string{
+				"CREATE OPERATOR ns. (leftarg = integer)",
+				"CREATE OPERATOR ns..## (leftarg = integer)",
+				"SELECT 1 OPERATOR(ns.) 2", "SELECT OPERATOR(ns.ns.) 2",
+			} {
+				if got, err := p.ParseOneStmt(bad); err == nil || got != nil {
+					t.Fatalf("accepted operator suffix %q", bad)
+				} else {
+					t.Logf("operator-contract error %q %q", bad, err.Error())
+				}
+			}
+			if _, err := p.ParseOneStmt("SELECT $1"); err != nil {
+				t.Fatal(err)
+			}
+			if n.Defnames != name || name.Items[0] != replacement || n.Text() != text || n.Kind != ast.OBJECT_OPERATOR {
+				t.Fatal("parser reuse changed the retained operator")
+			}
+		})
+	}
+	t.Run("long qualifiers", func(t *testing.T) {
+		const count = 2048
+		raw := strings.Repeat("ns.", count) + "##"
+		n := mustParseOne(t, "CREATE OPERATOR "+raw+" (leftarg = integer)").(*ast.DefineStmt)
+		if len(n.Defnames.Items) != count+1 {
+			t.Fatalf("long operator has %d segments", len(n.Defnames.Items))
+		}
+		for i, part := range n.Defnames.Items {
+			want := "ns"
+			if i == count {
+				want = "##"
+			}
+			if part.(*ast.String).Str != want {
+				t.Fatalf("long segment %d = %#v", i, part)
+			}
+		}
+		restoreString(t, n)
+	})
+}
+
+func TestOperatorNameSourceSpans(t *testing.T) {
+	for _, tc := range []struct {
+		name, raw string
+		segments  []string
+	}{
+		{name: "unqualified", raw: "##", segments: []string{"##"}},
+		{name: "qualified", raw: "ns.##", segments: []string{"ns", "##"}},
+		{name: "unicode and escaped quotes", raw: `"模式"."a""b".ns.##`, segments: []string{`"模式"`, `"a""b"`, "ns", "##"}},
+		{name: "normalized token", raw: "ns.!=", segments: []string{"ns", "!="}},
+		{name: "comments and spaces", raw: `"模式" /*é*/ . ns . +`, segments: []string{`"模式"`, "ns", "+"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sql := "/*é*/ CREATE OPERATOR " + tc.raw + " (leftarg = integer)"
+			n := mustParseOne(t, sql).(*ast.DefineStmt)
+			list := n.Defnames
+			if raw, err := list.Span().Slice(sql); err != nil || raw != tc.raw {
+				t.Errorf("complete operator span = %q/%v, want %q", raw, err, tc.raw)
+			}
+			if len(list.Items) != len(tc.segments) {
+				t.Fatalf("operator segments = %d, want %d", len(list.Items), len(tc.segments))
+			}
+			previous := list.Span().Start
+			for i, item := range list.Items {
+				span := item.Span()
+				if raw, err := span.Slice(sql); err != nil || raw != tc.segments[i] {
+					t.Errorf("operator segment %d span = %q/%v, want %q", i, raw, err, tc.segments[i])
+				}
+				if span.Start < previous || span.End > list.Span().End {
+					t.Errorf("operator segment %d is outside its ordered parent", i)
+				}
+				previous = span.End
+			}
+		})
+	}
 }

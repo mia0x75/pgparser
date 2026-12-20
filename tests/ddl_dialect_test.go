@@ -2,13 +2,11 @@ package parser_test
 
 import (
 	"errors"
-	"strings"
 	"testing"
 
 	"github.com/mia0x75/parserkit/loc"
 
 	"github.com/mia0x75/pgparser/ast"
-	"github.com/mia0x75/pgparser/format"
 	"github.com/mia0x75/pgparser/parser"
 )
 
@@ -23,8 +21,8 @@ func TestCreateAsInlineBranches(t *testing.T) {
 	}{
 		{name: "select", sql: "CREATE TABLE t AS SELECT 1", persistence: 'p', query: true},
 		{name: "select if not exists", sql: "CREATE UNLOGGED TABLE IF NOT EXISTS t AS SELECT 1", ifNotExists: true, temporary: true, persistence: 'u', query: true},
-		{name: "execute", sql: "CREATE TEMPORARY TABLE t AS EXECUTE q(1)", temporary: true, persistence: 't', execute: "execute"},
-		{name: "execute if not exists", sql: "CREATE UNLOGGED TABLE IF NOT EXISTS t AS EXECUTE q(1)", ifNotExists: true, temporary: true, persistence: 'u', execute: "execute"},
+		{name: "execute", sql: "CREATE TEMPORARY TABLE t AS EXECUTE q(1)", temporary: true, persistence: 't', execute: "q"},
+		{name: "execute if not exists", sql: "CREATE UNLOGGED TABLE IF NOT EXISTS t AS EXECUTE q(1)", ifNotExists: true, temporary: true, persistence: 'u', execute: "q"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			stmt := mustParseOne(t, tc.sql).(*ast.CreateTableStmt)
@@ -77,7 +75,7 @@ func TestCreateTablePilotPostgreSQL(t *testing.T) {
 			t.Fatalf("definition tail changed after Restore: %#v", reparsed)
 		}
 		ctas := mustParseOne(t, "CREATE TEMPORARY TABLE t (x) ON COMMIT DROP AS SELECT 1").(*ast.CreateTableStmt)
-		if ctas.OnCommit != ast.ONCOMMIT_NOOP || ctas.Query == nil {
+		if ctas.OnCommit != ast.ONCOMMIT_DROP || ctas.Query == nil || ctas.AsColumns == nil {
 			t.Fatalf("unexpected CTAS tail: %#v", ctas)
 		}
 	})
@@ -107,15 +105,15 @@ func TestCreateTablePilotPostgreSQL(t *testing.T) {
 	t.Run("execute and like restore classification", func(t *testing.T) {
 		ctas := mustParseOne(t, "CREATE TABLE t AS EXECUTE q(1) WITH NO DATA").(*ast.CreateTableStmt)
 		like := mustParseOne(t, "CREATE TABLE t (LIKE src INCLUDING DEFAULTS)").(*ast.CreateTableStmt)
-		if ctas.Execute != "execute" || len(like.LikeClauses) != 1 || like.ReferTable != nil {
+		if ctas.Execute != "q" || len(like.LikeClauses) != 1 || like.ReferTable != nil {
 			t.Fatalf("unexpected execute and LIKE nodes: %#v / %#v", ctas, like)
 		}
 
-		for _, stmt := range []*ast.CreateTableStmt{ctas, like} {
-			var out strings.Builder
-			if err := stmt.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); !errors.Is(err, ast.ErrUnsupportedRestore) {
-				t.Fatalf("unexpected Restore result: %v", err)
-			}
+		if got := restoreString(t, ctas); got != `CREATE TABLE "t" AS EXECUTE "q"(1) WITH NO DATA` {
+			t.Fatal(got)
+		}
+		if got := restoreString(t, like); got != `CREATE TABLE "t" (LIKE "src" INCLUDING DEFAULTS)` {
+			t.Fatal(got)
 		}
 	})
 	t.Run("qualified name spans and repeated parameters", func(t *testing.T) {

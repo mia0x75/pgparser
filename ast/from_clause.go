@@ -22,6 +22,10 @@ func (n *FromClause) FromClauseCore() *pkast.BaseFromClause {
 }
 
 func (n *FromClause) Restore(ctx *format.RestoreCtx) error {
+	return n.restore(ctx, nil)
+}
+
+func (n *FromClause) restore(ctx *format.RestoreCtx, commaJoins []*Join) error {
 	if n == nil {
 		return restoreNode(ctx, n)
 	}
@@ -36,10 +40,17 @@ func (n *FromClause) Restore(ctx *format.RestoreCtx) error {
 	level := ctx.JoinLevel
 	ctx.JoinLevel = 0
 	defer func() { ctx.JoinLevel = level }()
-	if err := n.Table.Restore(ctx); err != nil {
+	if err := restoreFromList(ctx, n.Table, commaJoins); err != nil {
 		return fmt.Errorf("restore from clause: %w", err)
 	}
 	return ctx.Err()
+}
+
+func restoreFromList(ctx *format.RestoreCtx, table ResultSetNode, commaJoins []*Join) error {
+	if len(commaJoins) > 0 && table == commaJoins[0] {
+		return commaJoins[0].restore(ctx, commaJoins)
+	}
+	return table.Restore(ctx)
 }
 
 func (n *FromClause) Accept(v Visitor) (Node, bool) {

@@ -68,7 +68,11 @@ func negateExpr(e ast.ExprNode) ast.ExprNode {
 		switch literal.Kind {
 		case pkast.LiteralInteger, pkast.LiteralFloat, pkast.LiteralDecimal:
 			if !strings.HasPrefix(literal.Value, "-") {
-				return ast.NewLiteralExpr(literal.Kind, "-"+literal.Value)
+				result := ast.NewLiteralExpr(literal.Kind, "-"+literal.Value)
+				if literal.Raw != "" && literal.Raw != literal.Value {
+					result.Raw = "-" + literal.Raw
+				}
+				return result
 			}
 		}
 	}
@@ -144,6 +148,9 @@ func hexStringLiteral(l yyLexer, token string, span loc.Span) *ast.LiteralExpr {
 
 func validBinaryDigits(value string, base int) bool {
 	for _, digit := range value {
+		if strings.ContainsRune(" \t\n\r\f", digit) {
+			continue
+		}
 		var valid bool
 		switch base {
 		case 2:
@@ -284,51 +291,49 @@ func orderByFromList(l *ast.List) *ast.OrderByClause {
 	return clause
 }
 
-func windowPartitionClauseFromExprs(exprs []ast.ExprNode) *ast.PartitionByClause {
+func windowPartitionClauseFromExprs(exprs []ast.ExprNode, productionSpan loc.Span) *ast.PartitionByClause {
 	coreItems := make([]pkast.WindowPartitionItemNode, len(exprs))
 	for i, expr := range exprs {
-		coreItems[i] = &ast.PartitionItem{BaseWindowPartitionItem: pkast.BaseWindowPartitionItem{Expr: expr}}
+		item := &ast.PartitionItem{BaseWindowPartitionItem: pkast.BaseWindowPartitionItem{Expr: expr}}
+		item.SetSpan(expr.Span())
+		coreItems[i] = item
 	}
-	return &ast.PartitionByClause{
+	clause := &ast.PartitionByClause{
 		BaseWindowPartitionClause: pkast.BaseWindowPartitionClause{Items: coreItems},
 	}
+	clause.SetSpan(productionSpan)
+	return clause
 }
 
 // byItemsFromExprs returns the group by items of an expression list.
 func byItemsFromExprs(exprs []ast.ExprNode) []*ast.GroupItem {
 	var items []*ast.GroupItem
 	for _, e := range exprs {
-		items = append(items, &ast.GroupItem{BaseGroupItem: pkast.BaseGroupItem{Expr: e}})
+		item := &ast.GroupItem{BaseGroupItem: pkast.BaseGroupItem{Expr: e}}
+		item.SetSpan(e.Span())
+		items = append(items, item)
 	}
 	return items
 }
 
-// groupingSetsFromList returns the grouping sets of a group by list. Each
-// element keeps its own slice so that an empty set restores as "()".
-func groupingSetsFromList(l *ast.List) [][]ast.ExprNode {
-	if l == nil {
-		return nil
-	}
-	var sets [][]ast.ExprNode
+func groupingSetsFromList(l *ast.List, span loc.Span) *ast.GroupingSet {
+	set := buildGroupingSet(ast.GroupingSetSets, nil, span)
 	for _, item := range l.Items {
-		switch v := item.(type) {
-		case *ast.GroupItem:
-			if v.GroupingSet != nil {
-				if v.GroupingSet.Type == ast.GroupingSetEmpty {
-					sets = append(sets, nil)
-					continue
-				}
-				// shortcut: nested ROLLUP/CUBE/SETS lose their kind and become
-				// plain sets; upgrade if the grammar needs that fidelity.
-				sets = append(sets, v.GroupingSet.Sets...)
-				continue
+		v := item.(*ast.GroupItem)
+		switch {
+		case v.GroupingSet == nil:
+			set.Sets = append(set.Sets, groupingSetExprs(v.Expr))
+		case v.GroupingSet.Type == ast.GroupingSetEmpty:
+			set.Sets = append(set.Sets, nil)
+		default:
+			set.Sets = nil
+			for _, child := range l.Items {
+				set.Nested = append(set.Nested, child.(*ast.GroupItem))
 			}
-			sets = append(sets, groupingSetExprs(v.Expr))
-		case *ast.GroupingSet:
-			sets = append(sets, v.Sets...)
+			return set
 		}
 	}
-	return sets
+	return set
 }
 
 // withIndirection attaches parsed subscripts and field selections to expr.

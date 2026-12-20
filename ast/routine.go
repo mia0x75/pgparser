@@ -27,6 +27,7 @@ func (n *CreateFunctionStmt) Restore(ctx *format.RestoreCtx) error {
 	if n.Name == nil {
 		return fmt.Errorf("routine has no name")
 	}
+	defer preserveQuerySyntax(ctx)()
 	ctx.WriteKeyword("CREATE ")
 	if n.OrReplace {
 		ctx.WriteKeyword("OR REPLACE ")
@@ -148,6 +149,7 @@ func (n *AlterFunctionStmt) Restore(ctx *format.RestoreCtx) error {
 	if n == nil {
 		return restoreNode(ctx, n)
 	}
+	defer preserveQuerySyntax(ctx)()
 
 	if n.Func == nil {
 		return fmt.Errorf("ALTER routine has no signature")
@@ -162,6 +164,32 @@ func (n *AlterFunctionStmt) Restore(ctx *format.RestoreCtx) error {
 		return fmt.Errorf("routine signature: %w", err)
 	}
 	return restoreRoutineOptions(ctx, n.Actions)
+}
+
+// RestoreSignature writes the parenthesized argument types of a routine or operator.
+func (n *ObjectWithArgs) RestoreSignature(ctx *format.RestoreCtx) error {
+	if n.ArgsUnspecified {
+		return ctx.Err()
+	}
+	defer preserveQuerySyntax(ctx)()
+	if n.ArgOptions != nil {
+		return restoreRoutineArguments(ctx, n, true)
+	}
+	ctx.WritePlain("(")
+	if n.Objargs != nil {
+		for i, arg := range n.Objargs.Items {
+			if i > 0 {
+				ctx.WritePlain(", ")
+			}
+			if arg == nil {
+				ctx.WriteKeyword("NONE")
+			} else if err := arg.Restore(ctx); err != nil {
+				return err
+			}
+		}
+	}
+	ctx.WritePlain(")")
+	return ctx.Err()
 }
 
 func (n *AlterFunctionStmt) Accept(v Visitor) (Node, bool) {

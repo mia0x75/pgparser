@@ -53,6 +53,8 @@ const (
 	JSONExists          Op = Op(pkast.OperatorJSONExists)
 	JSONAllExists       Op = Op(pkast.OperatorJSONAllExists)
 	JSONAnyExists       Op = Op(pkast.OperatorJSONAnyExists)
+	// Keep the shared OperatorPower value usable with parserkit v1.0.1.
+	Power Op = 40
 )
 
 // Ops maps opcode to string.
@@ -74,6 +76,7 @@ var Ops = map[Op]string{
 	Or:                  "bitor",
 	Mod:                 "mod",
 	Xor:                 "bitxor",
+	Power:               "power",
 	Div:                 "div",
 	Mul:                 "mul",
 	Not:                 "not",
@@ -125,7 +128,8 @@ var opsLiteral = map[Op]string{
 	And:                 "&",
 	Or:                  "|",
 	Mod:                 "%",
-	Xor:                 "^",
+	Xor:                 "#",
+	Power:               "^",
 	Div:                 "/",
 	Mul:                 "*",
 	Not:                 "!",

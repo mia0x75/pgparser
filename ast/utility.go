@@ -84,6 +84,8 @@ func (n *VacuumStmt) Accept(v Visitor) (Node, bool) {
 // ReindexStmt is a REINDEX statement.
 type ReindexStmt struct {
 	stmtNode
+	Options  *List      `json:",omitempty"`
+	Relation *TableName `json:",omitempty"`
 
 	ObjectType   string
 	Name         string
@@ -98,7 +100,11 @@ func (n *ReindexStmt) Restore(ctx *format.RestoreCtx) error {
 	}
 
 	ctx.WriteKeyword("REINDEX")
-	if n.Verbose {
+	if n.Options != nil {
+		if err := restoreUtilityOptions(ctx, n.Options); err != nil {
+			return err
+		}
+	} else if n.Verbose {
 		ctx.WritePlain(" (VERBOSE)")
 	}
 	if n.ObjectType != "" {
@@ -108,6 +114,10 @@ func (n *ReindexStmt) Restore(ctx *format.RestoreCtx) error {
 	// The grammar places CONCURRENTLY between the object type and the name.
 	if n.Concurrently {
 		ctx.WriteKeyword(" CONCURRENTLY")
+	}
+	if n.Relation != nil {
+		ctx.WritePlain(" ")
+		return n.Relation.Restore(ctx)
 	}
 	if n.Name != "" {
 		ctx.WritePlain(" ")
@@ -132,6 +142,20 @@ func (n *ReindexStmt) Accept(v Visitor) (Node, bool) {
 		return v.Leave(enteredNode)
 	}
 	n = newNode.(*ReindexStmt)
+	if n.Options != nil {
+		child, ok := n.Options.Accept(v)
+		if !ok {
+			return n, false
+		}
+		n.Options = child.(*List)
+	}
+	if n.Relation != nil {
+		child, ok := n.Relation.Accept(v)
+		if !ok {
+			return n, false
+		}
+		n.Relation = child.(*TableName)
+	}
 	return v.Leave(n)
 }
 
@@ -836,6 +860,7 @@ func (n *CopyStmt) Restore(ctx *format.RestoreCtx) error {
 	ctx.WriteKeyword("COPY ")
 	switch {
 	case n.Query != nil:
+		defer preserveQuerySyntax(ctx)()
 		ctx.WritePlain("(")
 		if err := n.Query.Restore(ctx); err != nil {
 			return errors.Annotate(err, "An error occurred while restore CopyStmt.Query")
@@ -879,7 +904,11 @@ func (n *CopyStmt) Restore(ctx *format.RestoreCtx) error {
 	default:
 		ctx.WriteString(n.FileName)
 	}
-	if len(n.Options) > 0 {
+	if legacyCopyFlags(n.Options) {
+		if err := restoreLegacyCopyOptions(ctx, n.Options); err != nil {
+			return err
+		}
+	} else if len(n.Options) > 0 {
 		ctx.WriteKeyword(" WITH (")
 		for i, option := range n.Options {
 			if i > 0 {
@@ -895,6 +924,58 @@ func (n *CopyStmt) Restore(ctx *format.RestoreCtx) error {
 		ctx.WriteKeyword(" WHERE ")
 		if err := n.WhereClause.Restore(ctx); err != nil {
 			return errors.Annotate(err, "COPY filter")
+		}
+	}
+	return ctx.Err()
+}
+
+// Only the old COPY grammar makes HEADER and FREEZE Boolean true in the PG raw tree.
+func legacyCopyFlags(options []*DefElem) bool {
+	for _, o := range options {
+		if o != nil && (o.Defname == "header" || o.Defname == "freeze") {
+			if b, ok := o.Arg.(*Boolean); ok && b != nil && b.Boolval {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func restoreLegacyCopyOptions(ctx *format.RestoreCtx, options []*DefElem) error {
+	for _, o := range options {
+		if o == nil || o.Defnamespace != "" || o.Defaction != int(DEFELEM_UNSPEC) || !nodePresent(o.Arg) {
+			return errors.New("invalid legacy COPY option")
+		}
+		ctx.WritePlain(" ")
+		switch o.Defname {
+		case "format":
+			value, ok := o.Arg.(*String)
+			if !ok || value.Str != "csv" && value.Str != "binary" {
+				return errors.New("invalid legacy COPY format")
+			}
+			ctx.WriteKeyword(value.Str)
+		case "header", "freeze":
+			value, ok := o.Arg.(*Boolean)
+			if !ok || !value.Boolval {
+				return errors.New("invalid legacy COPY flag")
+			}
+			ctx.WriteKeyword(o.Defname)
+		case "force_quote", "force_not_null", "force_null":
+			ctx.WriteKeyword(strings.ReplaceAll(o.Defname, "_", " ") + " ")
+			switch v := o.Arg.(type) {
+			case *A_Star:
+				ctx.WritePlain("*")
+			case *List:
+				if err := restoreColumnNames(ctx, v); err != nil {
+					return err
+				}
+			default:
+				return errors.New("invalid legacy COPY columns")
+			}
+		default:
+			if err := restoreUtilityOption(ctx, o); err != nil {
+				return err
+			}
 		}
 	}
 	return ctx.Err()
@@ -970,7 +1051,7 @@ func restoreUtilityOption(ctx *format.RestoreCtx, option *DefElem) error {
 	switch option.Defname {
 	case "format", "freeze", "delimiter", "null", "default", "header", "quote", "escape",
 		"force_quote", "force_not_null", "force_null", "encoding", "on_error", "reject_limit", "log_verbosity",
-		"full", "verbose", "analyze", "parallel", "buffer_usage_limit":
+		"full", "verbose", "analyze", "parallel", "buffer_usage_limit", "tablespace", "concurrently":
 		ctx.WriteKeyword(option.Defname)
 	default:
 		ctx.WriteName(option.Defname)

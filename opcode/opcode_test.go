@@ -99,7 +99,7 @@ func TestOperatorContract(t *testing.T) {
 		{And, pkast.OperatorAnd, 13, "bitand", "&"},
 		{Or, pkast.OperatorOr, 14, "bitor", "|"},
 		{Mod, pkast.OperatorMod, 15, "mod", "%"},
-		{Xor, pkast.OperatorXor, 16, "bitxor", "^"},
+		{Xor, pkast.OperatorXor, 16, "bitxor", "#"},
 		{Div, pkast.OperatorDiv, 17, "div", "/"},
 		{Mul, pkast.OperatorMul, 18, "mul", "*"},
 		{Not, pkast.OperatorNot, 19, "not", "!"},
@@ -123,6 +123,7 @@ func TestOperatorContract(t *testing.T) {
 		{JSONExists, pkast.OperatorJSONExists, 37, "json_exists", "?"},
 		{JSONAllExists, pkast.OperatorJSONAllExists, 38, "json_all_exists", "?&"},
 		{JSONAnyExists, pkast.OperatorJSONAnyExists, 39, "json_any_exists", "?|"},
+		{Power, pkast.Operator(40), 40, "power", "^"},
 	}
 	if len(Ops) != len(cases) || len(opsLiteral) != len(cases) {
 		t.Fatalf("operator count = %d/%d, want %d", len(Ops), len(opsLiteral), len(cases))

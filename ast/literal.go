@@ -105,11 +105,25 @@ func (n *LiteralExpr) Restore(ctx *format.RestoreCtx) error {
 		if !validNumericLiteral(n.Value) {
 			return errors.Errorf("invalid numeric literal %q", n.Value)
 		}
-		ctx.WritePlain(n.Value)
+		// PG retains the spelling of non-int32 constants in A_Const.fval.
+		text := n.Value
+		if n.Raw != "" && n.Raw != text && validNumericLiteral(n.Raw) {
+			if n.Kind == pkast.LiteralInteger {
+				if value, err := strconv.ParseInt(n.Raw, 0, 64); err == nil && (value > 1<<31-1 || value <= -1<<31) && strconv.FormatInt(value, 10) == text {
+					text = n.Raw
+				}
+			} else if strings.ReplaceAll(n.Raw, "_", "") == text {
+				text = n.Raw
+			}
+		}
+		ctx.WritePlain(text)
 	case pkast.LiteralString, pkast.LiteralBytes:
 		ctx.WriteString(n.Value)
 	case pkast.LiteralHex, pkast.LiteralBit:
 		for _, digit := range n.Value {
+			if strings.ContainsRune(" \t\n\r\f", digit) {
+				continue
+			}
 			valid := digit == '0' || digit == '1'
 			if n.Kind == pkast.LiteralHex {
 				valid = digit >= '0' && digit <= '9' || digit >= 'a' && digit <= 'f' || digit >= 'A' && digit <= 'F'
@@ -174,6 +188,14 @@ func validNumericLiteral(value string) bool {
 	}
 	if strings.HasPrefix(value[i:], "0b") || strings.HasPrefix(value[i:], "0B") {
 		return validDigits(value[i+2:], 2)
+	}
+	if strings.Contains(value, "_") {
+		for j, c := range value {
+			if c == '_' && (j == 0 || j+1 == len(value) || value[j-1] < '0' || value[j-1] > '9' || value[j+1] < '0' || value[j+1] > '9') {
+				return false
+			}
+		}
+		value = strings.ReplaceAll(value, "_", "")
 	}
 	integerStart := i
 	for i < len(value) && value[i] >= '0' && value[i] <= '9' {

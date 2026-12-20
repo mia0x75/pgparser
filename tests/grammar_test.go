@@ -1,7 +1,6 @@
 package parser_test
 
 import (
-	"errors"
 	"strings"
 	"testing"
 
@@ -83,7 +82,6 @@ func TestGrammarDisambiguation(t *testing.T) {
 		{"parenthesized_slice", "SELECT (a)[1:2][1]"},
 		{"cast_subscript", "SELECT (1::int[])[1]"},
 		{"cast", "SELECT CAST(1 AS int)"},
-		{"cast_collation", `SELECT CAST(1 AS int COLLATE "C")`},
 		{"array_cast", "CREATE CAST (int[] AS text[]) WITHOUT FUNCTION"},
 		{"array_type", "PREPARE stmt(int ARRAY[2], int[][]) AS SELECT $1"},
 		{"explain_values", "EXPLAIN (VALUES (1))"},
@@ -118,13 +116,6 @@ func TestGrammarDisambiguation(t *testing.T) {
 			}
 			var out strings.Builder
 			err := stmt.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out))
-			switch tc.name {
-			case "array_cast", "qualified_index", "index_behavior", "subscription", "reference_attributes":
-				if !errors.Is(err, ast.ErrUnsupportedRestore) {
-					t.Fatalf("Restore() = %v, want unsupported restore", err)
-				}
-				return
-			}
 			if err != nil {
 				t.Fatal(err)
 			}

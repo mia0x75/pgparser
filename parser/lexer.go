@@ -436,9 +436,11 @@ func (l *Lexer) lexQuotedString() parserToken {
 
 		// For extended strings, handle escape sequences
 		if l.state == stateXE && ch == '\\' && l.pos+1 < len(l.input) {
+			escape := l.pos
 			l.pos++
 			l.handleEscapeSequence()
 			if l.Err != nil {
+				l.start = escape
 				return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 			}
 			if l.state == stateXEU {
@@ -657,6 +659,7 @@ done:
 // lexUnicodeSurrogate handles Unicode surrogate pairs in E'...' strings.
 func (l *Lexer) lexUnicodeSurrogate() parserToken {
 	// Looking for the second part of a surrogate pair
+	start := l.pos
 	if l.pos+1 < len(l.input) && l.input[l.pos] == '\\' {
 		l.pos++
 		ch := l.input[l.pos]
@@ -676,6 +679,7 @@ func (l *Lexer) lexUnicodeSurrogate() parserToken {
 		}
 	}
 
+	l.markErrorAt(start)
 	l.Err = fmt.Errorf("invalid Unicode surrogate pair")
 	l.state = stateInitial
 	return parserToken{Type: endOfInputLexerToken, Loc: l.start}
@@ -800,6 +804,9 @@ func (l *Lexer) lexParam() parserToken {
 
 	// Check for trailing junk
 	if l.pos < len(l.input) && isIdentStart(l.input[l.pos]) {
+		for l.pos < len(l.input) && isIdentCont(l.input[l.pos]) {
+			l.pos++
+		}
 		l.Err = fmt.Errorf("trailing junk after parameter")
 		return parserToken{Type: endOfInputLexerToken, Loc: l.start}
 	}
@@ -1128,10 +1135,13 @@ func (l *Lexer) scanUESCAPE() (rune, error) {
 		return 0, err
 	}
 	if l.pos+3 > len(l.input) || l.input[l.pos] != '\'' || l.input[l.pos+2] != '\'' {
+		l.markErrorAt(l.pos)
 		return 0, fmt.Errorf("invalid Unicode escape character")
 	}
 	ch := l.input[l.pos+1]
 	if ch >= utf8.RuneSelf || isHexDigit(ch) || isSpaceByte(ch) || ch == '+' || ch == '\'' || ch == '"' {
+		l.start = l.pos
+		l.pos += 3
 		return 0, fmt.Errorf("invalid Unicode escape character")
 	}
 	l.pos += 3
@@ -1166,14 +1176,53 @@ func (l *Lexer) skipWhitespaceAndComments() error {
 	return nil
 }
 
+func (l *Lexer) markErrorAt(start int) {
+	l.start = start
+	if l.pos <= start {
+		_, size := utf8.DecodeRuneInString(l.input[start:])
+		l.pos = start + size
+	}
+}
+
+// Map a decoded rune index back through doubled quotes and continued literals.
+func (l *Lexer) unicodeErrorAt(index int) {
+	quote := l.input[l.start+2]
+	pos := l.start + 3
+	for index > 0 && pos < len(l.input) {
+		if l.input[pos] == quote {
+			pos++
+			if pos < len(l.input) && l.input[pos] != quote {
+				l.pos = pos
+				if l.skipWhitespaceAndComments() != nil || l.pos >= len(l.input) || l.input[l.pos] != quote {
+					break
+				}
+				pos = l.pos + 1
+				continue
+			}
+		}
+		_, size := utf8.DecodeRuneInString(l.input[pos:])
+		pos += size
+		index--
+	}
+	l.pos = pos
+	l.markErrorAt(pos)
+}
+
 // decodeUnicodeString decodes a U& string with the given escape character.
-func (l *Lexer) decodeUnicodeString(s string, escape rune) (string, error) {
+func (l *Lexer) decodeUnicodeString(s string, escape rune) (decoded string, err error) {
 	var buf strings.Builder
 	runes := []rune(s)
 	n := len(runes)
 	var high rune
+	var at int
+	defer func() {
+		if err != nil {
+			l.unicodeErrorAt(at)
+		}
+	}()
 
 	for i := 0; i < n; i++ {
+		at = i
 		r := runes[i]
 
 		if r == escape {
@@ -1230,6 +1279,7 @@ func (l *Lexer) decodeUnicodeString(s string, escape rune) (string, error) {
 		buf.WriteRune(r)
 	}
 	if high != 0 {
+		at = n
 		return "", fmt.Errorf("invalid Unicode surrogate pair")
 	}
 	return buf.String(), nil

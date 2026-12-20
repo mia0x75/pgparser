@@ -10,6 +10,32 @@ import (
 
 var ErrUnsupportedRestore = errors.New("SQL restoration is unsupported")
 
+// Preserve SQL type keywords in statements while retaining standalone type projections.
+const wrappedQuery format.RestoreFlags = 1 << 63
+
+func preserveQuerySyntax(ctx *format.RestoreCtx) func() {
+	flags := ctx.Flags
+	ctx.Flags |= wrappedQuery
+	return func() { ctx.Flags = flags }
+}
+
+var dropKeywords = map[ObjectType]string{
+	OBJECT_ACCESS_METHOD: "ACCESS METHOD", OBJECT_AGGREGATE: "AGGREGATE",
+	OBJECT_COLLATION: "COLLATION", OBJECT_CONVERSION: "CONVERSION",
+	OBJECT_DOMAIN: "DOMAIN", OBJECT_EVENT_TRIGGER: "EVENT TRIGGER",
+	OBJECT_EXTENSION: "EXTENSION", OBJECT_FDW: "FOREIGN DATA WRAPPER",
+	OBJECT_FOREIGN_TABLE: "FOREIGN TABLE", OBJECT_INDEX: "INDEX",
+	OBJECT_LANGUAGE: "LANGUAGE", OBJECT_MATVIEW: "MATERIALIZED VIEW",
+	OBJECT_CAST: "CAST", OBJECT_TRANSFORM: "TRANSFORM", OBJECT_ROUTINE: "ROUTINE",
+	OBJECT_OPCLASS: "OPERATOR CLASS", OBJECT_OPFAMILY: "OPERATOR FAMILY", OBJECT_OPERATOR: "OPERATOR",
+	OBJECT_POLICY: "POLICY", OBJECT_PUBLICATION: "PUBLICATION",
+	OBJECT_RULE: "RULE", OBJECT_SCHEMA: "SCHEMA", OBJECT_STATISTIC_EXT: "STATISTICS",
+	OBJECT_TSCONFIGURATION: "TEXT SEARCH CONFIGURATION",
+	OBJECT_TSDICTIONARY:    "TEXT SEARCH DICTIONARY",
+	OBJECT_TSPARSER:        "TEXT SEARCH PARSER", OBJECT_TSTEMPLATE: "TEXT SEARCH TEMPLATE",
+	OBJECT_TYPE: "TYPE",
+}
+
 func restoreNode(ctx *format.RestoreCtx, node Node) error {
 	if !nodePresent(node) {
 		return fmt.Errorf("restore PostgreSQL node: nil node")
@@ -21,8 +47,248 @@ func restoreNode(ctx *format.RestoreCtx, node Node) error {
 		return err
 	}
 	switch n := node.(type) {
+	case *CreateTableAsStmt:
+		if n.Objtype != "OBJECT_MATVIEW" || n.Into == nil || n.Into.Rel == nil || !nodePresent(n.Query) {
+			return fmt.Errorf("%w for %T", ErrUnsupportedRestore, n)
+		}
+		into := n.Into
+		ctx.WriteKeyword("CREATE ")
+		if into.Rel.Relpersistence == 'u' {
+			ctx.WriteKeyword("UNLOGGED ")
+		}
+		ctx.WriteKeyword("MATERIALIZED VIEW ")
+		if n.IfNotExists {
+			ctx.WriteKeyword("IF NOT EXISTS ")
+		}
+		if err := into.Rel.Restore(ctx); err != nil {
+			return err
+		}
+		if err := restoreAsColumns(ctx, into.ColNames); err != nil {
+			return err
+		}
+		if into.AccessMethod != "" {
+			ctx.WriteKeyword(" USING ")
+			ctx.WriteName(into.AccessMethod)
+		}
+		if into.Options != nil {
+			ctx.WriteKeyword(" WITH ")
+			if err := restoreRelOptions(ctx, into.Options); err != nil {
+				return err
+			}
+		}
+		if into.TableSpaceName.Present() {
+			ctx.WriteKeyword(" TABLESPACE ")
+			ctx.WriteIdent(into.TableSpaceName)
+		}
+		ctx.WriteKeyword(" AS ")
+		if err := n.Query.Restore(ctx); err != nil {
+			return err
+		}
+		if into.SkipData {
+			ctx.WriteKeyword(" WITH NO DATA")
+		}
+	case *CurrentOfExpr:
+		if n.CursorName == "" || n.CursorParam != 0 {
+			return fmt.Errorf("%w: CURRENT OF parameter", ErrUnsupportedRestore)
+		}
+		ctx.WriteKeyword("CURRENT OF ")
+		ctx.WriteName(n.CursorName)
+	case *GroupingFunc:
+		return restoreListCall(ctx, "GROUPING", n.Args)
+	case *CreateDomainStmt:
+		return restoreCreateDomain(ctx, n)
+	case *AlterDomainStmt:
+		return restoreAlterDomain(ctx, n)
+	case *CompositeTypeStmt, *CreateEnumStmt, *CreateRangeStmt:
+		return restoreCreateType(ctx, n)
+	case *AlterEnumStmt:
+		return restoreAlterEnum(ctx, n)
+	case *CreateStatsStmt:
+		return restoreCreateStats(ctx, n)
+	case *StatsElem:
+		return restoreStatsElem(ctx, n)
+	case *AlterStatsStmt:
+		return restoreAlterStats(ctx, n)
 	case *CreateExtensionStmt:
 		return restoreCreateExtension(ctx, n)
+	case *CreateForeignTableStmt:
+		return restoreCreateForeignTable(ctx, n)
+	case *CreateFdwStmt:
+		ctx.WriteKeyword("CREATE FOREIGN DATA WRAPPER ")
+		return restoreFdw(ctx, n.Fdwname, n.FuncOptions, n.Options, false)
+	case *AlterFdwStmt:
+		ctx.WriteKeyword("ALTER FOREIGN DATA WRAPPER ")
+		return restoreFdw(ctx, n.Fdwname, n.FuncOptions, n.Options, true)
+	case *CreateUserMappingStmt:
+		ctx.WriteKeyword("CREATE USER MAPPING ")
+		if n.IfNotExists {
+			ctx.WriteKeyword("IF NOT EXISTS ")
+		}
+		return restoreUserMapping(ctx, n.User, n.Servername, n.Options, false)
+	case *AlterUserMappingStmt:
+		ctx.WriteKeyword("ALTER USER MAPPING ")
+		return restoreUserMapping(ctx, n.User, n.Servername, n.Options, true)
+	case *DropUserMappingStmt:
+		ctx.WriteKeyword("DROP USER MAPPING ")
+		if n.MissingOk {
+			ctx.WriteKeyword("IF EXISTS ")
+		}
+		return restoreUserMapping(ctx, n.User, n.Servername, nil, false)
+	case *CreateSubscriptionStmt:
+		if n.Subname == "" {
+			return fmt.Errorf("CREATE SUBSCRIPTION has no name")
+		}
+		ctx.WriteKeyword("CREATE SUBSCRIPTION ")
+		ctx.WriteName(n.Subname)
+		ctx.WriteKeyword(" CONNECTION ")
+		ctx.WriteString(n.Conninfo)
+		return restoreSubscriptionPublications(ctx, n.Publication, n.Options)
+	case *AlterSubscriptionStmt:
+		return restoreAlterSubscription(ctx, n)
+	case *DropSubscriptionStmt:
+		if n.Subname == "" || n.Behavior != DROP_RESTRICT && n.Behavior != DROP_CASCADE {
+			return fmt.Errorf("invalid DROP SUBSCRIPTION")
+		}
+		ctx.WriteKeyword("DROP SUBSCRIPTION ")
+		if n.MissingOk {
+			ctx.WriteKeyword("IF EXISTS ")
+		}
+		ctx.WriteName(n.Subname)
+		if n.Behavior == DROP_CASCADE {
+			ctx.WriteKeyword(" CASCADE")
+		}
+	case *RenameStmt:
+		return restoreRename(ctx, n)
+	case *AlterObjectSchemaStmt:
+		if n.Newschema == "" {
+			return fmt.Errorf("SET SCHEMA has no destination")
+		}
+		if err := restoreAlterTarget(ctx, n.ObjectType, n.Relation, n.Object, n.MissingOk, n.Only); err != nil {
+			return err
+		}
+		ctx.WriteKeyword(" SET SCHEMA ")
+		ctx.WriteName(n.Newschema)
+	case *AlterOwnerStmt:
+		if n.Newowner == nil || n.Relation != nil || RoleSpecType(n.Newowner.Roletype) == ROLESPEC_CSTRING && !n.Newowner.Rolename.Present() {
+			return fmt.Errorf("invalid OWNER TO target")
+		}
+		if err := restoreAlterTarget(ctx, n.ObjectType, nil, n.Object, false, false); err != nil {
+			return err
+		}
+		ctx.WriteKeyword(" OWNER TO ")
+		return n.Newowner.Restore(ctx)
+	case *NamedArgExpr:
+		if n.Name == "" || !nodePresent(n.Arg) {
+			return fmt.Errorf("incomplete named argument")
+		}
+		ctx.WriteName(n.Name)
+		ctx.WritePlain(" => ")
+		return n.Arg.Restore(ctx)
+	case *DropStmt:
+		kind := ObjectType(n.RemoveType)
+		keyword := dropKeywords[kind]
+		onRelation := kind == OBJECT_POLICY || kind == OBJECT_RULE
+		if keyword == "" || n.Concurrent && kind != OBJECT_INDEX ||
+			onRelation && (n.ObjectName == "" || len(n.Objects) != 1) {
+			return fmt.Errorf("%w for %T", ErrUnsupportedRestore, n)
+		}
+		ctx.WriteKeyword("DROP " + keyword + " ")
+		if n.Concurrent {
+			ctx.WriteKeyword("CONCURRENTLY ")
+		}
+		if n.Missing_ok {
+			ctx.WriteKeyword("IF EXISTS ")
+		}
+		switch kind {
+		case OBJECT_AGGREGATE, OBJECT_ROUTINE, OBJECT_OPERATOR, OBJECT_OPCLASS, OBJECT_OPFAMILY, OBJECT_CAST, OBJECT_TRANSFORM:
+			return restoreTypedDrop(ctx, n)
+		}
+		if onRelation {
+			ctx.WriteName(n.ObjectName)
+			ctx.WriteKeyword(" ON ")
+		}
+		if err := restoreRoutineTargets(ctx, n.Objects, nil, DropBehavior(n.Behavior)); err != nil {
+			return err
+		}
+		// Omitting RESTRICT here would reparse as a specialized DropIndexStmt.
+		if n.Concurrent && n.Behavior == int(DROP_RESTRICT) && len(n.Objects) == 1 && len(n.Objects[0].Name.Parts) == 1 {
+			ctx.WriteKeyword(" RESTRICT")
+		}
+		return ctx.Err()
+	case *CreatePublicationStmt:
+		ctx.WriteKeyword("CREATE PUBLICATION ")
+		ctx.WriteName(n.Pubname)
+		if n.ForAllTables {
+			if n.Pubobjects != nil {
+				return fmt.Errorf("conflicting publication targets")
+			}
+			ctx.WriteKeyword(" FOR ALL TABLES")
+		} else if n.Pubobjects != nil {
+			ctx.WriteKeyword(" FOR ")
+			if err := restorePublicationObjects(ctx, n.Pubobjects); err != nil {
+				return err
+			}
+		}
+		if n.Options != nil {
+			ctx.WriteKeyword(" WITH ")
+			return restoreRelOptions(ctx, n.Options)
+		}
+	case *AlterPublicationStmt:
+		if n.ForAllTables {
+			return fmt.Errorf("%w for %T", ErrUnsupportedRestore, n)
+		}
+		ctx.WriteKeyword("ALTER PUBLICATION ")
+		ctx.WriteName(n.Pubname)
+		if n.Options != nil && n.Action == DEFELEM_UNSPEC && n.Pubobjects == nil {
+			ctx.WriteKeyword(" SET ")
+			return restoreRelOptions(ctx, n.Options)
+		}
+		action := map[DefElemAction]string{DEFELEM_ADD: " ADD ", DEFELEM_SET: " SET ", DEFELEM_DROP: " DROP "}[n.Action]
+		if action == "" || n.Options != nil {
+			return fmt.Errorf("invalid publication action")
+		}
+		ctx.WriteKeyword(action)
+		return restorePublicationObjects(ctx, n.Pubobjects)
+	case *RuleStmt:
+		return restoreRule(ctx, n)
+	case *TableLikeClause:
+		if n.Relation == nil || n.Columns != nil || n.AncillaryData != nil || n.RelationOid != 0 {
+			return fmt.Errorf("%w for CREATE TABLE LIKE", ErrUnsupportedRestore)
+		}
+		ctx.WriteKeyword("LIKE ")
+		if err := n.Relation.Restore(ctx); err != nil {
+			return err
+		}
+		options := n.Options
+		prefix := " INCLUDING "
+		if options&^511 != 0 {
+			ctx.WriteKeyword(" INCLUDING ALL")
+			prefix = " EXCLUDING "
+			options = ^options
+		}
+		if options&^511 != 0 {
+			return fmt.Errorf("%w for unknown LIKE options", ErrUnsupportedRestore)
+		}
+		for i, word := range []string{"COMMENTS", "COMPRESSION", "CONSTRAINTS", "DEFAULTS", "GENERATED", "IDENTITY", "INDEXES", "STATISTICS", "STORAGE"} {
+			if options&(1<<i) != 0 {
+				ctx.WriteKeyword(prefix + word)
+			}
+		}
+	case *FuncCall:
+		if n.Funcname == nil || n.AggOrder != nil || n.AggFilter != nil || n.Over != nil || n.AggWithinGroup || n.AggStar || n.AggDistinct || n.FuncVariadic {
+			return fmt.Errorf("%w for %T", ErrUnsupportedRestore, n)
+		}
+		if n.FuncFormat == int(COERCE_SQL_SYNTAX) {
+			return restoreSQLSyntaxCall(ctx, n)
+		}
+		if len(n.Funcname.Items) != 1 || n.Args != nil {
+			return fmt.Errorf("%w for %T", ErrUnsupportedRestore, n)
+		}
+		name, ok := n.Funcname.Items[0].(*String)
+		if !ok || name == nil || name.Str != "merge_action" {
+			return fmt.Errorf("%w for %T", ErrUnsupportedRestore, n)
+		}
+		ctx.WriteKeyword("MERGE_ACTION()")
 	case *String:
 		ctx.WriteString(n.Str)
 	case *Integer:
@@ -37,6 +303,64 @@ func restoreNode(ctx *format.RestoreCtx, node Node) error {
 		}
 	case *A_Star:
 		ctx.WritePlain("*")
+	case *DefineStmt:
+		return restoreDefine(ctx, n)
+	case *AlterCollationStmt:
+		ctx.WriteKeyword("ALTER COLLATION ")
+		if err := restoreNameList(ctx, n.Collname); err != nil {
+			return err
+		}
+		ctx.WriteKeyword(" REFRESH VERSION")
+	case *AlterTypeStmt:
+		if n.TypeName == nil || len(n.TypeName.Name.Parts) == 0 {
+			return fmt.Errorf("missing ALTER TYPE name")
+		}
+		ctx.WriteKeyword("ALTER TYPE ")
+		if err := n.TypeName.Restore(ctx); err != nil {
+			return err
+		}
+		ctx.WriteKeyword(" SET")
+		return restoreDefinition(ctx, n.Options)
+	case *AlterTSDictionaryStmt:
+		ctx.WriteKeyword("ALTER TEXT SEARCH DICTIONARY ")
+		if err := restoreNameList(ctx, n.Dictname); err != nil {
+			return err
+		}
+		return restoreDefinition(ctx, n.Options)
+	case *AlterTSConfigurationStmt:
+		return restoreTSConfiguration(ctx, n)
+	case *CreateConversionStmt:
+		ctx.WriteKeyword("CREATE ")
+		if n.Def {
+			ctx.WriteKeyword("DEFAULT ")
+		}
+		ctx.WriteKeyword("CONVERSION ")
+		if err := restoreNameList(ctx, n.ConversionName); err != nil {
+			return err
+		}
+		ctx.WriteKeyword(" FOR ")
+		ctx.WriteString(n.ForEncodingName)
+		ctx.WriteKeyword(" TO ")
+		ctx.WriteString(n.ToEncodingName)
+		ctx.WriteKeyword(" FROM ")
+		return restoreNameList(ctx, n.FuncName)
+	case *CreateAmStmt:
+		if n.Amname == "" {
+			return fmt.Errorf("missing access method name")
+		}
+		ctx.WriteKeyword("CREATE ACCESS METHOD ")
+		ctx.WriteName(n.Amname)
+		switch n.Amtype {
+		case AMTYPE_INDEX:
+			ctx.WriteKeyword(" TYPE INDEX HANDLER ")
+		case AMTYPE_TABLE:
+			ctx.WriteKeyword(" TYPE TABLE HANDLER ")
+		default:
+			return fmt.Errorf("invalid access method type %d", n.Amtype)
+		}
+		return restoreNameList(ctx, n.HandlerName)
+	case *CreatePLangStmt:
+		return restorePLang(ctx, n)
 	case *A_Indirection:
 		arg, ok := n.Arg.(ExprNode)
 		if !ok || arg == nil {
@@ -118,6 +442,9 @@ func restoreNode(ctx *format.RestoreCtx, node Node) error {
 		}
 		switch n.Mode {
 		case FUNC_PARAM_IN, FUNC_PARAM_TABLE:
+			if n.ExplicitIn && n.Mode == FUNC_PARAM_IN {
+				ctx.WriteKeyword("IN ")
+			}
 		case FUNC_PARAM_OUT:
 			ctx.WriteKeyword("OUT ")
 		case FUNC_PARAM_INOUT:
@@ -209,11 +536,41 @@ func restoreNode(ctx *format.RestoreCtx, node Node) error {
 				return err
 			}
 		}
+	case *CreateOpClassStmt:
+		return restoreOpClass(ctx, n)
+	case *CreateOpClassItem:
+		return restoreOpClassItem(ctx, n)
+	case *CreateOpFamilyStmt:
+		ctx.WriteKeyword("CREATE OPERATOR FAMILY ")
+		return restoreOpFamily(ctx, n.Opfamilyname, n.Amname)
+	case *AlterOpFamilyStmt:
+		ctx.WriteKeyword("ALTER OPERATOR FAMILY ")
+		if err := restoreOpFamily(ctx, n.Opfamilyname, n.Amname); err != nil {
+			return err
+		}
+		if n.IsDrop {
+			ctx.WriteKeyword(" DROP ")
+		} else {
+			ctx.WriteKeyword(" ADD ")
+		}
+		return restoreOpClassItems(ctx, n.Items, n.IsDrop)
+	case *AlterOperatorStmt:
+		return restoreAlterOperator(ctx, n)
+	case *CreateCastStmt:
+		return restoreCreateCast(ctx, n)
+	case *CreateTransformStmt:
+		return restoreCreateTransform(ctx, n)
 	case *ObjectWithArgs:
+		if n.IsOperator {
+			return restoreOperatorSignature(ctx, n)
+		}
 		if err := restoreNameList(ctx, n.Objname); err != nil {
 			return err
 		}
 		if !n.ArgsUnspecified {
+			if n.ArgOptions != nil {
+				return restoreRoutineArguments(ctx, n, true)
+			}
 			ctx.WritePlain("(")
 			if n.Objargs != nil {
 				if err := n.Objargs.Restore(ctx); err != nil {
@@ -289,6 +646,98 @@ func restoreNode(ctx *format.RestoreCtx, node Node) error {
 		default:
 			return fmt.Errorf("invalid lock wait policy %d", n.WaitPolicy)
 		}
+	case *TransactionStmt:
+		command := map[TransactionStmtKind]string{
+			TRANS_STMT_PREPARE: "PREPARE TRANSACTION ", TRANS_STMT_COMMIT_PREPARED: "COMMIT PREPARED ",
+			TRANS_STMT_ROLLBACK_PREPARED: "ROLLBACK PREPARED ",
+		}[n.Kind]
+		if command == "" || n.Options != nil || n.Savepoint != "" || n.Chain {
+			return fmt.Errorf("%w for %T", ErrUnsupportedRestore, n)
+		}
+		ctx.WriteKeyword(command)
+		ctx.WriteString(n.Gid)
+	case *LockStmt:
+		return restoreLockTable(ctx, n)
+	case *ConstraintsSetStmt:
+		if n.Constraints != nil {
+			return fmt.Errorf("%w for SET CONSTRAINTS column options", ErrUnsupportedRestore)
+		}
+		ctx.WriteKeyword("SET CONSTRAINTS ")
+		if n.Names == nil {
+			ctx.WriteKeyword("ALL")
+		} else if err := restoreTypedList[*RangeVar](ctx, n.Names); err != nil {
+			return err
+		}
+		if n.Deferred {
+			ctx.WriteKeyword(" DEFERRED")
+		} else {
+			ctx.WriteKeyword(" IMMEDIATE")
+		}
+	case *CreatePolicyStmt:
+		if err := restorePolicyTarget(ctx, "CREATE POLICY ", n.PolicyName, n.Table); err != nil {
+			return err
+		}
+		if !n.Permissive {
+			ctx.WriteKeyword(" AS RESTRICTIVE")
+		}
+		switch n.CmdName {
+		case "all":
+		case "select", "insert", "update", "delete":
+			ctx.WriteKeyword(" FOR " + n.CmdName)
+		default:
+			return fmt.Errorf("invalid policy command %q", n.CmdName)
+		}
+		return restorePolicyClauses(ctx, n.Roles, n.Qual, n.WithCheck)
+	case *AlterPolicyStmt:
+		if err := restorePolicyTarget(ctx, "ALTER POLICY ", n.PolicyName, n.Table); err != nil {
+			return err
+		}
+		return restorePolicyClauses(ctx, n.Roles, n.Qual, n.WithCheck)
+	case *CreateEventTrigStmt:
+		return restoreEventTrigger(ctx, n)
+	case *AlterEventTrigStmt:
+		mode := map[byte]string{
+			TRIGGER_FIRES_ON_ORIGIN: " ENABLE", TRIGGER_FIRES_ON_REPLICA: " ENABLE REPLICA",
+			TRIGGER_FIRES_ALWAYS: " ENABLE ALWAYS", TRIGGER_DISABLED: " DISABLE",
+		}[n.Tgenabled]
+		if n.Trigname == "" || mode == "" {
+			return fmt.Errorf("invalid ALTER EVENT TRIGGER")
+		}
+		ctx.WriteKeyword("ALTER EVENT TRIGGER ")
+		ctx.WriteName(n.Trigname)
+		ctx.WriteKeyword(mode)
+	case *CreateRoleStmt:
+		if n.StmtType != ROLESTMT_GROUP || n.Role == "" {
+			return fmt.Errorf("%w for %T", ErrUnsupportedRestore, n)
+		}
+		ctx.WriteKeyword("CREATE GROUP ")
+		ctx.WriteName(n.Role)
+		return restoreRoleOptions(ctx, n.Options)
+	case *AlterRoleStmt:
+		return restoreAlterGroup(ctx, n)
+	case *AlterRoleSetStmt:
+		ctx.WriteKeyword("ALTER ROLE ")
+		if n.Role == nil {
+			ctx.WriteKeyword("ALL")
+		} else if err := n.Role.Restore(ctx); err != nil {
+			return err
+		}
+		if n.Database != "" {
+			ctx.WriteKeyword(" IN DATABASE ")
+			ctx.WriteName(n.Database)
+		}
+		return restoreSetResetClause(ctx, n.Setstmt)
+	case *AlterDatabaseSetStmt:
+		if !n.Dbname.Present() {
+			return fmt.Errorf("ALTER DATABASE has no name")
+		}
+		ctx.WriteKeyword("ALTER DATABASE ")
+		ctx.WriteIdent(n.Dbname)
+		return restoreSetResetClause(ctx, n.Setstmt)
+	case *DropdbStmt:
+		return restoreDropDatabase(ctx, n)
+	case *AlterDefaultPrivilegesStmt:
+		return restoreDefaultPrivileges(ctx, n)
 	case *RangeVar:
 		if n.Catalogname != "" {
 			ctx.WriteName(n.Catalogname)
@@ -327,14 +776,10 @@ func restoreNode(ctx *format.RestoreCtx, node Node) error {
 			return err
 		}
 		ctx.WritePlain(")")
-	case *JsonValueExpr:
-		if n.FormatClause != nil {
-			return fmt.Errorf("%w: JSON format", ErrUnsupportedRestore)
-		}
-		if n.RawExpr == nil {
-			return fmt.Errorf("JSON value has no expression")
-		}
-		return n.RawExpr.Restore(ctx)
+	case *JsonValueExpr, *JsonParseExpr, *JsonSerializeExpr, *JsonObjectConstructor,
+		*JsonArrayConstructor, *JsonArrayQueryConstructor, *JsonKeyValue, *JsonObjectAgg,
+		*JsonArgument, *JsonIsPredicate, *JsonFuncExpr, *JsonArrayAgg:
+		return restoreJSON(ctx, n)
 	case *JsonBehavior:
 		switch n.Btype {
 		case JSON_BEHAVIOR_ERROR:
@@ -352,12 +797,18 @@ func restoreNode(ctx *format.RestoreCtx, node Node) error {
 		case JSON_BEHAVIOR_EMPTY_OBJECT:
 			ctx.WriteKeyword("EMPTY OBJECT")
 		case JSON_BEHAVIOR_DEFAULT:
-			return fmt.Errorf("%w: JSON DEFAULT", ErrUnsupportedRestore)
+			if !nodePresent(n.Expr) {
+				return fmt.Errorf("JSON DEFAULT has no expression")
+			}
+			ctx.WriteKeyword("DEFAULT ")
+			return n.Expr.Restore(ctx)
 		default:
 			return fmt.Errorf("unsupported JSON behavior %d", n.Btype)
 		}
 	case *XmlExpr:
 		return restoreXML(ctx, n)
+	case *XmlSerialize:
+		return restoreXMLSerialize(ctx, n)
 	case *CTESearchClause:
 		return restoreCTESearch(ctx, n)
 	case *CTECycleClause:
@@ -421,6 +872,106 @@ func restoreCreateExtension(ctx *format.RestoreCtx, n *CreateExtensionStmt) erro
 		}
 	}
 	return ctx.Err()
+}
+
+func restoreCreateForeignTable(ctx *format.RestoreCtx, n *CreateForeignTableStmt) error {
+	base := &n.Base
+	if base.Relation == nil || n.Servername == "" {
+		return fmt.Errorf("CREATE FOREIGN TABLE requires a table and server")
+	}
+	if base.InhRelations != nil {
+		for _, item := range base.InhRelations.Items {
+			if parent, ok := item.(*RangeVar); !ok || parent == nil || parent.Relname == "" {
+				return fmt.Errorf("CREATE FOREIGN TABLE has an invalid parent")
+			}
+		}
+	}
+	if base.Partbound != nil {
+		if base.InhRelations == nil || len(base.InhRelations.Items) != 1 {
+			return fmt.Errorf("CREATE FOREIGN TABLE PARTITION OF requires one parent")
+		}
+		if bound, ok := base.Partbound.(*PartitionBoundSpec); !ok || bound == nil {
+			return fmt.Errorf("CREATE FOREIGN TABLE PARTITION OF has an invalid bound")
+		}
+		if !canRestoreForeignPartitionElements(base.TableElts) {
+			return fmt.Errorf("%w for CREATE FOREIGN TABLE PARTITION OF table elements", ErrUnsupportedRestore)
+		}
+	}
+	if n.Options != nil {
+		for i, item := range n.Options.Items {
+			option, ok := item.(*DefElem)
+			if !ok || option == nil || option.Defaction != int(DEFELEM_UNSPEC) {
+				return fmt.Errorf("invalid foreign table option %d", i)
+			}
+			if value, ok := option.Arg.(*String); !ok || value == nil {
+				return fmt.Errorf("foreign table option %d requires a string value", i)
+			}
+		}
+	}
+
+	defer preserveQuerySyntax(ctx)()
+	ctx.WriteKeyword("CREATE FOREIGN TABLE ")
+	if base.IfNotExists {
+		ctx.WriteKeyword("IF NOT EXISTS ")
+	}
+	if err := base.Relation.Restore(ctx); err != nil {
+		return err
+	}
+	if base.Partbound != nil {
+		ctx.WriteKeyword(" PARTITION OF ")
+		if err := base.InhRelations.Restore(ctx); err != nil {
+			return err
+		}
+	}
+	if base.Partbound == nil || base.TableElts != nil && len(base.TableElts.Items) > 0 {
+		ctx.WritePlain(" (")
+		if base.TableElts != nil {
+			if err := base.TableElts.Restore(ctx); err != nil {
+				return err
+			}
+		}
+		ctx.WritePlain(")")
+	}
+	if base.Partbound != nil {
+		ctx.WritePlain(" ")
+		if err := base.Partbound.Restore(ctx); err != nil {
+			return err
+		}
+	} else if base.InhRelations != nil {
+		ctx.WriteKeyword(" INHERITS ")
+		if err := restoreRelOptions(ctx, base.InhRelations); err != nil {
+			return err
+		}
+	}
+	ctx.WriteKeyword(" SERVER ")
+	ctx.WriteName(n.Servername)
+	if n.Options != nil {
+		ctx.WritePlain(" ")
+		return restoreAlterOptions(ctx, n.Options)
+	}
+	return ctx.Err()
+}
+
+func canRestoreForeignPartitionElements(elements *List) bool {
+	if elements == nil {
+		return true
+	}
+	// shortcut: support bare columns and anonymous nullability until other partition elements round-trip losslessly.
+	for _, item := range elements.Items {
+		column, ok := item.(*ColumnDef)
+		if !ok || column == nil || column.Type != nil {
+			return false
+		}
+		for _, option := range column.Options {
+			if option == nil || option.ConName.Present() {
+				return false
+			}
+			if option.Tp != ColumnOptionNull && option.Tp != ColumnOptionNotNull {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // restoreCTESearch writes the SEARCH clause of a recursive CTE.
@@ -529,6 +1080,115 @@ func restoreLocking(ctx *format.RestoreCtx, locks *List) error {
 	return ctx.Err()
 }
 
+func restorePublicationObjects(ctx *format.RestoreCtx, objects *List) error {
+	if objects == nil || len(objects.Items) == 0 {
+		return fmt.Errorf("missing publication objects")
+	}
+	defer preserveQuerySyntax(ctx)()
+	for i, item := range objects.Items {
+		obj, ok := item.(*PublicationObjSpec)
+		if !ok || obj == nil {
+			return fmt.Errorf("invalid publication object %d", i)
+		}
+		if i > 0 {
+			ctx.WritePlain(", ")
+		}
+		t := obj.Pubtable
+		switch obj.Pubobjtype {
+		case PUBLICATIONOBJ_TABLES_IN_SCHEMA:
+			ctx.WriteKeyword("TABLES IN SCHEMA ")
+			ctx.WriteName(obj.Name)
+			continue
+		case PUBLICATIONOBJ_TABLES_IN_CUR_SCHEMA:
+			ctx.WriteKeyword("TABLES IN SCHEMA CURRENT_SCHEMA")
+			continue
+		case PUBLICATIONOBJ_TABLE:
+			ctx.WriteKeyword("TABLE ")
+		case PUBLICATIONOBJ_CONTINUATION:
+			if t == nil {
+				ctx.WriteKeyword("CURRENT_SCHEMA")
+				continue
+			}
+		default:
+			return fmt.Errorf("invalid publication object type %d", obj.Pubobjtype)
+		}
+		if t == nil || t.Relation == nil {
+			return fmt.Errorf("missing publication table")
+		}
+		if t.Only {
+			ctx.WriteKeyword("ONLY ")
+		}
+		if err := t.Relation.Restore(ctx); err != nil {
+			return err
+		}
+		if t.Columns != nil {
+			ctx.WritePlain(" (")
+			if err := restoreColumnNames(ctx, t.Columns); err != nil {
+				return err
+			}
+			ctx.WritePlain(")")
+		}
+		if t.WhereClause != nil {
+			ctx.WriteKeyword(" WHERE (")
+			if err := t.WhereClause.Restore(ctx); err != nil {
+				return err
+			}
+			ctx.WritePlain(")")
+		}
+	}
+	return ctx.Err()
+}
+
+func restoreRule(ctx *format.RestoreCtx, n *RuleStmt) error {
+	event := map[CmdType]string{CMD_SELECT: "SELECT", CMD_INSERT: "INSERT", CMD_UPDATE: "UPDATE", CMD_DELETE: "DELETE"}[n.Event]
+	if event == "" || n.Relation == nil || n.Rulename == "" {
+		return fmt.Errorf("invalid rule definition")
+	}
+	defer preserveQuerySyntax(ctx)()
+	ctx.WriteKeyword("CREATE ")
+	if n.Replace {
+		ctx.WriteKeyword("OR REPLACE ")
+	}
+	ctx.WriteKeyword("RULE ")
+	ctx.WriteName(n.Rulename)
+	ctx.WriteKeyword(" AS ON " + event + " TO ")
+	if err := n.Relation.Restore(ctx); err != nil {
+		return err
+	}
+	if n.WhereClause != nil {
+		ctx.WriteKeyword(" WHERE ")
+		if err := n.WhereClause.Restore(ctx); err != nil {
+			return err
+		}
+	}
+	ctx.WriteKeyword(" DO ")
+	if n.Instead {
+		ctx.WriteKeyword("INSTEAD ")
+	}
+	if n.Actions == nil || len(n.Actions.Items) == 0 {
+		ctx.WriteKeyword("NOTHING")
+		return ctx.Err()
+	}
+	if len(n.Actions.Items) > 1 {
+		ctx.WritePlain("(")
+	}
+	for i, action := range n.Actions.Items {
+		if !nodePresent(action) {
+			return fmt.Errorf("invalid rule action %d", i)
+		}
+		if i > 0 {
+			ctx.WritePlain("; ")
+		}
+		if err := action.Restore(ctx); err != nil {
+			return fmt.Errorf("rule action %d: %w", i, err)
+		}
+	}
+	if len(n.Actions.Items) > 1 {
+		ctx.WritePlain(")")
+	}
+	return ctx.Err()
+}
+
 func restoreRelOptions(ctx *format.RestoreCtx, options *List) error {
 	if options == nil || len(options.Items) == 0 {
 		return fmt.Errorf("relation options are missing")
@@ -600,13 +1260,38 @@ func restoreNameList(ctx *format.RestoreCtx, names *List) error {
 // restoreSeqOptions writes a sequence option list back in keyword form,
 // because the grammar only accepts `INCREMENT`, `AS`, `OWNED BY`, ...
 func restoreSeqOptions(ctx *format.RestoreCtx, options *List) error {
+	return restoreSequenceOptions(ctx, options, false)
+}
+
+func restoreSequenceOptions(ctx *format.RestoreCtx, options *List, alterIdentity bool) error {
 	if options == nil {
 		return ctx.Err()
 	}
 	for _, item := range options.Items {
 		option, ok := item.(*DefElem)
-		if !ok || option == nil || option.Defaction != int(DEFELEM_UNSPEC) {
+		if !ok || option == nil || option.Defaction != int(DEFELEM_UNSPEC) || option.Defnamespace != "" || option.Arg != nil && !nodePresent(option.Arg) {
 			return fmt.Errorf("%w: sequence option %T", ErrUnsupportedRestore, item)
+		}
+		if alterIdentity && option.Defname != "restart" {
+			ctx.WriteKeyword(" SET")
+			switch option.Defname {
+			case "as", "owned_by":
+				return fmt.Errorf("invalid ALTER IDENTITY option %q", option.Defname)
+			case "generated":
+				mode, ok := option.Arg.(ValueExpr)
+				if !ok {
+					return fmt.Errorf("missing identity generation mode")
+				}
+				switch mode.GetValue() {
+				case int64('a'):
+					ctx.WriteKeyword(" GENERATED ALWAYS")
+				case int64('d'):
+					ctx.WriteKeyword(" GENERATED BY DEFAULT")
+				default:
+					return fmt.Errorf("invalid identity generation mode")
+				}
+				continue
+			}
 		}
 		var value string
 		switch arg := option.Arg.(type) {
@@ -619,7 +1304,7 @@ func restoreSeqOptions(ctx *format.RestoreCtx, options *List) error {
 			value = fmt.Sprint(arg.Boolval)
 		case *DataType:
 			var out strings.Builder
-			if err := arg.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); err != nil {
+			if err := arg.Restore(format.NewRestoreCtx(ctx.Flags|wrappedQuery, &out)); err != nil {
 				return err
 			}
 			value = out.String()
@@ -856,24 +1541,43 @@ func restoreIndices(ctx *format.RestoreCtx, n *A_Indices) error {
 	return ctx.Err()
 }
 
-func restoreXML(ctx *format.RestoreCtx, n *XmlExpr) error {
-	if n.Op != IS_XMLPARSE || n.Args == nil || len(n.Args.Items) != 2 {
-		return fmt.Errorf("%w: XML operation %d", ErrUnsupportedRestore, n.Op)
+func restoreListCall(ctx *format.RestoreCtx, name string, args *List) error {
+	if args == nil || len(args.Items) == 0 {
+		return fmt.Errorf("%s has no arguments", name)
 	}
-	ctx.WriteKeyword("XMLPARSE(")
-	if n.Xmloption == XMLOPTION_DOCUMENT {
-		ctx.WriteKeyword("DOCUMENT ")
-	} else {
-		ctx.WriteKeyword("CONTENT ")
-	}
-	if err := n.Args.Items[0].Restore(ctx); err != nil {
+	ctx.WriteKeyword(name + "(")
+	if err := args.Restore(ctx); err != nil {
 		return err
 	}
-	if value, ok := n.Args.Items[1].(ValueExpr); ok && (value.GetValue() == true || value.GetValue() == int64(1)) {
-		ctx.WriteKeyword(" PRESERVE WHITESPACE")
-	} else {
-		ctx.WriteKeyword(" STRIP WHITESPACE")
+	ctx.WritePlain(")")
+	return ctx.Err()
+}
+
+func restoreAsColumns(ctx *format.RestoreCtx, names *List) error {
+	if names == nil {
+		return nil
+	}
+	ctx.WritePlain(" (")
+	if err := restoreColumnNames(ctx, names); err != nil {
+		return err
 	}
 	ctx.WritePlain(")")
+	return ctx.Err()
+}
+
+func restoreColumnNames(ctx *format.RestoreCtx, names *List) error {
+	if len(names.Items) == 0 {
+		return fmt.Errorf("empty column list")
+	}
+	for i, item := range names.Items {
+		name, ok := item.(*String)
+		if !ok || name == nil || name.Str == "" {
+			return fmt.Errorf("invalid column %d", i)
+		}
+		if i > 0 {
+			ctx.WritePlain(", ")
+		}
+		ctx.WriteName(name.Str)
+	}
 	return ctx.Err()
 }

@@ -2,9 +2,9 @@ package parser
 
 import (
 	"math"
+	"strings"
 
 	pkast "github.com/mia0x75/parserkit/ast"
-	"github.com/mia0x75/parserkit/lex"
 	"github.com/mia0x75/parserkit/loc"
 	"github.com/mia0x75/pgparser/ast"
 	"github.com/mia0x75/pgparser/opcode"
@@ -92,26 +92,20 @@ func buildBinaryExpr(op opcode.Op, left, right ast.ExprNode, productionSpan loc.
 }
 
 func buildQualifiedOperatorExpr(name string, left, right ast.ExprNode) ast.ExprNode {
-	switch name {
-	case "~~":
-		return &ast.PatternLikeExpr{Expr: left, Pattern: right}
-	case "!~~":
-		return &ast.PatternLikeExpr{Expr: left, Pattern: right, Not: true}
-	case "~~*":
-		return &ast.PatternLikeExpr{Expr: left, Pattern: right, ILike: true}
-	case "!~~*":
-		return &ast.PatternLikeExpr{Expr: left, Pattern: right, Not: true, ILike: true}
-	default:
-		return &ast.BinaryOperationExpr{OpName: name, BaseBinaryExpr: pkast.BaseBinaryExpr{Left: left, Right: right}}
-	}
+	return &ast.BinaryOperationExpr{OpName: name, BaseBinaryExpr: pkast.BaseBinaryExpr{Left: left, Right: right}}
+}
+
+func sqlFunction(name string, args ...ast.ExprNode) *ast.FuncCallExpr {
+	call := ast.NewFuncCallExpr(name, args...)
+	call.SQLSyntax = true
+	return call
 }
 
 func buildNormalizedExpr(operand ast.ExprNode, form string, productionSpan loc.Span) *ast.FuncCallExpr {
-	args := []ast.ExprNode{operand, ast.NewValueExpr(form)}
-	expr := &ast.FuncCallExpr{BaseCallExpr: pkast.BaseCallExpr{
-		Name: ast.QualifiedName{Parts: []lex.Ident{{Name: "pg_catalog"}, {Name: "is_normalized"}}},
-		Args: args,
-	}}
+	expr := sqlFunction("pg_catalog.is_normalized", operand)
+	if form != "" {
+		expr.Args = append(expr.Args, ast.NewValueExpr(form))
+	}
 	setSyntaxSpan(expr, productionSpan)
 	return expr
 }
@@ -150,15 +144,6 @@ func buildCollationForExpr(expr ast.ExprNode, productionSpan loc.Span) *ast.Func
 	}
 	setSyntaxSpan(call, productionSpan)
 	return call
-}
-
-func buildCollatedCastExpr(expr ast.ExprNode, tp ast.TypeNode, collation *ast.List, productionSpan loc.Span) *ast.FuncCastExpr {
-	cast := ast.NewTypeCastExpr(expr, tp)
-	if collation != nil {
-		cast.Collate = collationName(collation)
-	}
-	setSyntaxSpan(cast, productionSpan)
-	return cast
 }
 
 func buildGroupingFunc(expressions []ast.ExprNode, productionSpan loc.Span) *ast.GroupingFunc {
@@ -216,11 +201,22 @@ func buildTypeCastExpr(operand ast.ExprNode, tp ast.TypeNode, productionSpan loc
 	return cast
 }
 
+func sourceStringExpr(value string, span loc.Span) ast.ValueExpr {
+	literal := ast.NewValueExpr(value)
+	literal.SetSpan(span)
+	return literal
+}
+
 func buildNamedStringCast(yylex yyLexer, name *ast.List, value string, typeSpan, productionSpan loc.Span) *ast.FuncCastExpr {
 	tp := typeNameFromList(name)
 	tp.Name = syntaxName(syntaxIdents(yylex, name)...)
+	if len(tp.Name.Parts) == 1 {
+		tp.Name = syntaxName(syntaxIdent(yylex, tp.Name.Parts[0].Name, typeSpan))
+	}
 	tp.SetSpan(typeSpan)
-	return buildTypeCastExpr(ast.NewValueExpr(value), tp, productionSpan)
+	cast := buildTypeCastExpr(ast.NewValueExpr(value), tp, productionSpan)
+	cast.TypedLiteral = true
+	return cast
 }
 
 func buildModifiedStringCast(yylex yyLexer, name, modifiers *ast.List, order ast.Node, value string, typeSpan, productionSpan loc.Span) *ast.FuncCastExpr {
@@ -236,8 +232,41 @@ func buildModifiedStringCast(yylex yyLexer, name, modifiers *ast.List, order ast
 	return buildTypeCastExpr(ast.NewValueExpr(value), tp, productionSpan)
 }
 
-func buildOrderedFunctionApplication(name *ast.List, args []ast.ExprNode, order ast.Node, distinct bool, productionSpan loc.Span) *ast.FuncCallExpr {
+func buildFunctionApplication(l yyLexer, name *ast.List, args ...ast.ExprNode) *ast.FuncCallExpr {
 	call := ast.NewFuncCallExprParts(funcNameParts(name), args...)
+	call.Name = sourceFunctionName(l, name)
+	return call
+}
+
+func sourceFunctionName(l yyLexer, name *ast.List) ast.QualifiedName {
+	parts := syntaxIdents(l, name)
+	scanner, ok := l.(*scanner)
+	if !ok || scanner.lexer == nil || name == nil || !name.Span().Valid() {
+		return syntaxName(parts...)
+	}
+	span := name.Span()
+	if !span.Within(len(scanner.lexer.input)) {
+		return syntaxName(parts...)
+	}
+	source := NewLexer(scanner.lexer.input[span.Start:span.End])
+	part := 0
+	for part < len(parts) {
+		token := source.NextToken()
+		if token.Kind == 0 {
+			break
+		}
+		if token.Raw == "." || strings.TrimSpace(token.Raw) == "" {
+			continue
+		}
+		absolute := loc.Span{Start: span.Start + token.Span.Start, End: span.Start + token.Span.End}
+		parts[part] = syntaxIdent(l, parts[part].Name, absolute)
+		part++
+	}
+	return syntaxName(parts...)
+}
+
+func buildOrderedFunctionApplication(l yyLexer, name *ast.List, args []ast.ExprNode, order ast.Node, distinct bool, productionSpan loc.Span) *ast.FuncCallExpr {
+	call := buildFunctionApplication(l, name, args...)
 	call.Distinct = distinct
 	if order != nil {
 		call.OrderBy = order.(*ast.OrderByClause)
@@ -258,7 +287,7 @@ func buildFunctionExpr(call *ast.FuncCallExpr, within, filter, over ast.Node, pr
 	case over != nil:
 		spec := over.(*ast.WindowSpec)
 		window := &ast.WindowFuncExpr{
-			BaseCallExpr: call.BaseCallExpr, Star: call.Star, Distinct: call.Distinct,
+			BaseCallExpr: call.BaseCallExpr, Star: call.Star, Distinct: call.Distinct, Variadic: call.Variadic,
 			OrderBy: call.OrderBy, Filter: call.Filter, WithinGroup: call.WithinGroup,
 		}
 		if spec != nil {
@@ -268,7 +297,7 @@ func buildFunctionExpr(call *ast.FuncCallExpr, within, filter, over ast.Node, pr
 	case call.WithinGroup != nil || call.Filter != nil || isAggregateName(nameString(call.Name)):
 		expr = &ast.AggregateFuncExpr{
 			BaseCallExpr: call.BaseCallExpr, Filter: call.Filter, WithinGroup: call.WithinGroup,
-			OrderBy: call.OrderBy, Distinct: call.Distinct, Star: call.Star,
+			OrderBy: call.OrderBy, Distinct: call.Distinct, Star: call.Star, Variadic: call.Variadic,
 		}
 	default:
 		expr = call
@@ -282,9 +311,19 @@ func buildJSONAggregateExpr(node, filter, over ast.Node, productionSpan loc.Span
 		constructor.Agg_filter = filter
 		if spec, ok := over.(*ast.WindowDef); ok {
 			constructor.Over = spec
+		} else if spec, ok := over.(*ast.WindowSpec); ok {
+			constructor.Window = spec
 		}
 	}
 	expr := node.(ast.ExprNode)
 	setSyntaxSpan(expr, productionSpan)
 	return expr
+}
+
+func buildOperatorName(prefix *ast.List, value string, operatorSpan, productionSpan loc.Span) *ast.List {
+	operator := &ast.String{Str: value}
+	operator.SetSpan(operatorSpan)
+	list := appendList(prefix, operator)
+	list.SetSpan(productionSpan)
+	return list
 }

@@ -24,6 +24,8 @@ type GroupingSet struct {
 	Type GroupingSetType
 	// Sets holds the expressions of the grouping set.
 	Sets [][]ExprNode
+	// Nested preserves the group items when a flat expression list would lose their kinds.
+	Nested []*GroupItem `json:",omitempty"`
 }
 
 // Restore implements Node interface.
@@ -49,6 +51,14 @@ func (n *GroupingSet) Restore(ctx *format.RestoreCtx) error {
 		ctx.WritePlain(")")
 	case GroupingSetSets:
 		ctx.WriteKeyword("GROUPING SETS (")
+		for i, item := range n.Nested {
+			if i > 0 {
+				ctx.WritePlain(", ")
+			}
+			if err := item.Restore(ctx); err != nil {
+				return err
+			}
+		}
 		for i, set := range n.Sets {
 			if i > 0 {
 				ctx.WritePlain(", ")
@@ -77,6 +87,17 @@ func (n *GroupingSet) Accept(v Visitor) (Node, bool) {
 	n = outer
 	if skip {
 		return v.Leave(n)
+	}
+	for i, item := range n.Nested {
+		updated, ok := item.Accept(v)
+		if !ok {
+			return n, false
+		}
+		group, ok := updated.(*GroupItem)
+		if !ok || group == nil {
+			return n, false
+		}
+		n.Nested[i] = group
 	}
 	for i0 := range n.Sets {
 		for i1 := range n.Sets[i0] {

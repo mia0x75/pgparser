@@ -357,13 +357,20 @@ func (n *FrameClause) Restore(ctx *format.RestoreCtx) error {
 	default:
 		return errors.New("invalid window frame type")
 	}
-	ctx.WriteKeyword(" BETWEEN ")
+	short := n.Extent.End.WindowFrameBoundCore().Type == CurrentRow && !n.Extent.End.Span().Valid()
+	if short {
+		ctx.WritePlain(" ")
+	} else {
+		ctx.WriteKeyword(" BETWEEN ")
+	}
 	if err := n.Extent.Start.Restore(ctx); err != nil {
 		return errors.Annotate(err, "An error occurred while restore FrameClause.Extent.Start")
 	}
-	ctx.WriteKeyword(" AND ")
-	if err := n.Extent.End.Restore(ctx); err != nil {
-		return errors.Annotate(err, "An error occurred while restore FrameClause.Extent.End")
+	if !short {
+		ctx.WriteKeyword(" AND ")
+		if err := n.Extent.End.Restore(ctx); err != nil {
+			return errors.Annotate(err, "An error occurred while restore FrameClause.Extent.End")
+		}
 	}
 	switch n.Exclusion {
 	case pkast.WindowFrameExcludeNone:

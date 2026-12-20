@@ -203,7 +203,7 @@ func TestTableSourceDialectRestore(t *testing.T) {
 		{"only sample", `SELECT * FROM ONLY "S"."T" AS t TABLESAMPLE system (1) REPEATABLE (2);`, `SELECT * FROM ONLY "S"."T" AS "t" TABLESAMPLE SYSTEM(1) REPEATABLE (2)`},
 		{"lateral values", `SELECT * FROM LATERAL (VALUES (1)) AS v(x);`, `SELECT * FROM LATERAL (VALUES (1)) AS "v"("x")`},
 		{"joined source alias", `SELECT * FROM (t JOIN u USING (id)) AS j(a, b);`, `SELECT * FROM ("t" INNER JOIN "u" USING ("id")) AS "j"("a", "b")`},
-		{"function definitions", `SELECT * FROM f() AS t(x int);`, `SELECT * FROM F() AS "t"("x" "int4")`},
+		{"function definitions", `SELECT * FROM f() AS t(x int);`, `SELECT * FROM F() AS "t"("x" INTEGER)`},
 		{"using alias", `SELECT * FROM t JOIN u USING (id) AS "Merged";`, `SELECT * FROM "t" INNER JOIN "u" USING ("id") AS "Merged"`},
 		{"nested query joins", `SELECT * FROM t JOIN (SELECT * FROM u JOIN v USING (id)) AS s ON true;`, `SELECT * FROM "t" INNER JOIN (SELECT * FROM "u" INNER JOIN "v" USING ("id")) AS "s" ON TRUE`},
 	}

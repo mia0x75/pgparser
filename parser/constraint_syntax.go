@@ -21,24 +21,11 @@ func referenceAction(action byte) ast.ReferOptionType {
 	}
 }
 
-// columnOptions returns the column options of a list.
-func columnOptions(l *ast.List) []*ast.ColumnOption {
-	if l == nil {
-		return nil
-	}
-	var result []*ast.ColumnOption
-	for _, item := range l.Items {
-		if opt, ok := item.(*ast.ColumnOption); ok {
-			result = append(result, opt)
-		}
-	}
-	return result
-}
-
 // constraintOptions returns the options of a constraint attribute list.
 func constraintOptions(bits int64) string {
 	var parts []string
-	if bits&int64(ast.CAS_DEFERRABLE) != 0 {
+	// INITIALLY DEFERRED implies DEFERRABLE in PostgreSQL's processCASbits.
+	if bits&(int64(ast.CAS_DEFERRABLE)|int64(ast.CAS_INITIALLY_DEFERRED)) != 0 {
 		parts = append(parts, "DEFERRABLE")
 	} else {
 		parts = append(parts, "NOT DEFERRABLE")
@@ -47,6 +34,12 @@ func constraintOptions(bits int64) string {
 		parts = append(parts, "initially deferred")
 	} else {
 		parts = append(parts, "initially immediate")
+	}
+	if bits&ast.CAS_NOT_VALID != 0 {
+		parts = append(parts, "NOT VALID")
+	}
+	if bits&ast.CAS_NO_INHERIT != 0 {
+		parts = append(parts, "NO INHERIT")
 	}
 	return strings.Join(parts, " ")
 }

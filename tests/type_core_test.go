@@ -227,6 +227,7 @@ func TestParsedTypeSlotsRejectInvalidReplacements(t *testing.T) {
 		}{{"nil", nil}, {"typed nil", (*ast.SyntaxTypeName)(nil)}, {"wrong role", &ast.FieldList{}}} {
 			t.Run(sql+"/"+replacement.name, func(t *testing.T) {
 				stmt := mustParseOne(t, sql)
+				before := restoreNode(t, stmt)
 				if _, ok := stmt.Accept(&projectionVisitor{
 					enter: func(n ast.Node) (ast.Node, bool) { return n, false },
 					leave: func(n ast.Node) (ast.Node, bool) {
@@ -238,7 +239,7 @@ func TestParsedTypeSlotsRejectInvalidReplacements(t *testing.T) {
 				}); ok {
 					t.Fatal("invalid type node replacement was accepted")
 				}
-				if got := restoreNode(t, stmt); !strings.Contains(got, `"int4"`) {
+				if got := restoreNode(t, stmt); got != before {
 					t.Fatalf("failed traversal changed type storage: %s", got)
 				}
 			})

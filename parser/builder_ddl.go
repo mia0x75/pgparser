@@ -42,13 +42,15 @@ func tableElements(l *ast.List) ([]pkast.ColumnDefNode, []pkast.ConstraintNode, 
 	var cols []pkast.ColumnDefNode
 	var constraints []pkast.ConstraintNode
 	var likes []*ast.TableLikeClause
-	for _, item := range l.Items {
+	for i, item := range l.Items {
 		switch v := item.(type) {
 		case *ast.ColumnDef:
 			cols = append(cols, v)
 		case *ast.Constraint:
+			v.ElementPosition = i + 1
 			constraints = append(constraints, v)
 		case *ast.TableLikeClause:
+			v.PrecedingColumns = len(cols)
 			likes = append(likes, v)
 		}
 	}
@@ -65,16 +67,24 @@ const (
 // makeAExprFromList creates an A_Expr with an operator name list (from qual_Op).
 // makeNameListAsAnyNameList wraps each name string into a single-element
 // List (matching PG's any_name format for DropStmt.Objects).
-func parsePartitionStrategy(strategy string) string {
-	switch strategy {
-	case "list", "LIST", "List":
+func parsePartitionStrategy(l yyLexer, strategy string, span loc.Span) string {
+	switch strings.ToLower(strategy) {
+	case "list":
 		return "l"
-	case "range", "RANGE", "Range":
+	case "range":
 		return "r"
-	case "hash", "HASH", "Hash":
+	case "hash":
 		return "h"
-	default:
-		return strategy
+	}
+	syntaxErrorAt(l, fmt.Sprintf("unrecognized partitioning strategy \"%s\"", strategy), span)
+	return strategy
+}
+
+// checkColumnNumber rejects ALTER ... SET STATISTICS column numbers outside the
+// int16 range PostgreSQL accepts.
+func checkColumnNumber(l yyLexer, num int64, span loc.Span) {
+	if num <= 0 || num > 32767 {
+		syntaxErrorAt(l, fmt.Sprintf("column number must be in range from 1 to %d", 32767), span)
 	}
 }
 
@@ -113,41 +123,30 @@ func relpersistenceForTemp(tempFlag int64) byte {
 	}
 }
 
-// extractArgTypes extracts the type names from a list of FunctionParameter ast.
-func extractArgTypes(args *ast.List) *ast.List {
+func buildRoutineObject(name, args *ast.List, orderBy int) *ast.ObjectWithArgs {
+	obj := &ast.ObjectWithArgs{Objname: name}
 	if args == nil {
-		return nil
+		return obj
 	}
-	result := &ast.List{}
-	for _, item := range args.Items {
-		fp, ok := item.(*ast.FunctionParameter)
-		if ok {
-			result.Items = append(result.Items, typeNameNode(fp.ArgType))
+	obj.Objargs = &ast.List{Items: make([]ast.Node, len(args.Items))}
+	for i, item := range args.Items {
+		arg := item.(*ast.FunctionParameter)
+		obj.Objargs.Items[i] = typeNameNode(arg.ArgType)
+		if arg.Name != "" || arg.Mode != ast.FUNC_PARAM_IN || arg.ExplicitIn || i == orderBy {
+			if obj.ArgOptions == nil {
+				obj.ArgOptions = make([]ast.SignatureArg, len(args.Items))
+			}
+			obj.ArgOptions[i] = ast.SignatureArg{Name: arg.Name, Mode: arg.Mode, ExplicitIn: arg.ExplicitIn, OrderBy: i == orderBy}
 		}
 	}
-	return result
+	return obj
 }
 
-// extractAggrArgTypes extracts the type names from an aggregate argument list.
-// aggr_args returns a 2-element list: [args_list, Integer_marker].
-// The first element is either nil (for agg(*)) or a *List of FunctionParameter ast.
-// This function extracts the ArgType from each FunctionParameter in the first element.
-func extractAggrArgTypes(args *ast.List) *ast.List {
-	if args == nil || len(args.Items) < 1 {
-		return nil
+func buildAggregateObject(name, args *ast.List) *ast.ObjectWithArgs {
+	if args.Items[0] == nil {
+		return &ast.ObjectWithArgs{Objname: name, Objargs: makeList(&ast.A_Star{})}
 	}
-	// First element is the args list (may be nil for agg(*))
-	argsList, ok := args.Items[0].(*ast.List)
-	if !ok || argsList == nil {
-		return makeList(&ast.A_Star{})
-	}
-	result := &ast.List{}
-	for _, item := range argsList.Items {
-		if fp, ok := item.(*ast.FunctionParameter); ok {
-			result.Items = append(result.Items, typeNameNode(fp.ArgType))
-		}
-	}
-	return result
+	return buildRoutineObject(name, args.Items[0].(*ast.List), int(args.Items[1].(*ast.Integer).Ival))
 }
 
 // makeOrderedSetArgs builds the aggr_args result for ordered-set aggregates
@@ -247,12 +246,14 @@ func buildCreateViewStmt(
 		cte.Query = selection
 		with := buildWithClause([]ast.CTENode{cte}, true, loc.InvalidSpan())
 		source := &ast.TableName{}
-		source.Name = view.Name
+		source.Name = syntaxName(cte.Name)
 		source.SetSpan(source.Name.Span)
 		selectStmt := &ast.SelectStmt{SelectStmtOpts: &ast.SelectStmtOpts{}}
-		selectStmt.Fields = &ast.FieldList{Items: []*ast.SelectItem{
-			buildWildcardSelectItem(ast.QualifiedName{}, loc.InvalidSpan()),
-		}}
+		selectStmt.Fields = &ast.FieldList{}
+		for _, col := range cte.Columns {
+			ref := columnRef(syntaxName(col), loc.InvalidSpan())
+			selectStmt.Fields.Items = append(selectStmt.Fields.Items, buildSelectItem(ref, lex.Ident{Span: loc.InvalidSpan()}, loc.InvalidSpan()))
+		}
 		selectStmt.From = syntaxFromClause(newTableSource(source, loc.InvalidSpan()))
 		selectStmt.With = with
 		selection = selectStmt
@@ -266,6 +267,28 @@ func buildCreateViewStmt(
 	return stmt
 }
 
+func buildTypedDrop(targets *ast.List, kind ast.ObjectType, behavior int64, missing bool, span loc.Span) *ast.DropStmt {
+	// Keep the legacy name projection alongside the typed DROP targets.
+	var names []*ast.TableName
+	switch kind {
+	case ast.OBJECT_ROUTINE:
+		names, _ = routineDropTargets(targets)
+	case ast.OBJECT_CAST, ast.OBJECT_TRANSFORM:
+		names = tableNamesFromNameList(targets)
+	}
+	stmt := buildGenericDropStmt(names, kind, behavior, missing, span)
+	stmt.TargetNodes = targets
+	return stmt
+}
+
+func opClassArgs(types []ast.TypeNode) *ast.List {
+	args := &ast.List{}
+	for _, tp := range types {
+		args.Items = append(args.Items, tp)
+	}
+	return args
+}
+
 func buildGenericDropStmt(objects []*ast.TableName, removeType ast.ObjectType, behavior int64, missing bool, productionSpan loc.Span) *ast.DropStmt {
 	stmt := &ast.DropStmt{Objects: objects, RemoveType: int(removeType), Behavior: int(behavior), Missing_ok: missing}
 	setSyntaxSpan(stmt, productionSpan)
@@ -277,14 +300,18 @@ func buildObjectDropStmt(yylex yyLexer, removeType int64, names *ast.List, behav
 	var stmt ast.Node
 	switch ast.ObjectType(removeType) {
 	case ast.OBJECT_TABLE:
-		stmt = &ast.DropTableStmt{IfExists: missing, Tables: objects}
+		stmt = &ast.DropTableStmt{IfExists: missing, Tables: objects, Cascade: ast.DropBehavior(behavior) == ast.DROP_CASCADE}
 	case ast.OBJECT_SEQUENCE:
-		stmt = &ast.DropSequenceStmt{IfExists: missing, Names: objects}
+		stmt = &ast.DropSequenceStmt{IfExists: missing, Names: objects, Cascade: ast.DropBehavior(behavior) == ast.DROP_CASCADE}
 	case ast.OBJECT_VIEW:
-		stmt = &ast.DropTableStmt{IfExists: missing, Tables: objects, IsView: true}
+		stmt = &ast.DropTableStmt{IfExists: missing, Tables: objects, IsView: true, Cascade: ast.DropBehavior(behavior) == ast.DROP_CASCADE}
 	case ast.OBJECT_INDEX:
 		if len(objects) > 0 {
-			stmt = &ast.DropIndexStmt{IfExists: missing, IndexName: indexNameFromTableName(objects[0])}
+			drop := &ast.DropIndexStmt{IfExists: missing, IndexName: indexNameFromTableName(objects[0]), Cascade: ast.DropBehavior(behavior) == ast.DROP_CASCADE}
+			for _, object := range objects[1:] {
+				drop.AdditionalNames = append(drop.AdditionalNames, indexNameFromTableName(object))
+			}
+			stmt = drop
 		}
 	case ast.OBJECT_FUNCTION:
 		drop := &ast.DropFunctionStmt{IfExists: missing, Names: objects, Behavior: ast.DropBehavior(behavior)}
@@ -306,8 +333,14 @@ func buildObjectDropStmt(yylex yyLexer, removeType int64, names *ast.List, behav
 	return stmt
 }
 
-func buildDropTriggerStmt(name string, table ast.Node, missing bool, productionSpan loc.Span) *ast.DropTriggerStmt {
-	stmt := &ast.DropTriggerStmt{IfExists: missing}
+func buildRelationDropStmt(name string, table *ast.List, kind ast.ObjectType, behavior int64, missing bool, span loc.Span) *ast.DropStmt {
+	stmt := buildGenericDropStmt([]*ast.TableName{tableNameFromList(table)}, kind, behavior, missing, span)
+	stmt.ObjectName = name
+	return stmt
+}
+
+func buildDropTriggerStmt(name string, table ast.Node, behavior int64, missing bool, productionSpan loc.Span) *ast.DropTriggerStmt {
+	stmt := &ast.DropTriggerStmt{IfExists: missing, Cascade: ast.DropBehavior(behavior) == ast.DROP_CASCADE}
 	switch value := table.(type) {
 	case *ast.RangeVar:
 		stmt.Table = syntaxTableName(nameFromParts(value.Schemaname, value.Relname))
@@ -384,12 +417,18 @@ func finishTableConstraint(constraint *ast.Constraint, attrs int64, productionSp
 	return constraint
 }
 
-func buildCopyStmt(yylex yyLexer, stmt *ast.CopyStmt, fileName *string, binary, delimiter ast.Node, options *ast.List, productionSpan loc.Span) *ast.CopyStmt {
+func buildCopyStmt(yylex yyLexer, stmt *ast.CopyStmt, fileName *string, binary, delimiter ast.Node, options *ast.List, whereSpan, productionSpan loc.Span) *ast.CopyStmt {
 	stmt.Std = fileName == nil
 	if fileName != nil {
 		stmt.FileName = *fileName
 	} else if stmt.Program {
 		yylex.Error("COPY PROGRAM requires a file name")
+	}
+	if !stmt.IsFrom && stmt.WhereClause != nil {
+		if !whereSpan.Valid() {
+			whereSpan = stmt.WhereClause.Span()
+		}
+		syntaxErrorAt(yylex, "WHERE clause not allowed with COPY TO", whereSpan)
 	}
 	var opts *ast.List
 	if binary != nil {
@@ -422,13 +461,25 @@ func buildAlterTableStmt(stmt *ast.AlterTableStmt, specs *ast.List, productionSp
 	return stmt
 }
 
-func buildTypedColumnDef(name string, dataType ast.TypeNode, collation ast.Node) *ast.ColumnDef {
-	column := &ast.ColumnDef{}
-	column.Name = nameFromString(name)
-	column.Type = dataType
-	if collation != nil {
-		column.Options = append(column.Options, &ast.ColumnOption{Tp: ast.ColumnOptionCollate, StrValue: nameListString(collation)})
+func buildColumnCollation(names *ast.List) *ast.ColumnOption {
+	parts := commentNameParts(names)
+	option := &ast.ColumnOption{Tp: ast.ColumnOptionCollate, StrValue: strings.Join(parts, ".")}
+	if len(parts) > 1 {
+		option.CollationParts = parts
 	}
+	return option
+}
+
+func buildAddIdentity(name string, when int64, options *ast.List) *ast.AlterTableSpec {
+	return &ast.AlterTableSpec{
+		Tp: ast.AlterTableGeneric, Subtype: ast.AT_AddIdentity, OldColumnName: &ast.ColumnName{Name: name},
+		Def: &ast.Constraint{Tp: ast.ConstraintNoConstraint, GeneratedWhen: byte(when), SequenceOptions: options},
+	}
+}
+
+func buildTypedColumnDef(name string, dataType ast.TypeNode, collation ast.Node) *ast.ColumnDef {
+	column := buildAlterColumnType(dataType, collation)
+	column.Name = nameFromString(name)
 	return column
 }
 
@@ -446,6 +497,9 @@ func buildCreateTriggerStmt(stmt *ast.CreateTrigStmt, events, relation *ast.List
 	}
 	stmt.Relation = relationName(makeRangeVarFromAnyName(relation))
 	stmt.Events = int16(eventsInt)
+	if len(events.Items) > 2 {
+		stmt.RepeatedEvents = int16(events.Items[2].(*ast.Integer).Ival)
+	}
 	stmt.Columns = columns
 	stmt.Deferrable = deferrable
 	stmt.Initdeferred = initdeferred
@@ -454,7 +508,7 @@ func buildCreateTriggerStmt(stmt *ast.CreateTrigStmt, events, relation *ast.List
 	return stmt
 }
 
-func mergeTriggerEvents(left, right *ast.List, productionSpan loc.Span) *ast.List {
+func mergeTriggerEvents(l yyLexer, left, right *ast.List, productionSpan loc.Span) *ast.List {
 	leftEvents := left.Items[0].(*ast.Integer).Ival
 	rightEvents := right.Items[0].(*ast.Integer).Ival
 	var leftColumns, rightColumns *ast.List
@@ -464,12 +518,22 @@ func mergeTriggerEvents(left, right *ast.List, productionSpan loc.Span) *ast.Lis
 	if len(right.Items) > 1 && right.Items[1] != nil {
 		rightColumns = right.Items[1].(*ast.List)
 	}
+	repeated := leftEvents & rightEvents
+	if len(left.Items) > 2 {
+		repeated |= left.Items[2].(*ast.Integer).Ival
+	}
+	if repeated != 0 {
+		syntaxError(l, "duplicate trigger events specified")
+	}
 	mergedCols := concatLists(leftColumns, rightColumns)
 	var mergedColsNode ast.Node
 	if mergedCols != nil {
 		mergedColsNode = mergedCols
 	}
 	events := &ast.List{Items: []ast.Node{&ast.Integer{Ival: leftEvents | rightEvents}, mergedColsNode}}
+	if repeated != 0 {
+		events.Items = append(events.Items, &ast.Integer{Ival: repeated})
+	}
 	setSyntaxSpan(events, productionSpan)
 	return events
 }
@@ -490,6 +554,7 @@ func finishCreateIndexStmt(stmt *ast.CreateIndexStmt, include *ast.List, product
 }
 
 func finishTableDefinition(stmt *ast.CreateTableStmt, persistence int64, elements *ast.List, productionSpan loc.Span) *ast.CreateTableStmt {
+	setTableStorage(stmt, stmt.WithOptions)
 	stmt.Temporary = persistence == 1
 	stmt.Columns, stmt.Constraints, stmt.LikeClauses = tableElements(elements)
 	stmt.Table.(*ast.TableName).Relpersistence = relpersistenceForTemp(persistence)
@@ -497,11 +562,21 @@ func finishTableDefinition(stmt *ast.CreateTableStmt, persistence int64, element
 	return stmt
 }
 
-func finishCreateAsStmt(stmt *ast.CreateTableStmt, into *ast.IntoClause, persistence int64, productionSpan loc.Span) *ast.CreateTableStmt {
+func setTableStorage(stmt *ast.CreateTableStmt, options *ast.List) {
+	stmt.WithOptions = options
+}
+
+func finishCreateAsStmt(stmt *ast.CreateTableStmt, into *ast.IntoClause, persistence int64, withData bool, productionSpan loc.Span) *ast.CreateTableStmt {
 	table := relationName(into.Rel)
 	table.Relpersistence = relpersistenceForTemp(persistence)
 	stmt.Temporary = persistence != 0
 	stmt.Table = table
+	stmt.AsColumns = into.ColNames
+	stmt.SkipData = !withData
+	stmt.AccessMethod = into.AccessMethod
+	setTableStorage(stmt, into.Options)
+	stmt.OnCommit = into.OnCommit
+	stmt.Tablespace = into.TableSpaceName
 	setSyntaxSpan(stmt, productionSpan)
 	return stmt
 }
@@ -511,6 +586,25 @@ func finishCreateForeignTable(stmt *ast.CreateForeignTableStmt, relation ast.Nod
 	stmt.Base.Relation = relationName(relation)
 	setSyntaxSpan(stmt, productionSpan)
 	return stmt
+}
+
+func finishCreateForeignPartition(
+	stmt *ast.CreateForeignTableStmt,
+	relation, parent *ast.List,
+	boundSpan, productionSpan loc.Span,
+) *ast.CreateForeignTableStmt {
+	parentRelation := makeRangeVar(parent)
+	parentRelation.SetSpan(relationNamePartsSpan(parent))
+	stmt.Base.InhRelations = makeList(parentRelation)
+	stmt.Base.Partbound.SetSpan(boundSpan)
+	finishCreateForeignTable(stmt, makeRangeVar(relation), productionSpan)
+	stmt.Base.Relation.SetSpan(relationNamePartsSpan(relation))
+	return stmt
+}
+
+func relationNamePartsSpan(parts *ast.List) loc.Span {
+	// Dotted names can reuse a list whose span covers only the first indirection.
+	return loc.Cover(parts.Items[0].Span(), parts.Items[len(parts.Items)-1].Span())
 }
 
 func finishCreateMatView(stmt *ast.CreateTableAsStmt, persistence int64, withData bool, productionSpan loc.Span) *ast.CreateTableAsStmt {
@@ -526,16 +620,18 @@ func finishNamedConstraint(constraint *ast.Constraint, name lex.Ident, productio
 	return constraint
 }
 
-func validateKeyUpdateColumns(yylex yyLexer, action *KeyAction) {
+func validateKeyUpdateColumns(yylex yyLexer, action *KeyAction, span loc.Span) {
 	if action.Cols != nil {
-		yylex.Error("ON UPDATE cannot specify columns")
+		lexer := yylex.(*scanner).lexer
+		at := int(span.Start)
+		syntaxErrorAt(yylex, fmt.Sprintf("ON UPDATE cannot specify columns at line %d near %q", lexer.lineAt(at), lexer.contextAt(at)), span)
 	}
 }
 
 func buildAlterColumnType(dataType ast.TypeNode, collation ast.Node) *ast.ColumnDef {
 	column := &ast.ColumnDef{BaseColumnDef: pkast.BaseColumnDef{Type: dataType}}
 	if collation != nil {
-		column.Options = append(column.Options, &ast.ColumnOption{Tp: ast.ColumnOptionCollate, StrValue: nameListString(collation)})
+		column.Options = append(column.Options, buildColumnCollation(collation.(*ast.CollateClause).Collname))
 	}
 	return column
 }
@@ -563,7 +659,8 @@ func buildDoStmt(yylex yyLexer, options *ast.List) *ast.DoStmt {
 	if len(doExprs(options)) == 0 {
 		yylex.Error("DO statement has no code")
 	}
-	return &ast.DoStmt{Exprs: doExprs(options), Language: doLanguage(options)}
+	first := options != nil && len(options.Items) > 0 && options.Items[0].(*ast.DefElem).Defname == "language"
+	return &ast.DoStmt{Exprs: doExprs(options), Language: doLanguage(options), LanguageFirst: first}
 }
 
 func setAlterDomainName(stmt *ast.AlterDomainStmt, name *ast.List) *ast.AlterDomainStmt {
@@ -704,7 +801,7 @@ func foreignServerOptions(options *ast.List) []*ast.ServerOption {
 			if !ok {
 				continue
 			}
-			option := &ast.ServerOption{Name: def.Defname}
+			option := &ast.ServerOption{Name: def.Defname, Action: def.Defaction}
 			if value, ok := def.Arg.(*ast.String); ok {
 				option.Value = value.Str
 			}
@@ -723,8 +820,17 @@ func buildImportForeignSchemaStmt(remoteSchema string, qualification *importQual
 	return stmt
 }
 
+func statsRelations(sources []ast.ResultSetNode, span loc.Span) *ast.List {
+	list := &ast.List{Items: make([]ast.Node, len(sources))}
+	for i, source := range sources {
+		list.Items[i] = source
+	}
+	list.SetSpan(span)
+	return list
+}
+
 func buildAlterStatsStmt(defnames *ast.List, value ast.Node, missingOK bool) *ast.AlterStatsStmt {
-	stmt := &ast.AlterStatsStmt{Defnames: defnames, MissingOk: missingOK}
+	stmt := &ast.AlterStatsStmt{Defnames: defnames, MissingOk: missingOK, Default: value == nil}
 	if iv, ok := value.(*ast.Integer); ok {
 		stmt.Stxstattarget = int(iv.Ival)
 	}
@@ -830,6 +936,52 @@ func rowSecurityPermissive(l yyLexer, mode string) bool {
 		return true
 	}
 }
+
+// preprocessPubObjList resolves publication object continuations and rejects
+// the object shapes PostgreSQL 17.7 refuses.
+func preprocessPubObjList(l yyLexer, list *ast.List) *ast.List {
+	if list == nil {
+		return nil
+	}
+	prev := ast.PUBLICATIONOBJ_CONTINUATION
+	for _, item := range list.Items {
+		spec, ok := item.(*ast.PublicationObjSpec)
+		if !ok || spec == nil {
+			continue
+		}
+		if spec.Pubobjtype == ast.PUBLICATIONOBJ_CONTINUATION {
+			switch prev {
+			case ast.PUBLICATIONOBJ_TABLE:
+				if spec.Pubtable == nil {
+					syntaxErrorAt(l, "invalid table name", spec.Span())
+				}
+				spec.Pubobjtype = ast.PUBLICATIONOBJ_TABLE
+			case ast.PUBLICATIONOBJ_TABLES_IN_SCHEMA, ast.PUBLICATIONOBJ_TABLES_IN_CUR_SCHEMA:
+				switch {
+				case spec.Pubtable != nil && spec.Pubtable.WhereClause != nil:
+					syntaxErrorAt(l, "WHERE clause not allowed for schema", spec.Span())
+				case spec.Pubtable != nil && spec.Pubtable.Columns != nil:
+					syntaxErrorAt(l, "column specification not allowed for schema", spec.Span())
+				case spec.Name != "":
+					spec.Pubobjtype = ast.PUBLICATIONOBJ_TABLES_IN_SCHEMA
+				case spec.Pubtable == nil:
+					spec.Pubobjtype = ast.PUBLICATIONOBJ_TABLES_IN_CUR_SCHEMA
+				case len(spec.Pubtable.Relation.Name.Parts) == 1:
+					spec.Name = spec.Pubtable.Relation.Name.Parts[0].Name
+					spec.Pubtable = nil
+					spec.Pubobjtype = ast.PUBLICATIONOBJ_TABLES_IN_SCHEMA
+				default:
+					syntaxErrorAt(l, "invalid schema name", spec.Span())
+				}
+			default:
+				syntaxErrorAt(l, "invalid publication object list", spec.Span())
+			}
+		}
+		prev = spec.Pubobjtype
+	}
+	return list
+}
+
 func publicationTableWithWhere(table *ast.PublicationTable, where *ast.List) *ast.PublicationTable {
 	if where != nil {
 		table.WhereClause = where.Items[0]

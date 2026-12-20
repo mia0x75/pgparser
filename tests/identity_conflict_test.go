@@ -31,23 +31,38 @@ func TestParseAlterIdentityConflict(t *testing.T) {
 						t.Fatalf("identity command = %#v", stmt)
 					}
 					spec := stmt.Specs[0]
-					if spec.Tp != ast.AlterTableGeneric {
+					if spec.Tp != ast.AlterTableGeneric || spec.Subtype != ast.AT_AddIdentity {
 						t.Fatalf("identity command type = %v", spec.Tp)
 					}
-					// Preserve the existing AST contract while removing the shadowed production.
-					if column != "" {
-						if spec.Def != nil {
-							t.Fatalf("COLUMN identity definition = %#v, want nil", spec.Def)
-						}
-					} else {
-						constraint, ok := spec.Def.(*ast.Constraint)
-						if !ok || constraint.GeneratedWhen != mode.when {
-							t.Fatalf("identity definition = %#v, want mode %c", spec.Def, mode.when)
-						}
+					constraint, ok := spec.Def.(*ast.Constraint)
+					if !ok || constraint.GeneratedWhen != mode.when {
+						t.Fatalf("identity definition = %#v, want mode %c", spec.Def, mode.when)
+					}
+					want := `ALTER TABLE "alignment_t" ALTER COLUMN "id" ADD GENERATED ` + mode.sql + ` AS IDENTITY`
+					if options != "" && options != " ()" {
+						want += " (START 3 INCREMENT 2)"
+					}
+					if got := restoreString(t, stmt); got != want {
+						t.Fatalf("restore = %q, want %q", got, want)
 					}
 				})
 			}
 		}
+	}
+}
+
+func TestAlterIdentityOptionsVisitor(t *testing.T) {
+	stmt := mustParseOne(t, `ALTER TABLE t ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (START 7)`)
+	if _, ok := stmt.Accept(pgRewriteVisitor{rewrite: func(node ast.Node) ast.Node {
+		if value, ok := node.(*ast.Integer); ok && value.Ival == 7 {
+			return &ast.Integer{Ival: 9}
+		}
+		return node
+	}}); !ok {
+		t.Fatal("identity options visitor stopped")
+	}
+	if got := restoreString(t, stmt); got != `ALTER TABLE "t" ALTER COLUMN "id" ADD GENERATED ALWAYS AS IDENTITY (START 9)` {
+		t.Fatalf("restore after visitor = %q", got)
 	}
 }
 

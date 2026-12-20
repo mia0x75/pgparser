@@ -34,14 +34,14 @@ func TestRestoreOperatorTokenBoundaries(t *testing.T) {
 		{"negative_product", `SELECT 2 - -1 * 2`, `SELECT 2- -1*2`},
 		{"negative_collation", `SELECT 2 - -1 COLLATE c`, `SELECT 2- -1 COLLATE "c"`},
 		{"nested_unary", `SELECT - -a`, `SELECT - -"a"`},
-		{"whole_row_equal", `SELECT t.* = s.* FROM t, s`, `SELECT "t".* = "s".* FROM "t" CROSS JOIN "s"`},
+		{"whole_row_equal", `SELECT t.* = s.* FROM t, s`, `SELECT "t".* = "s".* FROM "t", "s"`},
 		{
 			"indirected_whole_row",
 			`SELECT (t.a).* = (s.a).* FROM t, s`,
-			`SELECT ("t"."a").* = ("s"."a").* FROM "t" CROSS JOIN "s"`,
+			`SELECT ("t"."a").* = ("s"."a").* FROM "t", "s"`,
 		},
 		{"whole_row_custom", `SELECT t.* <<< ROW(1, 1) FROM t`, `SELECT "t".* <<< ROW(1,1) FROM "t"`},
-		{"nested_whole_row", `SELECT a + t.* = s.* FROM t, s`, `SELECT "a"+"t".* = "s".* FROM "t" CROSS JOIN "s"`},
+		{"nested_whole_row", `SELECT a + t.* = s.* FROM t, s`, `SELECT "a"+"t".* = "s".* FROM "t", "s"`},
 		{"update_not", `UPDATE t SET a = NOT a`, `UPDATE "t" SET "a"=NOT "a"`},
 		{"select_not", `SELECT NOT a FROM t`, `SELECT NOT "a" FROM "t"`},
 		{"nested_not", `SELECT NOT NOT a`, `SELECT NOT NOT "a"`},
@@ -66,7 +66,7 @@ func TestRestoreBitAndHexLiterals(t *testing.T) {
 		{"bit", `SELECT B'1010'`, `SELECT b'1010'`},
 		{"hex", `SELECT X'ff'`, `SELECT x'ff'`},
 		{"empty bit", `SELECT B''`, `SELECT b''`},
-		{"malformed bit keeps string form", `SELECT b' 0'`, `SELECT 'b 0'`},
+		{"bit with whitespace", `SELECT b' 0'`, `SELECT b' 0'`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := restoreString(t, mustParseOne(t, tc.sql)); got != tc.want {

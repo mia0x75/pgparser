@@ -23,12 +23,16 @@ func restoreRoleStatement(ctx *format.RestoreCtx, role, alter bool, target *Role
 	if err := target.Restore(ctx); err != nil {
 		return err
 	}
+	return restoreRoleOptions(ctx, options)
+}
+
+func restoreRoleOptions(ctx *format.RestoreCtx, options *List) error {
 	if options == nil {
 		return ctx.Err()
 	}
 	for _, item := range options.Items {
 		option, ok := item.(*DefElem)
-		if !ok {
+		if !ok || option == nil || option.Defnamespace != "" || option.Defaction != int(DEFELEM_UNSPEC) {
 			return fmt.Errorf("invalid role option %T", item)
 		}
 		ctx.WritePlain(" ")
@@ -50,7 +54,7 @@ func restoreRoleOption(ctx *format.RestoreCtx, option *DefElem) error {
 			name = "replication"
 		}
 		value, ok := option.Arg.(*Boolean)
-		if !ok {
+		if !ok || value == nil {
 			return fmt.Errorf("invalid boolean role option %s", name)
 		}
 		if !value.Boolval {
@@ -84,18 +88,7 @@ func restoreRoleOption(ctx *format.RestoreCtx, option *DefElem) error {
 		if !ok {
 			return fmt.Errorf("invalid role membership")
 		}
-		for i, item := range list.Items {
-			if i > 0 {
-				ctx.WritePlain(", ")
-			}
-			role, ok := item.(*RoleSpec)
-			if !ok {
-				return fmt.Errorf("invalid role member")
-			}
-			if err := role.Restore(ctx); err != nil {
-				return err
-			}
-		}
+		return restoreTypedList[*RoleSpec](ctx, list)
 	default:
 		return fmt.Errorf("unsupported role option %s", name)
 	}

@@ -53,12 +53,17 @@ func applyXMLTableColumnOptions(col *ast.XMLTableColumn, l *ast.List) {
 			if expr, ok := def.Arg.(ast.ExprNode); ok {
 				col.PathExpr = expr
 			}
-		case "__pg__is_not_null":
+		case "not null":
 			if expr, ok := def.Arg.(ast.ExprNode); ok {
 				if value, ok := expr.(ast.ValueExpr); ok {
 					col.IsNotNull = value.GetValue() == int64(1) || value.GetValue() == true
 				}
 			}
+		default:
+			if col.ExtraOptions == nil {
+				col.ExtraOptions = &ast.List{}
+			}
+			col.ExtraOptions.Items = append(col.ExtraOptions.Items, def)
 		}
 	}
 }

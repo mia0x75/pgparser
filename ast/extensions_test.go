@@ -19,7 +19,7 @@ func TestGroupingSetRestoreChildError(t *testing.T) {
 		{"sets", GroupingSetSets},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			n := &GroupingSet{Type: tc.kind, Sets: [][]ExprNode{{&JsonArrayConstructor{}}}}
+			n := &GroupingSet{Type: tc.kind, Sets: [][]ExprNode{{&JsonArrayAgg{}}}}
 			var out strings.Builder
 			if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); err == nil {
 				t.Fatalf("ignored unsupported child: %q", out.String())

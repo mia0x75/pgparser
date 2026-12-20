@@ -21,6 +21,11 @@ func routineDropTargets(l *ast.List) ([]*ast.TableName, []*ast.List) {
 			if signature == nil {
 				signature = &ast.List{}
 			}
+			for i, opt := range obj.ArgOptions {
+				if opt.Mode != 0 {
+					signature.Items[i] = &ast.FunctionParameter{Name: opt.Name, Mode: opt.Mode, ExplicitIn: opt.ExplicitIn, ArgType: signature.Items[i].(ast.TypeNode)}
+				}
+			}
 		}
 		args = append(args, signature)
 	}

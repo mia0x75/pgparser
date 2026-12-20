@@ -18,11 +18,17 @@ type scanner struct {
 	parser       *parseState
 	errs         []error
 	stmtStartPos int
+	sawUnknown   bool
 
 	haveLookahead    bool
 	lookaheadToken   parserToken
 	lookaheadTokType int
 	lookaheadSpan    loc.Span
+
+	// curSpan is the span of the last token handed to the parser. Token
+	// lookahead can scan past it, so errors must use this instead of the
+	// lexer's current position.
+	curSpan loc.Span
 }
 
 func (s *scanner) reset(input string) {
@@ -30,10 +36,12 @@ func (s *scanner) reset(input string) {
 	s.parser = nil
 	s.errs = nil
 	s.stmtStartPos = 0
+	s.sawUnknown = false
 	s.haveLookahead = false
 	s.lookaheadToken = parserToken{}
 	s.lookaheadTokType = 0
 	s.lookaheadSpan = loc.InvalidSpan()
+	s.curSpan = loc.InvalidSpan()
 }
 
 func (s *scanner) stmtText() string {
@@ -84,6 +92,16 @@ func (s *scanner) Lex(lval *yySymType) int {
 		s.lookaheadSpan = loc.Span{Start: loc.ByteOffset(s.lexer.start), End: loc.ByteOffset(s.lexer.pos)}
 		tokType = s.applyLookahead(tokType, nextTokType)
 	}
+	if tokType == unknownKeyword {
+		s.sawUnknown = true
+	}
+	// End of input: PostgreSQL reports the error past the last token. Keep the
+	// AST span untouched and only move the diagnostic position.
+	if tokType == 0 {
+		s.curSpan = loc.Span{Start: loc.ByteOffset(s.lexer.pos), End: loc.ByteOffset(s.lexer.pos)}
+		return tokType
+	}
+	s.curSpan = lval.span
 	switch tokType {
 	case identifierToken:
 		lval.text = tok.Str
@@ -144,19 +162,43 @@ func (s *scanner) Error(msg string) {
 	// Lexer and grammar-action errors arrive here already worded; keep that
 	// wording but add the same position detail as a syntax error.
 	span := loc.Span{Start: loc.ByteOffset(s.lexer.start), End: loc.ByteOffset(s.lexer.pos)}
+	position := s.lexer.pos
+	if strings.HasPrefix(msg, "syntax error") && s.curSpan.Valid() {
+		// The parser's current token is authoritative: token lookahead may
+		// already have scanned past it.
+		span = s.curSpan
+		position = int(span.End)
+	}
 	if !strings.HasPrefix(msg, "syntax error") {
 		s.errs = append(s.errs, &ParseError{
 			Message:  fmt.Sprintf("%s at line %d near %q", msg, line, near),
-			Position: s.lexer.pos,
+			Position: position,
 			Span:     span,
 		})
 		return
 	}
 	s.errs = append(s.errs, &ParseError{
 		Message:  fmt.Sprintf("syntax error at line %d near %q", line, near),
-		Position: s.lexer.pos,
+		Position: position,
 		Span:     span,
 	})
+}
+
+// syntaxErrorAt records a grammar-action error at span. Parsing continues, but
+// Parse drops the statement because errs is not empty.
+func syntaxErrorAt(l yyLexer, msg string, span loc.Span) {
+	position := 0
+	if span.Valid() {
+		position = int(span.Start)
+	}
+	s := l.(*scanner)
+	s.errs = append(s.errs, &ParseError{Message: msg, Position: position, Span: span})
+}
+
+// syntaxError records a grammar-action error at the current token.
+func syntaxError(l yyLexer, msg string) {
+	s := l.(*scanner)
+	syntaxErrorAt(l, msg, s.curSpan)
 }
 
 func (s *scanner) Errors() []error {

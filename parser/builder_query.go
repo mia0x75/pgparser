@@ -20,6 +20,7 @@ type SelectLimit struct {
 	LimitOffset ast.ExprNode
 	LimitCount  ast.ExprNode
 	LimitOption ast.LimitOption
+	Span        loc.Span
 }
 
 func finishInsertStmt(stmt *ast.InsertStmt, target, conflict ast.Node, returning []*ast.SelectItem, with ast.Node, productionSpan loc.Span) *ast.InsertStmt {
@@ -119,8 +120,9 @@ func buildMergeStmt(target, source ast.Node, on ast.ExprNode, whens *ast.List, r
 	return stmt
 }
 
-func finishMergeWhen(clause *ast.MergeWhenClause, matched bool, condition ast.ExprNode, productionSpan loc.Span) *ast.MergeWhenClause {
-	clause.Matched = matched
+func finishMergeWhen(clause *ast.MergeWhenClause, kind int64, condition ast.ExprNode, productionSpan loc.Span) *ast.MergeWhenClause {
+	clause.Matched = ast.MergeMatchKind(kind) == ast.MERGE_WHEN_MATCHED
+	clause.BySource = ast.MergeMatchKind(kind) == ast.MERGE_WHEN_NOT_MATCHED_BY_SOURCE
 	clause.Condition = condition
 	setSyntaxSpan(clause, productionSpan)
 	return clause
@@ -144,12 +146,12 @@ func buildWindowSpec(
 	ref lex.Ident,
 	partition []ast.ExprNode,
 	order, frame ast.Node,
-	productionSpan loc.Span,
+	partitionSpan, productionSpan loc.Span,
 ) *ast.WindowSpec {
 	spec := &ast.WindowSpec{}
 	spec.Ref = ref
 	if partition != nil {
-		spec.PartitionBy = windowPartitionClauseFromExprs(partition)
+		spec.PartitionBy = windowPartitionClauseFromExprs(partition, partitionSpan)
 	}
 	if order != nil {
 		spec.OrderBy = order.(*ast.OrderByClause)
@@ -262,8 +264,8 @@ func attachQueryWith(query, withNode ast.Node) ast.Node {
 	return query
 }
 
-func buildSelectLimit(offset, count ast.ExprNode, option ast.LimitOption) *SelectLimit {
-	return &SelectLimit{LimitOffset: offset, LimitCount: count, LimitOption: option}
+func buildSelectLimit(offset, count ast.ExprNode, option ast.LimitOption, productionSpan loc.Span) *SelectLimit {
+	return &SelectLimit{LimitOffset: offset, LimitCount: count, LimitOption: option, Span: productionSpan}
 }
 
 func buildLockingClause(rels *ast.List, strength, wait int64, productionSpan loc.Span) *ast.LockingClause {
@@ -280,6 +282,7 @@ func buildLockingClause(rels *ast.List, strength, wait int64, productionSpan loc
 type GroupClause struct {
 	Distinct bool
 	List     *ast.List
+	Span     loc.Span
 }
 
 // SetQuantifier constants matching PostgreSQL's SetQuantifier enum.
@@ -307,24 +310,35 @@ func buildXMLTableColumnOption(name string, arg ast.Node, productionSpan loc.Spa
 	return option
 }
 
-func newJSONTablePath(expr ast.ExprNode, name string) *ast.JSONTablePathSpec {
+func newJSONTablePath(expr ast.ExprNode, name string, productionSpan loc.Span) *ast.JSONTablePathSpec {
 	path := &ast.JSONTablePathSpec{}
 	path.Expr = expr
 	path.Name = name
+	setSyntaxSpan(path, productionSpan)
 	return path
 }
 
+func newJSONTableStringPath(value, name string, tokenSpan, productionSpan loc.Span) *ast.JSONTablePathSpec {
+	expr := ast.NewValueExpr(value)
+	setSyntaxSpan(expr, tokenSpan)
+	return newJSONTablePath(expr, name, productionSpan)
+}
+
 func buildJSONTable(
+	yylex yyLexer,
 	context ast.Node,
 	path ast.ExprNode,
 	pathName string,
 	passing, columns *ast.List,
 	onError ast.Node,
-	productionSpan loc.Span,
+	pathSpan, productionSpan loc.Span,
 ) *ast.JSONTableExpr {
 	table := &ast.JSONTableExpr{}
+	if literal, ok := path.(*ast.LiteralExpr); !ok || literal.Kind != pkast.LiteralString {
+		syntaxErrorAt(yylex, "only string constants are supported in JSON_TABLE path specification", pathSpan)
+	}
 	table.ContextItem = exprOrNil(context)
-	table.PathSpec = newJSONTablePath(path, pathName)
+	table.PathSpec = newJSONTablePath(path, pathName, pathSpan)
 	table.Passing = nodesOfList(passing)
 	table.Columns = jsonTableColumns(columns)
 	table.OnError = asJsonBehavior(onError)
@@ -441,6 +455,7 @@ func buildJoinUsing(yylex yyLexer, columns *ast.List, alias *sourceAlias) *joinQ
 }
 
 func buildSelectCore(
+	l yyLexer,
 	items []*ast.SelectItem,
 	fieldsSpan loc.Span,
 	distinct bool,
@@ -465,6 +480,13 @@ func buildSelectCore(
 	if len(from) > 0 {
 		stmt.From = fromClauseOfNodes(from)
 	}
+	if len(from) > 1 {
+		state := yyGetParser(l)
+		if state.fromListSizes == nil {
+			state.fromListSizes = make(map[*ast.SelectStmt]int)
+		}
+		state.fromListSizes[stmt] = len(from)
+	}
 	if where != nil {
 		stmt.Where = where
 	}
@@ -472,6 +494,7 @@ func buildSelectCore(
 		groupBy := &ast.GroupByClause{}
 		groupBy.Items = groupItemsFromList(group.List)
 		groupBy.Distinct = group.Distinct
+		groupBy.SetSpan(group.Span)
 		stmt.GroupBy = groupBy
 	}
 	if having != nil {
@@ -497,18 +520,17 @@ func buildTableStmt(source ast.Node, productionSpan loc.Span) *ast.TableStmt {
 	return stmt
 }
 
-func buildIntoClause(source ast.Node, productionSpan loc.Span) *ast.IntoClause {
+func buildIntoClause(l yyLexer, source ast.Node, productionSpan loc.Span) *ast.IntoClause {
 	clause := &ast.IntoClause{}
-	clause.Rel = relationName(source)
+	clause.Rel = syntaxRelationName(l, source)
 	clause.OnCommit = ast.ONCOMMIT_NOOP
 	setSyntaxSpan(clause, productionSpan)
 	return clause
 }
 
-func buildIntoTableName(names *ast.List, persistence byte, productionSpan loc.Span) ast.Node {
-	relation := makeRangeVar(names)
-	relation.(*ast.RangeVar).Relpersistence = persistence
-	setSyntaxSpan(relation, productionSpan)
+func buildIntoTableName(l yyLexer, names *ast.List, persistence byte, productionSpan loc.Span) ast.Node {
+	relation := syntaxRangeVar(l, names, productionSpan)
+	relation.Relpersistence = persistence
 	return relation
 }
 
@@ -548,6 +570,7 @@ func buildOrderItem(expr ast.ExprNode, useOp string, direction, nulls int64, pro
 	item := &ast.OrderItem{}
 	item.Expr = expr
 	item.UseOp = useOp
+	item.ExplicitAsc = direction == int64(ast.SORTBY_ASC)
 	if direction == int64(ast.SORTBY_DESC) {
 		item.Desc = true
 	}
@@ -561,7 +584,7 @@ func buildOrderItem(expr ast.ExprNode, useOp string, direction, nulls int64, pro
 	return item
 }
 
-func buildValuesStmt(input ast.Node, items []ast.ExprNode, productionSpan loc.Span) *ast.ValuesStmt {
+func buildValuesStmt(input ast.Node, items []ast.ExprNode, rowSpan, productionSpan loc.Span) *ast.ValuesStmt {
 	var stmt *ast.ValuesStmt
 	if input == nil {
 		stmt = &ast.ValuesStmt{}
@@ -570,8 +593,9 @@ func buildValuesStmt(input ast.Node, items []ast.ExprNode, productionSpan loc.Sp
 	}
 	row := &ast.RowExpr{}
 	row.Items = items
+	row.SetSpan(rowSpan)
 	stmt.Rows = append(stmt.Rows, row)
-	setSyntaxSpan(stmt, productionSpan)
+	stmt.SetSpan(productionSpan)
 	return stmt
 }
 

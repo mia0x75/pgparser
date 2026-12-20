@@ -56,20 +56,9 @@ func commentArgsSuffix(n ast.Node) string {
 	}
 	var sb strings.Builder
 	ctx := format.NewRestoreCtx(format.DefaultRestoreFlags, &sb)
-	ctx.WritePlain("(")
-	if obj.Objargs != nil {
-		for i, arg := range obj.Objargs.Items {
-			if i > 0 {
-				ctx.WritePlain(", ")
-			}
-			if arg == nil {
-				ctx.WriteKeyword("NONE")
-			} else if err := arg.Restore(ctx); err != nil {
-				return ""
-			}
-		}
+	if err := obj.RestoreSignature(ctx); err != nil {
+		return ""
 	}
-	ctx.WritePlain(")")
 	return sb.String()
 }
 

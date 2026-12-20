@@ -32,30 +32,13 @@ func typeNameFromList(l *ast.List) *ast.SyntaxTypeName {
 	return tp
 }
 
-// collationName returns the name of a collation clause.
-func collationName(n ast.Node) string {
-	if n == nil {
-		return ""
-	}
-	list, ok := n.(*ast.List)
-	if !ok {
-		return ""
-	}
-	var parts []string
-	for _, item := range list.Items {
-		s, ok := item.(*ast.String)
-		if !ok {
-			continue
-		}
-		parts = append(parts, s.Str)
-	}
-	return strings.Join(parts, ".")
-}
-
 func setTypeModifiers(tp *ast.SyntaxTypeName, mods []ast.ExprNode) error {
 	tp.Modifiers = mods
 	tp.FieldType.PGModifiers = nil
 	for _, mod := range mods {
+		if _, named := mod.(*ast.NamedArgExpr); named {
+			return fmt.Errorf("type modifier cannot have a parameter name")
+		}
 		var out strings.Builder
 		if err := mod.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); err != nil {
 			return err

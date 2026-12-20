@@ -15,6 +15,154 @@ import (
 	json "github.com/mia0x75/pgparser/types/json"
 )
 
+func TestJSONTablePathSourceContract(t *testing.T) {
+	type pathSource struct{ wrapper, expr, name, value, raw string }
+	for _, tc := range []struct {
+		name, from string
+		paths      []pathSource
+	}{
+		{name: "named regular", from: `JSON_TABLE('{}', '$' AS root COLUMNS(x int PATH '$.x' NULL ON EMPTY))`, paths: []pathSource{
+			{`'$' AS root`, `'$' `, "root", "$", `'$' `}, {`PATH '$.x' `, `'$.x' `, "", "$.x", ""},
+		}},
+		{name: "absent paths", from: `JSON_TABLE('{}', '$' COLUMNS(o FOR ORDINALITY, x int, f text FORMAT JSON))`, paths: []pathSource{
+			{`'$' `, `'$' `, "", "$", `'$' `},
+		}},
+		{name: "exists", from: `JSON_TABLE('{}', '$' COLUMNS(x int EXISTS PATH '$.x' FALSE ON ERROR))`, paths: []pathSource{
+			{`'$' `, `'$' `, "", "$", `'$' `}, {`PATH '$.x' `, `'$.x' `, "", "$.x", ""},
+		}},
+		{name: "nested names", from: `JSON_TABLE('{}', '$' AS root COLUMNS(NESTED PATH '$.a' AS a COLUMNS(NESTED '$.b' COLUMNS(x int PATH '$'))))`, paths: []pathSource{
+			{`'$' AS root`, `'$' `, "root", "$", `'$' `}, {`'$.a' AS a`, `'$.a' `, "a", "$.a", ""},
+			{`'$.b' `, `'$.b' `, "", "$.b", ""}, {`PATH '$'`, `'$'`, "", "$", ""},
+		}},
+		{name: "utf8 comments", from: "JSON_TABLE('{}', '$' /*中*/ AS \"根\" COLUMNS(NESTED PATH '$.列' /*é*/ AS \"叶\" COLUMNS(x text PATH '$.值' )))", paths: []pathSource{
+			{`'$' /*中*/ AS "根"`, `'$' `, "根", "$", `'$' `}, {`'$.列' /*é*/ AS "叶"`, `'$.列' `, "叶", "$.列", ""},
+			{`PATH '$.值' `, `'$.值' `, "", "$.值", ""},
+		}},
+		{name: "dollar quoted", from: `JSON_TABLE('{}', $p$root$p$ COLUMNS(NESTED $n$items$n$ COLUMNS(x text PATH $v$item$v$)))`, paths: []pathSource{
+			{`$p$root$p$`, `$p$root$p$`, "", "root", `$p$root$p$`}, {`$n$items$n$`, `$n$items$n$`, "", "items", ""},
+			{`PATH $v$item$v$`, `$v$item$v$`, "", "item", ""},
+		}},
+		{name: "repeated", from: `JSON_TABLE('{}', '$' COLUMNS(x text PATH '$', y text PATH '$'))`, paths: []pathSource{
+			{`'$' `, `'$' `, "", "$", `'$' `}, {`PATH '$'`, `'$'`, "", "$", ""}, {`PATH '$'`, `'$'`, "", "$", ""},
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sql := "/*é*/ SELECT $1 FROM " + tc.from + " AS j"
+			p := parser.New()
+			stmt, err := p.ParseOneStmt(sql)
+			if err != nil {
+				t.Fatal(err)
+			}
+			paths := []*ast.JSONTablePathSpec{}
+			if _, ok := stmt.Accept(pgRewriteVisitor{rewrite: func(node ast.Node) ast.Node {
+				if path, ok := node.(*ast.JSONTablePathSpec); ok {
+					paths = append(paths, path)
+				}
+				return node
+			}}); !ok || len(paths) != len(tc.paths) {
+				t.Fatalf("path traversal ok=%v paths=%d want=%d", ok, len(paths), len(tc.paths))
+			}
+			searchFrom := 0
+			for i, path := range paths {
+				want := tc.paths[i]
+				start := strings.Index(sql[searchFrom:], want.wrapper)
+				if start < 0 {
+					t.Fatalf("fixture lacks path[%d] %q", i, want.wrapper)
+				}
+				start += searchFrom
+				span := path.Span()
+				if raw, err := span.Slice(sql); err != nil || raw != want.wrapper || int(span.Start) != start {
+					t.Errorf("path wrapper[%d] span=%v raw=%q want=[%d,%d) %q error=%v", i, span, raw, start, start+len(want.wrapper), want.wrapper, err)
+				}
+				childStart := start + strings.Index(want.wrapper, want.expr)
+				childSpan := path.Expr.Span()
+				if raw, err := childSpan.Slice(sql); err != nil || raw != want.expr || int(childSpan.Start) != childStart {
+					t.Errorf("path expression[%d] span=%v raw=%q want=[%d,%d) %q error=%v", i, childSpan, raw, childStart, childStart+len(want.expr), want.expr, err)
+				}
+				searchFrom = start + 1
+				if path.Name != want.name || path.Expr == nil {
+					t.Fatalf("path[%d]=%#v", i, path)
+				}
+				if literal, ok := path.Expr.(*ast.LiteralExpr); ok {
+					if literal.Kind != pkast.LiteralString || literal.Value != want.value || literal.Raw != want.raw {
+						t.Fatalf("path[%d] literal=%#v", i, literal)
+					}
+				} else if parameter, ok := path.Expr.(*ast.ParamMarkerExpr); !ok || parameter.Index != 0 {
+					t.Fatalf("path[%d] expression=%#v", i, path.Expr)
+				}
+				child := path.Expr
+				replacement := *path
+				got, ok := path.Accept(pgRewriteVisitor{rewrite: func(node ast.Node) ast.Node {
+					if node == path {
+						return &replacement
+					}
+					return node
+				}})
+				if !ok || got != &replacement || replacement.Expr != child || path.Expr != child {
+					t.Fatal("path Visitor replacement changed child ownership")
+				}
+			}
+			var before strings.Builder
+			restoreErr := stmt.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &before))
+			if restoreErr != nil && !errors.Is(restoreErr, ast.ErrUnsupportedRestore) {
+				t.Fatal(restoreErr)
+			}
+			t.Logf("path-contract restore %q error=%v", before.String(), restoreErr)
+			if _, err := p.ParseOneStmt("SELECT * FROM " + tc.from[:len(tc.from)-1]); err == nil {
+				t.Fatal("accepted malformed JSON_TABLE suffix")
+			} else {
+				t.Logf("path-contract parse error=%q", err.Error())
+			}
+			reused, err := p.ParseOneStmt("SELECT $1")
+			if err != nil || reused.(*ast.SelectStmt).Fields.Items[0].Expr.(*ast.ParamMarkerExpr).Index != 0 {
+				t.Fatalf("parser reuse=%#v error=%v", reused, err)
+			}
+			var after strings.Builder
+			afterErr := stmt.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &after))
+			if fmt.Sprint(afterErr) != fmt.Sprint(restoreErr) || after.String() != before.String() {
+				t.Fatal("parser reuse changed retained JSON_TABLE")
+			}
+		})
+	}
+}
+
+func TestJSONTablePathNameLocations(t *testing.T) {
+	t.Run("typed literal", func(t *testing.T) {
+		const sql = `SELECT * FROM JSON_TABLE(jsonb'"é"', '$.a' AS root COLUMNS (i int))`
+		stmt := mustParseOne(t, sql)
+		got := restoreNode(t, stmt)
+		if strings.Index(got, `AS "root"`) != strings.Index(sql, "AS root") {
+			t.Errorf("typed JSON path moved in %q", got)
+		}
+		if err := restoreTestdataStatement(stmt); err != nil {
+			t.Fatal(err)
+		}
+	})
+	for _, prefix := range []string{"", "CREATE VIEW example AS "} {
+		sql := prefix + `SELECT t.* FROM documents d, JSON_TABLE(d.js, '$.é' AS root COLUMNS (i int DEFAULT 1 ON EMPTY, NESTED PATH '$.items' AS child COLUMNS (v int))) t`
+		stmt := mustParseOne(t, sql)
+		got := restoreNode(t, stmt)
+		for _, anchor := range []struct{ source, restored string }{{"AS root", `AS "root"`}, {"child", `"child"`}} {
+			if strings.Index(got, anchor.restored) != strings.Index(sql, anchor.source) {
+				t.Errorf("path name location changed for %q in %q", anchor.source, got)
+			}
+		}
+		if !strings.HasSuffix(got, `"child" COLUMNS ("v" INTEGER))) AS "t"`) {
+			t.Errorf("formatting after final path changed in %q", got)
+		}
+		if err := restoreTestdataStatement(stmt); err != nil {
+			t.Fatal(err)
+		}
+		script, err := parser.New().Parse("SELECT 'é'; " + sql)
+		if err != nil || len(script) != 2 {
+			t.Fatalf("parse script: %d statements, error %v", len(script), err)
+		}
+		if second := restoreNode(t, script[1]); second != got {
+			t.Errorf("preceding statement changed JSON_TABLE formatting: %q", second)
+		}
+	}
+}
+
 func TestJSONXMLTableConstructionAndReuse(t *testing.T) {
 	for _, tc := range []struct {
 		name, from, kind string
@@ -28,10 +176,10 @@ func TestJSONXMLTableConstructionAndReuse(t *testing.T) {
 		{"xml namespaces", `XMLTABLE(XMLNAMESPACES('urn:test' AS p, DEFAULT 'urn:default'), '/r' PASSING '<r/>' COLUMNS "列" int)`, "", true, false},
 		{"json ordinal", `JSON_TABLE('{}', '$' COLUMNS("列" FOR ORDINALITY))`, "ordinality", false, false},
 		{"json regular", `JSON_TABLE('{}', '$' AS root COLUMNS("列" text PATH '$.a' WITH CONDITIONAL WRAPPER OMIT QUOTES NULL ON EMPTY ERROR ON ERROR) EMPTY ARRAY ON ERROR)`, "regular", false, false},
-		{"json formatted", `JSON_TABLE('{}', '$' COLUMNS("列" text FORMAT JSON))`, "formatted", false, true},
+		{"json formatted", `JSON_TABLE('{}', '$' COLUMNS("列" text FORMAT JSON))`, "formatted", false, false},
 		{"json exists", `JSON_TABLE('{}', '$' COLUMNS("列" int EXISTS PATH '$.a' FALSE ON ERROR))`, "exists", false, false},
 		{"json nested", `JSON_TABLE('{}', '$' COLUMNS(NESTED PATH '$.items[*]' AS items COLUMNS("列" int PATH '$.a')))`, "nested", false, false},
-		{"json passing", `JSON_TABLE('{}', '$' PASSING 1 AS x COLUMNS("列" int))`, "regular", false, true},
+		{"json passing", `JSON_TABLE('{}', '$' PASSING 1 AS x COLUMNS("列" int))`, "regular", false, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			sql := "SELECT $1 FROM " + tc.from + " AS j"
@@ -85,7 +233,7 @@ func TestJSONXMLTableConstructionAndReuse(t *testing.T) {
 				}
 			} else {
 				table := source.Source.(*ast.JSONTableExpr)
-				if table.ContextItem == nil || table.PathSpec == nil || table.PathSpec.Span().Valid() || len(table.Columns) != 1 {
+				if table.ContextItem == nil || table.PathSpec == nil || !table.PathSpec.Span().Valid() || len(table.Columns) != 1 {
 					t.Fatalf("JSON table=%#v", table)
 				}
 				column := table.Columns[0]
@@ -93,7 +241,7 @@ func TestJSONXMLTableConstructionAndReuse(t *testing.T) {
 					t.Fatalf("JSON column=%#v", column)
 				}
 				if tc.kind == "nested" {
-					if column.PathSpec == nil || column.PathSpec.Name != "items" || column.PathSpec.Span().Valid() || len(column.Columns) != 1 || column.Columns[0].Name != "列" {
+					if column.PathSpec == nil || column.PathSpec.Name != "items" || !column.PathSpec.Span().Valid() || len(column.Columns) != 1 || column.Columns[0].Name != "列" {
 						t.Fatalf("nested JSON column=%#v", column)
 					}
 				} else if column.Name != "列" {
@@ -133,7 +281,7 @@ func TestAuditRestoreRegression(t *testing.T) {
 		{"adjacent_comment", "SELECT 1+-- extension\n2", "SELECT 1+2"},
 		{"parameters", "SELECT $2, $1, $2147483647", "SELECT $2,$1,$2147483647"},
 		{"numeric", "SELECT 9007199254740993, 0.10000000000000000001, 1e1000", "SELECT 9007199254740993,0.10000000000000000001,1e1000"},
-		{"cast", "SELECT CAST('12' AS numeric(12, -2)), 1::integer", `SELECT CAST('12' AS "numeric"(12, -2)),CAST(1 AS "int4")`},
+		{"cast", "SELECT CAST('12' AS numeric(12, -2)), 1::integer", `SELECT CAST('12' AS NUMERIC(12, -2)),CAST(1 AS INTEGER)`},
 		{"cast_array", "SELECT CAST('{}' AS text[])", `SELECT CAST('{}' AS "text"[])`},
 		{"qualified_cast", "SELECT '12'::app.money", `SELECT CAST('12' AS "app"."money")`},
 		{"typed_name", "SELECT app.money '12'", `SELECT CAST('12' AS "app"."money")`},
@@ -189,12 +337,22 @@ func TestAuditRestoreRegression(t *testing.T) {
 		{"ties", "SELECT a FROM t ORDER BY a OFFSET 2 ROWS FETCH FIRST 3 ROWS WITH TIES", `SELECT "a" FROM "t" ORDER BY "a" FETCH FIRST 3 ROWS WITH TIES OFFSET 2`},
 		{"default", "SELECT $1 WHERE TRUE LIMIT 3 OFFSET 2", "SELECT $1 WHERE TRUE LIMIT 3 OFFSET 2"},
 		{"quotes", "SELECT 'a\"b` c', \"Case\", \"a\"\"b\" FROM \"Order\"", "SELECT 'a\"b` c',\"Case\",\"a\"\"b\" FROM \"Order\""},
-		{"json", `SELECT * FROM JSON_TABLE('{"a":1}', '$' COLUMNS (a int PATH '$.a')) AS j`, `SELECT * FROM JSON_TABLE('{"a":1}', '$' COLUMNS("a" "int4" PATH '$.a')) AS "j"`},
-		{"xml", `SELECT * FROM XMLTABLE('/r' PASSING '<r/>' COLUMNS a int PATH '@a' DEFAULT 2 NOT NULL) AS x`, `SELECT * FROM XMLTABLE('/r' PASSING '<r/>' COLUMNS "a" "int4" PATH '@a' DEFAULT 2 NOT NULL) AS "x"`},
+		{"json", `SELECT * FROM JSON_TABLE('{"a":1}', '$' COLUMNS (a int PATH '$.a')) AS j`, `SELECT * FROM JSON_TABLE('{"a":1}', '$' COLUMNS("a" INTEGER PATH '$.a')) AS "j"`},
+		{"xml", `SELECT * FROM XMLTABLE('/r' PASSING '<r/>' COLUMNS a int PATH '@a' DEFAULT 2 NOT NULL) AS x`, `SELECT * FROM XMLTABLE('/r' PASSING '<r/>' COLUMNS "a" INTEGER PATH '@a' DEFAULT 2 NOT NULL) AS "x"`},
 		{"xml_preserve", `SELECT XMLPARSE(DOCUMENT '<r/>' PRESERVE WHITESPACE)`, `SELECT XMLPARSE(DOCUMENT '<r/>' PRESERVE WHITESPACE)`},
-		{"json_behavior", `SELECT * FROM JSON_TABLE('{}', '$' COLUMNS (a int EXISTS PATH '$.a' FALSE ON ERROR)) AS j`, `SELECT * FROM JSON_TABLE('{}', '$' COLUMNS("a" "int4" EXISTS PATH '$.a' FALSE ON ERROR)) AS "j"`},
-		{"json_path_expr", `SELECT * FROM JSON_TABLE('{}', $1 AS root COLUMNS (a int)) AS j`, `SELECT * FROM JSON_TABLE('{}', $1 AS "root" COLUMNS("a" "int4")) AS "j"`},
-		{"json_options", `SELECT * FROM JSON_TABLE('{}', '$' AS root COLUMNS (ord FOR ORDINALITY, a text PATH '$.a' WITH CONDITIONAL WRAPPER OMIT QUOTES NULL ON EMPTY ERROR ON ERROR, NESTED PATH '$.items[*]' AS items COLUMNS (b int PATH '$.b')) EMPTY ARRAY ON ERROR) AS j`, `SELECT * FROM JSON_TABLE('{}', '$' AS "root" COLUMNS("ord" FOR ORDINALITY, "a" "text" PATH '$.a' WITH CONDITIONAL WRAPPER OMIT QUOTES NULL ON EMPTY ERROR ON ERROR, NESTED PATH '$.items[*]' AS "items" COLUMNS ("b" "int4" PATH '$.b')) EMPTY ARRAY ON ERROR) AS "j"`},
+		{"xml_serialize_type", `SELECT XMLSERIALIZE(CONTENT $1 AS character varying(8)), XMLSERIALIZE(DOCUMENT $2 AS char(2) INDENT)`, `SELECT XMLSERIALIZE(CONTENT $1 AS VARCHAR(8)),XMLSERIALIZE(DOCUMENT $2 AS CHAR(2) INDENT)`},
+		{"json_behavior", `SELECT * FROM JSON_TABLE('{}', '$' COLUMNS (a int EXISTS PATH '$.a' FALSE ON ERROR)) AS j`, `SELECT * FROM JSON_TABLE('{}', '$' COLUMNS("a" INTEGER EXISTS PATH '$.a' FALSE ON ERROR)) AS "j"`},
+		{"json_query", `SELECT JSON_QUERY($1 FORMAT JSON, $2 PASSING $3 AS v RETURNING text FORMAT JSON WITH CONDITIONAL ARRAY WRAPPER OMIT QUOTES EMPTY OBJECT ON EMPTY ERROR ON ERROR)`, `SELECT JSON_QUERY($1 FORMAT JSON, $2 PASSING $3 AS "v" RETURNING "text" FORMAT JSON WITH CONDITIONAL WRAPPER OMIT QUOTES EMPTY OBJECT ON EMPTY ERROR ON ERROR)`},
+		{"json_exists", `SELECT JSON_EXISTS($1, $2 PASSING $3 AS x UNKNOWN ON ERROR)`, `SELECT JSON_EXISTS($1, $2 PASSING $3 AS "x" UNKNOWN ON ERROR)`},
+		{"json_value", `SELECT JSON_VALUE($1, $2 RETURNING int DEFAULT 1 ON EMPTY DEFAULT 2 ON ERROR)`, `SELECT JSON_VALUE($1, $2 RETURNING INTEGER DEFAULT 1 ON EMPTY DEFAULT 2 ON ERROR)`},
+		{"json_arrayagg", `SELECT JSON_ARRAYAGG($1 ORDER BY $2 DESC, $3 NULLS LAST NULL ON NULL RETURNING jsonb) FILTER (WHERE $4) OVER (PARTITION BY $5)`, `SELECT JSON_ARRAYAGG($1 ORDER BY $2 DESC, $3 NULLS LAST NULL ON NULL RETURNING "jsonb") FILTER (WHERE $4) OVER (PARTITION BY $5)`},
+		{"column_format", `SELECT * FROM JSON_TABLE('{}', '$' COLUMNS(a text FORMAT JSON ENCODING UTF8 PATH '$.a' KEEP QUOTES)) AS j`, `SELECT * FROM JSON_TABLE('{}', '$' COLUMNS("a" "text" FORMAT JSON ENCODING UTF8 PATH '$.a' KEEP QUOTES)) AS "j"`},
+		{"default_empty", `SELECT * FROM JSON_TABLE('{}', '$' COLUMNS(a int DEFAULT $1 ON EMPTY)) AS j`, `SELECT * FROM JSON_TABLE('{}', '$' COLUMNS("a" INTEGER DEFAULT $1 ON EMPTY)) AS "j"`},
+		{"default_error", `SELECT * FROM JSON_TABLE('{}', '$' COLUMNS(a int DEFAULT $1 ON ERROR)) AS j`, `SELECT * FROM JSON_TABLE('{}', '$' COLUMNS("a" INTEGER DEFAULT $1 ON ERROR)) AS "j"`},
+		{"default_table_error", `SELECT * FROM JSON_TABLE('{}', '$' COLUMNS(a int) DEFAULT $1 ON ERROR) AS j`, `SELECT * FROM JSON_TABLE('{}', '$' COLUMNS("a" INTEGER) DEFAULT $1 ON ERROR) AS "j"`},
+		{"rollup_child", `SELECT 1 GROUP BY ROLLUP (JSON_ARRAYAGG(1))`, `SELECT 1 GROUP BY ROLLUP (JSON_ARRAYAGG(1))`},
+		{"cube_child", `SELECT 1 GROUP BY CUBE (JSON_ARRAYAGG(1))`, `SELECT 1 GROUP BY CUBE (JSON_ARRAYAGG(1))`},
+		{"json_options", `SELECT * FROM JSON_TABLE('{}', '$' AS root COLUMNS (ord FOR ORDINALITY, a text PATH '$.a' WITH CONDITIONAL WRAPPER OMIT QUOTES NULL ON EMPTY ERROR ON ERROR, NESTED PATH '$.items[*]' AS items COLUMNS (b int PATH '$.b')) EMPTY ARRAY ON ERROR) AS j`, `SELECT * FROM JSON_TABLE('{}', '$' AS "root" COLUMNS("ord" FOR ORDINALITY, "a" "text" PATH '$.a' WITH CONDITIONAL WRAPPER OMIT QUOTES NULL ON EMPTY ERROR ON ERROR, NESTED PATH '$.items[*]' AS "items" COLUMNS ("b" INTEGER PATH '$.b')) EMPTY ARRAY ON ERROR) AS "j"`},
 		{"xml_options", `SELECT * FROM XMLTABLE(XMLNAMESPACES('urn:test' AS p, DEFAULT 'urn:default'), '/r' PASSING '<r/>' COLUMNS ord FOR ORDINALITY, a text PATH '@a' DEFAULT 'MOCK_TEXT' NOT NULL) AS x`, `SELECT * FROM XMLTABLE(XMLNAMESPACES('urn:test' AS "p", DEFAULT 'urn:default'), '/r' PASSING '<r/>' COLUMNS "ord" FOR ORDINALITY, "a" "text" PATH '@a' DEFAULT 'MOCK_TEXT' NOT NULL) AS "x"`},
 	}
 	for _, tc := range cases {
@@ -392,42 +550,21 @@ func TestAuditExpressionFlags(t *testing.T) {
 }
 
 func TestAuditUnsupportedRestore(t *testing.T) {
-	for _, n := range []ast.Node{&ast.A_ArrayExpr{}, &ast.JsonObjectConstructor{}, &ast.XmlExpr{}, &ast.PrivElem{}} {
+	for _, n := range []ast.Node{&ast.A_ArrayExpr{}, &ast.JsonArrayAgg{}, &ast.XmlExpr{Op: ast.IS_XMLELEMENT}, &ast.PrivElem{}} {
 		var out strings.Builder
 		if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); err == nil {
 			t.Fatalf("silently restored unsupported %T: %q", n, out.String())
 		}
 	}
-	for _, tc := range []struct{ name, sql string }{
-		{"passing", `SELECT * FROM JSON_TABLE('{}', '$' PASSING 1 AS x COLUMNS(a int)) AS j`},
-		{"input_format", `SELECT * FROM JSON_TABLE('{}' FORMAT JSON, '$' COLUMNS(a int)) AS j`},
-		{"column_format", `SELECT * FROM JSON_TABLE('{}', '$' COLUMNS(a text FORMAT JSON)) AS j`},
-		{"default_empty", `SELECT * FROM JSON_TABLE('{}', '$' COLUMNS(a int DEFAULT $1 ON EMPTY)) AS j`},
-		{"default_error", `SELECT * FROM JSON_TABLE('{}', '$' COLUMNS(a int DEFAULT $1 ON ERROR)) AS j`},
-		{"default_table_error", `SELECT * FROM JSON_TABLE('{}', '$' COLUMNS(a int) DEFAULT $1 ON ERROR) AS j`},
-		{"rollup_child", `SELECT 1 GROUP BY ROLLUP (JSON_ARRAY(1))`},
-		{"cube_child", `SELECT 1 GROUP BY CUBE (JSON_ARRAY(1))`},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			n, err := parser.New().ParseOneStmt(tc.sql)
-			if err != nil {
-				t.Fatal(err)
-			}
-			var out strings.Builder
-			if err := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); err == nil {
-				t.Fatalf("silently discarded %s: %q", tc.name, out.String())
-			}
-		})
-	}
 }
 
 func TestAuditJSONTableExpressionChildren(t *testing.T) {
-	n, err := parser.New().ParseOneStmt(`SELECT * FROM JSON_TABLE('{}', $1 AS root PASSING $2 AS value COLUMNS(a int DEFAULT $3 ON EMPTY DEFAULT $4 ON ERROR)) AS j`)
+	n, err := parser.New().ParseOneStmt(`SELECT * FROM JSON_TABLE('{}', '$' AS root PASSING $2 AS value COLUMNS(a int DEFAULT $3 ON EMPTY DEFAULT $4 ON ERROR)) AS j`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := countParams(n); got != 4 {
-		t.Fatalf("parameters = %d, want 4", got)
+	if got := countParams(n); got != 3 {
+		t.Fatalf("parameters = %d, want 3", got)
 	}
 }
 

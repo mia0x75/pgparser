@@ -87,6 +87,10 @@ type List struct {
 func (n *List) Restore(ctx *format.RestoreCtx) error { return restoreNode(ctx, n) }
 
 func (n *List) Accept(v Visitor) (Node, bool) {
+	return n.accept(v, false, false)
+}
+
+func (n *List) accept(v Visitor, aggregateArgs, operatorArgs bool) (Node, bool) {
 	if n == nil {
 		return nil, false
 	}
@@ -100,6 +104,16 @@ func (n *List) Accept(v Visitor) (Node, bool) {
 		return v.Leave(n)
 	}
 	for i0 := range n.Items {
+		// CREATE AGGREGATE f(*) stores [nil, -1] in the argument list.
+		if aggregateArgs && i0 == 0 && n.Items[0] == nil && len(n.Items) == 2 {
+			if direct, ok := n.Items[1].(*Integer); ok && direct != nil && direct.Ival == -1 {
+				continue
+			}
+		}
+		// NONE is a missing operand, not a child node.
+		if operatorArgs && n.Items[i0] == nil && len(n.Items) == 2 && nodePresent(n.Items[1-i0]) {
+			continue
+		}
 		if !nodePresent(n.Items[i0]) {
 			return n, false
 		}
@@ -570,11 +584,13 @@ func (n *IndexStmt) Accept(v Visitor) (Node, bool) {
 
 type DropStmt struct {
 	stmtNode
-	Objects    []*TableName
-	RemoveType int
-	Behavior   int
-	Missing_ok bool
-	Concurrent bool
+	Objects     []*TableName
+	TargetNodes *List `json:",omitempty"` // Signatures or typed cast/transform targets.
+	RemoveType  int
+	Behavior    int
+	Missing_ok  bool
+	Concurrent  bool
+	ObjectName  string `json:",omitempty"` // Policy or rule on Objects[0].
 }
 
 func (n *DropStmt) Restore(ctx *format.RestoreCtx) error { return restoreNode(ctx, n) }
@@ -605,6 +621,17 @@ func (n *DropStmt) Accept(v Visitor) (Node, bool) {
 			return n, false
 		}
 		n.Objects[i0] = replacement
+	}
+	if n.TargetNodes != nil {
+		updated, ok := n.TargetNodes.Accept(v)
+		if !ok {
+			return n, false
+		}
+		targets, ok := updated.(*List)
+		if !ok || targets == nil {
+			return n, false
+		}
+		n.TargetNodes = targets
 	}
 	return v.Leave(n)
 }
@@ -671,7 +698,12 @@ type AlterTableMoveAllStmt struct {
 	Nowait             bool
 }
 
-func (n *AlterTableMoveAllStmt) Restore(ctx *format.RestoreCtx) error { return restoreNode(ctx, n) }
+func (n *AlterTableMoveAllStmt) Restore(ctx *format.RestoreCtx) error {
+	if n == nil || ctx == nil {
+		return restoreNode(ctx, n)
+	}
+	return n.restore(ctx)
+}
 
 func (n *AlterTableMoveAllStmt) Accept(v Visitor) (Node, bool) {
 	if n == nil {
@@ -1910,6 +1942,7 @@ type DefElem struct {
 	Arg          Node
 	Defaction    int
 	Location     ParseLoc
+	ExplicitNone bool `json:",omitempty"`
 }
 
 func (n *DefElem) Restore(ctx *format.RestoreCtx) error { return restoreNode(ctx, n) }
@@ -1945,6 +1978,27 @@ type LockingClause struct {
 	LockedRels *List
 	Strength   int
 	WaitPolicy int
+
+	fromCommaJoins []*Join
+}
+
+// RecordFromList retains the folded comma joins of this clause's SELECT.
+func (n *LockingClause) RecordFromList(from FromClauseNode, size int) {
+	clause, ok := from.(*FromClause)
+	if !ok || clause == nil || size < 2 {
+		return
+	}
+	var joins []*Join
+	table := clause.Table
+	for range size - 1 {
+		join, ok := table.(*Join)
+		if !ok || join == nil {
+			return
+		}
+		joins = append(joins, join)
+		table = join.Left
+	}
+	n.fromCommaJoins = joins
 }
 
 func (n *LockingClause) Restore(ctx *format.RestoreCtx) error { return restoreNode(ctx, n) }
@@ -2826,11 +2880,12 @@ func (n *RangeTableSample) Accept(v Visitor) (Node, bool) {
 
 type TableLikeClause struct {
 	node
-	Relation      *TableName
-	Options       uint32
-	RelationOid   Oid
-	Columns       *List
-	AncillaryData *List
+	Relation         *TableName
+	Options          uint32
+	RelationOid      Oid
+	Columns          *List
+	AncillaryData    *List
+	PrecedingColumns int `json:",omitempty"`
 }
 
 func (n *TableLikeClause) Restore(ctx *format.RestoreCtx) error { return restoreNode(ctx, n) }
@@ -3410,10 +3465,11 @@ func (n *AlterSeqStmt) Accept(v Visitor) (Node, bool) {
 
 type FunctionParameter struct {
 	node
-	Name    string
-	ArgType TypeNode
-	Mode    FunctionParameterMode
-	Defexpr Node
+	Name       string
+	ArgType    TypeNode
+	Mode       FunctionParameterMode
+	Defexpr    Node
+	ExplicitIn bool `json:",omitempty"`
 }
 
 func (n *FunctionParameter) Restore(ctx *format.RestoreCtx) error { return restoreNode(ctx, n) }
@@ -3509,8 +3565,10 @@ type AlterEnumStmt struct {
 	stmtNode
 	Typname            *List
 	Oldval             string
+	HasOldval          bool `json:",omitempty"`
 	Newval             string
 	NewvalNeighbor     string
+	HasNeighbor        bool `json:",omitempty"`
 	NewvalIsAfter      bool
 	SkipIfNewvalExists bool
 }
@@ -3691,6 +3749,7 @@ type CreateTrigStmt struct {
 	Deferrable     bool
 	Initdeferred   bool
 	Constrrel      *RangeVar
+	RepeatedEvents int16 `json:",omitempty"`
 }
 
 func (n *CreateTrigStmt) Restore(ctx *format.RestoreCtx) error { return restoreNode(ctx, n) }
@@ -4170,6 +4229,7 @@ type RenameStmt struct {
 	RenameType   ObjectType
 	RelationType ObjectType
 	Relation     *TableName
+	Only         bool `json:",omitempty"`
 	Object       Node
 	Subname      string
 	Newname      string
@@ -4223,6 +4283,7 @@ type AlterObjectSchemaStmt struct {
 	stmtNode
 	ObjectType ObjectType
 	Relation   *TableName
+	Only       bool `json:",omitempty"`
 	Object     Node
 	Newschema  string
 	MissingOk  bool
@@ -4383,6 +4444,7 @@ func (n *ClosePortalStmt) Accept(v Visitor) (Node, bool) {
 
 type ConstraintsSetStmt struct {
 	stmtNode
+	Names       *List // Qualified RangeVar names, or nil for ALL.
 	Constraints []*ColumnOption
 	Deferred    bool
 }
@@ -4401,6 +4463,14 @@ func (n *ConstraintsSetStmt) Accept(v Visitor) (Node, bool) {
 	n = outer
 	if skip {
 		return v.Leave(n)
+	}
+	if n.Names != nil {
+		updated, ok := n.Names.Accept(v)
+		names, valid := updated.(*List)
+		if !ok || !valid || names == nil {
+			return n, false
+		}
+		n.Names = names
 	}
 	for i0 := range n.Constraints {
 		if !nodePresent(n.Constraints[i0]) {
@@ -4925,7 +4995,7 @@ func (n *DefineStmt) Accept(v Visitor) (Node, bool) {
 		if !nodePresent(n.Args) {
 			return n, false
 		}
-		updated, ok := n.Args.Accept(v)
+		updated, ok := n.Args.accept(v, n.Kind == OBJECT_AGGREGATE, false)
 		if !ok || !nodePresent(updated) {
 			return n, false
 		}
@@ -5056,11 +5126,21 @@ func (n *CreateRangeStmt) Accept(v Visitor) (Node, bool) {
 	return v.Leave(n)
 }
 
+// SignatureArg retains written parameter syntax while Objargs owns the visited types.
+type SignatureArg struct {
+	Name       string
+	Mode       FunctionParameterMode
+	ExplicitIn bool
+	OrderBy    bool
+}
+
 type ObjectWithArgs struct {
 	node
 	Objname         *List
 	Objargs         *List
+	ArgOptions      []SignatureArg `json:",omitempty"`
 	ArgsUnspecified bool
+	IsOperator      bool `json:",omitempty"`
 }
 
 func (n *ObjectWithArgs) Restore(ctx *format.RestoreCtx) error { return restoreNode(ctx, n) }
@@ -5096,7 +5176,7 @@ func (n *ObjectWithArgs) Accept(v Visitor) (Node, bool) {
 		if !nodePresent(n.Objargs) {
 			return n, false
 		}
-		updated, ok := n.Objargs.Accept(v)
+		updated, ok := n.Objargs.accept(v, false, n.IsOperator)
 		if !ok || !nodePresent(updated) {
 			return n, false
 		}
@@ -6215,6 +6295,7 @@ func (n *PublicationObjSpec) Accept(v Visitor) (Node, bool) {
 
 type PublicationTable struct {
 	node
+	Only        bool `json:",omitempty"`
 	Relation    *TableName
 	WhereClause Node
 	Columns     *List
@@ -6875,6 +6956,7 @@ type AlterStatsStmt struct {
 	Defnames      *List
 	MissingOk     bool
 	Stxstattarget int
+	Default       bool `json:",omitempty"`
 }
 
 func (n *AlterStatsStmt) Restore(ctx *format.RestoreCtx) error { return restoreNode(ctx, n) }
@@ -8670,6 +8752,7 @@ type JsonAggConstructor struct {
 	Agg_filter Node
 	Agg_order  *List
 	Over       *WindowDef
+	Window     *WindowSpec `json:",omitempty"`
 	Location   ParseLoc
 }
 
@@ -8739,6 +8822,17 @@ func (n *JsonAggConstructor) Accept(v Visitor) (Node, bool) {
 			return n, false
 		}
 		n.Over = replacement
+	}
+	if n.Window != nil {
+		updated, ok := n.Window.Accept(v)
+		if !ok {
+			return n, false
+		}
+		spec, ok := updated.(*WindowSpec)
+		if !ok || spec == nil {
+			return n, false
+		}
+		n.Window = spec
 	}
 	return v.Leave(n)
 }

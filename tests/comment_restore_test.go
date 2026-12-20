@@ -22,7 +22,7 @@ func TestRestoreCommentOperatorSignatures(t *testing.T) {
 		{
 			"qualified",
 			`COMMENT ON OPERATOR "Operator Schema".=== (integer, text) IS NULL`,
-			`COMMENT ON OPERATOR "Operator Schema".===("int4", "text") IS NULL`,
+			`COMMENT ON OPERATOR "Operator Schema".===(INTEGER, "text") IS NULL`,
 		},
 	}
 	for _, tc := range cases {

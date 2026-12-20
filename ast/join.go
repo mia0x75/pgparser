@@ -21,6 +21,7 @@ type Join struct {
 
 	// UsingAlias is the optional alias of a USING clause, e.g. JOIN u USING (id) AS m.
 	UsingAlias lex.Ident
+	Comma      bool `json:",omitempty"`
 }
 
 // JoinExprCore returns the shared data without replacing this outer.
@@ -33,6 +34,10 @@ func (n *Join) JoinExprCore() *pkast.BaseJoinExpr {
 
 // Restore writes the join, keeping the parentheses of a nested relation.
 func (n *Join) Restore(ctx *format.RestoreCtx) error {
+	return n.restore(ctx, nil)
+}
+
+func (n *Join) restore(ctx *format.RestoreCtx, commaJoins []*Join) error {
 	if n == nil {
 		return restoreNode(ctx, n)
 	}
@@ -59,6 +64,20 @@ func (n *Join) Restore(ctx *format.RestoreCtx) error {
 	case pkast.JoinTypeInner, pkast.JoinTypeLeft, pkast.JoinTypeRight, pkast.JoinTypeFull, pkast.JoinTypeCross:
 	default:
 		return fmt.Errorf("restore join: unsupported join type %d", n.Type)
+	}
+	if (len(commaJoins) > 0 || n.Comma && ctx.JoinLevel == 0) && n.Type == pkast.JoinTypeCross && n.Right != nil &&
+		!n.Natural && n.On == nil && len(n.Using) == 0 {
+		if len(commaJoins) > 0 {
+			commaJoins = commaJoins[1:]
+		}
+		if err := restoreFromList(ctx, n.Left, commaJoins); err != nil {
+			return fmt.Errorf("restore join left: %w", err)
+		}
+		ctx.WritePlain(", ")
+		if err := n.Right.Restore(ctx); err != nil {
+			return fmt.Errorf("restore join right: %w", err)
+		}
+		return ctx.Err()
 	}
 	level := ctx.JoinLevel
 	defer func() { ctx.JoinLevel = level }()

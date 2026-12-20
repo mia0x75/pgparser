@@ -257,12 +257,14 @@ func (n *DeclareConditionStmt) Accept(v Visitor) (Node, bool) {
 type DeclareCursorStmt struct {
 	stmtNode
 
-	Name     string
-	Binary   bool
-	Scroll   bool
-	NoScroll bool
-	Hold     bool
-	Select   StmtNode
+	Name        string
+	Binary      bool
+	Scroll      bool
+	NoScroll    bool
+	Hold        bool
+	Asensitive  bool `json:",omitempty"`
+	Insensitive bool `json:",omitempty"`
+	Select      StmtNode
 }
 
 // Restore implements Node interface.
@@ -271,10 +273,17 @@ func (n *DeclareCursorStmt) Restore(ctx *format.RestoreCtx) error {
 		return restoreNode(ctx, n)
 	}
 
+	defer preserveQuerySyntax(ctx)()
 	ctx.WriteKeyword("DECLARE ")
 	ctx.WriteName(n.Name)
 	if n.Binary {
 		ctx.WriteKeyword(" BINARY")
+	}
+	if n.Asensitive {
+		ctx.WriteKeyword(" ASENSITIVE")
+	}
+	if n.Insensitive {
+		ctx.WriteKeyword(" INSENSITIVE")
 	}
 	if n.Scroll {
 		ctx.WriteKeyword(" SCROLL")

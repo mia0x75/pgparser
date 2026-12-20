@@ -16,8 +16,9 @@ var (
 type ServerOption struct {
 	node
 
-	Name  string
-	Value string
+	Name   string
+	Value  string
+	Action int `json:",omitempty"`
 }
 
 // Restore implements Node interface.
@@ -26,7 +27,21 @@ func (n *ServerOption) Restore(ctx *format.RestoreCtx) error {
 		return restoreNode(ctx, n)
 	}
 
+	switch n.Action {
+	case int(DEFELEM_ADD):
+		ctx.WriteKeyword("ADD ")
+	case int(DEFELEM_SET):
+		ctx.WriteKeyword("SET ")
+	case int(DEFELEM_DROP):
+		ctx.WriteKeyword("DROP ")
+	case int(DEFELEM_UNSPEC):
+	default:
+		return errors.New("invalid server option action")
+	}
 	ctx.WriteName(n.Name)
+	if n.Action == int(DEFELEM_DROP) {
+		return ctx.Err()
+	}
 	ctx.WritePlain(" ")
 	ctx.WriteString(n.Value)
 	return ctx.Err()
@@ -54,6 +69,7 @@ func (n *ServerOption) Accept(v Visitor) (Node, bool) {
 // CreateServerStmt is a statement to create a foreign server.
 type CreateServerStmt struct {
 	ddlNode
+	IfNotExists bool `json:",omitempty"`
 
 	Name    string
 	Wrapper string
@@ -71,6 +87,9 @@ func (n *CreateServerStmt) Restore(ctx *format.RestoreCtx) error {
 	}
 
 	ctx.WriteKeyword("CREATE SERVER ")
+	if n.IfNotExists {
+		ctx.WriteKeyword("IF NOT EXISTS ")
+	}
 	ctx.WriteName(n.Name)
 	if n.ServerType != "" {
 		ctx.WriteKeyword(" TYPE ")
@@ -189,6 +208,8 @@ func (n *AlterServerStmt) Accept(v Visitor) (Node, bool) {
 // DropServerStmt is a statement to drop a foreign server.
 type DropServerStmt struct {
 	ddlNode
+	AdditionalNames []string `json:",omitempty"`
+	Cascade         bool     `json:",omitempty"`
 
 	IfExists bool
 	Name     string
@@ -205,6 +226,13 @@ func (n *DropServerStmt) Restore(ctx *format.RestoreCtx) error {
 		ctx.WriteKeyword("IF EXISTS ")
 	}
 	ctx.WriteName(n.Name)
+	for _, name := range n.AdditionalNames {
+		ctx.WritePlain(", ")
+		ctx.WriteName(name)
+	}
+	if n.Cascade {
+		ctx.WriteKeyword(" CASCADE")
+	}
 	return ctx.Err()
 }
 

@@ -965,8 +965,8 @@ func TestParseSQLLikeInternalAndNaturalJoin(t *testing.T) {
 	if !ok || !join.Natural {
 		t.Fatalf("expected natural join, got %#v", fromClause(t, st.From).Table)
 	}
-	pl, ok := st.Where.(*ast.PatternLikeExpr)
-	if !ok || !pl.Not {
+	pl, ok := st.Where.(*ast.BinaryOperationExpr)
+	if !ok || pl.OpName != "!~~" {
 		t.Fatalf("expected negated like, got %#v", st.Where)
 	}
 }
@@ -1014,7 +1014,7 @@ func TestParseSQLDropBehaviorAndMaterialized(t *testing.T) {
 func TestParseSQLAtTimeZone(t *testing.T) {
 	st := mustParseSelect(t, "SELECT created_at AT TIME ZONE 'UTC' FROM events;")
 	fc, ok := st.Fields.Items[0].Expr.(*ast.FuncCallExpr)
-	if !ok || len(fc.Name.Parts) != 1 || fc.Name.Parts[0].Name != "timezone" {
+	if !ok || len(fc.Name.Parts) != 2 || fc.Name.Parts[0].Name != "pg_catalog" || fc.Name.Parts[1].Name != "timezone" {
 		t.Fatalf("expected timezone call, got %#v", st.Fields.Items[0].Expr)
 	}
 }
@@ -1751,7 +1751,7 @@ func TestParseSQLUserRoleAndPreparedStatements(t *testing.T) {
 		t.Fatalf("deallocate all = %#v", mustParseOne(t, "DEALLOCATE ALL;"))
 	}
 
-	if got := compactSQL(restoreNode(t, prep)); got != `PREPARE "p" ("int4", "text") AS INSERT INTO "t" VALUES ($1,$2)` {
+	if got := compactSQL(restoreNode(t, prep)); got != `PREPARE "p" (INTEGER, "text") AS INSERT INTO "t" VALUES ($1,$2)` {
 		t.Fatalf("prepare restore = %q", got)
 	}
 	if got := compactSQL(restoreNode(t, mustParseOne(t, "CREATE USER u PASSWORD 'MOCK_TOKEN';"))); got != `CREATE USER "u" PASSWORD 'MOCK_TOKEN'` {

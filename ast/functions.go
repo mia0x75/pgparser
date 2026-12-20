@@ -132,6 +132,11 @@ const (
 // FuncCallExpr is for function expression.
 type FuncCallExpr struct {
 	pkast.BaseCallExpr
+	Variadic bool `json:",omitempty"`
+	// SQLSyntax distinguishes SQL constructs from explicit pg_catalog calls.
+	SQLSyntax bool `json:",omitempty"`
+	ForOnly   bool `json:",omitempty"`
+	Similar   bool `json:",omitempty"`
 	// KeywordForm marks the grammar's EXTRACT(unit FROM expr) spelling.
 	KeywordForm bool
 	// Filter is the optional FILTER (WHERE expr) clause.
@@ -344,6 +349,9 @@ func (n *FuncCallExpr) Restore(ctx *format.RestoreCtx) error {
 		return restoreNode(ctx, n)
 	}
 
+	if n.SQLSyntax {
+		return n.restoreSQLSyntax(ctx)
+	}
 	keywordForm := n.KeywordForm && len(n.Args) == 2
 	if keywordForm {
 		_, keywordForm = n.Args[0].(ValueExpr)
@@ -369,6 +377,9 @@ func (n *FuncCallExpr) Restore(ctx *format.RestoreCtx) error {
 		for i, argv := range n.Args {
 			if i != 0 {
 				ctx.WritePlain(", ")
+			}
+			if n.Variadic && i == len(n.Args)-1 {
+				ctx.WriteKeyword("VARIADIC ")
 			}
 			if err := argv.Restore(ctx); err != nil {
 				return errors.Annotatef(err, "An error occurred while restore FuncCallExpr.Args %d", i)
@@ -396,6 +407,106 @@ func (n *FuncCallExpr) Restore(ctx *format.RestoreCtx) error {
 		}
 		ctx.WritePlain(")")
 	}
+	return ctx.Err()
+}
+
+func (n *FuncCallExpr) restoreSQLSyntax(ctx *format.RestoreCtx) error {
+	args := n.Args
+	name := qualifiedNameString(n.Name)
+	for _, arg := range args {
+		if !nodePresent(arg) {
+			return errors.New("missing SQL function argument")
+		}
+	}
+	var prefix, suffix string
+	var separators []string
+	switch name {
+	case "pg_catalog.position":
+		if len(args) == 2 {
+			args = []ExprNode{args[1], args[0]}
+		}
+		prefix, separators, suffix = "POSITION(", []string{" IN "}, ")"
+	case "pg_catalog.substring":
+		prefix, suffix = "SUBSTRING(", ")"
+		switch {
+		case n.ForOnly:
+			separators = []string{" FOR "}
+		case n.Similar:
+			separators = []string{" SIMILAR ", " ESCAPE "}
+		case len(args) == 3:
+			separators = []string{" FROM ", " FOR "}
+		default:
+			separators = []string{" FROM "}
+		}
+	case "pg_catalog.overlay":
+		prefix, separators, suffix = "OVERLAY(", []string{" PLACING ", " FROM "}, ")"
+		if len(args) == 4 {
+			separators = append(separators, " FOR ")
+		}
+	case "pg_catalog.ltrim", "pg_catalog.rtrim", "pg_catalog.btrim":
+		if len(args) == 0 {
+			return errors.New("TRIM requires an argument")
+		}
+		ctx.WriteKeyword("TRIM(")
+		switch name {
+		case "pg_catalog.ltrim":
+			ctx.WriteKeyword("LEADING ")
+		case "pg_catalog.rtrim":
+			ctx.WriteKeyword("TRAILING ")
+		}
+		if len(args) == 2 {
+			if err := args[1].Restore(ctx); err != nil {
+				return err
+			}
+			ctx.WritePlain(" ")
+			args = args[:1]
+		}
+		ctx.WriteKeyword("FROM ")
+		if err := restoreExprList(ctx, args); err != nil {
+			return err
+		}
+		ctx.WritePlain(")")
+		return ctx.Err()
+	case "pg_catalog.timezone":
+		if len(args) == 2 {
+			args = []ExprNode{args[1], args[0]}
+			separators = []string{" AT TIME ZONE "}
+		} else {
+			suffix = " AT LOCAL"
+		}
+	case "overlaps":
+		prefix, separators, suffix = "(", []string{", ", ") OVERLAPS (", ", "}, ")"
+	case "pg_catalog.is_normalized":
+		suffix = " IS NORMALIZED"
+		if len(args) == 2 {
+			form, ok := args[1].(ValueExpr)
+			if !ok {
+				return errors.New("invalid normalization form")
+			}
+			switch form.GetString() {
+			case "NFC", "NFD", "NFKC", "NFKD":
+				suffix = " IS " + form.GetString() + " NORMALIZED"
+			default:
+				return errors.New("invalid normalization form")
+			}
+			args = args[:1]
+		}
+	default:
+		return errors.New("unknown SQL function syntax")
+	}
+	if len(args) != len(separators)+1 {
+		return errors.New("invalid SQL function arity")
+	}
+	ctx.WriteKeyword(prefix)
+	for i, arg := range args {
+		if i > 0 {
+			ctx.WriteKeyword(separators[i-1])
+		}
+		if err := arg.Restore(ctx); err != nil {
+			return err
+		}
+	}
+	ctx.WriteKeyword(suffix)
 	return ctx.Err()
 }
 
@@ -482,6 +593,7 @@ const (
 // FuncCastExpr retains CAST, CONVERT and BINARY forms for compatibility.
 type FuncCastExpr struct {
 	funcNode
+	TypedLiteral bool `json:",omitempty"`
 	// Expr is the expression to be converted.
 	Expr ExprNode
 	// Tp is the conversion type.
@@ -489,7 +601,8 @@ type FuncCastExpr struct {
 	// FunctionType is either Cast, Convert or Binary.
 	FunctionType CastFunctionType
 	// Collate is the optional collation of a PostgreSQL cast.
-	Collate string
+	Collate      string
+	CollateParts []string `json:",omitempty"`
 }
 
 // Restore implements Node interface.
@@ -500,6 +613,19 @@ func (n *FuncCastExpr) Restore(ctx *format.RestoreCtx) error {
 
 	switch n.FunctionType {
 	case CastFunction:
+		if n.TypedLiteral && ctx.Flags&compactJSONPaths != 0 && n.Collate == "" {
+			tp, ok := n.Tp.(*SyntaxTypeName)
+			lit, literal := n.Expr.(*LiteralExpr)
+			if ok && tp != nil && literal && lit != nil && lit.Kind == pkast.LiteralString && len(tp.Name.Parts) == 1 && compactIdent(ctx, tp.Name.Parts[0]) {
+				ctx.WritePlain(tp.Name.Parts[0].Name)
+				return lit.Restore(ctx)
+			}
+		}
+		// CHAR 'x' does not carry the implicit length of CAST('x' AS CHAR).
+		if tp, ok := n.Tp.(*SyntaxTypeName); ok && tp != nil && n.TypedLiteral && tp.typeKeyword(ctx) == "CHAR" && len(tp.Modifiers) == 0 {
+			ctx.WriteKeyword("CHAR ")
+			return n.Expr.Restore(ctx)
+		}
 		ctx.WriteKeyword("CAST")
 		ctx.WritePlain("(")
 		if err := n.Expr.Restore(ctx); err != nil {
@@ -511,6 +637,19 @@ func (n *FuncCastExpr) Restore(ctx *format.RestoreCtx) error {
 		}
 		if err := n.Tp.Restore(ctx); err != nil {
 			return err
+		}
+		if n.Collate != "" {
+			ctx.WriteKeyword(" COLLATE ")
+			if len(n.CollateParts) > 1 && strings.Join(n.CollateParts, ".") == n.Collate {
+				for i, part := range n.CollateParts {
+					if i > 0 {
+						ctx.WritePlain(".")
+					}
+					ctx.WriteName(part)
+				}
+			} else {
+				ctx.WriteName(n.Collate)
+			}
 		}
 		ctx.WritePlain(")")
 	case CastConvertFunction:
@@ -657,6 +796,7 @@ const (
 // AggregateFuncExpr represents aggregate function expression.
 type AggregateFuncExpr struct {
 	pkast.BaseCallExpr
+	Variadic bool `json:",omitempty"`
 	// Distinct is true, function hence only aggregate distinct values.
 	// For example, column c1 values are "1", "2", "2",  "sum(c1)" is "5",
 	// but "sum(distinct c1)" is "3".
@@ -697,6 +837,9 @@ func (n *AggregateFuncExpr) Restore(ctx *format.RestoreCtx) error {
 	for i, argv := range n.Args {
 		if i != 0 {
 			ctx.WritePlain(", ")
+		}
+		if n.Variadic && i == len(n.Args)-1 {
+			ctx.WriteKeyword("VARIADIC ")
 		}
 		if err := argv.Restore(ctx); err != nil {
 			return errors.Annotatef(err, "An error occurred while restore AggregateFuncExpr.Args[%d]", i)
@@ -834,6 +977,7 @@ const (
 // WindowFuncExpr represents window function expression.
 type WindowFuncExpr struct {
 	pkast.BaseCallExpr
+	Variadic bool `json:",omitempty"`
 	// Distinct is retained for compatibility; PostgreSQL does not support DISTINCT in window calls.
 	Distinct bool
 	// IgnoreNull is retained for compatibility; PostgreSQL uses RESPECT NULLS behavior only.
@@ -876,6 +1020,9 @@ func (n *WindowFuncExpr) Restore(ctx *format.RestoreCtx) error {
 			ctx.WritePlain(", ")
 		} else if n.Distinct {
 			ctx.WriteKeyword("DISTINCT ")
+		}
+		if n.Variadic && i == len(n.Args)-1 {
+			ctx.WriteKeyword("VARIADIC ")
 		}
 		if err := v.Restore(ctx); err != nil {
 			return errors.Annotatef(err, "An error occurred while restore WindowFuncExpr.Args[%d]", i)

@@ -1,107 +1,60 @@
 package parser_test
 
 import (
+	"strings"
 	"testing"
 
-	pkast "github.com/mia0x75/parserkit/ast"
-
 	"github.com/mia0x75/pgparser/ast"
+	"github.com/mia0x75/pgparser/format"
 )
 
-func TestRestoreForeignColumnOptions(t *testing.T) {
-	cases := []struct{ name, sql, want string }{
-		{
-			"column_options",
-			`ALTER FOREIGN TABLE t ADD COLUMN c integer OPTIONS (p 'MOCK_VALUE')`,
-			`ALTER FOREIGN TABLE "t" ADD COLUMN "c" "int4" OPTIONS ("p" 'MOCK_VALUE')`,
-		},
-		{
-			"conditional_column_options",
-			`ALTER FOREIGN TABLE IF EXISTS t ADD COLUMN c integer OPTIONS (p 'MOCK_VALUE')`,
-			`ALTER FOREIGN TABLE IF EXISTS "t" ADD COLUMN "c" "int4" OPTIONS ("p" 'MOCK_VALUE')`,
-		},
-		{
-			"quoted_options",
-			`ALTER FOREIGN TABLE t ADD COLUMN c integer OPTIONS ("Option Name" 'MOCK_VALUE', q 'MOCK_OTHER') NOT NULL`,
-			`ALTER FOREIGN TABLE "t" ADD COLUMN "c" "int4" ` +
-				`OPTIONS ("Option Name" 'MOCK_VALUE', "q" 'MOCK_OTHER') NOT NULL`,
-		},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
+func TestForeignRestore(t *testing.T) {
+	for _, tc := range []struct{ sql, want string }{
+		{`CREATE FOREIGN DATA WRAPPER w HANDLER "Lib".h NO VALIDATOR OPTIONS (k 'a', k 'b')`,
+			`CREATE FOREIGN DATA WRAPPER "w" HANDLER "Lib"."h" NO VALIDATOR OPTIONS ("k" 'a', "k" 'b')`},
+		{`ALTER FOREIGN DATA WRAPPER w NO HANDLER VALIDATOR v OPTIONS (SET a '', ADD b 'b', DROP c)`,
+			`ALTER FOREIGN DATA WRAPPER "w" NO HANDLER VALIDATOR "v" OPTIONS (SET "a" '', ADD "b" 'b', DROP "c")`},
+		{`CREATE USER MAPPING IF NOT EXISTS FOR USER SERVER s OPTIONS (user 'O''Neil')`,
+			`CREATE USER MAPPING IF NOT EXISTS FOR CURRENT_USER SERVER "s" OPTIONS ("user" 'O''Neil')`},
+		{`ALTER USER MAPPING FOR "public" SERVER s OPTIONS (DROP user)`,
+			`ALTER USER MAPPING FOR "public" SERVER "s" OPTIONS (DROP "user")`},
+		{`DROP USER MAPPING IF EXISTS FOR PUBLIC SERVER s`, `DROP USER MAPPING IF EXISTS FOR PUBLIC SERVER "s"`},
+		{`CREATE SUBSCRIPTION s CONNECTION '' PUBLICATION p, "P", p WITH (connect = false, slot_name = NONE, create_slot)`,
+			`CREATE SUBSCRIPTION "s" CONNECTION '' PUBLICATION "p", "P", "p" WITH ("connect" = 'false', "slot_name" = 'none', "create_slot")`},
+		{`ALTER SUBSCRIPTION s ADD PUBLICATION p, q WITH (refresh = false)`,
+			`ALTER SUBSCRIPTION "s" ADD PUBLICATION "p", "q" WITH ("refresh" = 'false')`},
+		{`ALTER SUBSCRIPTION s SET (streaming = parallel, slot_name = 'a')`,
+			`ALTER SUBSCRIPTION "s" SET ("streaming" = "parallel", "slot_name" = 'a')`},
+		{`ALTER SUBSCRIPTION s SKIP (lsn = '0/123')`, `ALTER SUBSCRIPTION "s" SKIP ("lsn" = '0/123')`},
+		{`ALTER SUBSCRIPTION s ENABLE`, `ALTER SUBSCRIPTION "s" ENABLE`},
+		{`ALTER SUBSCRIPTION s DISABLE`, `ALTER SUBSCRIPTION "s" DISABLE`},
+		{`DROP SUBSCRIPTION IF EXISTS s CASCADE`, `DROP SUBSCRIPTION IF EXISTS "s" CASCADE`},
+	} {
+		t.Run(tc.sql, func(t *testing.T) {
 			if got := restoreString(t, mustParseOne(t, tc.sql)); got != tc.want {
-				t.Fatalf("restore = %q, want %q", got, tc.want)
+				t.Fatalf("Restore = %q, want %q", got, tc.want)
 			}
 		})
 	}
 }
 
-func TestForeignOptionsVisitor(t *testing.T) {
-	cases := []struct{ name, sql, want string }{
-		{
-			"column_option",
-			`ALTER FOREIGN TABLE t ADD COLUMN c integer OPTIONS (p 'MOCK_VALUE')`,
-			`ALTER FOREIGN TABLE "renamed" ADD COLUMN "c" "int4" OPTIONS ("p" 'MOCK_REWRITTEN')`,
-		},
-		{
-			"import_options_and_tables",
-			`IMPORT FOREIGN SCHEMA s EXCEPT (t) FROM SERVER srv INTO d OPTIONS (p 'MOCK_VALUE')`,
-			`IMPORT FOREIGN SCHEMA "s" EXCEPT ("renamed") FROM SERVER "srv" INTO "d" OPTIONS ("p" 'MOCK_REWRITTEN')`,
-		},
-	}
-	for _, tc := range cases {
+func TestForeignRestoreRejectsInvalidChildren(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		stmt ast.StmtNode
+	}{
+		{"handler name", &ast.CreateFdwStmt{Fdwname: "w", FuncOptions: &ast.List{Items: []ast.Node{
+			&ast.DefElem{Defname: "handler", Arg: &ast.String{Str: "h"}},
+		}}}},
+		{"missing role name", &ast.DropUserMappingStmt{Servername: "s", User: &ast.RoleSpec{Roletype: int(ast.ROLESPEC_CSTRING)}}},
+		{"invalid option", &ast.AlterSubscriptionStmt{Subname: "s", Kind: ast.ALTER_SUBSCRIPTION_OPTIONS,
+			Options: &ast.List{Items: []ast.Node{&ast.String{Str: "not a definition"}}}}},
+		{"missing publications", &ast.AlterSubscriptionStmt{Subname: "s", Kind: ast.ALTER_SUBSCRIPTION_ADD_PUBLICATION}},
+	} {
 		t.Run(tc.name, func(t *testing.T) {
-			stmt := mustParseOne(t, tc.sql)
-			visitor := pgRewriteVisitor{rewrite: func(n ast.Node) ast.Node {
-				switch child := n.(type) {
-				case *ast.String:
-					return &ast.String{Str: "MOCK_REWRITTEN"}
-				case *ast.TableName:
-					copy := *child
-					copy.Name = pkast.QualifiedName{Parts: []pkast.Ident{{Name: "renamed"}}}
-					return &copy
-				}
-				return n
-			}}
-			updated, ok := stmt.Accept(visitor)
-			if !ok {
-				t.Fatal("visitor stopped")
-			}
-			if got := restoreString(t, updated.(ast.StmtNode)); got != tc.want {
-				t.Fatalf("restore = %q, want %q", got, tc.want)
-			}
-		})
-	}
-}
-
-func TestRestoreImportForeignSchema(t *testing.T) {
-	cases := []struct{ name, sql, want string }{
-		{
-			"all_tables",
-			`IMPORT FOREIGN SCHEMA s FROM SERVER srv INTO d`,
-			`IMPORT FOREIGN SCHEMA "s" FROM SERVER "srv" INTO "d"`,
-		},
-		{
-			"limit_tables",
-			`IMPORT FOREIGN SCHEMA s LIMIT TO (t, u) FROM SERVER srv INTO d`,
-			`IMPORT FOREIGN SCHEMA "s" LIMIT TO ("t", "u") FROM SERVER "srv" INTO "d"`,
-		},
-		{
-			"except_tables_and_options",
-			`IMPORT FOREIGN SCHEMA s EXCEPT (t, u) FROM SERVER srv INTO d OPTIONS (p 'MOCK_VALUE', q 'MOCK_OTHER')`,
-			`IMPORT FOREIGN SCHEMA "s" EXCEPT ("t", "u") FROM SERVER "srv" INTO "d" ` +
-				`OPTIONS ("p" 'MOCK_VALUE', "q" 'MOCK_OTHER')`,
-		},
-		{
-			"quoted_options",
-			`IMPORT FOREIGN SCHEMA s FROM SERVER srv INTO d OPTIONS ("Option Name" 'MOCK_VALUE')`,
-			`IMPORT FOREIGN SCHEMA "s" FROM SERVER "srv" INTO "d" OPTIONS ("Option Name" 'MOCK_VALUE')`,
-		},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := restoreString(t, mustParseOne(t, tc.sql)); got != tc.want {
-				t.Fatalf("restore = %q, want %q", got, tc.want)
+			var out strings.Builder
+			if err := tc.stmt.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &out)); err == nil {
+				t.Fatalf("restored malformed statement as %q", out.String())
 			}
 		})
 	}

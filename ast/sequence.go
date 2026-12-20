@@ -16,6 +16,7 @@ type CreateSequenceStmt struct {
 
 	IfNotExists bool
 	Temporary   bool
+	Unlogged    bool `json:",omitempty"`
 	Name        *TableName
 	// Options is the parsed sequence option list (DefElem entries).
 	Options *List
@@ -30,6 +31,8 @@ func (n *CreateSequenceStmt) Restore(ctx *format.RestoreCtx) error {
 	ctx.WriteKeyword("CREATE ")
 	if n.Temporary {
 		ctx.WriteKeyword("TEMPORARY ")
+	} else if n.Unlogged {
+		ctx.WriteKeyword("UNLOGGED ")
 	}
 	ctx.WriteKeyword("SEQUENCE ")
 	if n.IfNotExists {
@@ -75,6 +78,7 @@ func (n *CreateSequenceStmt) Accept(v Visitor) (Node, bool) {
 // DropSequenceStmt is a statement to drop one or more sequences.
 type DropSequenceStmt struct {
 	ddlNode
+	Cascade bool `json:",omitempty"`
 
 	IfExists bool
 	Names    []*TableName
@@ -97,6 +101,9 @@ func (n *DropSequenceStmt) Restore(ctx *format.RestoreCtx) error {
 		if err := name.Restore(ctx); err != nil {
 			return errors.Annotatef(err, "An error occurred while splicing DropSequenceStmt Names[%d]", i)
 		}
+	}
+	if n.Cascade {
+		ctx.WriteKeyword(" CASCADE")
 	}
 	return ctx.Err()
 }

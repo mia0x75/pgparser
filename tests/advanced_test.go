@@ -372,6 +372,7 @@ func TestParseSQLAlterTableStructuredSpecsAST(t *testing.T) {
 		}},
 		{`ALTER TABLE t CLUSTER ON ix;`, ast.AlterTableSetCluster, func(s *ast.AlterTableSpec) bool { return s.Name == "ix" }},
 		{`ALTER TABLE t SET WITHOUT CLUSTER;`, ast.AlterTableSetWithoutCluster, func(s *ast.AlterTableSpec) bool { return true }},
+		{`ALTER TABLE t SET WITHOUT OIDS;`, ast.AlterTableSetOption, func(s *ast.AlterTableSpec) bool { return s.Name == "without" && s.SetValue == "oids" }},
 		{`ALTER TABLE t INHERIT p;`, ast.AlterTableInherit, func(s *ast.AlterTableSpec) bool { return s.NewTable.Name.Parts[0].Name == "p" }},
 		{`ALTER TABLE t OF typ;`, ast.AlterTableOf, func(s *ast.AlterTableSpec) bool { return s.NewTable.Name.Parts[0].Name == "typ" }},
 		{`ALTER TABLE t REPLICA IDENTITY USING INDEX ix;`, ast.AlterTableReplicaIdentity, func(s *ast.AlterTableSpec) bool { return s.Name == "ix" }},
@@ -383,7 +384,6 @@ func TestParseSQLAlterTableStructuredSpecsAST(t *testing.T) {
 		}},
 		{`ALTER TABLE t DETACH PARTITION p;`, ast.AlterTableDetachPartition, func(s *ast.AlterTableSpec) bool { return s.NewTable.Name.Parts[0].Name == "p" }},
 		{`ALTER TABLE t DISABLE RULE r;`, ast.AlterTableDisableRule, func(s *ast.AlterTableSpec) bool { return s.Name == "r" && s.TriggerMode == "RULE" }},
-		{`ALTER TABLE t SET WITHOUT OIDS;`, ast.AlterTableSetOption, func(s *ast.AlterTableSpec) bool { return s.Name == "without" && s.SetValue == "oids" }},
 	}
 	for _, c := range cases {
 		stmt := mustParseOne(t, c.sql).(*ast.AlterTableStmt)

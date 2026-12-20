@@ -45,29 +45,7 @@ func (n *GroupItem) Restore(ctx *format.RestoreCtx) error {
 		return fmt.Errorf("restore group item: nil item")
 	}
 	if n.GroupingSet != nil {
-		switch n.GroupingSet.Type {
-		case GroupingSetEmpty:
-			ctx.WritePlain("()")
-		case GroupingSetRollup:
-			ctx.WriteKeyword("ROLLUP (")
-			if err := restoreExprList(ctx, n.GroupingSet.Sets[0]); err != nil {
-				return err
-			}
-			ctx.WritePlain(")")
-		case GroupingSetCube:
-			ctx.WriteKeyword("CUBE (")
-			if err := restoreExprList(ctx, n.GroupingSet.Sets[0]); err != nil {
-				return err
-			}
-			ctx.WritePlain(")")
-		case GroupingSetSets:
-			ctx.WriteKeyword("GROUPING SETS (")
-			if err := restoreExprSets(ctx, n.GroupingSet.Sets); err != nil {
-				return err
-			}
-			ctx.WritePlain(")")
-		}
-		return ctx.Err()
+		return n.GroupingSet.Restore(ctx)
 	}
 	if n.Expr == nil {
 		return fmt.Errorf("restore group item: missing expression")
@@ -97,6 +75,12 @@ func (n *GroupItem) Format(w io.Writer) {
 			_, _ = fmt.Fprint(w, ")")
 		case GroupingSetSets:
 			_, _ = fmt.Fprint(w, "GROUPING SETS (")
+			for i, item := range n.GroupingSet.Nested {
+				if i > 0 {
+					_, _ = fmt.Fprint(w, ", ")
+				}
+				item.Format(w)
+			}
 			formatExprSets(w, n.GroupingSet.Sets, true)
 			_, _ = fmt.Fprint(w, ")")
 		}

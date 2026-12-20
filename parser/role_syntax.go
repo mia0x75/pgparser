@@ -91,6 +91,10 @@ func privilegeType(name string) postgres.PrivilegeType {
 		return postgres.DropPriv
 	case "INDEX":
 		return postgres.IndexPriv
+	case "EXECUTE":
+		return postgres.ExecutePriv
+	case "USAGE":
+		return postgres.UsagePriv
 	case "ALTER":
 		return postgres.AlterPriv
 	}

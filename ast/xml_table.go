@@ -152,7 +152,8 @@ type XMLTableColumn struct {
 	// PathExpr is the path expression of the column.
 	PathExpr ExprNode
 	// IsNotNull is true for a NOT NULL column.
-	IsNotNull bool
+	IsNotNull    bool
+	ExtraOptions *List `json:",omitempty"`
 }
 
 // Restore implements Node interface.
@@ -185,6 +186,20 @@ func (n *XMLTableColumn) Restore(ctx *format.RestoreCtx) error {
 	}
 	if n.IsNotNull {
 		ctx.WriteKeyword(" NOT NULL")
+	}
+	if n.ExtraOptions != nil {
+		for _, item := range n.ExtraOptions.Items {
+			d, ok := item.(*DefElem)
+			if !ok || d == nil || !nodePresent(d.Arg) {
+				return fmt.Errorf("invalid XMLTABLE column option")
+			}
+			ctx.WritePlain(" ")
+			ctx.WriteName(d.Defname)
+			ctx.WritePlain(" ")
+			if err := d.Arg.Restore(ctx); err != nil {
+				return err
+			}
+		}
 	}
 	return ctx.Err()
 }
@@ -237,6 +252,16 @@ func (n *XMLTableColumn) Accept(v Visitor) (Node, bool) {
 			return n, false
 		}
 		n.PathExpr = replacement
+	}
+	if n.ExtraOptions != nil {
+		child, ok := n.ExtraOptions.Accept(v)
+		if !ok {
+			return n, false
+		}
+		n.ExtraOptions, ok = child.(*List)
+		if !ok || n.ExtraOptions == nil {
+			return n, false
+		}
 	}
 	return v.Leave(n)
 }

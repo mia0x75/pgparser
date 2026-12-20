@@ -205,6 +205,7 @@ func (n *ExplainStmt) Restore(ctx *format.RestoreCtx) error {
 		ctx.WriteString(n.Format)
 		ctx.WritePlain(" ")
 	}
+	defer preserveQuerySyntax(ctx)()
 	if err := n.Stmt.Restore(ctx); err != nil {
 		return errors.Annotate(err, "An error occurred while restore ExplainStmt.Stmt")
 	}
@@ -255,6 +256,7 @@ func (n *PrepareStmt) Restore(ctx *format.RestoreCtx) error {
 		return restoreNode(ctx, n)
 	}
 
+	defer preserveQuerySyntax(ctx)()
 	ctx.WriteKeyword("PREPARE ")
 	ctx.WriteIdent(n.Name)
 	if len(n.Params) > 0 {
@@ -459,6 +461,7 @@ func (n *ExecuteStmt) Accept(v Visitor) (Node, bool) {
 // BeginStmt is a statement to start a new transaction.
 type BeginStmt struct {
 	stmtNode
+	Begin bool `json:",omitempty"`
 
 	IsolationLevel string
 	ReadOnly       *bool
@@ -471,7 +474,11 @@ func (n *BeginStmt) Restore(ctx *format.RestoreCtx) error {
 		return restoreNode(ctx, n)
 	}
 
-	ctx.WriteKeyword("START TRANSACTION")
+	if n.Begin {
+		ctx.WriteKeyword("BEGIN")
+	} else {
+		ctx.WriteKeyword("START TRANSACTION")
+	}
 	if n.IsolationLevel != "" {
 		ctx.WriteKeyword(" ISOLATION LEVEL ")
 		ctx.WriteKeyword(n.IsolationLevel)
@@ -552,6 +559,7 @@ func (n *BinlogStmt) Accept(v Visitor) (Node, bool) {
 // CommitStmt is a statement to commit the current transaction.
 type CommitStmt struct {
 	stmtNode
+	Chain bool `json:",omitempty"`
 }
 
 // Restore implements Node interface.
@@ -561,6 +569,9 @@ func (n *CommitStmt) Restore(ctx *format.RestoreCtx) error {
 	}
 
 	ctx.WriteKeyword("COMMIT")
+	if n.Chain {
+		ctx.WriteKeyword(" AND CHAIN")
+	}
 	return ctx.Err()
 }
 
@@ -586,6 +597,7 @@ func (n *CommitStmt) Accept(v Visitor) (Node, bool) {
 // RollbackStmt is a statement to roll back the current transaction.
 type RollbackStmt struct {
 	stmtNode
+	Chain bool `json:",omitempty"`
 
 	// SavepointName is the target savepoint of `ROLLBACK TO [SAVEPOINT] name`.
 	// It is empty for a full transaction rollback.
@@ -602,6 +614,8 @@ func (n *RollbackStmt) Restore(ctx *format.RestoreCtx) error {
 	if n.SavepointName != "" {
 		ctx.WriteKeyword(" TO SAVEPOINT ")
 		ctx.WriteName(n.SavepointName)
+	} else if n.Chain {
+		ctx.WriteKeyword(" AND CHAIN")
 	}
 	return ctx.Err()
 }
@@ -1682,7 +1696,8 @@ type DoStmt struct {
 	// Exprs holds the code literal.
 	Exprs []ExprNode
 	// Language is the optional LANGUAGE clause; empty means the default.
-	Language string
+	Language      string
+	LanguageFirst bool `json:",omitempty"`
 }
 
 // Restore implements Node interface.
@@ -1695,10 +1710,15 @@ func (n *DoStmt) Restore(ctx *format.RestoreCtx) error {
 		return errors.New("DO statement has no code")
 	}
 	ctx.WriteKeyword("DO ")
+	if n.LanguageFirst && n.Language != "" {
+		ctx.WriteKeyword("LANGUAGE ")
+		ctx.WriteName(n.Language)
+		ctx.WritePlain(" ")
+	}
 	if err := n.Exprs[0].Restore(ctx); err != nil {
 		return errors.Annotate(err, "An error occurred while restore DoStmt.Exprs[0]")
 	}
-	if n.Language != "" {
+	if !n.LanguageFirst && n.Language != "" {
 		ctx.WriteKeyword(" LANGUAGE ")
 		ctx.WriteName(n.Language)
 	}
@@ -1999,6 +2019,7 @@ func (n *RevokeStmt) Restore(ctx *format.RestoreCtx) error {
 	if n == nil {
 		return restoreNode(ctx, n)
 	}
+	defer preserveQuerySyntax(ctx)()
 
 	ctx.WriteKeyword("REVOKE ")
 	if n.GrantOption {
@@ -2242,6 +2263,7 @@ func (n *GrantStmt) Restore(ctx *format.RestoreCtx) error {
 	if n == nil {
 		return restoreNode(ctx, n)
 	}
+	defer preserveQuerySyntax(ctx)()
 
 	ctx.WriteKeyword("GRANT ")
 	for i, v := range n.Privs {

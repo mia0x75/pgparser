@@ -77,8 +77,12 @@ func (n *TableSource) Restore(ctx *format.RestoreCtx) error {
 		ctx.WritePlain(")")
 	}
 	if n.Alias.Present() {
-		ctx.WriteKeyword(" AS ")
-		ctx.WriteIdent(n.Alias)
+		if compactIdent(ctx, n.Alias) {
+			ctx.WritePlain(" " + n.Alias.Name)
+		} else {
+			ctx.WriteKeyword(" AS ")
+			ctx.WriteIdent(n.Alias)
+		}
 	}
 	if len(n.ColDefs) > 0 {
 		if !n.Alias.Present() {
@@ -104,7 +108,11 @@ func (n *TableSource) Restore(ctx *format.RestoreCtx) error {
 			if i > 0 {
 				ctx.WritePlain(", ")
 			}
-			ctx.WriteIdent(col)
+			if compactIdent(ctx, col) {
+				ctx.WritePlain(col.Name)
+			} else {
+				ctx.WriteIdent(col)
+			}
 		}
 		ctx.WritePlain(")")
 	}

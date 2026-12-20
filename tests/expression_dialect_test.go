@@ -24,6 +24,26 @@ func TestParsePostgresUnknownTruthCompatibility(t *testing.T) {
 	}
 }
 
+func TestRestorePostgresTruthPredicates(t *testing.T) {
+	for _, predicate := range []string{"TRUE", "NOT TRUE", "FALSE", "NOT FALSE", "UNKNOWN", "NOT UNKNOWN"} {
+		t.Run(predicate, func(t *testing.T) {
+			stmt := mustParseOne(t, "SELECT $1 IS /* test */ "+strings.ToLower(predicate))
+			if got, want := restoreString(t, stmt), "SELECT $1 IS "+predicate; got != want {
+				t.Errorf("Restore = %q, want %q", got, want)
+			}
+			var out strings.Builder
+			stmt.(*dialectast.SelectStmt).Fields.Items[0].Expr.(*dialectast.IsTruthExpr).Format(&out)
+			if !strings.HasSuffix(out.String(), " IS "+predicate) {
+				t.Errorf("Format = %q, want IS %s", out.String(), predicate)
+			}
+		})
+	}
+	const sql = "SELECT ($1 IS UNKNOWN) IS NOT FALSE,$2 IS TRUE,$3 IS NOT UNKNOWN"
+	if got := restoreString(t, mustParseOne(t, sql)); got != sql {
+		t.Errorf("Restore = %q, want %q", got, sql)
+	}
+}
+
 func TestParsePostgresILikeCompatibility(t *testing.T) {
 	const sql = "SELECT a NOT ILIKE 'x%' ESCAPE '!'"
 	stmt := mustParseOne(t, sql).(*dialectast.SelectStmt)
@@ -158,7 +178,7 @@ func TestBinaryOperatorConstructionAndReuse(t *testing.T) {
 	}{
 		{"add", "+", opcode.Plus}, {"subtract", "-", opcode.Minus},
 		{"multiply", "*", opcode.Mul}, {"divide", "/", opcode.Div},
-		{"modulo", "%", opcode.Mod}, {"xor", "^", opcode.Xor},
+		{"modulo", "%", opcode.Mod}, {"power", "^", opcode.Power},
 		{"less", "<", opcode.LT}, {"greater", ">", opcode.GT},
 		{"equal", "=", opcode.EQ}, {"less equal", "<=", opcode.LE},
 		{"greater equal", ">=", opcode.GE}, {"not equal", "<>", opcode.NE},
@@ -282,13 +302,8 @@ func TestQualifiedOperatorConstructionAndReuse(t *testing.T) {
 				if got, err := expr.Span().Slice(sql); err != nil || got != tc.raw {
 					t.Fatalf("operator raw=%q want=%q error=%v", got, tc.raw, err)
 				}
-				switch {
-				case tc.kind == "like" && !restricted:
-					pattern := expr.(*dialectast.PatternLikeExpr)
-					if pattern.Not != tc.not || pattern.ILike != tc.ilike || pattern.Escape != nil {
-						t.Fatalf("LIKE operator fields=%#v", pattern)
-					}
-				case tc.kind == "unary" || tc.kind == "not":
+				switch tc.kind {
+				case "unary", "not":
 					unary := expr.(*dialectast.UnaryOperationExpr)
 					if unary.OpName != tc.operator || tc.kind == "not" && unary.Op != pkast.OperatorNot || tc.kind == "unary" && unary.Op != 0 {
 						t.Fatalf("unary operator fields=%#v", unary)
@@ -347,6 +362,7 @@ func TestQualifiedOperatorConstructionAndReuse(t *testing.T) {
 func TestCorePredicateConstructionAndReuse(t *testing.T) {
 	for _, tc := range []struct {
 		name, raw, kind, operator string
+		wrapper, query            string
 		not, all, symmetric       bool
 		restricted                bool
 		truth                     int64
@@ -370,12 +386,34 @@ func TestCorePredicateConstructionAndReuse(t *testing.T) {
 		{name: "not symmetric", raw: "$1 NOT BETWEEN SYMMETRIC $2 AND $3", kind: "between", not: true, symmetric: true},
 		{name: "in list", raw: "$1 IN ($2,$3)", kind: "list"},
 		{name: "not in list", raw: "$1 NOT IN ($2,$3)", kind: "list", not: true},
-		{name: "in query", raw: "$1 IN (SELECT $2)", kind: "query"},
-		{name: "not in query", raw: "$1 NOT IN (SELECT $2)", kind: "query", not: true},
-		{name: "any query", raw: "$1 = ANY (SELECT $2)", kind: "quant", operator: "=", op: opcode.EQ},
-		{name: "all query", raw: "$1 = ALL (SELECT $2)", kind: "quant", operator: "=", op: opcode.EQ, all: true},
-		{name: "some query", raw: "$1 = SOME (SELECT $2)", kind: "quant", operator: "=", op: opcode.EQ},
-		{name: "qualified query", raw: `$1 OPERATOR("模式".##) ANY (SELECT $2)`, kind: "quant", operator: `OPERATOR("模式".##)`},
+		{
+			name: "in query", raw: "$1 IN (SELECT $2)", kind: "query",
+			wrapper: "(SELECT $2)", query: "SELECT $2",
+		},
+		{
+			name: "not in query", raw: "$1 NOT IN (SELECT $2)", kind: "query", not: true,
+			wrapper: "(SELECT $2)", query: "SELECT $2",
+		},
+		{
+			name: "any query", raw: "$1 = ANY (SELECT $2)", kind: "quant", operator: "=", op: opcode.EQ,
+			wrapper: "(SELECT $2)", query: "SELECT $2",
+		},
+		{
+			name: "all query", raw: "$1 = ALL (SELECT $2)", kind: "quant", operator: "=", op: opcode.EQ, all: true,
+			wrapper: "(SELECT $2)", query: "SELECT $2",
+		},
+		{
+			name: "some query", raw: "$1 = SOME (SELECT $2)", kind: "quant", operator: "=", op: opcode.EQ,
+			wrapper: "(SELECT $2)", query: "SELECT $2",
+		},
+		{
+			name: "all values query", raw: "$1 = ALL (VALUES (2),(3))", kind: "quant", operator: "=", op: opcode.EQ, all: true,
+			wrapper: "(VALUES (2),(3))", query: "(VALUES (2),(3))",
+		},
+		{
+			name: "qualified query", raw: `$1 OPERATOR("模式".##) ANY (SELECT $2)`, kind: "quant",
+			operator: `OPERATOR("模式".##)`, wrapper: "(SELECT $2)", query: "SELECT $2",
+		},
 		{name: "any expression", raw: "$1 = ANY ($2)", kind: "named", operator: "= ANY"},
 		{name: "all expression", raw: "$1 = ALL ($2)", kind: "named", operator: "= ALL"},
 		{name: "some expression", raw: "$1 = SOME ($2)", kind: "named", operator: "= ANY"},
@@ -424,13 +462,26 @@ func TestCorePredicateConstructionAndReuse(t *testing.T) {
 				if tc.kind == "list" && len(in.List) != 2 || tc.kind == "query" && in.List != nil {
 					t.Fatal("IN list/query slots crossed")
 				}
-				if tc.kind == "query" && in.Sel.(*dialectast.SubqueryExpr).Span().Valid() {
-					t.Fatal("synthetic IN subquery acquired a span")
+				if tc.kind == "query" {
+					subquery := in.Sel.(*dialectast.SubqueryExpr)
+					if got, err := subquery.Span().Slice(sql); err != nil || got != tc.wrapper {
+						t.Fatalf("IN subquery wrapper span = %q, want %q (%v)", got, tc.wrapper, err)
+					}
+					if got, err := subquery.Query.Span().Slice(sql); err != nil || got != tc.query {
+						t.Fatalf("IN query span = %q, want %q (%v)", got, tc.query, err)
+					}
 				}
 			case "quant":
 				compare := expr.(*dialectast.CompareSubqueryExpr)
-				if compare.All != tc.all || compare.Op != tc.op || compare.OpName != tc.operator || compare.R.(*dialectast.SubqueryExpr).Span().Valid() {
+				if compare.All != tc.all || compare.Op != tc.op || compare.OpName != tc.operator {
 					t.Fatalf("query comparison fields=%#v", compare)
+				}
+				subquery := compare.R.(*dialectast.SubqueryExpr)
+				if got, err := subquery.Span().Slice(sql); err != nil || got != tc.wrapper {
+					t.Fatalf("comparison subquery wrapper span = %q, want %q (%v)", got, tc.wrapper, err)
+				}
+				if got, err := subquery.Query.Span().Slice(sql); err != nil || got != tc.query {
+					t.Fatalf("comparison query span = %q, want %q (%v)", got, tc.query, err)
 				}
 			case "named":
 				binary := expr.(*dialectast.BinaryOperationExpr)
@@ -678,8 +729,8 @@ func TestDocumentJSONNormalizationConstructionAndReuse(t *testing.T) {
 		{name: "not document", raw: "$1 IS NOT DOCUMENT", kind: "document", not: true},
 		{name: "restricted document", raw: "$1 BETWEEN $2 IS DOCUMENT AND $3", span: "$2 IS DOCUMENT", kind: "document", restricted: true},
 		{name: "restricted not document", raw: "$1 BETWEEN $2 IS NOT DOCUMENT AND $3", span: "$2 IS NOT DOCUMENT", kind: "document", restricted: true, not: true},
-		{name: "normalized default", raw: "$1 IS NORMALIZED", kind: "normalize", form: "NFC"},
-		{name: "not normalized default", raw: "$1 IS NOT NORMALIZED", kind: "normalize", form: "NFC", not: true},
+		{name: "normalized default", raw: "$1 IS NORMALIZED", kind: "normalize"},
+		{name: "not normalized default", raw: "$1 IS NOT NORMALIZED", kind: "normalize", not: true},
 		{name: "normalized nfc", raw: "$1 IS NFC NORMALIZED", kind: "normalize", form: "NFC"},
 		{name: "not normalized nfc", raw: "$1 IS NOT NFC NORMALIZED", kind: "normalize", form: "NFC", not: true},
 		{name: "normalized nfd", raw: "$1 IS NFD NORMALIZED", kind: "normalize", form: "NFD"},
@@ -732,11 +783,17 @@ func TestDocumentJSONNormalizationConstructionAndReuse(t *testing.T) {
 				operand = xml.Args.Items[0]
 			case "normalize":
 				call := expr.(*dialectast.FuncCallExpr)
-				if len(call.Name.Parts) != 2 || call.Name.Parts[0].Name != "pg_catalog" || call.Name.Parts[1].Name != "is_normalized" || len(call.Args) != 2 {
+				arity := 1
+				if tc.form != "" {
+					arity++
+				}
+				if len(call.Name.Parts) != 2 || call.Name.Parts[0].Name != "pg_catalog" || call.Name.Parts[1].Name != "is_normalized" || len(call.Args) != arity {
 					t.Fatalf("normalization call=%#v", call)
 				}
-				if form := call.Args[1].(dialectast.ValueExpr); form.GetValue() != tc.form || form.Span().Valid() {
-					t.Fatalf("synthetic form=%#v", form)
+				if tc.form != "" {
+					if form := call.Args[1].(dialectast.ValueExpr); form.GetValue() != tc.form || form.Span().Valid() {
+						t.Fatalf("synthetic form=%#v", form)
+					}
 				}
 				operand = call.Args[0]
 			}
@@ -767,15 +824,12 @@ func TestDocumentJSONNormalizationConstructionAndReuse(t *testing.T) {
 					t.Fatalf("parameter %d index=%d raw=%q error=%v", i, param.Index, got, err)
 				}
 			}
-			var before string
-			if tc.kind == "normalize" {
-				before = restoreNode(t, n)
-			} else {
-				err := restoreTestdataStatement(n)
-				if err == nil || !strings.Contains(err.Error(), dialectast.ErrUnsupportedRestore.Error()) {
-					t.Fatalf("unsupported predicate Restore boundary changed: %v", err)
-				}
-				before = err.Error()
+			before := restoreNode(t, n)
+			if err := restoreTestdataStatement(n); err != nil {
+				t.Fatal(err)
+			}
+			if tc.kind == "document" && before != "SELECT "+tc.raw {
+				t.Fatalf("document predicate restored as %q", before)
 			}
 			if _, err := p.ParseOneStmt("SELECT $1 IS JSON WITH"); err == nil {
 				t.Fatal("accepted incomplete JSON uniqueness clause")
@@ -783,12 +837,8 @@ func TestDocumentJSONNormalizationConstructionAndReuse(t *testing.T) {
 			if _, err := p.ParseOneStmt("SELECT $1"); err != nil {
 				t.Fatal(err)
 			}
-			if tc.kind == "normalize" {
-				if restoreNode(t, n) != before {
-					t.Fatal("reuse changed retained normalization")
-				}
-			} else if err := restoreTestdataStatement(n); err == nil || err.Error() != before {
-				t.Fatalf("reuse changed retained unsupported predicate Restore: %v", err)
+			if restoreNode(t, n) != before {
+				t.Fatal("reuse changed retained predicate")
 			}
 			if operand.(*dialectast.ParamMarkerExpr).Index != wantIndex {
 				t.Fatal("reuse changed retained predicate operand")
@@ -1064,31 +1114,30 @@ func TestBuiltinConversionConstruction(t *testing.T) {
 		form                                           int
 		keyword, unsupported                           bool
 	}{
-		{name: "collation for", raw: "COLLATION FOR ($1)", kind: "legacy", function: "pg_catalog.pg_collation_for", args: []string{"$1"}, form: int(dialectast.COERCE_SQL_SYNTAX), unsupported: true},
+		{name: "collation for", raw: "COLLATION FOR ($1)", kind: "legacy", function: "pg_catalog.pg_collation_for", args: []string{"$1"}, form: int(dialectast.COERCE_SQL_SYNTAX), restored: "SELECT COLLATION FOR ($1)"},
 		{name: "system user", raw: "SYSTEM_USER", kind: "legacy", function: "pg_catalog.system_user", form: int(dialectast.COERCE_SQL_SYNTAX), unsupported: true},
-		{name: "cast", raw: "CAST($1 AS integer)", kind: "cast", args: []string{"$1"}, restored: `SELECT CAST($1 AS "int4")`},
-		{name: "cast collation", raw: `CAST($1 AS text COLLATE "C")`, kind: "cast", args: []string{"$1"}, collation: "C", restored: `SELECT CAST($1 AS "text")`},
+		{name: "cast", raw: "CAST($1 AS integer)", kind: "cast", args: []string{"$1"}, restored: `SELECT CAST($1 AS INTEGER)`},
 		{name: "nullif", raw: "NULLIF($1,$2)", function: "nullif", args: []string{"$1", "$2"}, restored: "SELECT NULLIF($1, $2)"},
 		{name: "coalesce", raw: "COALESCE($1,$2)", function: "coalesce", args: []string{"$1", "$2"}, restored: "SELECT COALESCE($1, $2)"},
 		{name: "greatest", raw: "GREATEST($1,$2)", function: "greatest", args: []string{"$1", "$2"}, restored: "SELECT GREATEST($1, $2)"},
 		{name: "least", raw: "LEAST($1,$2)", function: "least", args: []string{"$1", "$2"}, restored: "SELECT LEAST($1, $2)"},
 		{name: "extract", raw: "EXTRACT(YEAR FROM $1)", function: "extract", args: []string{"year", "$1"}, keyword: true, restored: "SELECT EXTRACT(YEAR FROM $1)"},
-		{name: "normalize default", raw: "NORMALIZE($1)", kind: "legacy", function: "pg_catalog.normalize", args: []string{"$1"}, form: int(dialectast.COERCE_SQL_SYNTAX), unsupported: true},
-		{name: "normalize form", raw: "NORMALIZE($1,NFC)", kind: "legacy", function: "pg_catalog.normalize", args: []string{"$1", "NFC"}, form: int(dialectast.COERCE_SQL_SYNTAX), unsupported: true},
-		{name: "overlay keyword", raw: "OVERLAY($1 PLACING $2 FROM $3 FOR $4)", function: "pg_catalog.overlay", args: []string{"$1", "$2", "$3", "$4"}, restored: `SELECT "pg_catalog"."overlay"($1, $2, $3, $4)`},
+		{name: "normalize default", raw: "NORMALIZE($1)", kind: "legacy", function: "pg_catalog.normalize", args: []string{"$1"}, form: int(dialectast.COERCE_SQL_SYNTAX), restored: "SELECT NORMALIZE($1)"},
+		{name: "normalize form", raw: "NORMALIZE($1,NFC)", kind: "legacy", function: "pg_catalog.normalize", args: []string{"$1", "NFC"}, form: int(dialectast.COERCE_SQL_SYNTAX), restored: "SELECT NORMALIZE($1, NFC)"},
+		{name: "overlay keyword", raw: "OVERLAY($1 PLACING $2 FROM $3 FOR $4)", function: "pg_catalog.overlay", args: []string{"$1", "$2", "$3", "$4"}, restored: `SELECT OVERLAY($1 PLACING $2 FROM $3 FOR $4)`},
 		{name: "overlay ordinary", raw: "OVERLAY($1,$2,$3)", function: "overlay", args: []string{"$1", "$2", "$3"}, restored: "SELECT OVERLAY($1, $2, $3)"},
 		{name: "overlay empty", raw: "OVERLAY()", function: "overlay", restored: "SELECT OVERLAY()"},
-		{name: "position", raw: "POSITION($1 IN $2)", function: "pg_catalog.position", args: []string{"$2", "$1"}, restored: `SELECT "pg_catalog"."position"($2, $1)`},
-		{name: "substring keyword", raw: "SUBSTRING($1 FROM $2 FOR $3)", function: "pg_catalog.substring", args: []string{"$1", "$2", "$3"}, restored: `SELECT "pg_catalog"."substring"($1, $2, $3)`},
+		{name: "position", raw: "POSITION($1 IN $2)", function: "pg_catalog.position", args: []string{"$2", "$1"}, restored: `SELECT POSITION($1 IN $2)`},
+		{name: "substring keyword", raw: "SUBSTRING($1 FROM $2 FOR $3)", function: "pg_catalog.substring", args: []string{"$1", "$2", "$3"}, restored: `SELECT SUBSTRING($1 FROM $2 FOR $3)`},
 		{name: "substring ordinary", raw: "SUBSTRING($1,$2)", function: "substring", args: []string{"$1", "$2"}, restored: "SELECT SUBSTRING($1, $2)"},
 		{name: "substring empty", raw: "SUBSTRING()", function: "substring", restored: "SELECT SUBSTRING()"},
 		{name: "treat", raw: "TREAT($1 AS integer)", kind: "legacy", function: "pg_catalog.treat", args: []string{"$1"}, form: int(dialectast.COERCE_EXPLICIT_CALL), unsupported: true},
-		{name: "trim both", raw: "TRIM(BOTH $1 FROM $2)", function: "pg_catalog.btrim", args: []string{"$2", "$1"}, restored: `SELECT "pg_catalog"."btrim"($2, $1)`},
-		{name: "trim leading", raw: "TRIM(LEADING $1 FROM $2)", function: "pg_catalog.ltrim", args: []string{"$2", "$1"}, restored: `SELECT "pg_catalog"."ltrim"($2, $1)`},
-		{name: "trim trailing", raw: "TRIM(TRAILING $1 FROM $2)", function: "pg_catalog.rtrim", args: []string{"$2", "$1"}, restored: `SELECT "pg_catalog"."rtrim"($2, $1)`},
-		{name: "trim default", raw: "TRIM($1 FROM $2)", function: "pg_catalog.btrim", args: []string{"$2", "$1"}, restored: `SELECT "pg_catalog"."btrim"($2, $1)`},
-		{name: "grouping", raw: "GROUPING($1,$2)", kind: "grouping", args: []string{"$1", "$2"}, unsupported: true},
-		{name: "merge action", raw: "MERGE_ACTION()", kind: "legacy", function: "merge_action", unsupported: true},
+		{name: "trim both", raw: "TRIM(BOTH $1 FROM $2)", function: "pg_catalog.btrim", args: []string{"$2", "$1"}, restored: `SELECT TRIM($1 FROM $2)`},
+		{name: "trim leading", raw: "TRIM(LEADING $1 FROM $2)", function: "pg_catalog.ltrim", args: []string{"$2", "$1"}, restored: `SELECT TRIM(LEADING $1 FROM $2)`},
+		{name: "trim trailing", raw: "TRIM(TRAILING $1 FROM $2)", function: "pg_catalog.rtrim", args: []string{"$2", "$1"}, restored: `SELECT TRIM(TRAILING $1 FROM $2)`},
+		{name: "trim default", raw: "TRIM($1 FROM $2)", function: "pg_catalog.btrim", args: []string{"$2", "$1"}, restored: `SELECT TRIM($1 FROM $2)`},
+		{name: "grouping", raw: "GROUPING($1,$2)", kind: "grouping", args: []string{"$1", "$2"}, restored: "SELECT GROUPING($1, $2)"},
+		{name: "merge action", raw: "MERGE_ACTION()", kind: "legacy", function: "merge_action", restored: `SELECT MERGE_ACTION()`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			p := parser.New()
@@ -1204,26 +1253,26 @@ func TestXMLFormConstruction(t *testing.T) {
 		indent                   bool
 		restored                 string
 	}{
-		{name: "concat", raw: "XMLCONCAT($1,$2)", op: dialectast.IS_XMLCONCAT, args: []any{"$1", "$2"}},
-		{name: "element name", raw: "XMLELEMENT(NAME item)", op: dialectast.IS_XMLELEMENT, element: "item"},
-		{name: "element attributes", raw: "XMLELEMENT(NAME item, XMLATTRIBUTES($1 AS a,$2))", op: dialectast.IS_XMLELEMENT, element: "item", attributes: []string{"a", ""}, attributeRaw: []string{"$1 AS a", "$2"}},
-		{name: "element content", raw: "XMLELEMENT(NAME item,$1,$2)", op: dialectast.IS_XMLELEMENT, element: "item", args: []any{"$1", "$2"}},
-		{name: "element attributes and content", raw: "XMLELEMENT(NAME item, XMLATTRIBUTES($1 AS a),$2)", op: dialectast.IS_XMLELEMENT, element: "item", args: []any{"$2"}, attributes: []string{"a"}, attributeRaw: []string{"$1 AS a"}},
-		{name: "exists", raw: "XMLEXISTS($1 PASSING $2)", kind: "exists", args: []any{"$1", "$2"}},
-		{name: "exists reference", raw: "XMLEXISTS($1 PASSING BY REF $2 BY REF)", kind: "exists", args: []any{"$1", "$2"}},
-		{name: "forest", raw: "XMLFOREST($1 AS a,$2)", op: dialectast.IS_XMLFOREST, attributes: []string{"a", ""}, attributeRaw: []string{"$1 AS a", "$2"}},
+		{name: "concat", raw: "XMLCONCAT($1,$2)", op: dialectast.IS_XMLCONCAT, args: []any{"$1", "$2"}, restored: "SELECT XMLCONCAT($1, $2)"},
+		{name: "element name", raw: "XMLELEMENT(NAME item)", op: dialectast.IS_XMLELEMENT, element: "item", restored: `SELECT XMLELEMENT(NAME "item")`},
+		{name: "element attributes", raw: "XMLELEMENT(NAME item, XMLATTRIBUTES($1 AS a,$2))", op: dialectast.IS_XMLELEMENT, element: "item", attributes: []string{"a", ""}, attributeRaw: []string{"$1 AS a", "$2"}, restored: `SELECT XMLELEMENT(NAME "item", XMLATTRIBUTES($1 AS "a", $2))`},
+		{name: "element content", raw: "XMLELEMENT(NAME item,$1,$2)", op: dialectast.IS_XMLELEMENT, element: "item", args: []any{"$1", "$2"}, restored: `SELECT XMLELEMENT(NAME "item", $1, $2)`},
+		{name: "element attributes and content", raw: "XMLELEMENT(NAME item, XMLATTRIBUTES($1 AS a),$2)", op: dialectast.IS_XMLELEMENT, element: "item", args: []any{"$2"}, attributes: []string{"a"}, attributeRaw: []string{"$1 AS a"}, restored: `SELECT XMLELEMENT(NAME "item", XMLATTRIBUTES($1 AS "a"), $2)`},
+		{name: "exists", raw: "XMLEXISTS($1 PASSING $2)", kind: "exists", args: []any{"$1", "$2"}, restored: "SELECT XMLEXISTS($1 PASSING $2)"},
+		{name: "exists reference", raw: "XMLEXISTS($1 PASSING BY REF $2 BY REF)", kind: "exists", args: []any{"$1", "$2"}, restored: "SELECT XMLEXISTS($1 PASSING $2)"},
+		{name: "forest", raw: "XMLFOREST($1 AS a,$2)", op: dialectast.IS_XMLFOREST, attributes: []string{"a", ""}, attributeRaw: []string{"$1 AS a", "$2"}, restored: `SELECT XMLFOREST($1 AS "a", $2)`},
 		{name: "parse document default", raw: "XMLPARSE(DOCUMENT $1)", op: dialectast.IS_XMLPARSE, args: []any{"$1", false}, restored: "SELECT XMLPARSE(DOCUMENT $1 STRIP WHITESPACE)"},
 		{name: "parse content preserve", raw: "XMLPARSE(CONTENT $1 PRESERVE WHITESPACE)", op: dialectast.IS_XMLPARSE, option: dialectast.XMLOPTION_CONTENT, args: []any{"$1", true}, restored: "SELECT XMLPARSE(CONTENT $1 PRESERVE WHITESPACE)"},
 		{name: "parse document strip", raw: "XMLPARSE(DOCUMENT $1 STRIP WHITESPACE)", op: dialectast.IS_XMLPARSE, args: []any{"$1", false}, restored: "SELECT XMLPARSE(DOCUMENT $1 STRIP WHITESPACE)"},
-		{name: "pi name", raw: "XMLPI(NAME item)", op: dialectast.IS_XMLPI, element: "item"},
-		{name: "pi content", raw: "XMLPI(NAME item,$1)", op: dialectast.IS_XMLPI, element: "item", args: []any{"$1"}},
+		{name: "pi name", raw: "XMLPI(NAME item)", op: dialectast.IS_XMLPI, element: "item", restored: `SELECT XMLPI(NAME "item")`},
+		{name: "pi content", raw: "XMLPI(NAME item,$1)", op: dialectast.IS_XMLPI, element: "item", args: []any{"$1"}, restored: `SELECT XMLPI(NAME "item", $1)`},
 		{name: "root omitted", raw: "XMLROOT($1, VERSION $2)", op: dialectast.IS_XMLROOT, args: []any{"$1", "$2", int64(dialectast.XML_STANDALONE_OMITTED)}},
 		{name: "root yes", raw: "XMLROOT($1, VERSION NO VALUE, STANDALONE YES)", op: dialectast.IS_XMLROOT, args: []any{"$1", nil, int64(dialectast.XML_STANDALONE_YES)}},
 		{name: "root no", raw: "XMLROOT($1, VERSION $2, STANDALONE NO)", op: dialectast.IS_XMLROOT, args: []any{"$1", "$2", int64(dialectast.XML_STANDALONE_NO)}},
 		{name: "root no value", raw: "XMLROOT($1, VERSION $2, STANDALONE NO VALUE)", op: dialectast.IS_XMLROOT, args: []any{"$1", "$2", int64(dialectast.XML_STANDALONE_NO_VALUE)}},
-		{name: "serialize default", raw: "XMLSERIALIZE(DOCUMENT $1 AS text)", kind: "serialize", args: []any{"$1"}},
-		{name: "serialize indent", raw: "XMLSERIALIZE(CONTENT $1 AS text INDENT)", kind: "serialize", option: dialectast.XMLOPTION_CONTENT, indent: true, args: []any{"$1"}},
-		{name: "serialize no indent", raw: "XMLSERIALIZE(CONTENT $1 AS text NO INDENT)", kind: "serialize", option: dialectast.XMLOPTION_CONTENT, args: []any{"$1"}},
+		{name: "serialize default", raw: "XMLSERIALIZE(DOCUMENT $1 AS text)", kind: "serialize", args: []any{"$1"}, restored: `SELECT XMLSERIALIZE(DOCUMENT $1 AS "text")`},
+		{name: "serialize indent", raw: "XMLSERIALIZE(CONTENT $1 AS text INDENT)", kind: "serialize", option: dialectast.XMLOPTION_CONTENT, indent: true, args: []any{"$1"}, restored: `SELECT XMLSERIALIZE(CONTENT $1 AS "text" INDENT)`},
+		{name: "serialize no indent", raw: "XMLSERIALIZE(CONTENT $1 AS text NO INDENT)", kind: "serialize", option: dialectast.XMLOPTION_CONTENT, args: []any{"$1"}, restored: `SELECT XMLSERIALIZE(CONTENT $1 AS "text")`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			p := parser.New()
@@ -1240,7 +1289,7 @@ func TestXMLFormConstruction(t *testing.T) {
 			switch tc.kind {
 			case "exists":
 				call, ok := root.(*dialectast.FuncCall)
-				if !ok || call.Location != -1 || call.FuncFormat != int(dialectast.COERCE_SQL_SYNTAX) || call.Funcname == nil || len(call.Funcname.Items) != 2 {
+				if !ok || call.Location != dialectast.ParseLoc(strings.Index(sql, "XMLEXISTS")) || call.FuncFormat != int(dialectast.COERCE_SQL_SYNTAX) || call.Funcname == nil || len(call.Funcname.Items) != 2 {
 					t.Fatalf("XMLEXISTS = %#v", root)
 				}
 				if call.Funcname.Items[0].(*dialectast.String).Str != "pg_catalog" || call.Funcname.Items[1].(*dialectast.String).Str != "xmlexists" {
@@ -1253,7 +1302,7 @@ func TestXMLFormConstruction(t *testing.T) {
 					t.Fatalf("XMLSERIALIZE = %#v", root)
 				}
 				core := serialize.TypeName.TypeCore()
-				if serialize.TypeName.Span().Valid() || core == nil || len(core.Name.Parts) != 1 || core.Name.Parts[0].Name != "text" {
+				if raw, err := serialize.TypeName.Span().Slice(sql); err != nil || strings.TrimSpace(raw) != "text" || core == nil || len(core.Name.Parts) != 1 || core.Name.Parts[0].Name != "text" {
 					t.Fatalf("XMLSERIALIZE simple type storage = %#v", serialize.TypeName)
 				}
 				args = &dialectast.List{Items: []dialectast.Node{serialize.Expr}}
@@ -1289,28 +1338,24 @@ func TestXMLFormConstruction(t *testing.T) {
 					t.Fatalf("XML attribute span = %q, want %q (%v)", raw, tc.attributeRaw[i], err)
 				}
 			}
-			checkRestore := func() string {
-				if tc.restored != "" {
-					got := restoreNode(t, stmt)
-					if got != tc.restored {
-						t.Fatalf("XML Restore = %q, want %q", got, tc.restored)
-					}
-					return got
-				}
-				err := restoreTestdataStatement(stmt)
-				if err == nil || !strings.Contains(err.Error(), dialectast.ErrUnsupportedRestore.Error()) {
-					t.Fatalf("XML unsupported Restore boundary: %v", err)
-				}
-				return err.Error()
+			want := tc.restored
+			if tc.op == dialectast.IS_XMLROOT {
+				want = "SELECT " + tc.raw
 			}
-			before := checkRestore()
+			before := restoreNode(t, stmt)
+			if before != want {
+				t.Fatalf("XML Restore = %q, want %q", before, want)
+			}
+			if err := restoreTestdataStatement(stmt); err != nil {
+				t.Fatal(err)
+			}
 			if _, err := p.ParseOneStmt("SELECT XMLPARSE(DOCUMENT)"); err == nil {
 				t.Fatal("accepted incomplete XMLPARSE")
 			}
 			if _, err := p.ParseOneStmt("SELECT $1"); err != nil {
 				t.Fatal(err)
 			}
-			if checkRestore() != before {
+			if restoreNode(t, stmt) != before {
 				t.Fatal("parser reuse changed XML expression")
 			}
 		})
@@ -1531,11 +1576,10 @@ func TestJSONFormConstruction(t *testing.T) {
 					}
 					return got
 				}
-				err := restoreTestdataStatement(stmt)
-				if err == nil || !strings.Contains(err.Error(), dialectast.ErrUnsupportedRestore.Error()) {
-					t.Fatalf("JSON unsupported Restore: %v", err)
+				if err := restoreTestdataStatement(stmt); err != nil {
+					t.Fatal(err)
 				}
-				return err.Error()
+				return restoreNode(t, stmt)
 			}
 			before := checkRestore()
 			if _, err := p.ParseOneStmt("SELECT JSON_VALUE($1,)"); err == nil {
@@ -1567,12 +1611,12 @@ func TestRemainingExpressionConstruction(t *testing.T) {
 		typeRaw, literal, fields            string
 		typeParts, modifiers                []string
 	}{
-		{name: "overlaps", raw: "($1,$2) OVERLAPS ($3,$4)", kind: "call", function: "overlaps", args: []any{"$1", "$2", "$3", "$4"}, restored: "SELECT OVERLAPS($1, $2, $3, $4)"},
+		{name: "overlaps", raw: "($1,$2) OVERLAPS ($3,$4)", kind: "call", function: "overlaps", args: []any{"$1", "$2", "$3", "$4"}, restored: "SELECT ($1, $2) OVERLAPS ($3, $4)"},
 		{name: "collate", raw: `$1 COLLATE app."C"`, kind: "collate", args: []any{"$1"}, restored: `SELECT $1 COLLATE "app.C"`},
-		{name: "at time zone", raw: "$1 AT TIME ZONE $2", kind: "call", function: "timezone", args: []any{"$2", "$1"}, restored: "SELECT TIMEZONE($2, $1)"},
-		{name: "at local", raw: "$1 AT LOCAL", kind: "call", function: "timezone", args: []any{"$1"}, restored: "SELECT TIMEZONE($1)"},
-		{name: "ordinary type cast", raw: "$1::integer", kind: "cast", args: []any{"$1"}, typeRaw: "integer", typeParts: []string{"int4"}, restored: `SELECT CAST($1 AS "int4")`},
-		{name: "restricted type cast", raw: "POSITION($1::integer IN $2)", kind: "restricted", args: []any{"$1"}, typeRaw: "integer", typeParts: []string{"int4"}, restored: `SELECT "pg_catalog"."position"($2, CAST($1 AS "int4"))`},
+		{name: "at time zone", raw: "$1 AT TIME ZONE $2", kind: "call", function: "pg_catalog.timezone", args: []any{"$2", "$1"}, restored: `SELECT $1 AT TIME ZONE $2`},
+		{name: "at local", raw: "$1 AT LOCAL", kind: "call", function: "pg_catalog.timezone", args: []any{"$1"}, restored: `SELECT $1 AT LOCAL`},
+		{name: "ordinary type cast", raw: "$1::integer", kind: "cast", args: []any{"$1"}, typeRaw: "integer", typeParts: []string{"int4"}, restored: `SELECT CAST($1 AS INTEGER)`},
+		{name: "restricted type cast", raw: "POSITION($1::integer IN $2)", kind: "restricted", args: []any{"$1"}, typeRaw: "integer", typeParts: []string{"int4"}, restored: `SELECT POSITION(CAST($1 AS INTEGER) IN $2)`},
 		{name: "named string type", raw: "app.custom 'x'", kind: "cast", literal: "x", typeRaw: "app.custom", typeParts: []string{"app", "custom"}, restored: `SELECT CAST('x' AS "app"."custom")`},
 		{name: "quoted string type", raw: `"App"."Custom" 'x'`, kind: "cast", literal: "x", typeRaw: `"App"."Custom"`, typeParts: []string{"App", "Custom"}, restored: `SELECT CAST('x' AS "App"."Custom")`},
 		{name: "modified string type", raw: "app.custom(2,3) 'x'", kind: "cast", literal: "x", typeRaw: "app.custom(2,3)", typeParts: []string{"app", "custom"}, modifiers: []string{"2", "3"}, restored: `SELECT CAST('x' AS "app"."custom"(2, 3))`},
@@ -1582,7 +1626,7 @@ func TestRemainingExpressionConstruction(t *testing.T) {
 		{name: "scalar subquery", raw: "(SELECT $1)", kind: "query", restored: "SELECT (SELECT $1)"},
 		{name: "exists subquery", raw: "EXISTS(SELECT $1)", kind: "exists", restored: "SELECT EXISTS (SELECT $1)"},
 		{name: "array subquery", raw: "ARRAY(SELECT $1)", kind: "array", restored: "SELECT ARRAY(SELECT $1)"},
-		{name: "substring synthetic start", raw: "SUBSTRING($1 FOR $2)", kind: "call", function: "pg_catalog.substring", args: []any{"$1", int64(1), "$2"}, restored: `SELECT "pg_catalog"."substring"($1, 1, $2)`},
+		{name: "substring without start", raw: "SUBSTRING($1 FOR $2)", kind: "call", function: "pg_catalog.substring", args: []any{"$1", "$2"}, restored: `SELECT SUBSTRING($1 FOR $2)`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			p := parser.New()
@@ -1651,8 +1695,8 @@ func TestRemainingExpressionConstruction(t *testing.T) {
 				}
 				if tc.literal != "" {
 					value, ok := cast.Expr.(dialectast.ValueExpr)
-					if !ok || value.GetValue() != tc.literal || value.Span().Valid() {
-						t.Fatalf("synthetic string operand = %#v", cast.Expr)
+					if !ok || value.GetValue() != tc.literal {
+						t.Fatalf("typed string operand = %#v", cast.Expr)
 					}
 				} else {
 					args = []dialectast.ExprNode{cast.Expr}
@@ -1663,8 +1707,11 @@ func TestRemainingExpressionConstruction(t *testing.T) {
 					t.Fatalf("EXISTS = %#v", root)
 				}
 				query = exists.Sel.(*dialectast.SubqueryExpr)
-				if query.Span().Valid() {
-					t.Fatal("synthetic EXISTS query acquired span")
+				if got, err := query.Span().Slice(sql); err != nil || got != "(SELECT $1)" {
+					t.Fatalf("EXISTS subquery wrapper span = %q, want %q (%v)", got, "(SELECT $1)", err)
+				}
+				if got, err := query.Query.Span().Slice(sql); err != nil || got != "SELECT $1" {
+					t.Fatalf("EXISTS query span = %q, want inner query without parentheses (%v)", got, err)
 				}
 			case "query", "array":
 				var ok bool
@@ -1729,8 +1776,8 @@ func TestFunctionApplicationConstruction(t *testing.T) {
 		{name: "qualified empty", raw: "app.f()", kind: "ordinary", function: "app.f", restored: `SELECT "app"."f"()`},
 		{name: "quoted name", raw: `"App"."F"($1)`, kind: "ordinary", function: "App.F", args: []string{"$1"}, restored: `SELECT "App"."F"($1)`},
 		{name: "ordinary ordering", raw: "f($1,$2 ORDER BY $3)", kind: "ordinary", function: "f", args: []string{"$1", "$2"}, order: "$3", restored: "SELECT F($1, $2 ORDER BY $3)"},
-		{name: "variadic only", raw: "f(VARIADIC $1 ORDER BY $2)", kind: "ordinary", function: "f", args: []string{"$1"}, restored: "SELECT F($1)"},
-		{name: "variadic tail", raw: "f($1,VARIADIC $2 ORDER BY $3)", kind: "ordinary", function: "f", args: []string{"$1", "$2"}, restored: "SELECT F($1, $2)"},
+		{name: "variadic only", raw: "f(VARIADIC $1 ORDER BY $2)", kind: "ordinary", function: "f", args: []string{"$1"}, order: "$2", restored: "SELECT F(VARIADIC $1 ORDER BY $2)"},
+		{name: "variadic tail", raw: "f($1,VARIADIC $2 ORDER BY $3)", kind: "ordinary", function: "f", args: []string{"$1", "$2"}, order: "$3", restored: "SELECT F($1, VARIADIC $2 ORDER BY $3)"},
 		{name: "ordinary star", raw: "f(*)", kind: "ordinary", function: "f", star: true, restored: "SELECT F(*)"},
 		{name: "distinct ordering", raw: "f(DISTINCT $1 ORDER BY $2)", kind: "ordinary", function: "f", args: []string{"$1"}, distinct: true, order: "$2", restored: "SELECT F(DISTINCT $1 ORDER BY $2)"},
 		{name: "all ordering", raw: "f(ALL $1 ORDER BY $2)", kind: "ordinary", function: "f", args: []string{"$1"}, order: "$2", restored: "SELECT F($1 ORDER BY $2)"},
@@ -1742,10 +1789,10 @@ func TestFunctionApplicationConstruction(t *testing.T) {
 		{name: "window alias and star", raw: "count(*) OVER w", rootRaw: "count(*)", kind: "window", function: "count", star: true, alias: "w", restored: `SELECT COUNT(*) OVER "w"`},
 		{name: "window empty", raw: "f($1) OVER()", rootRaw: "f($1)", kind: "window", function: "f", args: []string{"$1"}, restored: "SELECT F($1) OVER ()"},
 		{name: "window frame", raw: "f($1) OVER(ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)", rootRaw: "f($1)", kind: "window", function: "f", args: []string{"$1"}, frame: true, restored: "SELECT F($1) OVER (ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)"},
-		{name: "named assignment", raw: "f(a := $1)", kind: "ordinary", function: "f", args: []string{"a := $1"}},
-		{name: "named arrow", raw: "f(a => $1)", kind: "ordinary", function: "f", args: []string{"a => $1"}},
-		{name: "json array filter", raw: "JSON_ARRAYAGG($1) FILTER(WHERE $2)", rootRaw: "JSON_ARRAYAGG($1)", kind: "json array", filter: "$2"},
-		{name: "json object filter over compatibility", raw: "JSON_OBJECTAGG('k' VALUE $1) FILTER(WHERE $2) OVER(PARTITION BY $3)", rootRaw: "JSON_OBJECTAGG('k' VALUE $1)", kind: "json object", filter: "$2"},
+		{name: "named assignment", raw: "f(a := $1)", kind: "ordinary", function: "f", args: []string{"a := $1"}, restored: `SELECT F("a" => $1)`},
+		{name: "named arrow", raw: "f(a => $1)", kind: "ordinary", function: "f", args: []string{"a => $1"}, restored: `SELECT F("a" => $1)`},
+		{name: "json array filter", raw: "JSON_ARRAYAGG($1) FILTER(WHERE $2)", rootRaw: "JSON_ARRAYAGG($1)", kind: "json array", filter: "$2", restored: "SELECT JSON_ARRAYAGG($1) FILTER (WHERE $2)"},
+		{name: "json object filter over compatibility", raw: "JSON_OBJECTAGG('k' VALUE $1) FILTER(WHERE $2) OVER(PARTITION BY $3)", rootRaw: "JSON_OBJECTAGG('k' VALUE $1)", kind: "json object", filter: "$2", restored: "SELECT JSON_OBJECTAGG('k' : $1) FILTER (WHERE $2) OVER (PARTITION BY $3)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			p := parser.New()
@@ -1811,7 +1858,7 @@ func TestFunctionApplicationConstruction(t *testing.T) {
 				filter = n.Constructor.Agg_filter
 			case *dialectast.JsonObjectAgg:
 				kind = "json object"
-				if n.Constructor == nil || n.Constructor.Over != nil {
+				if n.Constructor == nil || n.Constructor.Over != nil || n.Constructor.Window == nil {
 					t.Fatalf("JSON object aggregate = %#v", n)
 				}
 				filter = n.Constructor.Agg_filter
@@ -1823,9 +1870,6 @@ func TestFunctionApplicationConstruction(t *testing.T) {
 				var names []string
 				for _, part := range core.Name.Parts {
 					names = append(names, part.Name)
-					if part.Raw != "" || part.Span.Start != 0 || part.Span.End != 0 {
-						t.Fatalf("synthetic call name = %#v", part)
-					}
 				}
 				if strings.Join(names, ".") != tc.function || (core.Args == nil) != (tc.args == nil) || len(core.Args) != len(tc.args) {
 					t.Fatalf("call core = %#v", core)

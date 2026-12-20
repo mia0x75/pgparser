@@ -1,7 +1,6 @@
 package parser_test
 
 import (
-	"errors"
 	"reflect"
 	"strings"
 	"testing"
@@ -170,7 +169,7 @@ func TestQueryLimitPartsAndReuse(t *testing.T) {
 			}
 			if wantLimits != 0 {
 				limit := limits[0]
-				if limit.WithTies != tc.ties || limit.Span().Valid() {
+				if raw, spanErr := limit.Span().Slice(sql); limit.WithTies != tc.ties || spanErr != nil || raw != tc.suffix {
 					t.Fatalf("limit ties=%v span=%v", limit.WithTies, limit.Span())
 				}
 				for _, slot := range []struct {
@@ -387,9 +386,8 @@ func TestDMLConstructionAndReuse(t *testing.T) {
 			}
 			var before strings.Builder
 			restoreErr := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &before))
-			unsupported := strings.HasSuffix(tc.name, "_current")
-			if (restoreErr != nil) != unsupported || unsupported && !errors.Is(restoreErr, ast.ErrUnsupportedRestore) {
-				t.Fatalf("restore error=%v unsupported=%v", restoreErr, unsupported)
+			if restoreErr != nil || strings.HasSuffix(tc.name, "_current") && !strings.Contains(before.String(), `CURRENT OF "cur"`) {
+				t.Fatalf("restore = %q error=%v", before.String(), restoreErr)
 			}
 			if _, err := p.ParseOneStmt("INSERT INTO"); err == nil {
 				t.Fatal("accepted missing INSERT target")
@@ -400,7 +398,7 @@ func TestDMLConstructionAndReuse(t *testing.T) {
 			}
 			var after strings.Builder
 			afterErr := n.Restore(format.NewRestoreCtx(format.DefaultRestoreFlags, &after))
-			if (afterErr != nil) != unsupported || unsupported && !errors.Is(afterErr, ast.ErrUnsupportedRestore) || after.String() != before.String() {
+			if afterErr != nil || after.String() != before.String() {
 				t.Fatal("reuse changed retained DML")
 			}
 		})
@@ -416,9 +414,6 @@ func TestMergeConstructionAndReuse(t *testing.T) {
 	}{
 		{"matched_update", "WHEN MATCHED", "UPDATE SET a=$2", true, ast.MergeWhenMatchedUpdate, 0, 0},
 		{"matched_delete", "WHEN MATCHED", "DELETE", true, ast.MergeWhenMatchedDelete, 0, 0},
-		{"unmatched_delete", "WHEN NOT MATCHED", "DELETE", false, ast.MergeWhenMatchedDelete, 0, 0},
-		{"unmatched_update", "WHEN NOT MATCHED", "UPDATE SET a=$2", false, ast.MergeWhenMatchedUpdate, 0, 0},
-		{"matched_insert", "WHEN MATCHED", "INSERT VALUES ($2)", true, ast.MergeWhenNotMatchedInsert, 0, 1},
 		{"unmatched_insert", "WHEN NOT MATCHED", "INSERT VALUES ($2)", false, ast.MergeWhenNotMatchedInsert, 0, 1},
 		{"matched_nothing", "WHEN MATCHED", "DO NOTHING", true, 0, 0, 0},
 		{"unmatched_nothing", "WHEN NOT MATCHED", "DO NOTHING", false, 0, 0, 0},

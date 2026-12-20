@@ -2,6 +2,7 @@ package ast
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/mia0x75/pgparser/format"
 )
@@ -24,10 +25,17 @@ type JSONTableExpr struct {
 
 // Restore implements Node interface.
 func (n *JSONTableExpr) Restore(ctx *format.RestoreCtx) error {
+	return n.restore(ctx, nil)
+}
+
+func (n *JSONTableExpr) restore(ctx *format.RestoreCtx, out *jsonPathLayout) error {
 	if n == nil {
 		return restoreNode(ctx, n)
 	}
 
+	if len(n.Passing) > 0 && ctx.Flags&wrappedQuery == 0 {
+		defer preserveQuerySyntax(ctx)()
+	}
 	ctx.WriteKeyword("JSON_TABLE(")
 	if n.ContextItem != nil {
 		if err := n.ContextItem.Restore(ctx); err != nil {
@@ -38,28 +46,34 @@ func (n *JSONTableExpr) Restore(ctx *format.RestoreCtx) error {
 	if n.PathSpec == nil {
 		return fmt.Errorf("JSON_TABLE has no path")
 	}
-	if err := n.PathSpec.Restore(ctx); err != nil {
+	if err := n.PathSpec.restore(ctx, out, false); err != nil {
 		return err
 	}
-	if len(n.Passing) > 0 {
-		return fmt.Errorf("%w: JSON_TABLE PASSING", ErrUnsupportedRestore)
+	for i, arg := range n.Passing {
+		if !nodePresent(arg) {
+			return fmt.Errorf("missing JSON_TABLE argument %d", i)
+		}
+		if i == 0 {
+			ctx.WriteKeyword(" PASSING ")
+		} else {
+			ctx.WritePlain(", ")
+		}
+		if err := arg.Restore(ctx); err != nil {
+			return err
+		}
 	}
 	ctx.WriteKeyword(" COLUMNS(")
 	for i, col := range n.Columns {
 		if i > 0 {
 			ctx.WritePlain(", ")
 		}
-		if err := col.Restore(ctx); err != nil {
+		if err := col.restore(ctx, out); err != nil {
 			return err
 		}
 	}
 	ctx.WritePlain(")")
-	if n.OnError != nil {
-		ctx.WritePlain(" ")
-		if err := n.OnError.Restore(ctx); err != nil {
-			return err
-		}
-		ctx.WriteKeyword(" ON ERROR")
+	if err := restoreJSONBehaviors(ctx, nil, n.OnError); err != nil {
+		return err
 	}
 	ctx.WritePlain(")")
 	return ctx.Err()
@@ -155,10 +169,16 @@ type JSONTablePathSpec struct {
 	Expr ExprNode
 	// Name is the optional path name.
 	Name string
+	// PostgreSQL records AS for a root path and the identifier for a nested path.
+	NameLocation ParseLoc `json:",omitempty"`
 }
 
 // Restore implements Node interface.
 func (n *JSONTablePathSpec) Restore(ctx *format.RestoreCtx) error {
+	return n.restore(ctx, nil, false)
+}
+
+func (n *JSONTablePathSpec) restore(ctx *format.RestoreCtx, out *jsonPathLayout, nested bool) error {
 	if n == nil {
 		return restoreNode(ctx, n)
 	}
@@ -170,6 +190,21 @@ func (n *JSONTablePathSpec) Restore(ctx *format.RestoreCtx) error {
 		return err
 	}
 	if n.Name != "" {
+		if out != nil && n.NameLocation > 0 {
+			pos := int(n.NameLocation) - out.start
+			if nested {
+				pos -= len("AS ")
+			}
+			gap := pos - out.Len() - 1
+			if gap < 0 || gap > int(n.Span().End) {
+				out.overflow = true
+			} else if gap > 0 {
+				ctx.WritePlain(strings.Repeat(" ", gap))
+			}
+			if n == out.last {
+				ctx.Flags &^= compactJSONPaths
+			}
+		}
 		ctx.WriteKeyword(" AS ")
 		ctx.WriteName(n.Name)
 	}
@@ -234,16 +269,24 @@ type JSONTableColumn struct {
 
 // Restore implements Node interface.
 func (n *JSONTableColumn) Restore(ctx *format.RestoreCtx) error {
+	return n.restore(ctx, nil)
+}
+
+func (n *JSONTableColumn) restore(ctx *format.RestoreCtx, out *jsonPathLayout) error {
 	if n == nil {
 		return restoreNode(ctx, n)
 	}
 
 	if n.ColType == "nested" {
-		ctx.WriteKeyword("NESTED PATH ")
+		if ctx.Flags&compactJSONPaths != 0 {
+			ctx.WriteKeyword("NESTED ")
+		} else {
+			ctx.WriteKeyword("NESTED PATH ")
+		}
 		if n.PathSpec == nil {
 			return fmt.Errorf("nested JSON_TABLE column has no path")
 		}
-		if err := n.PathSpec.Restore(ctx); err != nil {
+		if err := n.PathSpec.restore(ctx, out, true); err != nil {
 			return err
 		}
 		ctx.WriteKeyword(" COLUMNS (")
@@ -251,7 +294,7 @@ func (n *JSONTableColumn) Restore(ctx *format.RestoreCtx) error {
 			if i > 0 {
 				ctx.WritePlain(", ")
 			}
-			if err := column.Restore(ctx); err != nil {
+			if err := column.restore(ctx, out); err != nil {
 				return err
 			}
 		}
@@ -263,8 +306,8 @@ func (n *JSONTableColumn) Restore(ctx *format.RestoreCtx) error {
 		ctx.WriteKeyword(" FOR ORDINALITY")
 		return ctx.Err()
 	}
-	if n.ColType == "formatted" || n.Format != nil {
-		return fmt.Errorf("%w: JSON_TABLE FORMAT", ErrUnsupportedRestore)
+	if n.ColType == "formatted" && n.Format == nil {
+		return fmt.Errorf("formatted JSON_TABLE column has no format")
 	}
 	if n.TypeName != nil {
 		ctx.WritePlain(" ")
@@ -274,6 +317,9 @@ func (n *JSONTableColumn) Restore(ctx *format.RestoreCtx) error {
 	}
 	if n.ColType == "exists" {
 		ctx.WriteKeyword(" EXISTS")
+	}
+	if err := restoreJSONFormat(ctx, n.Format); err != nil {
+		return err
 	}
 	if n.PathSpec != nil {
 		ctx.WriteKeyword(" PATH ")
@@ -285,28 +331,18 @@ func (n *JSONTableColumn) Restore(ctx *format.RestoreCtx) error {
 	case "conditional":
 		ctx.WriteKeyword(" WITH CONDITIONAL WRAPPER")
 	case "unconditional":
-		ctx.WriteKeyword(" WITH UNCONDITIONAL WRAPPER")
+		if ctx.Flags&compactJSONPaths != 0 {
+			ctx.WriteKeyword(" WITH WRAPPER")
+		} else {
+			ctx.WriteKeyword(" WITH UNCONDITIONAL WRAPPER")
+		}
 	case "none":
 		ctx.WriteKeyword(" WITHOUT WRAPPER")
 	}
 	if n.Quotes != "" {
 		ctx.WriteKeyword(" " + n.Quotes + " QUOTES")
 	}
-	if n.OnEmpty != nil {
-		ctx.WritePlain(" ")
-		if err := n.OnEmpty.Restore(ctx); err != nil {
-			return err
-		}
-		ctx.WriteKeyword(" ON EMPTY")
-	}
-	if n.OnError != nil {
-		ctx.WritePlain(" ")
-		if err := n.OnError.Restore(ctx); err != nil {
-			return err
-		}
-		ctx.WriteKeyword(" ON ERROR")
-	}
-	return ctx.Err()
+	return restoreJSONBehaviors(ctx, n.OnEmpty, n.OnError)
 }
 
 // Accept implements Node Accept interface.

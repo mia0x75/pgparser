@@ -144,6 +144,44 @@ func syntaxTableNames(l yyLexer, list *ast.List) []*ast.TableName {
 	return names
 }
 
+func syntaxRangeVar(l yyLexer, names *ast.List, productionSpan loc.Span) *ast.RangeVar {
+	relation := makeRangeVar(names).(*ast.RangeVar)
+	relation.SetSpan(productionSpan)
+	state := yyGetParser(l)
+	if state.rangeVarNames == nil {
+		state.rangeVarNames = make(map[*ast.RangeVar]ast.QualifiedName)
+	}
+	state.rangeVarNames[relation] = syntaxName(syntaxIdents(l, names)...)
+	return relation
+}
+
+func syntaxRelationName(l yyLexer, n ast.Node) *ast.TableName {
+	if relation, ok := n.(*ast.RangeVar); ok {
+		if name, ok := yyGetParser(l).rangeVarNames[relation]; ok {
+			parts := make([]lex.Ident, len(name.Parts), 3)
+			copy(parts, name.Parts)
+			name.Parts = parts
+			table := syntaxTableName(name)
+			table.Relpersistence = relation.Relpersistence
+			return table
+		}
+	}
+	return relationName(n)
+}
+
+func syntaxLockedTable(l yyLexer, relation *ast.RangeVar) *ast.TableName {
+	if name, ok := yyGetParser(l).rangeVarNames[relation]; ok {
+		parts := name.Parts
+		if len(parts) > 2 {
+			parts = parts[len(parts)-2:]
+		}
+		projected := make([]lex.Ident, len(parts), 2)
+		copy(projected, parts)
+		return syntaxTableName(syntaxName(projected...))
+	}
+	return syntaxTableName(nameFromParts(relation.Schemaname, relation.Relname))
+}
+
 func syntaxWildcard(qualifier ast.QualifiedName, span loc.Span) *ast.WildcardExpr {
 	wildcard := &ast.WildcardExpr{Qualifier: qualifier}
 	wildcard.SetSpan(span)
@@ -361,20 +399,20 @@ func indexNameFromList(l yyLexer, list *ast.List) ast.QualifiedName {
 	return syntaxName(syntaxIdents(l, list)...)
 }
 
-// columnNameListFromStrings returns the column names of a string list.
-func columnNameListFromStrings(l *ast.List) []*ast.ColumnName {
-	if l == nil {
-		return nil
-	}
-	var cols []*ast.ColumnName
-	for _, item := range l.Items {
-		s, ok := item.(*ast.String)
+// Plain targets retain the existing column API. Subscripts and fields need expressions.
+func rowAssignmentTarget(items []ast.ExprNode) ast.ExprNode {
+	row := &ast.RowTarget{}
+	for _, item := range items {
+		col, ok := item.(*ast.ColumnNameExpr)
 		if !ok {
-			continue
+			if len(items) == 1 {
+				return &ast.ParenthesesExpr{Expr: item}
+			}
+			return &ast.RowExpr{BaseRowExpr: pkast.BaseRowExpr{Items: items}, Implicit: true}
 		}
-		cols = append(cols, &ast.ColumnName{Name: s.Str})
+		row.Columns = append(row.Columns, &ast.ColumnName{Name: col.Name.Parts[0].Name})
 	}
-	return cols
+	return row
 }
 
 // reindexObjectName returns the object name of a reindex target type.
@@ -484,18 +522,13 @@ func objectTypeName(code int64) string {
 }
 
 // inheritTableNames returns the table names of an inherit list.
-func inheritTableNames(l *ast.List) []*ast.TableName {
+func inheritTableNames(lexer yyLexer, l *ast.List) []*ast.TableName {
 	if l == nil {
 		return nil
 	}
 	var result []*ast.TableName
 	for _, item := range l.Items {
-		switch v := item.(type) {
-		case *ast.RangeVar:
-			result = append(result, syntaxTableName(nameFromParts(v.Schemaname, v.Relname)))
-		case *ast.String:
-			result = append(result, syntaxTableName(nameFromString(v.Str)))
-		}
+		result = append(result, syntaxRelationName(lexer, item))
 	}
 	return result
 }

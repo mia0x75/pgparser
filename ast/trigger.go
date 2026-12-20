@@ -65,6 +65,9 @@ func restoreTrigger(ctx *format.RestoreCtx, n *CreateTrigStmt) error {
 			ctx.WriteKeyword(" OR ")
 		}
 		written = true
+		if n.RepeatedEvents&event.mask != 0 {
+			ctx.WriteKeyword(event.name + " OR ")
+		}
 		ctx.WriteKeyword(event.name)
 		if event.mask == TRIGGER_TYPE_UPDATE && n.Columns != nil {
 			ctx.WriteKeyword(" OF ")

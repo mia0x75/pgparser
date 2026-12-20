@@ -191,7 +191,7 @@ func TestCorpusRestoreErrorClassification(t *testing.T) {
 	if !errors.Is(first, ast.ErrUnsupportedRestore) {
 		t.Fatalf("first unsupported restore lost its classification: %v", first)
 	}
-	second := restoreTestdataStatement(restoredSQLStmt{sql: "ALTER TABLE t DROP CONSTRAINT c"})
+	second := restoreTestdataStatement(restoredSQLStmt{sql: "CREATE FOREIGN TABLE c PARTITION OF p (id OPTIONS (column_name 'mapped')) DEFAULT SERVER s"})
 	if second == nil || errors.Is(second, ast.ErrUnsupportedRestore) || !strings.Contains(second.Error(), "second Restore") {
 		t.Fatalf("second unsupported restore was allowed: %v", second)
 	}
